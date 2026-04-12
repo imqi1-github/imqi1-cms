@@ -21,6 +21,18 @@ const category = computed(() => data.value?.data?.category);
 const posts = computed(() => data.value?.data?.posts || []);
 const pagination = computed(() => data.value?.data?.pagination);
 
+// 获取所有标签用于构建 slug 映射
+const { data: tagsData } = await useFetch("/api/tags");
+const tagSlugMap = computed(() => {
+  const map = new Map<string, string>();
+  if (tagsData.value?.data) {
+    tagsData.value.data.forEach((tag: any) => {
+      map.set(tag.name, tag.slug);
+    });
+  }
+  return map;
+});
+
 // 判断是否为图片分类
 const isPhotoCategory = computed(() => slug === photoCategorySlug.value);
 
@@ -93,13 +105,13 @@ watch(
 // 监听分类数据变化，设置标题
 watch(
   category,
-  (newCategory) => {
+  newCategory => {
     if (newCategory?.name) {
       const { setPageTitle } = usePageTitle();
       setPageTitle(newCategory.name, "ri:menu-line");
     }
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 // 页面标题
@@ -161,7 +173,9 @@ onMounted(() => {
     <template v-else>
       <!-- 标题 -->
       <header class="content-title-box title-no-cover mb-6 fade-in-element opacity-0 translate-y-8 duration-300 ease-out">
-        <h1 class="content-title text-[3em] font-extrabold text-slate-900 dark:text-slate-100">{{ category?.name }}</h1>
+        <h1 class="content-title text-[3em] font-extrabold text-slate-900 dark:text-slate-100 flex items-center">
+          <Icon name="ri:menu-line" class="inline-block size-12 mr-2" />{{ category?.name }}
+        </h1>
         <p v-if="category?.desc" class="content-description text-slate-600 dark:text-slate-400 mt-2">{{ category.desc }}</p>
       </header>
 
@@ -186,7 +200,7 @@ onMounted(() => {
           </NuxtLink>
 
           <!-- 文章信息 -->
-          <div :class="['archive-article-box p-5 md:p-6 pt-1! mt-auto', post.covers.length > 0 ? 'mt-auto' : '']">
+          <div :class="['archive-article-box px-5 pb-2 pt-1 mt-auto', post.covers.length > 0 ? 'mt-auto' : '']">
             <NuxtLink
               :to="`/content/${slug}/${post.slug}`"
               class="archive-article-title text-[1.5em] font-extrabold text-slate-900 dark:text-slate-100 hover:text-blue-600 transition-colors my-3 block">
@@ -198,9 +212,15 @@ onMounted(() => {
                 <Icon name="ri-time-line" class="size-4" />
                 {{ formatDate(post.updated) }}
               </span>
-              <span v-if="post.tags.length > 0" class="flex items-center gap-1" data-tip="标签">
+              <span v-if="post.tags.length > 0" class="flex items-center gap-1 flex-wrap" data-tip="标签">
                 <Icon name="ri-price-tag-3-line" class="size-4" />
-                {{ post.tags.join(" ") }}
+                <NuxtLink
+                  v-for="(tagName, index) in post.tags"
+                  :key="index"
+                  :to="`/tag/${tagSlugMap.get(tagName) || tagName}`"
+                  class="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                  {{ tagName }}
+                </NuxtLink>
               </span>
               <span class="flex items-center gap-1" data-tip="评论数量">
                 <Icon name="ri-chat-2-line" class="size-4" />
