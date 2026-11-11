@@ -145,7 +145,7 @@ onUnmounted(() => {
 
 .markdown-body :deep(img:not(.swiper-container img):not(.markdown-card img):not(.markdown-simple-card img):not(.markdown-repo img)) {
   max-width: 100%;
-  height: auto;
+  height: stretch;
   border-radius: 8px;
   cursor: zoom-in;
   margin: auto;
