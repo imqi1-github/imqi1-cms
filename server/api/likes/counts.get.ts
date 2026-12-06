@@ -14,25 +14,14 @@
  * 缓存：浏览器每次验证、边缘 60 秒（PUBLIC_CACHE_CONTROL）。点赞 POST 后失效此路由即可。
  */
 import { prisma } from "#server/utils/prisma";
+import { parseLikeCids } from "#server/utils/likes";
 import { PUBLIC_CACHE_CONTROL } from "#shared/constants";
-
-/** 单次请求允许查询的 cid 上限（列表页单页只会传几十个，留足余量同时封住超长 IN 子句） */
-const MAX_CIDS = 2000;
 
 export default defineEventHandler(async event => {
   try {
     const q = getQuery(event);
-    const raw = typeof q.cids === "string" ? q.cids : "";
-    // 严格正整数白名单 + 数量上限：避免 ?cids=foo,1;2 这类注入/边界，
-    // 也避免超长 cids 串构造巨型 IN 子句（列表页单页最多几十个 cid，2K 上限绰绰有余）。
-    const cids = Array.from(
-      new Set(
-        raw
-          .split(",")
-          .map(s => Number(s))
-          .filter(n => Number.isInteger(n) && n > 0 && n < 2_000_000_000),
-      ),
-    ).slice(0, MAX_CIDS);
+    // 严格正整数白名单 + 数量上限：避免 ?cids=foo,1;2 这类注入/边界
+    const cids = parseLikeCids(q.cids);
 
     // 单次 groupBy by cid + _count：一次 SQL 出 N 行
     // 不传 cids 时返全表所有有赞文章的计数（页面 SSR 阶段列表数据尚未就绪，

@@ -23,6 +23,9 @@ export const COMMENT_LOAD_ALL_PAGE_SIZE = 10000;
 /** 公开接口 limit 参数上限 */
 export const PUBLIC_LIMIT_MAX = 100;
 
+/** 点赞数批量接口单次允许查询的 cid 上限（公开/后台共用） */
+export const LIKES_COUNTS_MAX_CIDS = 2000;
+
 /**
  * 后台列表每页条数的上下限：前端「自定义」档与后端 /api/admin/* 的 take 上限共用一个值，
  * 前端放更宽只会拿到「请求 N 实拿 MAX」，页数/页码全跟着错。
