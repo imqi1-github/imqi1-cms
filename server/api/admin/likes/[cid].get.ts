@@ -29,12 +29,13 @@ export default defineEventHandler(async event => {
   const skip = (page - 1) * pageSize;
 
   try {
+    // 不按 status 过滤：撤回为草稿的文章历史点赞仍保留，后台要能查看/清理
     const article = await prisma.contents.findUnique({
-      where: { cid, status: 1 }, // 仅已发布（status=1）才可能有点赞
+      where: { cid },
       select: { cid: true, title: true },
     });
     if (!article) {
-      throw createError({ statusCode: 404, message: "文章不存在或未发布" });
+      throw createError({ statusCode: 404, message: "文章不存在" });
     }
 
     const [items, total] = await Promise.all([

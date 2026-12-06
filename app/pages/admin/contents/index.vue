@@ -288,8 +288,8 @@ function likesCount(cid: number): number {
 
 async function loadLikesCounts() {
   try {
-    // 时间戳破缓存：该接口对前台带 5min 浏览器缓存,后台删除点赞后需要实时数字
-    const res = await $fetch<{ success: boolean; data: Record<string, number> }>(`/api/likes/counts?t=${Date.now()}`);
+    // 走后台接口：公开接口只统计已发布文章，草稿的历史点赞会被过滤成 0；后台接口 no-store
+    const res = await $fetch<{ success: boolean; data: Record<string, number> }>("/api/admin/likes/counts");
     if (res.success) likesCountMap.value = res.data;
   } catch (err) {
     console.error("[contents] 加载点赞数失败:", err);

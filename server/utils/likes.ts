@@ -5,6 +5,8 @@ import type { H3Event } from "h3";
 import { cacheExpire, cacheIncr, cacheTtl } from "./cache/store";
 import { getClientIp } from "./client-ip";
 
+import { LIKES_COUNTS_MAX_CIDS } from "#shared/constants";
+
 /**
  * 点赞 fingerprint：SHA256(ip + "|" + userAgent) 前 32 字符。
  *
@@ -21,6 +23,22 @@ export function computeLikeFingerprint(event: H3Event): string {
     .update(`${ip}|${ua}`)
     .digest("hex")
     .slice(0, 32);
+}
+
+/**
+ * 解析 ?cids=1,2,3：严格正整数白名单 + 去重 + 数量上限。
+ * 避免注入/边界写法，也避免超长 cids 串构造巨型 IN 子句。
+ */
+export function parseLikeCids(raw: unknown): number[] {
+  const str = typeof raw === "string" ? raw : "";
+  return Array.from(
+    new Set(
+      str
+        .split(",")
+        .map(s => Number(s))
+        .filter(n => Number.isInteger(n) && n > 0 && n < 2_000_000_000),
+    ),
+  ).slice(0, LIKES_COUNTS_MAX_CIDS);
 }
 
 /** 限速 key：likes:<cid>:<fingerprint> —— 同一访客对同一文章 5 分钟只算一次 */
