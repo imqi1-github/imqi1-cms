@@ -90,3 +90,6 @@
 - [站主状态与桌面助手](owner-status-tray.md) — 不建表：状态存 Nitro 进程内存；/api/agent 用 .env OWNER_AGENT_TOKEN 且必须豁免 referer；状态 60s 新鲜度 + 手动状态双向联动；状态胶囊在右下页脚音乐胶囊下方（分类只出图标+窗口标题详情，hover 显示「站主状态」）
 - [桌面助手 Windows 打包](desktop-electron-builder-windows.md) — winCodeSign 符号链接失败要预置 rcedit，别关 signAndEditExecutable（连图标一起丢）；图标源 public/imgs/imqi1.svg → build/icon.png + 内嵌托盘 PNG
 - [宝塔 API 白名单是动态 IP](bt-api-ip-whitelist-dynamic.md) — restart:server 报 IP校验失败 = 本机公网 IP 变了；改 /www/server/panel/config/api.json 的 limit_addr（IPv4+IPv6），改前备份
+- [WebSocket 并发只在 dev 代理层 ECONNRESET](realtime-ws-dev-proxy-econnreset.md) — /api/realtime 突发 ~200 连接时 Nuxt dev 的升级代理抛 read ECONNRESET（非业务代码）；生产 1000 连接实测全部返回快照/pong 且无未处理拒绝 ⇒ 压测用生产构建，dev 报错别当回归
+- [增量上传按 sha256 清单而非文件大小](incremental-server-upload-sha256.md) — Nitro 路由/共享 chunk 文件名稳定，size-only 跳过会留下旧模块 ⇒ 全站 405/500；upload:server --incremental 现在用远端 .upload-manifest.json 的 sha256 比对，缺清单回落全量
+- [浏览器域名靠 UI Automation](desktop-browser-host-uia.md) — 地址栏在无障碍树里：首个 URL 形态 Edit 即 omnibox，跳过 Document 子树；只留主机名，过滤 IP/内网；macOS/Linux 只报标题
