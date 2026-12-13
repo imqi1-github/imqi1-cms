@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>imqi1 桌面助手</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span id="conn-dot" class="dot"></span>
+        <span>imqi1 桌面助手</span>
+      </div>
+      <button id="hide-btn" class="icon-btn" title="收起到托盘">收起</button>
+    </header>
+
+    <div class="status-line">
+      <span id="status-dot" class="dot"></span>
+      <span id="status-text">正在连接…</span>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="status">状态</button>
+      <button class="tab" data-tab="settings">设置</button>
+    </nav>
+
+    <main>
+      <section id="tab-status" class="panel">
+        <div class="row between">
+          <span class="label">当前模式</span>
+          <span id="mode-badge" class="badge">自动识别</span>
+        </div>
+        <p id="status-hint" class="muted small">桌面助手会根据前台应用自动推断你在做什么，空闲 10 分钟显示离开。</p>
+
+        <label class="field">
+          <span>状态</span>
+          <select id="state-select"></select>
+        </label>
+
+        <label class="field">
+          <span>在做什么</span>
+          <input id="activity-input" maxlength="80" placeholder="例如：写代码" />
+        </label>
+
+        <div class="presets" id="activity-presets"></div>
+
+        <div class="actions">
+          <button id="save-status" class="primary">保存并切换为手动</button>
+          <button id="use-auto" class="secondary">恢复自动识别</button>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="panel" hidden>
+        <label class="field">
+          <span>网站地址</span>
+          <input id="server-url" placeholder="https://imqi1.com" />
+        </label>
+
+        <label class="field">
+          <span>设备令牌</span>
+          <input id="token-input" type="password" placeholder="留空则不修改" autocomplete="off" />
+          <span class="muted small">与服务器 .env 中的 OWNER_AGENT_TOKEN 保持一致。</span>
+        </label>
+
+        <label class="row gap">
+          <input id="show-window-title" type="checkbox" />
+          <span>显示详细活动（窗口标题 / 歌曲名）</span>
+        </label>
+        <span class="muted small">自动识别时把前台窗口标题附在活动后；标题可能包含文档名、网页内容，介意可关闭。</span>
+
+        <label class="row gap">
+          <input id="auto-start" type="checkbox" />
+          <span>开机自动启动</span>
+        </label>
+
+        <div class="actions">
+          <button id="save-settings" class="primary">保存设置</button>
+          <button id="test-connection" class="secondary">测试连接</button>
+        </div>
+
+        <p id="settings-result" class="muted small"></p>
+        <p id="auto-start-note" class="muted small" hidden>
+          当前以开发模式运行（electron .），开机自启只在打包安装后生效。
+        </p>
+
+        <div class="danger-zone">
+          <button id="open-admin" class="secondary">打开网站后台</button>
+          <button id="quit-app" class="danger">退出助手</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

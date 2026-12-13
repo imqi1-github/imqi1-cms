@@ -422,6 +422,12 @@ onMounted(() => {
         <FooterMusic />
       </div>
 
+      <!-- 站主状态：放在音乐胶囊下方；移动端收进右下角抽屉，展开时才显示 -->
+      <OwnerStatusWidget
+        v-if="!isTravelPage"
+        class="owner-status-drawer"
+        :class="isMobileButtonsOpen ? 'is-open' : ''" />
+
       <!-- 移动端：菜单切换按钮 -->
       <ClientOnly>
         <button
@@ -466,5 +472,22 @@ onMounted(() => {
 .fade-leave-to {
   opacity: 0;
   transform: scale(0.75);
+}
+
+/* 移动端：站主状态收进右下角抽屉，收起时完全不占位 */
+@media (width < 48rem) {
+  .owner-status-drawer:not(.is-open) {
+    display: none;
+  }
+  .owner-status-drawer.is-open {
+    animation: owner-status-pop 0.3s ease;
+  }
+}
+
+@keyframes owner-status-pop {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.75);
+  }
 }
 </style>

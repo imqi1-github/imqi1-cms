@@ -714,6 +714,13 @@ export default defineNuxtConfig({
     "/api/contents/likes/**": {
       ...(isProduction ? { headers: { "Cache-Control": "no-store" } } : {}),
     },
+    // 站主状态与桌面助手接口：实时且带设备态，绝不能进边缘缓存
+    "/api/owner/**": {
+      ...(isProduction ? { headers: { "Cache-Control": "no-store" } } : {}),
+    },
+    "/api/agent/**": {
+      ...(isProduction ? { headers: { "Cache-Control": "no-store" } } : {}),
+    },
     ...(isProduction &&
     siteConfig.site.cdnUrl &&
     siteConfig.site.cdnUrl.startsWith("http")
