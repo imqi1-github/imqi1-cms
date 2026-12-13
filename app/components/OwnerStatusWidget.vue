@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from "vue";
+
 import { OWNER_STATE_LABELS } from "#shared/constants";
-import type { PublicOwnerStatus } from "#shared/owner";
-import type { OwnerStatusResponse } from "~/types/apis/owner";
+import { formatVisitorText } from "#shared/realtime";
+import type {
+  StatusMarqueeMetric,
+  StatusSlide,
+  StatusSlideKey,
+} from "~/types/components/owner-status";
 
-const STATUS_POLL_MS = 30_000;
-
-const status = ref<PublicOwnerStatus | null>(null);
-let statusTimer: ReturnType<typeof setInterval> | null = null;
-let statusInFlight = false;
+const { owner: status, visitors } = useRealtimeStatus();
 
 const online = computed(() => !!status.value?.online);
 const activityText = computed(() => {
@@ -54,50 +56,6 @@ const segments = computed(() =>
     }),
 );
 const stateLabel = computed(() => (status.value ? OWNER_STATE_LABELS[status.value.state] : "离线"));
-const dotClass = computed(() => {
-  if (!online.value) return "bg-slate-400 dark:bg-slate-500";
-  if (status.value?.state === "busy") return "bg-amber-500";
-  if (status.value?.state === "away") return "bg-slate-400";
-  return "bg-emerald-500";
-});
-// 横向跑马灯：单行视口装不下时，整段文字左右往复滚动
-const MARQUEE_SPEED_PX_PER_SEC = 45;
-const marqueeViewport = ref<HTMLElement | null>(null);
-const isOverflowing = ref(false);
-const marqueeDistance = ref(0);
-const marqueeDurationMs = ref(0);
-let marqueeObserver: ResizeObserver | null = null;
-
-function measureMarqueeOverflow() {
-  const viewport = marqueeViewport.value;
-  const content = viewport?.firstElementChild as HTMLElement | null;
-  if (!viewport || !content) {
-    isOverflowing.value = false;
-    return;
-  }
-  const distance = Math.max(0, content.offsetWidth - viewport.clientWidth);
-  isOverflowing.value = distance > 1;
-  marqueeDistance.value = distance;
-  // 单程占周期 30%，按距离折算总时长，保证不同长度文本滚动速度一致
-  marqueeDurationMs.value = Math.round((distance / MARQUEE_SPEED_PX_PER_SEC / 0.3) * 1000);
-}
-
-function observeMarquee() {
-  marqueeObserver?.disconnect();
-  const viewport = marqueeViewport.value;
-  if (!viewport) {
-    isOverflowing.value = false;
-    return;
-  }
-  marqueeObserver = new ResizeObserver(measureMarqueeOverflow);
-  marqueeObserver.observe(viewport);
-  const content = viewport.firstElementChild;
-  if (content) marqueeObserver.observe(content);
-  measureMarqueeOverflow();
-}
-
-watch(marqueeViewport, observeMarquee, { flush: "post" });
-
 const detailText = computed(() => {
   if (!status.value) return "";
   if (!online.value) {
@@ -106,101 +64,281 @@ const detailText = computed(() => {
   return `站主${stateLabel.value} · ${segments.value.map(segment => segment.text).join(" + ")}`;
 });
 
-async function refreshStatus() {
-  if (statusInFlight || document.visibilityState === "hidden") return;
-  statusInFlight = true;
-  try {
-    const res = await $fetch<OwnerStatusResponse>("/api/owner/status");
-    status.value = res.data;
-  } catch {
-    // 公开状态接口失败不打扰访客，保持上次展示
-  } finally {
-    statusInFlight = false;
-  }
+const visitorText = computed(() =>
+  visitors.value && visitors.value.total > 0 ? formatVisitorText(visitors.value) : "",
+);
+
+/** 站主状态与在线访客交替展示，任一时刻只亮一张；未配令牌时只剩访客这一张 */
+const slides = computed<StatusSlide[]>(() => {
+  const list: StatusSlide[] = [];
+  if (status.value) list.push({ key: "owner" });
+  if (visitorText.value) list.push({ key: "visitors" });
+  return list;
+});
+const hasVisitorSlide = computed(() => slides.value.length > 1);
+const activeKey = ref<StatusSlideKey>("owner");
+const activeLabel = computed(() => (activeKey.value === "visitors" ? "在线访客" : "站主状态"));
+const activeDetail = computed(() => (activeKey.value === "visitors" ? visitorText.value : detailText.value));
+
+const dotOnline = computed(() => (activeKey.value === "visitors" ? true : online.value));
+const dotClass = computed(() => {
+  if (activeKey.value === "visitors") return "bg-sky-500";
+  if (!online.value) return "bg-slate-400 dark:bg-slate-500";
+  if (status.value?.state === "busy") return "bg-amber-500";
+  if (status.value?.state === "away") return "bg-slate-400";
+  return "bg-emerald-500";
+});
+const dotPingClass = computed(() => (activeKey.value === "visitors" ? "bg-sky-400" : "bg-emerald-400"));
+
+// 横向跑马灯：单行视口装不下时往返滚动；滚完一轮后与另一张幻灯片交叉淡入淡出
+const MARQUEE_SPEED_PX_PER_SEC = 45;
+const MARQUEE_MIN_CYCLE_MS = 8000;
+const MARQUEE_MAX_CYCLE_MS = 24_000;
+const STATIC_DWELL_MS = 6000;
+
+function emptyMetric(): StatusMarqueeMetric {
+  return { overflowing: false, distance: 0 };
 }
 
-function onVisibilityChange() {
-  if (document.visibilityState === "visible") void refreshStatus();
+const viewports = ref<Partial<Record<StatusSlideKey, HTMLElement | null>>>({});
+const metrics = reactive<Record<StatusSlideKey, StatusMarqueeMetric>>({
+  owner: emptyMetric(),
+  visitors: emptyMetric(),
+});
+let marqueeObserver: ResizeObserver | null = null;
+
+function measureSlide(key: StatusSlideKey) {
+  const viewport = viewports.value[key];
+  const content = viewport?.firstElementChild as HTMLElement | null;
+  const metric = metrics[key];
+  if (!viewport || !content) {
+    Object.assign(metric, emptyMetric());
+    return;
+  }
+  const distance = Math.max(0, content.offsetWidth - viewport.clientWidth);
+  metric.overflowing = distance > 1;
+  metric.distance = distance;
 }
+
+/** 两张幻灯片共用同一个滚动周期，避免短文本几秒就滚完显得过快 */
+const sharedCycleMs = computed(() => {
+  const distance = Math.max(metrics.owner.distance, metrics.visitors.distance);
+  if (distance <= 1) return 0;
+  const cycle = Math.round((distance / MARQUEE_SPEED_PX_PER_SEC / 0.3) * 1000);
+  return Math.min(MARQUEE_MAX_CYCLE_MS, Math.max(MARQUEE_MIN_CYCLE_MS, cycle));
+});
+
+function setViewport(key: StatusSlideKey, el: Element | ComponentPublicInstance | null) {
+  const element = el instanceof HTMLElement ? el : null;
+  const previous = viewports.value[key];
+  viewports.value[key] = element;
+  if (marqueeObserver && previous && previous !== element) {
+    marqueeObserver.unobserve(previous);
+    if (previous.firstElementChild) marqueeObserver.unobserve(previous.firstElementChild);
+  }
+  if (element && marqueeObserver) {
+    marqueeObserver.observe(element);
+    if (element.firstElementChild) marqueeObserver.observe(element.firstElementChild);
+  }
+  void nextTick(() => measureSlide(key));
+}
+
+function marqueeStyle(key: StatusSlideKey) {
+  const metric = metrics[key];
+  if (!metric.overflowing || !sharedCycleMs.value) return undefined;
+  return {
+    "--status-marquee-distance": `-${metric.distance}px`,
+    "--status-marquee-duration": `${sharedCycleMs.value}ms`,
+  };
+}
+
+function marqueeActive(key: StatusSlideKey) {
+  return activeKey.value === key && metrics[key].overflowing;
+}
+
+let dwellTimer: ReturnType<typeof setTimeout> | null = null;
+let started = false;
+
+function clearDwell() {
+  if (dwellTimer) clearTimeout(dwellTimer);
+  dwellTimer = null;
+}
+
+// 用定时器切页而不是 animationiteration：活动文案（窗口标题）频繁变化会重置动画，导致迟迟不切
+function scheduleDwell() {
+  clearDwell();
+  if (slides.value.length < 2) return;
+  // 不溢出的那张也停留同样长的时间，避免访客页一闪而过
+  dwellTimer = setTimeout(switchSlide, Math.max(STATIC_DWELL_MS, sharedCycleMs.value + 400));
+}
+
+function switchSlide() {
+  const list = slides.value;
+  if (list.length < 2) return;
+  const index = list.findIndex(slide => slide.key === activeKey.value);
+  activeKey.value = list[(index + 1) % list.length]?.key ?? "owner";
+  scheduleDwell();
+}
+
+// 只看幻灯片种类有没有变化；状态每秒/每 15 秒刷新时不能重置停留计时
+const slideKeys = computed(() => slides.value.map(slide => slide.key).join(","));
+
+watch(
+  slideKeys,
+  () => {
+    const list = slides.value;
+    if (!list.some(slide => slide.key === activeKey.value)) {
+      // 只用访客一张时没有 owner 可退回，落到第一张存在的幻灯片
+      activeKey.value = list[0]?.key ?? "owner";
+    }
+    if (import.meta.client && started) scheduleDwell();
+  },
+  { immediate: true },
+);
+
+// 文案变化只重新测量，不重置停留计时
+watch([online, visitorText, detailText], () => {
+  void nextTick(() => {
+    measureSlide("owner");
+    measureSlide("visitors");
+  });
+});
 
 onMounted(() => {
-  void refreshStatus();
-  statusTimer = setInterval(() => void refreshStatus(), STATUS_POLL_MS);
-  document.addEventListener("visibilitychange", onVisibilityChange);
+  marqueeObserver = new ResizeObserver(entries => {
+    const keys = new Set<StatusSlideKey>();
+    for (const entry of entries) {
+      const key = (entry.target.parentElement?.dataset.slideKey
+        ?? (entry.target as HTMLElement).dataset.slideKey) as StatusSlideKey | undefined;
+      if (key === "owner" || key === "visitors") keys.add(key);
+    }
+    keys.forEach(measureSlide);
+  });
+  for (const key of ["owner", "visitors"] as const) {
+    const element = viewports.value[key];
+    if (!element) continue;
+    marqueeObserver.observe(element);
+    if (element.firstElementChild) marqueeObserver.observe(element.firstElementChild);
+  }
+  measureSlide("owner");
+  measureSlide("visitors");
+  started = true;
+  scheduleDwell();
 });
 
 onUnmounted(() => {
-  if (statusTimer) clearInterval(statusTimer);
+  clearDwell();
   marqueeObserver?.disconnect();
-  document.removeEventListener("visibilitychange", onVisibilityChange);
 });
 </script>
 
 <template>
   <div
-    v-if="status"
-    class="group relative flex h-7.5 max-w-60 items-center gap-2 overflow-hidden rounded-full border border-gray-200 bg-white py-0.75 pr-2.5 pl-2 text-xs max-md:max-w-48 dark:border-gray-700 dark:bg-slate-800"
+    v-if="status || visitorText"
+    class="group relative flex h-7.5 items-center gap-2 overflow-hidden rounded-full border border-gray-200 bg-white py-0.75 pr-2 pl-2.5 text-xs dark:border-gray-700 dark:bg-slate-800"
+    :class="hasVisitorSlide ? 'w-40 max-md:w-36' : 'max-w-40 max-md:max-w-36'"
     role="status"
-    :aria-label="detailText"
-  >
-    <span class="relative flex size-2 shrink-0">
-      <span v-if="online" class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-      <span class="relative inline-flex size-2 rounded-full" :class="dotClass" />
-    </span>
-    <span class="flex min-w-0 flex-1 items-center gap-1 font-medium text-gray-900 dark:text-gray-100">
-      <!-- 单行视口：溢出时整段文字横向跑马灯 -->
-      <span v-if="online" ref="marqueeViewport" class="relative h-4 min-w-0 flex-1 overflow-hidden">
+    :aria-label="activeDetail">
+    <span class="relative h-4 min-w-0 flex-1 font-medium text-gray-900 dark:text-gray-100">
+      <!-- 站主状态 -->
+      <span class="status-slide" :class="{ 'is-active': activeKey === 'owner' }" :aria-hidden="activeKey !== 'owner'">
         <span
-          class="inline-block whitespace-nowrap leading-4"
-          :class="{ 'owner-marquee': isOverflowing }"
-          :style="
-            isOverflowing
-              ? {
-                  '--owner-marquee-distance': `-${marqueeDistance}px`,
-                  '--owner-marquee-duration': `${marqueeDurationMs}ms`,
-                }
-              : undefined
-          ">
-          <template v-for="(segment, index) in segments" :key="`${segment.text}-${index}`">
-            <span v-if="index" class="mx-0.5 text-gray-400 dark:text-gray-500">+</span>
+          v-if="online"
+          :ref="el => setViewport('owner', el)"
+          data-slide-key="owner"
+          class="relative h-4 min-w-0 flex-1 overflow-hidden">
+          <span
+            class="inline-block whitespace-nowrap leading-4"
+            :class="{ 'status-marquee': marqueeActive('owner') }"
+            :style="marqueeStyle('owner')">
+            <template v-for="(segment, index) in segments" :key="`${segment.text}-${index}`">
+              <span v-if="index" class="mx-0.5 text-gray-400 dark:text-gray-500">+</span>
+              <Icon
+                v-if="segment.icon"
+                :name="segment.icon"
+                class="relative -top-0.5 mr-0.5 inline-block size-3.5 align-middle"
+                aria-hidden="true" />
+              <span>{{ segment.text }}</span>
+            </template>
+          </span>
+        </span>
+        <template v-else>
+          <span class="shrink-0">离线</span>
+          <span v-if="lastSeenText" class="min-w-0 truncate text-gray-400 dark:text-gray-500"
+            >· 最后在线 {{ lastSeenText }}</span
+          >
+        </template>
+      </span>
+      <!-- 在线访客：城市与人数的聚合 -->
+      <span
+        v-if="visitorText"
+        class="status-slide"
+        :class="{ 'is-active': activeKey === 'visitors' }"
+        :aria-hidden="activeKey !== 'visitors'">
+        <span
+          :ref="el => setViewport('visitors', el)"
+          data-slide-key="visitors"
+          class="relative h-4 min-w-0 flex-1 overflow-hidden">
+          <span
+            class="inline-block whitespace-nowrap leading-4"
+            :class="{ 'status-marquee': marqueeActive('visitors') }"
+            :style="marqueeStyle('visitors')">
             <Icon
-              v-if="segment.icon"
-              :name="segment.icon"
+              name="ri:map-pin-2-line"
               class="relative -top-0.5 mr-0.5 inline-block size-3.5 align-middle"
               aria-hidden="true" />
-            <span>{{ segment.text }}</span>
-          </template>
+            <span>{{ visitorText }}</span>
+          </span>
         </span>
       </span>
-      <template v-else>
-        <span class="shrink-0">离线</span>
-        <span v-if="lastSeenText" class="min-w-0 truncate text-gray-400 dark:text-gray-500"
-          >· 最后在线 {{ lastSeenText }}</span
-        >
-      </template>
     </span>
-    <!-- 悬浮覆盖层：说明这颗胶囊的用途，交互与音乐胶囊一致 -->
+    <span class="relative flex size-2 shrink-0">
+      <span
+        v-if="dotOnline"
+        class="absolute inline-flex size-full animate-ping rounded-full opacity-60"
+        :class="dotPingClass" />
+      <span class="relative inline-flex size-2 rounded-full transition-colors duration-300" :class="dotClass" />
+    </span>
+    <!-- 悬浮覆盖层：说明这张幻灯片的用途，交互与音乐胶囊一致 -->
     <span
       class="absolute inset-0 z-2 flex items-center justify-center bg-blue-600 text-xs text-white opacity-0 transition-opacity duration-150 ease-in-out group-hover:opacity-100">
-      站主状态
+      {{ activeLabel }}
     </span>
   </div>
 </template>
 
 <style scoped>
-/* 左端停留 → 匀速滚到右端 → 硬停 → 匀速回到左端 */
-.owner-marquee {
-  animation: owner-marquee-scroll var(--owner-marquee-duration, 8s) linear infinite;
+/* 两张幻灯片叠在同一条胶囊里，切换时交叉淡入淡出 */
+.status-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 360ms ease-in-out;
 }
 
-@keyframes owner-marquee-scroll {
+/* 当前页留在文档流里撑开胶囊宽度，淡出页绝对定位叠在上层 */
+.status-slide.is-active {
+  position: relative;
+  inset: auto;
+  opacity: 1;
+}
+
+/* 左端停留 → 匀速滚到右端 → 硬停 → 匀速回到左端 */
+.status-marquee {
+  animation: status-marquee-scroll var(--status-marquee-duration, 8s) linear infinite;
+}
+
+@keyframes status-marquee-scroll {
   0%,
   20% {
     transform: translateX(0);
   }
   50%,
   70% {
-    transform: translateX(var(--owner-marquee-distance, 0px));
+    transform: translateX(var(--status-marquee-distance, 0px));
   }
   100% {
     transform: translateX(0);
@@ -208,7 +346,7 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .owner-marquee {
+  .status-marquee {
     animation: none;
   }
 }

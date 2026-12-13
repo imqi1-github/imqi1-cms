@@ -1,0 +1,248 @@
+import { REALTIME_CITY_LIMIT, type RealtimeCityCount, type RealtimeVisitors } from "#shared/realtime";
+import type { PublicOwnerStatus } from "#shared/owner";
+import { ownerAgentTokenConfigured } from "#server/utils/owner-auth";
+import { getPublicOwnerStatus } from "#server/utils/owner-status";
+import { resolveCity } from "#server/utils/ip-location";
+
+/** 只依赖 peer 的发送/关闭能力，便于测试注入假 peer */
+export interface RealtimePeerLike {
+  id: string;
+  send(data: string): unknown;
+  close(code?: number, reason?: string): void;
+}
+
+interface VisitorRecord {
+  city: string | null;
+  peers: Set<string>;
+}
+
+interface PeerRecord {
+  peer: RealtimePeerLike;
+  visitorId: string;
+  lastActivity: number;
+}
+
+interface RealtimeState {
+  peers: Map<string, PeerRecord>;
+  visitors: Map<string, VisitorRecord>;
+  cityCounts: Map<string, number>;
+  joinLimits: Map<string, { count: number; resetAt: number }>;
+  broadcastTimer: ReturnType<typeof setTimeout> | null;
+  ownerTimer: ReturnType<typeof setInterval> | null;
+  sweepTimer: ReturnType<typeof setInterval> | null;
+  lastVisitorsJson: string;
+  lastOwnerJson: string;
+}
+
+// 全局单例：Nitro dev 热重载会重建模块，状态挂在 globalThis 才不会被清空
+const globalState = globalThis as unknown as { __imqi1RealtimeState?: RealtimeState };
+
+function createState(): RealtimeState {
+  return {
+    peers: new Map(),
+    visitors: new Map(),
+    cityCounts: new Map(),
+    joinLimits: new Map(),
+    broadcastTimer: null,
+    ownerTimer: null,
+    sweepTimer: null,
+    lastVisitorsJson: "",
+    lastOwnerJson: "",
+  };
+}
+
+function state(): RealtimeState {
+  return (globalState.__imqi1RealtimeState ??= createState());
+}
+
+const MAX_PEERS = 20_000;
+const JOIN_LIMIT_PER_MINUTE = 60;
+const IDLE_MS = 80_000;
+const SWEEP_MS = 30_000;
+// 心跳 15s 一次，10s 检查一次足以在 60s TTL 到期后及时广播离线
+const OWNER_TICK_MS = 10_000;
+// 连接抖动时合并广播，避免每次 join/leave 都向全部连接发一遍
+const BROADCAST_DEBOUNCE_MS = 400;
+
+export function sendToPeer(peer: RealtimePeerLike, data: string) {
+  try {
+    const result = peer.send(data);
+    // crossws 的 send 可能同步返回 bufferedAmount，也可能返回适配器自己的 Promise
+    if (result && typeof (result as Promise<void>).catch === "function") {
+      void (result as Promise<void>).catch(() => {});
+    }
+  } catch {
+    // 对端已断开时 send 会抛，交给 close 钩子清理
+  }
+}
+
+function cityLabel(city: Awaited<ReturnType<typeof resolveCity>>): string | null {
+  if (city.city) return city.city;
+  if (city.province) return city.province;
+  if (city.isDomestic) return null;
+  return city.country || null;
+}
+
+export function buildVisitors(): RealtimeVisitors {
+  const current = state();
+  const cities: RealtimeCityCount[] = [...current.cityCounts.entries()]
+    .filter(([, count]) => count > 0)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN"))
+    .slice(0, REALTIME_CITY_LIMIT);
+  return { total: current.visitors.size, cities };
+}
+
+async function getOwnerSnapshot(): Promise<PublicOwnerStatus | null> {
+  return ownerAgentTokenConfigured() ? getPublicOwnerStatus() : null;
+}
+
+function broadcast(message: unknown) {
+  const current = state();
+  const data = JSON.stringify(message);
+  for (const { peer } of current.peers.values()) sendToPeer(peer, data);
+}
+
+function scheduleVisitorsBroadcast() {
+  const current = state();
+  if (current.broadcastTimer) return;
+  current.broadcastTimer = setTimeout(() => {
+    current.broadcastTimer = null;
+    const visitors = buildVisitors();
+    const message = { type: "visitors", visitors };
+    const data = JSON.stringify(message);
+    if (data === current.lastVisitorsJson) return;
+    current.lastVisitorsJson = data;
+    for (const { peer } of current.peers.values()) sendToPeer(peer, data);
+  }, BROADCAST_DEBOUNCE_MS);
+  current.broadcastTimer.unref?.();
+}
+
+async function broadcastOwnerIfChanged() {
+  const current = state();
+  const owner = await getOwnerSnapshot();
+  const data = JSON.stringify(owner);
+  if (data === current.lastOwnerJson) return;
+  current.lastOwnerJson = data;
+  broadcast({ type: "owner", owner });
+}
+
+/** 心跳/后台改状态后调用：立即把新状态推给所有在线访客 */
+export function publishOwnerStatus() {
+  void broadcastOwnerIfChanged();
+}
+
+function startTimers() {
+  const current = state();
+  if (current.ownerTimer && current.sweepTimer) return;
+
+  current.ownerTimer ??= setInterval(() => void broadcastOwnerIfChanged(), OWNER_TICK_MS);
+  current.ownerTimer.unref?.();
+
+  current.sweepTimer ??= setInterval(() => {
+    const now = Date.now();
+    for (const [peerId, record] of current.peers) {
+      if (now - record.lastActivity <= IDLE_MS) continue;
+      try {
+        record.peer.close(1001, "idle");
+      } catch {
+        // 已断开
+      }
+      unregisterPeer(peerId);
+    }
+  }, SWEEP_MS);
+  current.sweepTimer.unref?.();
+}
+
+function allowJoin(ip: string): boolean {
+  const current = state();
+  const now = Date.now();
+  const entry = current.joinLimits.get(ip);
+  if (!entry || now > entry.resetAt) {
+    // 简单上限，防止大量伪造 IP 时内存无界增长
+    if (current.joinLimits.size >= 20_000) current.joinLimits.clear();
+    current.joinLimits.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (entry.count >= JOIN_LIMIT_PER_MINUTE) return false;
+  entry.count += 1;
+  return true;
+}
+
+/** 注册一条连接；超过全局上限或同 IP 建连过快时返回 false（调用方负责 close） */
+export function registerPeer(peer: RealtimePeerLike, visitorId: string, ip: string): boolean {
+  const current = state();
+  if (current.peers.size >= MAX_PEERS || !allowJoin(ip)) return false;
+
+  const existing = current.visitors.get(visitorId);
+  if (existing) {
+    existing.peers.add(peer.id);
+  } else {
+    current.visitors.set(visitorId, { city: null, peers: new Set([peer.id]) });
+  }
+  current.peers.set(peer.id, { peer, visitorId, lastActivity: Date.now() });
+  startTimers();
+
+  // 城市解析走本地 qqwry 缓存，异步完成后补一次广播
+  void resolveCity(ip)
+    .then(city => {
+      const label = cityLabel(city);
+      if (!label) return;
+      const record = current.visitors.get(visitorId);
+      if (!record || !record.peers.has(peer.id) || record.city) return;
+      record.city = label;
+      current.cityCounts.set(label, (current.cityCounts.get(label) ?? 0) + 1);
+      scheduleVisitorsBroadcast();
+    })
+    .catch(() => {});
+
+  scheduleVisitorsBroadcast();
+  return true;
+}
+
+export function unregisterPeer(peerId: string) {
+  const current = state();
+  const record = current.peers.get(peerId);
+  if (!record) return;
+  current.peers.delete(peerId);
+
+  const visitor = current.visitors.get(record.visitorId);
+  if (visitor) {
+    visitor.peers.delete(peerId);
+    if (visitor.peers.size === 0) {
+      current.visitors.delete(record.visitorId);
+      if (visitor.city) {
+        const next = (current.cityCounts.get(visitor.city) ?? 0) - 1;
+        if (next > 0) current.cityCounts.set(visitor.city, next);
+        else current.cityCounts.delete(visitor.city);
+      }
+    }
+  }
+  scheduleVisitorsBroadcast();
+}
+
+export function touchPeer(peerId: string) {
+  const record = state().peers.get(peerId);
+  if (record) record.lastActivity = Date.now();
+}
+
+/** 新连接的首帧：一次拿到站主状态与访客聚合 */
+export async function sendSnapshot(peer: RealtimePeerLike) {
+  const owner = await getOwnerSnapshot();
+  sendToPeer(peer, JSON.stringify({ type: "snapshot", owner, visitors: buildVisitors() }));
+  state().lastOwnerJson = JSON.stringify(owner);
+}
+
+/** 连接是否仍注册（open 里 await 之后确认对端没提前断开） */
+export function hasPeer(peerId: string): boolean {
+  return state().peers.has(peerId);
+}
+
+/** 仅供测试：清空状态与定时器 */
+export function resetRealtimeStateForTests() {
+  const current = state();
+  if (current.broadcastTimer) clearTimeout(current.broadcastTimer);
+  if (current.ownerTimer) clearInterval(current.ownerTimer);
+  if (current.sweepTimer) clearInterval(current.sweepTimer);
+  globalState.__imqi1RealtimeState = createState();
+}

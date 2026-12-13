@@ -152,6 +152,27 @@ location ~ ^/(uploads)/ {
   }
 
 # ============================================
+# 实时状态 WebSocket（站主状态 + 在线访客共用）
+# 必须单独一段并显式透传 Upgrade，否则会被下面的 location / 降级成普通 HTTP
+# ============================================
+location = /api/realtime {
+    proxy_pass http://127.0.0.1:${portProd};
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    # 连接由客户端 25s 心跳保活；超时给足余量，避免空闲时被 nginx 掐断
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
+    proxy_buffering off;
+    proxy_no_cache 1;
+    proxy_cache_bypass 1;
+}
+
+# ============================================
 # 反向代理到 Node.js 服务，若在宝塔面板的伪静态中则本段不用复制
 # ============================================
 

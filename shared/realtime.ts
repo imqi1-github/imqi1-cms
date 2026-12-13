@@ -1,0 +1,38 @@
+import type { PublicOwnerStatus } from "#shared/owner";
+
+/** 单个城市（或省级）的在线访客数，按人数降序 */
+export interface RealtimeCityCount {
+  name: string;
+  count: number;
+}
+
+/** 聚合后的在线访客：total 是按浏览器去重后的访客数，cities 只保留前几名 */
+export interface RealtimeVisitors {
+  total: number;
+  cities: RealtimeCityCount[];
+}
+
+/** WS 推送与首帧快照共用的消息体 */
+export type RealtimeServerMessage =
+  | { type: "snapshot"; owner: PublicOwnerStatus | null; visitors: RealtimeVisitors }
+  | { type: "owner"; owner: PublicOwnerStatus | null }
+  | { type: "visitors"; visitors: RealtimeVisitors }
+  | { type: "pong"; at: number };
+
+export type RealtimeClientMessage = { type: "ping" };
+
+/** 城市列表只展示前几名，完整人数靠 total 表达 */
+export const REALTIME_CITY_LIMIT = 3;
+
+/** 「成都x2，北京等 5 人在线」；同城多人时标人数，单城市时去掉「等」 */
+export function formatVisitorText(visitors: RealtimeVisitors): string {
+  const total = Math.max(0, visitors.total);
+  if (total === 0) return "暂无访客在线";
+  const cities = visitors.cities.filter(city => city.name);
+  const first = cities[0];
+  if (!first) return `${total}人在线`;
+  // 只有一座城市且人数全对得上时才省略「等」，否则会让人误以为所有人都在这座城市
+  if (cities.length === 1 && first.count >= total) return `${first.name}${total}人在线`;
+  const labels = cities.map(city => (city.count > 1 ? `${city.name}x${city.count}` : city.name));
+  return `${labels.join("，")}等${total}人在线`;
+}
