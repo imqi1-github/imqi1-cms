@@ -479,6 +479,8 @@ export default defineNuxtConfig({
     ignore: nitroIgnore,
     experimental: {
       openAPI: false,
+      // 站主状态与在线访客共用 /api/realtime 一条 WebSocket，见 server/routes/api/realtime.ts
+      websocket: true,
     },
     storage: {
       // Nuxt 的 payload 缓存用 URL 做键，unstorage normalizeKey 会在 ? 处截断：

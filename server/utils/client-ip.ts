@@ -34,8 +34,11 @@ function isTrustedProxy(peer: string): boolean {
     .some(entry => matchIpPattern(peer, entry));
 }
 
-export function getClientIp(event: H3Event): string {
-  const peer = normalizeIp(event.context.clientAddress ?? event.node.req.socket.remoteAddress ?? "");
+type HeaderReader = (name: string) => string | null | undefined;
+
+/** HTTP 与 WebSocket 升级请求共用；headers 读取器按运行环境注入 */
+export function resolveClientIp(rawPeer: string | null | undefined, readHeader: HeaderReader): string {
+  const peer = normalizeIp(rawPeer ?? "");
 
   // 非受信对端（如 node 直连暴露）：头可能被伪造，直接用对端地址，丢弃代理头
   if (!isTrustedProxy(peer)) {
@@ -44,12 +47,12 @@ export function getClientIp(event: H3Event): string {
 
   // 受信代理：沿用 x-real-ip → x-forwarded-for 最右段 → 对端 的回退链
   // （右段由最近可信代理追加，左段可被客户端伪造）
-  const realIp = getHeader(event, "x-real-ip");
+  const realIp = readHeader("x-real-ip");
   if (typeof realIp === "string" && realIp.trim().length > 0) {
     return normalizeIp(realIp);
   }
 
-  const xff = getHeader(event, "x-forwarded-for");
+  const xff = readHeader("x-forwarded-for");
   if (typeof xff === "string" && xff.trim().length > 0) {
     const parts = xff.split(",");
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -61,4 +64,11 @@ export function getClientIp(event: H3Event): string {
   }
 
   return peer || "unknown";
+}
+
+export function getClientIp(event: H3Event): string {
+  return resolveClientIp(
+    event.context.clientAddress ?? event.node.req.socket.remoteAddress,
+    name => getHeader(event, name),
+  );
 }
