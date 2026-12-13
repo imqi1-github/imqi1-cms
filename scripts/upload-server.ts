@@ -133,7 +133,7 @@ async function concurrentUpload(sftp, files) {
     errors: [],
   }
   const executing = []
-  const remoteDirs = new Set()
+  const remoteDirs = new Map()
   const pc = new ProgressConsole()
   const total = files.length
 
@@ -144,10 +144,13 @@ async function concurrentUpload(sftp, files) {
       const remoteDir = path.posix.dirname(remotePath)
 
       try {
-        if (!remoteDirs.has(remoteDir)) {
-          await ensureRemoteDir(sftp, remoteDir)
-          remoteDirs.add(remoteDir)
+        // 同一新目录的并发文件共用一次 mkdir，否则后到者会撞上「已存在」被误报为失败
+        let dirPromise = remoteDirs.get(remoteDir)
+        if (!dirPromise) {
+          dirPromise = ensureRemoteDir(sftp, remoteDir)
+          remoteDirs.set(remoteDir, dirPromise)
         }
+        await dirPromise
 
         await uploadFile(sftp, file, remotePath)
         results.success++
