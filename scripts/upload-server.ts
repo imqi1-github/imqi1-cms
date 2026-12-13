@@ -1,4 +1,6 @@
+import crypto from 'crypto'
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { createRequire } from 'module'
@@ -21,6 +23,9 @@ const args = process.argv.slice(2)
 const isDryRun = args.includes('--dry-run')
 // 默认不上传 node_modules 与 runtime-assets；加 --node-modules 才一并上传
 const includeNodeModules = args.includes('--node-modules')
+// 增量上传：按远端清单的 sha256 跳过未变文件（只看大小会漏掉同尺寸改动）
+const isIncremental = args.includes('--incremental')
+const MANIFEST_NAME = '.upload-manifest.json'
 
 const config = {
   host: process.env.SERVER_HOST,
@@ -126,10 +131,62 @@ async function uploadFile(sftp, localPath, remotePath, maxRetries = 3) {
   throw lastError
 }
 
+function relativePathOf(file) {
+  return path.relative(SOURCE_DIR, file).replace(/\\/g, '/')
+}
+
+function hashFile(file) {
+  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+}
+
+function tempManifestFile() {
+  return path.join(os.tmpdir(), `imqi1-upload-manifest-${process.pid}.json`)
+}
+
+// 远端清单缺失或损坏时返回空表，按全量处理
+async function readRemoteManifest(sftp) {
+  const tmpFile = tempManifestFile()
+  try {
+    await sftp.get(toRemotePath(config.remoteDir, MANIFEST_NAME), tmpFile)
+    const parsed = JSON.parse(fs.readFileSync(tmpFile, 'utf8'))
+    return parsed?.version === 1 && parsed.files && typeof parsed.files === 'object' ? parsed.files : {}
+  } catch {
+    return {}
+  } finally {
+    fs.rmSync(tmpFile, { force: true })
+  }
+}
+
+async function writeRemoteManifest(sftp, manifest) {
+  const tmpFile = tempManifestFile()
+  try {
+    fs.writeFileSync(tmpFile, JSON.stringify(manifest))
+    await sftp.fastPut(tmpFile, toRemotePath(config.remoteDir, MANIFEST_NAME))
+  } finally {
+    fs.rmSync(tmpFile, { force: true })
+  }
+}
+
+// 只有内容哈希与远端清单一致才跳过
+async function filterIncremental(sftp, files) {
+  const remoteHashes = await readRemoteManifest(sftp)
+  const localHashes = new Map()
+  const pending = []
+  for (const file of files) {
+    const relativePath = relativePathOf(file)
+    const hash = hashFile(file)
+    localHashes.set(relativePath, hash)
+    if (remoteHashes[relativePath] === hash) continue
+    pending.push(file)
+  }
+  return { pending, skipped: files.length - pending.length, localHashes, remoteHashes }
+}
+
 async function concurrentUpload(sftp, files) {
   const results = {
     success: 0,
     failed: 0,
+    uploaded: [],
     errors: [],
   }
   const executing = []
@@ -139,7 +196,7 @@ async function concurrentUpload(sftp, files) {
 
   for (const file of files) {
     const promise = (async () => {
-      const relativePath = path.relative(SOURCE_DIR, file).replace(/\\/g, '/')
+      const relativePath = relativePathOf(file)
       const remotePath = toRemotePath(config.remoteDir, relativePath)
       const remoteDir = path.posix.dirname(remotePath)
 
@@ -154,6 +211,7 @@ async function concurrentUpload(sftp, files) {
 
         await uploadFile(sftp, file, remotePath)
         results.success++
+        results.uploaded.push(relativePath)
         pc.update({ top: `✓ ${relativePath}`, bar: { success: results.success, failed: results.failed, total } })
       } catch (error) {
         results.failed++
@@ -236,7 +294,39 @@ async function main() {
     })
 
     await ensureRemoteDir(sftp, config.remoteDir)
-    const results = await concurrentUpload(sftp, files)
+
+    let uploadFiles = files
+    let incrementalState = null
+    if (isIncremental) {
+      incrementalState = await filterIncremental(sftp, files)
+      const { pending, skipped } = incrementalState
+      console.log(`⚡ 增量模式：跳过 ${skipped} 个未变文件，待上传 ${pending.length} 个\n`)
+      uploadFiles = pending
+      if (uploadFiles.length === 0) {
+        console.log('✅ 远端已是最新，无需上传')
+        return
+      }
+    }
+
+    const results = await concurrentUpload(sftp, uploadFiles)
+
+    // 上传失败的文件保留旧哈希（或干脆不记），下次增量仍会重传
+    if (incrementalState) {
+      const uploaded = new Set(results.uploaded)
+      const manifest = { version: 1, files: {} }
+      for (const [relativePath, hash] of incrementalState.localHashes) {
+        if (uploaded.has(relativePath) || incrementalState.remoteHashes[relativePath] === hash) {
+          manifest.files[relativePath] = hash
+        } else if (incrementalState.remoteHashes[relativePath]) {
+          manifest.files[relativePath] = incrementalState.remoteHashes[relativePath]
+        }
+      }
+      try {
+        await writeRemoteManifest(sftp, manifest)
+      } catch (error) {
+        console.warn(`⚠️  远端清单写入失败（下次将多传一些文件）: ${error.message}`)
+      }
+    }
 
     console.log('\n' + '='.repeat(50))
     console.log('📊 上传完成统计:')
