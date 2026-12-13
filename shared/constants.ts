@@ -239,6 +239,45 @@ export const TEST_SITE_URL = "https://imqi1.test";
 /** TOTP issuer fixture：扫除测试内多处硬编码 "imqi1" 字符串 */
 export const TEST_TOTP_ISSUER = "imqi1";
 
+// ==================== 站主状态 / 桌面助手 ====================
+
+/** 站主状态；invisible 表示托盘在线但对网站隐身，offline 表示已退出 */
+export const OWNER_STATES = ["online", "busy", "away", "invisible", "offline"] as const;
+export type OwnerState = (typeof OWNER_STATES)[number];
+
+/** 状态来源：auto 由托盘读取前台应用，manual 为站主手动指定 */
+export const OWNER_ACTIVITY_SOURCES = ["auto", "manual"] as const;
+export type OwnerActivitySource = (typeof OWNER_ACTIVITY_SOURCES)[number];
+
+export const OWNER_STATE_LABELS: Record<OwnerState, string> = {
+  online: "在线",
+  busy: "忙碌",
+  away: "离开",
+  invisible: "隐身",
+  offline: "离线",
+};
+
+/** 托盘活动快捷项（英文动名词，可多选，用 " + " 连接）；站主也可输入自定义文字 */
+export const OWNER_ACTIVITY_PRESETS = [
+  "Coding",
+  "Writing",
+  "Editing",
+  "Musicing",
+  "Chatting",
+  "Browsing",
+  "Watching",
+  "Gaming",
+  "Resting",
+] as const;
+
+/** 心跳超过该时长未更新即视为离线（托盘每 15 秒心跳一次） */
+export const OWNER_ONLINE_TTL_MS = 60_000;
+
+export const OWNER_ACTIVITY_MAX_LENGTH = 80;
+
+/** 桌面助手固定 Bearer 令牌的环境变量名（不落库，重启后保持不变） */
+export const OWNER_AGENT_TOKEN_ENV = "OWNER_AGENT_TOKEN";
+
 // ==================== 错误码 ====================
 
 /** Prisma「记录不存在」错误码：并发删除竞态下映射为 404（判定见 server/utils/prisma.ts） */

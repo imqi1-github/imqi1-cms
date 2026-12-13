@@ -42,6 +42,7 @@ const pageTitle = computed(() => {
     '/admin/attachments': '附件管理',
     '/admin/subscribes': '订阅列表',
     '/admin/changelogs': '更新日志',
+    '/admin/desktop': '桌面助手',
     '/admin/settings': '系统设置',
     '/admin/cache': '缓存管理',
   }
@@ -131,6 +132,11 @@ const navItems = [
     title: '更新日志',
     href: '/admin/changelogs',
     icon: 'lucide:scroll-text',
+  },
+  {
+    title: '桌面助手',
+    href: '/admin/desktop',
+    icon: 'lucide:activity',
   },
   {
     title: '系统设置',

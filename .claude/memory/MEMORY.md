@@ -87,3 +87,6 @@
 - [schema 归属指纹](schema-fingerprint-attribution.md) — prisma/schema.prisma 首行是 SHA-256 前缀的归属证据；结构性改动必须刷新（算法在文件里），刻意不留脚本
 - [server-only 热修只改单个 chunk](hotfix-targeted-chunk-upload.md) — chunk 导入别名每次 build 都变；build hash 烘焙进 server 端，不能只传 .output/server；node --check 不解析导入，守卫要前置
 - [教程以文档站为权威](docs-site-is-authoritative-for-tutorials.md) — 教程正文写 X:/imqi1-docs 的 content/**/*.mdx（路由=文件路径）；README 只做速览+链接，不复述步骤；写完核实文件未被并发写入覆盖
+- [站主状态与桌面助手](owner-status-tray.md) — 不建表：状态存 Nitro 进程内存；/api/agent 用 .env OWNER_AGENT_TOKEN 且必须豁免 referer；状态 60s 新鲜度 + 手动状态双向联动；状态胶囊在右下页脚音乐胶囊下方（分类只出图标+窗口标题详情，hover 显示「站主状态」）
+- [桌面助手 Windows 打包](desktop-electron-builder-windows.md) — winCodeSign 符号链接失败要预置 rcedit，别关 signAndEditExecutable（连图标一起丢）；图标源 public/imgs/imqi1.svg → build/icon.png + 内嵌托盘 PNG
+- [宝塔 API 白名单是动态 IP](bt-api-ip-whitelist-dynamic.md) — restart:server 报 IP校验失败 = 本机公网 IP 变了；改 /www/server/panel/config/api.json 的 limit_addr（IPv4+IPv6），改前备份

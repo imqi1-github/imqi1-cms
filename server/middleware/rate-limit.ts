@@ -52,6 +52,8 @@ const RULES: RateRule[] = [
   { method: "POST", prefix: "/api/links", limit: linksApplyLimit(), windowSec: 3600, keyHint: "links:apply" },
   // 邮件相关：每小时 10 次（防发件耗尽）
   { method: "POST", prefix: "/api/admin/mail/", limit: 10, windowSec: 3600, keyHint: "admin:mail" },
+  // 桌面助手：15s 一次心跳；令牌已在 handler 校验，这里只防令牌爆破
+  { method: "ANY", prefix: "/api/agent/", limit: 120, windowSec: 60, keyHint: "agent:all" },
 ];
 
 function matchRule(method: string, path: string): RateRule | null {
