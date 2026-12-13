@@ -42,7 +42,7 @@ describe("admin/likes 计数（草稿不归零）", () => {
     });
 
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(countsHandler, { method: "GET", cookie });
+    const r = (await callAdmin(countsHandler, { method: "GET", cookie })) as Awaited<ReturnType<typeof countsHandler>>;
 
     expect(capturedArgs?.where).toBeUndefined();
     expect(r.data).toEqual({ "7": 3 });
@@ -56,11 +56,11 @@ describe("admin/likes 计数（草稿不归零）", () => {
     });
 
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(countsHandler, {
+    const r = (await callAdmin(countsHandler, {
       method: "GET",
       cookie,
       url: "/api/admin/likes/counts?cids=7,8,8,abc",
-    });
+    })) as Awaited<ReturnType<typeof countsHandler>>;
 
     expect(capturedArgs?.where).toEqual({ cid: { in: [7, 8] } });
     expect(r.data).toEqual({ "7": 3, "8": 0 });
@@ -68,7 +68,11 @@ describe("admin/likes 计数（草稿不归零）", () => {
 
   test("点赞明细：草稿文章可查（不再 404）", async () => {
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(detailHandler, { method: "GET", cookie, params: { cid: "7" } });
+    const r = (await callAdmin(detailHandler, {
+      method: "GET",
+      cookie,
+      params: { cid: "7" },
+    })) as Awaited<ReturnType<typeof detailHandler>>;
 
     expect(r.success).toBe(true);
     expect(r.data.article.cid).toBe(7);
