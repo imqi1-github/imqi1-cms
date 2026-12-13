@@ -19,8 +19,6 @@ const api = {
   testConnection: (): Promise<{ ok: boolean; error: string | null }> =>
     ipcRenderer.invoke("agent:test-connection"),
 
-  openAdmin: (): Promise<void> => ipcRenderer.invoke("agent:open-admin"),
-
   hide: (): Promise<void> => ipcRenderer.invoke("agent:hide"),
 
   quit: (): Promise<void> => ipcRenderer.invoke("agent:quit"),

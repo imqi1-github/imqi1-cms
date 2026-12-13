@@ -5,12 +5,11 @@ import {
   BrowserWindow,
   ipcMain,
   Menu,
-  shell,
   Tray,
   type MenuItemConstructorOptions,
 } from "electron";
 
-import { detectActivity } from "./activity";
+import { ACTIVITY_MAX, detectActivity } from "./activity";
 import { AgentApi, AgentApiError, type HeartbeatBody } from "./api";
 import { loadConfig, normalizeServerUrl, readToken, saveConfig, writeToken, type StoredConfig } from "./config";
 import { createTrayIcon } from "./icon";
@@ -24,7 +23,6 @@ import {
 } from "./types";
 
 const HEARTBEAT_MS = 15_000;
-const ACTIVITY_MAX = 80;
 
 let tray: Tray | null = null;
 let panel: BrowserWindow | null = null;
@@ -190,7 +188,6 @@ function buildTrayMenu(): void {
       checked: getAutoStart(),
       click: item => applyAutoStart(item.checked),
     },
-    { label: "打开网站后台", click: () => void shell.openExternal(`${config.serverUrl}/admin/desktop`) },
     { label: "设置…", click: () => showPanel("settings") },
     { type: "separator" },
     { label: "退出", click: () => void quitApp() },
@@ -389,7 +386,6 @@ function registerIpc(): void {
     }
   });
 
-  ipcMain.handle("agent:open-admin", () => void shell.openExternal(`${config.serverUrl}/admin/desktop`));
   ipcMain.handle("agent:hide", () => panel?.hide());
   ipcMain.handle("agent:quit", () => void quitApp());
 }

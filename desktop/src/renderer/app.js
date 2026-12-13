@@ -199,7 +199,6 @@ function bindEvents() {
   $("use-auto").addEventListener("click", () => void saveStatus(false));
   $("save-settings").addEventListener("click", () => void saveSettings());
   $("test-connection").addEventListener("click", () => void testConnection());
-  $("open-admin").addEventListener("click", () => void api.openAdmin());
   $("quit-app").addEventListener("click", () => {
     if (window.confirm("退出后网站会显示站主离线，确定退出？")) void api.quit();
   });

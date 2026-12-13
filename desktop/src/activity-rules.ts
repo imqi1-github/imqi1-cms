@@ -40,6 +40,24 @@ export const BROWSER_TITLE_SUFFIX =
 /** 密码管理器等敏感窗口即使开启标题也不展示 */
 export const SENSITIVE_APP = /1password|bitwarden|keepass|lastpass|dashlane|enpass/;
 
+/** 地址栏值 → 可公开的域名；只留主机名，跳过非 http(s)、IP 与内网主机 */
+export function browserHost(url: string | null): string {
+  if (!url) return "";
+  let parsed: URL;
+  try {
+    // 地址栏失焦时 Chrome 只显示裸域名，补协议再解析
+    parsed = new URL(/^[a-z][a-z0-9+.-]*:/i.test(url) ? url : `https://${url}`);
+  } catch {
+    return "";
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
+  if (!host.includes(".")) return "";
+  if (/^[\d.]+$/.test(host) || host.includes(":")) return "";
+  if (/(?:^|\.)(?:local|internal|lan|home|corp|localhost)$/.test(host)) return "";
+  return host;
+}
+
 /** 进程名 + 窗口标题 + 可执行文件路径 → 活动分类 */
 export function mapActivity(appName: string | null, title: string | null, execPath: string | null): string {
   if (!appName) return "At Desk";
