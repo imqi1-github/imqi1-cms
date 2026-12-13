@@ -8,4 +8,5 @@ export interface StatusSlide {
 export interface StatusMarqueeMetric {
   overflowing: boolean;
   distance: number;
+  contentWidth: number;
 }

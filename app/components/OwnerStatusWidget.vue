@@ -91,13 +91,18 @@ const dotClass = computed(() => {
 const dotPingClass = computed(() => (activeKey.value === "visitors" ? "bg-sky-400" : "bg-emerald-400"));
 
 // 横向跑马灯：单行视口装不下时往返滚动；滚完一轮后与另一张幻灯片交叉淡入淡出
-const MARQUEE_SPEED_PX_PER_SEC = 45;
+const MARQUEE_SPEED_PX_PER_SEC = 36;
 const MARQUEE_MIN_CYCLE_MS = 8000;
 const MARQUEE_MAX_CYCLE_MS = 24_000;
 const STATIC_DWELL_MS = 6000;
+// 滚完一轮先停在起点，避免刚停下就切走
+const MARQUEE_PAUSE_MS = 2500;
+// 胶囊最大宽度 w-40 与边框、内边距、间距、呼吸点的合计宽度
+const CAPSULE_MAX_WIDTH = 160;
+const CAPSULE_CHROME_WIDTH = 36;
 
 function emptyMetric(): StatusMarqueeMetric {
-  return { overflowing: false, distance: 0 };
+  return { overflowing: false, distance: 0, contentWidth: 0 };
 }
 
 const viewports = ref<Partial<Record<StatusSlideKey, HTMLElement | null>>>({});
@@ -105,6 +110,7 @@ const metrics = reactive<Record<StatusSlideKey, StatusMarqueeMetric>>({
   owner: emptyMetric(),
   visitors: emptyMetric(),
 });
+const capsuleMaxWidth = ref(CAPSULE_MAX_WIDTH);
 let marqueeObserver: ResizeObserver | null = null;
 
 function measureSlide(key: StatusSlideKey) {
@@ -115,10 +121,25 @@ function measureSlide(key: StatusSlideKey) {
     Object.assign(metric, emptyMetric());
     return;
   }
-  const distance = Math.max(0, content.offsetWidth - viewport.clientWidth);
-  metric.overflowing = distance > 1;
-  metric.distance = distance;
+  // 按 max-width 算文字区，避免胶囊按当前文案收窄后把另一张的溢出距离算大
+  const capsule = viewport.closest<HTMLElement>("[data-status-capsule]");
+  const maxWidth = capsule ? Number.parseFloat(getComputedStyle(capsule).maxWidth) : Number.NaN;
+  if (Number.isFinite(maxWidth) && maxWidth > 0) capsuleMaxWidth.value = maxWidth;
+  const contentWidth = content.offsetWidth;
+  const textMax = capsuleMaxWidth.value - CAPSULE_CHROME_WIDTH;
+  metric.contentWidth = contentWidth;
+  metric.overflowing = contentWidth > textMax + 1;
+  metric.distance = Math.max(0, contentWidth - textMax);
 }
+
+/** 两张幻灯片时按当前内容收窄胶囊；短文案不再在右侧留白 */
+const capsuleStyle = computed(() => {
+  if (!hasVisitorSlide.value) return undefined;
+  const contentWidth = metrics[activeKey.value].contentWidth;
+  if (!contentWidth) return undefined;
+  const width = Math.min(capsuleMaxWidth.value, Math.ceil(contentWidth + CAPSULE_CHROME_WIDTH));
+  return { width: `${width}px` };
+});
 
 /** 两张幻灯片共用同一个滚动周期，避免短文本几秒就滚完显得过快 */
 const sharedCycleMs = computed(() => {
@@ -168,8 +189,9 @@ function clearDwell() {
 function scheduleDwell() {
   clearDwell();
   if (slides.value.length < 2) return;
-  // 不溢出的那张也停留同样长的时间，避免访客页一闪而过
-  dwellTimer = setTimeout(switchSlide, Math.max(STATIC_DWELL_MS, sharedCycleMs.value + 400));
+  const metric = metrics[activeKey.value];
+  // 不溢出的停固定时长；溢出的滚完一整轮后再多停一会儿
+  dwellTimer = setTimeout(switchSlide, metric.overflowing ? sharedCycleMs.value + MARQUEE_PAUSE_MS : STATIC_DWELL_MS);
 }
 
 function switchSlide() {
@@ -204,6 +226,14 @@ watch([online, visitorText, detailText], () => {
   });
 });
 
+// 当前这张从放得下变成溢出时，按滚动周期重排停留时间
+watch(
+  () => metrics[activeKey.value].overflowing,
+  (now, before) => {
+    if (now !== before && import.meta.client && started) scheduleDwell();
+  },
+);
+
 onMounted(() => {
   marqueeObserver = new ResizeObserver(entries => {
     const keys = new Set<StatusSlideKey>();
@@ -235,8 +265,10 @@ onUnmounted(() => {
 <template>
   <div
     v-if="status || visitorText"
-    class="group relative flex h-7.5 items-center gap-2 overflow-hidden rounded-full border border-gray-200 bg-white py-0.75 pr-2 pl-2.5 text-xs dark:border-gray-700 dark:bg-slate-800"
-    :class="hasVisitorSlide ? 'w-40 max-md:w-36' : 'max-w-40 max-md:max-w-36'"
+    data-status-capsule
+    class="group relative flex h-7.5 max-w-40 items-center gap-2 overflow-hidden rounded-full border border-gray-200 bg-white py-0.75 pr-2 pl-2.5 text-xs transition-[width] duration-500 ease-out max-md:max-w-36 dark:border-gray-700 dark:bg-slate-800"
+    :class="hasVisitorSlide ? 'w-40 max-md:w-36' : ''"
+    :style="capsuleStyle"
     role="status"
     :aria-label="activeDetail">
     <span class="relative h-4 min-w-0 flex-1 font-medium text-gray-900 dark:text-gray-100">
