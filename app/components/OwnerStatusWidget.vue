@@ -294,12 +294,16 @@ onUnmounted(() => {
             </template>
           </span>
         </span>
-        <template v-else>
-          <span class="shrink-0">离线</span>
-          <span v-if="lastSeenText" class="min-w-0 truncate text-gray-400 dark:text-gray-500"
-            >· 最后在线 {{ lastSeenText }}</span
-          >
-        </template>
+        <span
+          v-else
+          :ref="el => setViewport('owner', el)"
+          data-slide-key="owner"
+          class="relative flex h-4 min-w-0 flex-1 items-center overflow-hidden">
+          <span class="inline-block whitespace-nowrap leading-4">
+            <span>离线</span>
+            <span v-if="lastSeenText" class="text-gray-400 dark:text-gray-500"> · {{ lastSeenText }}</span>
+          </span>
+        </span>
       </span>
       <!-- 在线访客：城市与人数的聚合 -->
       <span
