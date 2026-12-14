@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
 import {
@@ -23,6 +24,10 @@ import {
 } from "./types";
 
 const HEARTBEAT_MS = 15_000;
+const AUTOSTART_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const AUTOSTART_APPROVED_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+const AUTOSTART_NAME = "com.imqi1.owner-tray";
+const AUTOSTART_ARG = "--hidden";
 
 let tray: Tray | null = null;
 let panel: BrowserWindow | null = null;
@@ -290,23 +295,53 @@ function startHeartbeat(): void {
 
 // ============ 开机自启 ============
 
-function getAutoStart(): boolean {
+function readRegistry(args: string[]): string | null {
   try {
-    return app.getLoginItemSettings().openAtLogin;
+    return execFileSync("reg.exe", args, { encoding: "latin1", windowsHide: true, timeout: 5000 });
   } catch {
-    return config.autoStart;
+    return null;
   }
+}
+
+function getAutoStart(): boolean {
+  if (process.platform !== "win32") {
+    try {
+      return app.getLoginItemSettings().openAtLogin;
+    } catch {
+      return config.autoStart;
+    }
+  }
+  if (!readRegistry(["query", AUTOSTART_KEY, "/v", AUTOSTART_NAME])) return false;
+  // 任务管理器的停用标记存在时，Run 值还在但开机不会启动
+  const approved = readRegistry(["query", AUTOSTART_APPROVED_KEY, "/v", AUTOSTART_NAME]);
+  const firstByte = approved ? /REG_BINARY\s+([0-9a-f]{2})/i.exec(approved)?.[1] : null;
+  return !firstByte || Number.parseInt(firstByte, 16) === 0x02;
 }
 
 function applyAutoStart(enabled: boolean): void {
   config.autoStart = enabled;
   saveConfig(config);
   try {
-    app.setLoginItemSettings({
-      openAtLogin: enabled,
-      openAsHidden: enabled,
-      args: process.platform === "win32" ? ["--hidden"] : [],
-    });
+    if (process.platform !== "win32") {
+      app.setLoginItemSettings({ openAtLogin: enabled, openAsHidden: enabled });
+    } else if (enabled) {
+      // Windows 会把未加引号的 Run 值按空格拆开，可执行文件路径必须带引号
+      readRegistry([
+        "add",
+        AUTOSTART_KEY,
+        "/v",
+        AUTOSTART_NAME,
+        "/t",
+        "REG_SZ",
+        "/d",
+        `"${process.execPath}" ${AUTOSTART_ARG}`,
+        "/f",
+      ]);
+      // 清掉任务管理器留下的停用标记，否则新写入的 Run 值仍不会生效
+      readRegistry(["delete", AUTOSTART_APPROVED_KEY, "/v", AUTOSTART_NAME, "/f"]);
+    } else {
+      readRegistry(["delete", AUTOSTART_KEY, "/v", AUTOSTART_NAME, "/f"]);
+    }
   } catch (error) {
     console.error("[auto-start] 设置失败", error);
   }
