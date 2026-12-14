@@ -303,6 +303,69 @@ function readRegistry(args: string[]): string | null {
   }
 }
 
+function hasScheduledTask(): boolean {
+  try {
+    execFileSync("schtasks.exe", ["/query", "/tn", AUTOSTART_NAME], {
+      encoding: "latin1",
+      windowsHide: true,
+      timeout: 5000,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function psLiteral(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
+function runElevatedPowerShell(script: string): boolean {
+  const encoded = Buffer.from(script, "utf16le").toString("base64");
+  const command = `try { $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-EncodedCommand','${encoded}' -PassThru -Wait; exit $p.ExitCode } catch { exit 1 }`;
+  try {
+    execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", command], {
+      encoding: "latin1",
+      windowsHide: true,
+      timeout: 60_000,
+    });
+    return true;
+  } catch (error) {
+    console.error("[auto-start] 计划任务设置失败", error);
+    return false;
+  }
+}
+
+// 计划任务在登录后立即触发；Explorer 的 Run 项会延迟几十秒才拉起
+function setScheduledTask(enabled: boolean): boolean {
+  if (enabled === hasScheduledTask()) return true;
+  const script = enabled
+    ? `
+$ErrorActionPreference = 'Stop'
+try {
+  $user = "$env:USERDOMAIN\\$env:USERNAME"
+  $action = New-ScheduledTaskAction -Execute ${psLiteral(process.execPath)} -Argument '--hidden'
+  $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+  $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+  Register-ScheduledTask -TaskName ${psLiteral(AUTOSTART_NAME)} -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+  exit 0
+} catch { exit 1 }
+`
+    : `
+try {
+  Unregister-ScheduledTask -TaskName ${psLiteral(AUTOSTART_NAME)} -Confirm:$false -ErrorAction SilentlyContinue
+  exit 0
+} catch { exit 1 }
+`;
+  return runElevatedPowerShell(script);
+}
+
+function removeLegacyRunEntry(): void {
+  readRegistry(["delete", AUTOSTART_KEY, "/v", AUTOSTART_NAME, "/f"]);
+  readRegistry(["delete", AUTOSTART_APPROVED_KEY, "/v", AUTOSTART_NAME, "/f"]);
+}
+
 function getAutoStart(): boolean {
   if (process.platform !== "win32") {
     try {
@@ -311,6 +374,7 @@ function getAutoStart(): boolean {
       return config.autoStart;
     }
   }
+  if (hasScheduledTask()) return true;
   if (!readRegistry(["query", AUTOSTART_KEY, "/v", AUTOSTART_NAME])) return false;
   // 任务管理器的停用标记存在时，Run 值还在但开机不会启动
   const approved = readRegistry(["query", AUTOSTART_APPROVED_KEY, "/v", AUTOSTART_NAME]);
@@ -318,34 +382,32 @@ function getAutoStart(): boolean {
   return !firstByte || Number.parseInt(firstByte, 16) === 0x02;
 }
 
-function applyAutoStart(enabled: boolean): void {
-  config.autoStart = enabled;
-  saveConfig(config);
+function applyAutoStart(enabled: boolean): boolean {
   try {
     if (process.platform !== "win32") {
       app.setLoginItemSettings({ openAtLogin: enabled, openAsHidden: enabled });
     } else if (enabled) {
-      // Windows 会把未加引号的 Run 值按空格拆开，可执行文件路径必须带引号
-      readRegistry([
-        "add",
-        AUTOSTART_KEY,
-        "/v",
-        AUTOSTART_NAME,
-        "/t",
-        "REG_SZ",
-        "/d",
-        `"${process.execPath}" ${AUTOSTART_ARG}`,
-        "/f",
-      ]);
-      // 清掉任务管理器留下的停用标记，否则新写入的 Run 值仍不会生效
-      readRegistry(["delete", AUTOSTART_APPROVED_KEY, "/v", AUTOSTART_NAME, "/f"]);
+      if (!setScheduledTask(true)) {
+        updateTray();
+        return false;
+      }
+      removeLegacyRunEntry();
     } else {
-      readRegistry(["delete", AUTOSTART_KEY, "/v", AUTOSTART_NAME, "/f"]);
+      if (!setScheduledTask(false)) {
+        updateTray();
+        return false;
+      }
+      removeLegacyRunEntry();
     }
+    config.autoStart = enabled;
+    saveConfig(config);
   } catch (error) {
     console.error("[auto-start] 设置失败", error);
+    updateTray();
+    return false;
   }
   updateTray();
+  return true;
 }
 
 // ============ 退出 ============
@@ -456,7 +518,14 @@ if (!gotLock) {
     createPanel();
     updateTray();
 
-    if (config.autoStart) applyAutoStart(true);
+    if (config.autoStart) {
+      if (process.platform !== "win32") {
+        applyAutoStart(true);
+      } else if (!hasScheduledTask() && !process.argv.includes(AUTOSTART_ARG)) {
+        // 升级后首次手动启动时迁移到计划任务；自动拉起时不弹 UAC
+        applyAutoStart(true);
+      }
+    }
     startHeartbeat();
 
     // 首次运行没有令牌：把设置页顶上来，之后保持静默
