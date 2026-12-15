@@ -7,9 +7,9 @@
   "license": "MIT",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "start": "npm run build && electron .",
-    "dev": "npm run build && electron .",
-    "dist": "npm run build && electron-builder"
+    "start": "bun run build && electron .",
+    "dev": "bun run build && electron .",
+    "dist": "bun run build && electron-builder"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

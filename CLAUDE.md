@@ -12,7 +12,7 @@ Nuxt 4 前端（`app/`）+ Nitro API（`server/`）+ uni-app 小程序（`mini/`
 - 静态预览：`bun run generate` / `preview`，`bun run serve`（本地 file-server）
 - 测试：`bun run test` 跑 `test/` 下全部（用 `bun:test`，零依赖、TypeScript 原生）；支持 `bun run test <pattern>` 指定文件 / 用 `-t "用例名"` 过滤；`--coverage` 出 bun:test 自带覆盖率报告。测试内用 `#shared/#server/#test` 别名导入（勿写多层相对路径）；Nitro 自动导入的运行时替身在 `test/helpers/nitro-globals.ts`。E2E（Playwright）：`bun run test:e2e`（首跑前置 `test:e2e:install` 装依赖 + `bun run --cwd test e2e:browsers` 装浏览器，后者内置 npmmirror 镜像），复用常驻 dev `localhost:3001`、无服务自启；`bun run test` 不收集 `test/e2e`（bun test 会误收 `*.spec.ts`，已在 `scripts/test.ts` ignore）。第三方冒烟：`bun run test:e2e:smoke`（只跑 `test/e2e/smoke/`，COS/高德/百度/SMTP/GitHub 真服务轻量探活；会登录 admin 踢现有后台会话；发版前手动跑）
 - 小程序：`bun run mini:dev:h5` / `mini:dev:mp-weixin` / `mini:dev:mp-alipay`
-- 桌面助手（独立 Electron 工程，用 npm 装依赖）：`cd desktop && npm install && npm run dev`；打包 `npm run dist`（产物 `desktop/release/`）
+- 桌面助手（独立 Electron 工程，用 bun 装依赖）：`cd desktop && bun install && bun run dev`；打包 `bun run dist`（产物 `desktop/release/`）
 - 数据库：`bun run prisma:generate` / `prisma:studio`；初始化 `bun run db:init`
 - 运维：`bun run upload:cos` / `upload:server` / `compress:livephoto` / `clear:redis` / `reset:password`
 

@@ -14,20 +14,20 @@
 
 ## 编译与安装
 
-要求 Node.js 20+，本目录独立于主仓库依赖，使用 npm 安装（Electron 需要 postinstall 下载运行时）：
+要求 Bun，本目录独立于主仓库依赖，使用 bun 安装（Electron 需要 postinstall 下载运行时）：
 
 ```bash
 cd desktop
-npm install
+bun install
 
 # 开发运行（编译 TypeScript 后启动 Electron）
-npm run dev
+bun run dev
 
 # 打包安装程序：Windows 输出 release/ 下的 NSIS 安装包
-npm run dist
+bun run dist
 ```
 
-`npm run dist` 首次会下载 electron-builder 需要的平台工具，耗时较长。产物在 `desktop/release/`，已被 gitignore。
+`bun run dist` 首次会下载 electron-builder 需要的平台工具，耗时较长。产物在 `desktop/release/`，已被 gitignore。
 
 ## 首次配置
 
@@ -69,4 +69,4 @@ npm run dist
 - `src/media.ts`：Windows SMTC 当前歌曲查询。
 - `src/api.ts`：`/api/agent/*` 客户端。
 - `src/renderer/`：原生 HTML/CSS/JS 面板，由 preload 暴露的 `window.ownerAgent` 与主进程通信。
-- 修改后 `npm run build` 会重新编译主进程与 preload；渲染层无需构建。
+- 修改后 `bun run build` 会重新编译主进程与 preload；渲染层无需构建。
