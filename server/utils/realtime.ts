@@ -1,4 +1,4 @@
-import { REALTIME_CITY_LIMIT, type RealtimeCityCount, type RealtimeVisitors } from "#shared/realtime";
+import { REALTIME_CITY_LIMIT, type RealtimeCityCount, type RealtimeVisitorDetail, type RealtimeVisitors } from "#shared/realtime";
 import type { PublicOwnerStatus } from "#shared/owner";
 import { ownerAgentTokenConfigured } from "#server/utils/owner-auth";
 import { getPublicOwnerStatus } from "#server/utils/owner-status";
@@ -13,7 +13,11 @@ export interface RealtimePeerLike {
 
 interface VisitorRecord {
   city: string | null;
+  /** 真实客户端 IP：仅供后台明细，公开广播不输出 */
+  ip: string;
   peers: Set<string>;
+  firstSeen: number;
+  lastSeen: number;
 }
 
 interface PeerRecord {
@@ -91,6 +95,24 @@ export function buildVisitors(): RealtimeVisitors {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN"))
     .slice(0, REALTIME_CITY_LIMIT);
   return { total: current.visitors.size, cities };
+}
+
+/**
+ * 在线访客明细（含真实 IP）。
+ * 仅管理端接口调用——公开 WS 广播走 buildVisitors，只有聚合计数不含 IP。
+ */
+export function buildVisitorDetails(): RealtimeVisitorDetail[] {
+  const current = state();
+  return [...current.visitors.entries()]
+    .map(([visitorId, record]) => ({
+      visitorId,
+      ip: record.ip,
+      city: record.city,
+      connections: record.peers.size,
+      firstSeen: record.firstSeen,
+      lastSeen: record.lastSeen,
+    }))
+    .sort((a, b) => b.lastSeen - a.lastSeen);
 }
 
 async function getOwnerSnapshot(): Promise<PublicOwnerStatus | null> {
@@ -174,11 +196,15 @@ export function registerPeer(peer: RealtimePeerLike, visitorId: string, ip: stri
   const current = state();
   if (current.peers.size >= MAX_PEERS || !allowJoin(ip)) return false;
 
+  const now = Date.now();
   const existing = current.visitors.get(visitorId);
   if (existing) {
     existing.peers.add(peer.id);
+    // 同浏览器换网络（移动端切 Wi-Fi/流量）时以最新连接的 IP 为准
+    existing.ip = ip;
+    existing.lastSeen = now;
   } else {
-    current.visitors.set(visitorId, { city: null, peers: new Set([peer.id]) });
+    current.visitors.set(visitorId, { city: null, ip, peers: new Set([peer.id]), firstSeen: now, lastSeen: now });
   }
   current.peers.set(peer.id, { peer, visitorId, lastActivity: Date.now() });
   startTimers();
@@ -222,8 +248,12 @@ export function unregisterPeer(peerId: string) {
 }
 
 export function touchPeer(peerId: string) {
-  const record = state().peers.get(peerId);
-  if (record) record.lastActivity = Date.now();
+  const current = state();
+  const record = current.peers.get(peerId);
+  if (!record) return;
+  record.lastActivity = Date.now();
+  const visitor = current.visitors.get(record.visitorId);
+  if (visitor) visitor.lastSeen = record.lastActivity;
 }
 
 /** 新连接的首帧：一次拿到站主状态与访客聚合 */

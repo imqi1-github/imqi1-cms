@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type {PopularContent, RecentComment, RecentContent, SystemInfo} from "~/types/apis/admin";
 import type { CsrfResponse } from "~/types/apis/admin/categories";
+import type { RealtimeVisitorDetail } from "#shared/realtime";
 import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 
 const router = useRouter()
@@ -61,6 +62,13 @@ const systemInfo = ref<SystemInfo>({
 const recentContents = ref<RecentContent[]>([])
 const recentComments = ref<RecentComment[]>([])
 const popularContents = ref<PopularContent[]>([])
+
+// 在线访客明细单独轮询：主数据只在挂载时拉一次，在线名单要持续刷新
+const realtimeVisitors = ref<RealtimeVisitorDetail[]>([])
+const visitorsLoading = ref(true)
+const REALTIME_REFRESH_MS = 15_000
+let realtimeTimer: ReturnType<typeof setInterval> | null = null
+let realtimeErrorLogged = false
 
 // 统计卡片用 computed：值/徽章/描述随 stats、detailedStats 实时刷新。
 // 此前是 setup 顶层常量数组，value 在初始 0 时就被快照冻结，导致附加卡片（页面/草稿数量）永远显示 0。
@@ -144,6 +152,33 @@ async function fetchData() {
   }
 }
 
+async function fetchRealtimeVisitors() {
+  try {
+    const res = await $fetch<{ visitors: RealtimeVisitorDetail[] }>('/api/admin/realtime-visitors')
+    realtimeVisitors.value = res.visitors ?? []
+    realtimeErrorLogged = false
+  } catch (error) {
+    // 失败保留上一次数据，只报首次，避免每 15s 刷屏
+    if (!realtimeErrorLogged) {
+      console.error('获取在线访客失败:', error)
+      realtimeErrorLogged = true
+    }
+  } finally {
+    visitorsLoading.value = false
+  }
+}
+
+/** 在线时长（首次出现至今） */
+function formatOnlineDuration(from: number) {
+  const seconds = Math.max(0, Math.floor((Date.now() - from) / 1000))
+  if (seconds < 60) return `${seconds} 秒`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes} 分钟`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} 小时`
+  return `${Math.floor(hours / 24)} 天 ${hours % 24} 小时`
+}
+
 async function deleteContent(cid: number) {
   if (!csrfToken.value) {
     toast.error({ message: '会话已失效，请刷新页面后重试' })
@@ -214,6 +249,12 @@ function formatDateTime(date: string) {
 
 onMounted(() => {
   fetchData()
+  fetchRealtimeVisitors()
+  realtimeTimer = setInterval(() => void fetchRealtimeVisitors(), REALTIME_REFRESH_MS)
+})
+
+onUnmounted(() => {
+  if (realtimeTimer) clearInterval(realtimeTimer)
 })
 </script>
 
@@ -326,6 +367,58 @@ onMounted(() => {
         </Card>
       </template>
     </div>
+
+    <!-- 在线访客 -->
+    <Card class="mb-4 sm:mb-6">
+      <CardHeader class="space-y-1">
+        <CardTitle class="text-lg sm:text-xl">在线访客</CardTitle>
+        <CardDescription class="text-sm">当前在线的访客（同一浏览器多标签算一人）</CardDescription>
+        <CardAction>
+          <div class="flex items-center gap-2">
+            <Badge variant="secondary" class="text-xs">{{ realtimeVisitors.length }} 人在线</Badge>
+            <Button variant="ghost" size="icon" class="size-8" title="刷新" @click="fetchRealtimeVisitors">
+              <Icon name="lucide:refresh-cw" class="size-4" />
+            </Button>
+          </div>
+        </CardAction>
+      </CardHeader>
+      <CardContent class="pt-0">
+        <!-- 加载状态 -->
+        <div v-if="visitorsLoading" class="space-y-2">
+          <div v-for="i in 3" :key="`visitor-${i}`" class="flex items-center justify-between gap-3 py-2.5">
+            <div class="flex-1 space-y-2 min-w-0">
+              <div class="h-4 bg-muted rounded w-32 animate-pulse" />
+              <div class="h-3 bg-muted rounded w-24 animate-pulse" />
+            </div>
+            <div class="h-6 bg-muted rounded w-16 animate-pulse shrink-0" />
+          </div>
+        </div>
+
+        <!-- 访客列表 -->
+        <div v-else-if="realtimeVisitors.length > 0">
+          <div
+            v-for="visitor in realtimeVisitors"
+            :key="visitor.visitorId"
+            class="flex items-center justify-between gap-3 py-2.5 border-b last:border-0"
+          >
+            <div class="flex-1 min-w-0">
+              <p class="font-mono text-sm truncate" :title="visitor.ip">{{ visitor.ip }}</p>
+              <p class="text-xs text-muted-foreground mt-0.5 truncate">
+                {{ visitor.city || '未知归属地' }}
+                <span v-if="visitor.connections > 1"> · {{ visitor.connections }} 个标签页</span>
+              </p>
+            </div>
+            <Badge variant="outline" class="text-xs shrink-0">在线 {{ formatOnlineDuration(visitor.firstSeen) }}</Badge>
+          </div>
+        </div>
+
+        <!-- 空状态 -->
+        <div v-else class="text-center py-8 sm:py-10">
+          <Icon name="lucide:users" class="size-10 sm:size-12 text-muted-foreground/30 mx-auto mb-4" />
+          <p class="text-muted-foreground text-sm">当前没有访客在线</p>
+        </div>
+      </CardContent>
+    </Card>
 
     <!-- 最新文章 -->
     <Card class="mb-4 sm:mb-6">

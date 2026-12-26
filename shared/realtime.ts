@@ -12,6 +12,25 @@ export interface RealtimeVisitors {
   cities: RealtimeCityCount[];
 }
 
+/**
+ * 后台在线访客明细（含真实 IP）。
+ * 只经 /api/admin/realtime-visitors 下发给登录后的站主，**不进公开 WS 广播**。
+ */
+export interface RealtimeVisitorDetail {
+  /** 访客 ID：浏览器本地生成，同一浏览器多标签共用 */
+  visitorId: string;
+  /** 真实客户端 IP（经受信代理解析，nginx 侧已用 real_ip 恢复） */
+  ip: string;
+  /** 归属地城市/省级标签，未知为 null */
+  city: string | null;
+  /** 该访客当前打开的连接数（多开标签） */
+  connections: number;
+  /** 首次出现时间戳（ms） */
+  firstSeen: number;
+  /** 最近活动时间戳（ms） */
+  lastSeen: number;
+}
+
 /** WS 推送与首帧快照共用的消息体 */
 export type RealtimeServerMessage =
   | { type: "snapshot"; owner: PublicOwnerStatus | null; visitors: RealtimeVisitors }

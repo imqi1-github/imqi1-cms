@@ -1,5 +1,6 @@
 import { prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
+import { buildVisitors } from "#server/utils/realtime";
 
 export default defineEventHandler(async event => {
   // 验证用户登录
@@ -88,7 +89,7 @@ export default defineEventHandler(async event => {
       },
       users: {
         total: usersCount,
-        online: 0, // 暂不支持在线用户统计
+        online: buildVisitors().total,
       },
       likes: {
         total: likesCount,

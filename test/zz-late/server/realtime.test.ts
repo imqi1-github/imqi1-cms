@@ -17,6 +17,7 @@ mock.module("#server/utils/ip-location", () => ({
 
 const {
   buildVisitors,
+  buildVisitorDetails,
   registerPeer,
   resetRealtimeStateForTests,
   sendSnapshot,
@@ -99,5 +100,46 @@ describe("访客在线人数聚合", () => {
     expect(snapshot.type).toBe("snapshot");
     expect(snapshot.visitors.total).toBe(1);
     expect(snapshot.visitors.cities[0]).toEqual({ name: "成都", count: 1 });
+  });
+});
+
+describe("后台在线访客明细", () => {
+  test("带真实 IP、连接数与在线时间", () => {
+    registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
+    registerPeer(fakePeer("p2"), "visitor-a", "1.1.1.1");
+    registerPeer(fakePeer("p3"), "visitor-b", "2.2.2.2");
+
+    const details = buildVisitorDetails();
+    expect(details).toHaveLength(2);
+
+    const a = details.find(d => d.visitorId === "visitor-a")!;
+    expect(a.ip).toBe("1.1.1.1");
+    expect(a.connections).toBe(2);
+    expect(a.firstSeen).toBeGreaterThan(0);
+    expect(a.lastSeen).toBeGreaterThanOrEqual(a.firstSeen);
+
+    const b = details.find(d => d.visitorId === "visitor-b")!;
+    expect(b.ip).toBe("2.2.2.2");
+    expect(b.connections).toBe(1);
+  });
+
+  test("同浏览器换网络后 IP 取最新连接", () => {
+    registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
+    registerPeer(fakePeer("p2"), "visitor-a", "9.9.9.9");
+
+    expect(buildVisitorDetails()[0]!.ip).toBe("9.9.9.9");
+  });
+
+  test("最后一个连接断开后明细移除该访客", () => {
+    registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
+    expect(buildVisitorDetails()).toHaveLength(1);
+
+    unregisterPeer("p1");
+    expect(buildVisitorDetails()).toEqual([]);
+  });
+
+  test("公开聚合不含 IP（明细只走后台接口）", () => {
+    registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
+    expect(JSON.stringify(buildVisitors())).not.toContain("1.1.1.1");
   });
 });
