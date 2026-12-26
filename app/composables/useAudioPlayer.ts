@@ -51,6 +51,41 @@ function getPlayerManager() {
   return null;
 }
 
+// ===== Media Session：浏览器菜单栏 / 系统媒体控制 =====
+// 不接 Media Session 时，浏览器只把 <audio> 当成匿名音频：控制面板里没有歌名，也没有上一首/下一首。
+// 这里用能力检测而非 import.meta.client：MediaSession 本就只存在于浏览器，
+// SSR（Node 的 globalThis.navigator 也不含 mediaSession）天然走空分支，同时单测能直接覆盖。
+function getMediaSession(): MediaSession | null {
+  if (typeof navigator === "undefined") return null;
+  if (!("mediaSession" in navigator)) return null;
+  return navigator.mediaSession;
+}
+
+// 把当前歌曲同步到 Media Session（歌名/歌手/封面）
+function syncMediaMetadata(song: Song | null) {
+  const session = getMediaSession();
+  if (!session) return;
+
+  if (!song) {
+    session.metadata = null;
+    return;
+  }
+
+  session.metadata = new MediaMetadata({
+    title: song.name || "未知歌曲",
+    artist: song.artist || "",
+    album: "imqi1 页脚音乐",
+    artwork: song.pic ? [{ src: song.pic, sizes: "512x512", type: "image/jpeg" }] : [],
+  });
+}
+
+// 播放状态同步到 Media Session（影响控制面板上的播放/暂停图标）
+function syncPlaybackState(state: "playing" | "paused" | "none") {
+  const session = getMediaSession();
+  if (!session) return;
+  session.playbackState = state;
+}
+
 // ===== Composable：SSR 安全的共享状态 + 操作方法 =====
 // 用 useState 替代模块级 ref：服务端按请求隔离，客户端跨组件单例共享，
 // 避免 SSR 时多个请求共享同一份模块级 ref 导致串号。
@@ -64,28 +99,52 @@ export function useAudioPlayer() {
   const isDisabled = useState<boolean>("audio:isDisabled", () => false);
   const progress = useState<number>("audio:progress", () => 0);
   const shouldAutoPlay = useState<boolean>("audio:shouldAutoPlay", () => false);
+  // 已播放过的歌（索引，按播放先后排列）＝ 随机不重复的依据
   const playedIndices = useState<number[]>("audio:playedIndices", () => []);
+  // 当前歌曲在 playedIndices 中的位置：上一首/下一首靠它前后移动
+  const playPosition = useState<number>("audio:playPosition", () => -1);
   // 会话内播放失败/卡顿计数（响应式，供胶囊 UI 展示「重试 X/5」）：成功播放清零，达到上限停用播放器。
   const playbackFailureCount = useState<number>("audio:playbackFailureCount", () => 0);
 
-  // 获取下一首未播放的歌曲
-  function getNextSong(): Song | null {
+  // 随机挑一首没播过的；一轮播完则重置记录重新开始（保持随机 + 不重复）
+  function pickRandomUnplayedIndex(): number | null {
     if (playlist.value.length === 0) return null;
 
     // 如果所有歌曲都播放过了，重置记录
     if (playedIndices.value.length >= playlist.value.length) {
       playedIndices.value = [];
+      playPosition.value = -1;
     }
 
     // 从未播放的歌曲中随机选择
-    const availableIndices = playlist.value.map((_, index) => index).filter(index => !playedIndices.value.includes(index));
+    const played = new Set(playedIndices.value);
+    const availableIndices = playlist.value.map((_, index) => index).filter(index => !played.has(index));
 
     const randomIndex = availableIndices[Math.floor(Math.random() * availableIndices.length)];
     if (randomIndex === undefined) return null;
 
     playedIndices.value.push(randomIndex);
 
-    return playlist.value[randomIndex] ?? null;
+    return randomIndex;
+  }
+
+  // 注册 Media Session 动作：播放/暂停/上一首/下一首
+  function setupMediaSessionHandlers() {
+    const session = getMediaSession();
+    if (!session) return;
+
+    const bind = (action: MediaSessionAction, handler: () => void) => {
+      try {
+        session.setActionHandler(action, handler);
+      } catch {
+        // 浏览器不支持该动作（如部分实现没有 previoustrack）→ 跳过
+      }
+    };
+
+    bind("play", () => togglePlay());
+    bind("pause", () => pause());
+    bind("nexttrack", () => playNext());
+    bind("previoustrack", () => playPrevious());
   }
 
   // 事件处理函数（同一闭包内引用稳定，供 add/removeEventListener 配对使用）
@@ -106,6 +165,8 @@ export function useAudioPlayer() {
     isPlaying.value = false;
     currentSong.value = null;
     isLoaded.value = false;
+    syncMediaMetadata(null);
+    syncPlaybackState("none");
     if (audio) {
       audio.pause();
       detachAudioListeners(audio);
@@ -150,6 +211,7 @@ export function useAudioPlayer() {
   const handlePlaying = () => {
     isPlaying.value = true;
     shouldAutoPlay.value = false;
+    syncPlaybackState("playing");
 
     // 成功播放，清零会话内播放失败计数；不动歌单 API 闸门，偶发卡顿不冤枉累积
     playbackFailureCount.value = 0;
@@ -164,6 +226,7 @@ export function useAudioPlayer() {
   const handlePause = () => {
     isPlaying.value = false;
     shouldAutoPlay.value = false;
+    syncPlaybackState("paused");
   };
 
   // canplay 一次性监听 —— 保存引用以便 cleanup 时移除，避免 teardown 时仍在加载导致卸载后 audio.play()
@@ -239,6 +302,9 @@ export function useAudioPlayer() {
       });
     }
 
+    // 浏览器媒体控制（菜单栏/系统媒体键）接管上下曲
+    setupMediaSessionHandlers();
+
     try {
       const response = await $fetch<Song[]>(`/api/meting?type=playlist&server=${playlistConfig.server}&id=${playlistConfig.id}`);
 
@@ -252,10 +318,10 @@ export function useAudioPlayer() {
 
         playlist.value = response;
         // 准备第一首歌
-        const firstSong = getNextSong();
-        if (firstSong) {
-          currentSong.value = firstSong;
-          createAudio(firstSong);
+        const firstIndex = pickRandomUnplayedIndex();
+        if (firstIndex !== null) {
+          playPosition.value = playedIndices.value.length - 1;
+          switchToSong(firstIndex);
         }
         isLoaded.value = true;
       }
@@ -294,20 +360,51 @@ export function useAudioPlayer() {
     });
   }
 
+  // 切到歌单里的第 index 首
+  function switchToSong(index: number) {
+    const song = playlist.value[index];
+    if (!song) return;
+
+    currentSong.value = song;
+    progress.value = 0;
+    createAudio(song);
+    syncMediaMetadata(song);
+
+    // 如果标记了应该自动播放，等待音频准备好后播放
+    if (shouldAutoPlay.value && audio) {
+      audio.load();
+
+      audio.addEventListener("canplay", playWhenReady);
+    }
+  }
+
   // 播放下一首
   function playNext() {
-    const nextSong = getNextSong();
-    if (nextSong) {
-      currentSong.value = nextSong;
-      progress.value = 0;
-      createAudio(nextSong);
+    // 回退过就沿播放顺序往前走，不重新随机（避免同一首反复出现）
+    if (playPosition.value + 1 < playedIndices.value.length) {
+      playPosition.value += 1;
+      switchToSong(playedIndices.value[playPosition.value]!);
+      return;
+    }
 
-      // 如果标记了应该自动播放，等待音频准备好后播放
-      if (shouldAutoPlay.value && audio) {
-        audio.load();
+    const nextIndex = pickRandomUnplayedIndex();
+    if (nextIndex === null) return;
+    playPosition.value = playedIndices.value.length - 1;
+    switchToSong(nextIndex);
+  }
 
-        audio.addEventListener("canplay", playWhenReady);
-      }
+  // 播放上一首（随机不重复模型下靠播放顺序回退）
+  function playPrevious() {
+    if (playPosition.value > 0) {
+      playPosition.value -= 1;
+      switchToSong(playedIndices.value[playPosition.value]!);
+      return;
+    }
+
+    // 已是第一首 → 从头重播当前这首
+    if (audio) {
+      audio.currentTime = 0;
+      if (!isPlaying.value) togglePlay();
     }
   }
 
@@ -334,6 +431,9 @@ export function useAudioPlayer() {
       audio.removeEventListener("canplay", playWhenReady);
       audio = null;
     }
+    // 页脚没了，浏览器媒体控制里的歌名也要跟着清掉
+    syncMediaMetadata(null);
+    syncPlaybackState("none");
     isInitialized = false;
   }
 
@@ -349,6 +449,7 @@ export function useAudioPlayer() {
     initPlayer,
     togglePlay,
     playNext,
+    playPrevious,
     cleanup,
     pause,
   };

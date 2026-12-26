@@ -17,6 +17,9 @@ import { Window } from "happy-dom";
 
 let win: Window;
 let origFetch: typeof globalThis.$fetch;
+// Media Session 桩：happy-dom 不实现，记录 handler 以便断言
+let mediaHandlers: Record<string, () => void>;
+let mediaMetadata: { title?: string } | null;
 
 interface Song { name: string; url: string; artist: string; pic: string; lrc: string }
 const fakeSongs: Song[] = [
@@ -37,6 +40,30 @@ beforeEach(() => {
     HTMLAudioElement: win.HTMLAudioElement,
   });
   origFetch = globalThis.$fetch;
+  mediaHandlers = {};
+  mediaMetadata = null;
+  // 注入 Media Session 桩（happy-dom 无实现）
+  Object.assign(globalThis, {
+    navigator: {
+      mediaSession: {
+        metadata: null,
+        playbackState: "none",
+        setActionHandler: (action: string, handler: (() => void) | null) => {
+          if (handler) mediaHandlers[action] = handler;
+          else Reflect.deleteProperty(mediaHandlers, action);
+        },
+      },
+    },
+    MediaMetadata: class {
+      title: string;
+      artist: string;
+      constructor(init: { title?: string; artist?: string }) {
+        this.title = init.title ?? "";
+        this.artist = init.artist ?? "";
+        mediaMetadata = { title: this.title };
+      }
+    },
+  });
 });
 
 afterEach(async () => {
@@ -52,6 +79,7 @@ afterEach(async () => {
   useState<number>("audio:progress", () => 0).value = 0;
   useState<boolean>("audio:shouldAutoPlay", () => false).value = false;
   useState<number[]>("audio:playedIndices", () => []).value = [];
+  useState<number>("audio:playPosition", () => -1).value = -1;
   useState<number>("audio:playbackFailureCount", () => 0).value = 0;
   globalThis.$fetch = origFetch;
 });
@@ -148,6 +176,65 @@ describe("useAudioPlayer togglePlay / dispose (mfc=0 时跑)", () => {
       if (distinct.size === 3) break;
     }
     expect(new Set(seen.map(s => s.url)).size).toBe(3);
+  });
+});
+
+describe("useAudioPlayer 上一首/下一首与 Media Session (mfc=0 时跑)", () => {
+  test("playPrevious 回到上一首；再 playNext 沿顺序回到那首（不重新随机）", async () => {
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+
+    const first = player.currentSong.value!.url;
+    player.playNext();
+    const second = player.currentSong.value!.url;
+    expect(second).not.toBe(first);
+
+    player.playPrevious();
+    expect(player.currentSong.value!.url).toBe(first);
+
+    // 下一首应沿播放顺序回到刚才那首，而不是再随机一次
+    player.playNext();
+    expect(player.currentSong.value!.url).toBe(second);
+  });
+
+  test("playPrevious 在第一首时重播当前（进度归零）", async () => {
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+
+    const first = player.currentSong.value!.url;
+    player.playPrevious();
+    expect(player.currentSong.value!.url).toBe(first);
+  });
+
+  test("Media Session：注册上下曲 handler 并同步歌名", async () => {
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+
+    expect(typeof mediaHandlers.play).toBe("function");
+    expect(typeof mediaHandlers.pause).toBe("function");
+    expect(typeof mediaHandlers.nexttrack).toBe("function");
+    expect(typeof mediaHandlers.previoustrack).toBe("function");
+    expect(mediaMetadata?.title).toBe(player.currentSong.value!.name);
+
+    // 下一首 handler 要真的切歌
+    const before = player.currentSong.value!.url;
+    mediaHandlers.nexttrack!();
+    expect(player.currentSong.value!.url).not.toBe(before);
+  });
+
+  test("cleanup 后清掉 Media Session 的歌名", async () => {
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+    player.cleanup();
+    expect((globalThis.navigator as unknown as { mediaSession: { metadata: unknown } }).mediaSession.metadata).toBeNull();
   });
 });
 
