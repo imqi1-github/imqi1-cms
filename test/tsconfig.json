@@ -20,7 +20,6 @@
     "module": "ESNext",
     "target": "ESNext",
     "lib": ["ESNext", "dom", "dom.iterable", "webworker"],
-    "esModuleInterop": true,
     "skipLibCheck": true,
     "strict": true
   },
