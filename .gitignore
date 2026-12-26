@@ -37,6 +37,9 @@ stats-*.html
 # Test coverage (bun test --coverage 产物)
 coverage/
 
+# 测试期改写源码的临时副本（test/helpers/meta-switch.ts 运行时生成，进程退出即清）
+test/.tmp/
+
 # Playwright (MCP snapshot/console artifacts + E2E 运行产物)
 .playwright-mcp
 .playwright

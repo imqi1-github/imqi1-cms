@@ -89,3 +89,10 @@ const plugin: BunPlugin = {
 
 // Bun.plugin is global on Bun runtime; typegen doesn't expose it under test/ tsconfig
 Bun.plugin(plugin);
+
+// bun 在部分盘符（如 A:）上不触发上面插件的 onLoad，1.4.4/1.5 皆然；--isolate 下 preload 逐文件执行，
+// 故按 argv 里的当前测试文件兜底注入同一模块（作用域仍只限 composables 目录，不污染其它测试）
+const composableTestFile = process.argv.find(arg => /(^|[\\/])test[\\/]unit[\\/]app[\\/]composables[\\/][^\\/]+\.test\.ts$/.test(arg));
+if (composableTestFile) {
+  await import("#test/unit/app/composables/setup-composable-globals");
+}

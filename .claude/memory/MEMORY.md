@@ -70,6 +70,7 @@
 - [Playwright webServer 杀 dev 留 nuxt.lock](playwright-e2e-webserver-nuxt-lock.md) — 现行约定 = 手动常驻 dev(3001) + reuseExistingServer（自启 dev 测完必杀会留 .nuxt/nuxt.lock 挡死下次 dev）；测试依赖隔离在 test/package.json；chromium v1243 win64 在 builds/cft/<ver>/win64/ 路径
 - [bun-preload plugin 注入判定 includes→startsWith](bun-preload-plugin-include-needle-hazard.md) — src.includes('setup-composable-globals') 会被注释里出现的关键字误判 ⇒ 改 src.startsWith('import "..."')；plugin 注入判定统一用 startsWith
 - [test-globals.d.ts declare global 必须非可选](test-globals-d-ts-no-undefined.md) — 用 declare global 扩 globalThis；声明必须非可选（`var $fetch: $Fetch`），写 | undefined 会污染 app/server 并冒 30+ 个 TS18048
+- [A: 盘上 bun 插件 onLoad 不触发 ⇒ preload 按 argv 兜底](bun-plugin-onload-a-drive-and-preload-fallback.md) — 1.4.4/1.5.0 皆然（非新版回归）；composables 靠 preload 逐文件兜底注入，自建插件的 4 个测试改用 test/helpers/meta-switch.ts；全套 3923/0
 - [test helper handler 签名用 (e: never) => T](test-helper-eventhandler-contravariant.md) — 参数 contravariant，H3Event 是 unknown 的子类型 ⇒ 只能写 (e: never) => T；12 个集成测文件 ~140 个 TS2345 全因此修
 - [`#imports` 是 Nuxt 内部 alias 不应直接 import](nuxt-imports-alias-is-internal.md) — composables 由 .nuxt/types/imports.d.ts 声明成全局 const ⇒ 源码直接当全局用、不写 import；`import from '#imports'` 在 root tsconfig 模式下 TS2307；兜底 declare module '#imports' 放 shared/*.d.ts
 - [第三方服务测试分层](third-party-smoke-strategy.md) — 三层：单测守协议面 / 常规 E2E 拦截 / 冒烟真探活；test:e2e:smoke 跑 COS+高德+百度+SMTP+GitHub，微信默认 skip；冒烟会踢 admin 会话，发版前手动跑

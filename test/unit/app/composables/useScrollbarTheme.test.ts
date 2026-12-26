@@ -5,25 +5,18 @@
  *  - 切换模式时旧 <style id="scrollbar-theme-style"> 被替换为新
  *  - SSR(client=false) 不动 DOM
  */
-import { readFileSync } from "node:fs";
-
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { ref } from "vue";
 import { Window } from "happy-dom";
 
+import { mockMetaSwitchedModule } from "#test/helpers/meta-switch";
+
 const g = globalThis as Record<string, unknown>;
 let colorModeRef: { value: string };
 
-beforeAll(() => {
-  (Bun as unknown as { plugin: (p: unknown) => void }).plugin({
-    name: "scrollbar-theme-meta-switcher",
-    setup(build: { onLoad: (opts: { filter: RegExp }, fn: (a: { path: string }) => { contents: string; loader: string } | undefined) => void }) {
-      build.onLoad({ filter: /useScrollbarTheme\.ts$/ }, (args) => {
-        let src = readFileSync(args.path, "utf8");
-        src = src.replace(/import\.meta\.client/g, "(__testAsClient)");
-        return { contents: src, loader: "ts" };
-      });
-    },
+beforeAll(async () => {
+  await mockMetaSwitchedModule("~/composables/useScrollbarTheme", "app/composables/useScrollbarTheme.ts", {
+    "import.meta.client": "(__testAsClient)",
   });
 });
 

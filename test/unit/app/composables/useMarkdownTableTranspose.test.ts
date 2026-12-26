@@ -5,25 +5,17 @@
  *  - cleanup 还原 + 解绑事件 + 重置 mql/resize 监听
  *  - 重复 mount(HMR)走 cleanup → 重建,不重复调度
  */
-import { readFileSync } from "node:fs";
-
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 
 import { libParent } from "#test/helpers/happy-dom-cast";
+import { mockMetaSwitchedModule } from "#test/helpers/meta-switch";
 
 const g = globalThis as Record<string, unknown>;
 
-beforeAll(() => {
-  (Bun as unknown as { plugin: (p: unknown) => void }).plugin({
-    name: "table-transpose-meta-switcher",
-    setup(build: { onLoad: (opts: { filter: RegExp }, fn: (a: { path: string }) => { contents: string; loader: string } | undefined) => void }) {
-      build.onLoad({ filter: /useMarkdownTableTranspose\.ts$/ }, (args) => {
-        let src = readFileSync(args.path, "utf8");
-        src = src.replace(/import\.meta\.client/g, "(__testAsClient)");
-        return { contents: src, loader: "ts" };
-      });
-    },
+beforeAll(async () => {
+  await mockMetaSwitchedModule("~/composables/useMarkdownTableTranspose", "app/composables/useMarkdownTableTranspose.ts", {
+    "import.meta.client": "(__testAsClient)",
   });
 });
 

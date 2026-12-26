@@ -6,29 +6,13 @@
  *  3) 客户端: $fetch /api/auth/verify 返 {valid:true} → 放行；其余 → 跳登录
  *  4) 关键不变式: 回跳 query.to 用 to.fullPath(保留 query/hash),不是 to.path
  */
-import { readFileSync } from "node:fs";
-
 import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
-// import.meta.server / client 是构建期常量 → 用 Bun.plugin 改写为 globalThis 可变量。
-// 只接管 app/middleware/auth.global.ts,不影响其它源码/测试。
+import { mockMetaSwitchedModule } from "#test/helpers/meta-switch";
+
 // defineNuxtRouteMiddleware 是 Nuxt 自动注入 globalThis 的全局函数(非 #app 导出),
 // 必须在 import 前 stub,否则顶层 evaluate 即 ReferenceError。
 (globalThis as Record<string, unknown>).defineNuxtRouteMiddleware = <T>(fn: (to: T) => unknown) => fn;
-
-beforeAll(() => {
-  (Bun as unknown as { plugin: (p: unknown) => void }).plugin({
-    name: "auth-global-meta-switcher",
-    setup(build: { onLoad: (opts: { filter: RegExp }, fn: (a: { path: string }) => { contents: string; loader: string } | undefined) => void }) {
-      build.onLoad({ filter: /auth\.global\.ts$/ }, (args) => {
-        let src = readFileSync(args.path, "utf8");
-        src = src.replace(/import\.meta\.server/g, "(__testAsServer)");
-        src = src.replace(/import\.meta\.client/g, "(__testAsClient)");
-        return { contents: src, loader: "ts" };
-      });
-    },
-  });
-});
 
 // mock.module 在 import 前注册一次,后续通过 globalThis 上的可变函数改实现,
 // 避免 mock.module 不可撤销导致 test 间互相覆盖。
@@ -68,6 +52,10 @@ let auth: (to: { path: string; fullPath: string }) => Promise<unknown>;
 
 beforeAll(async () => {
   installStubs();
+  await mockMetaSwitchedModule("~/middleware/auth.global", "app/middleware/auth.global.ts", {
+    "import.meta.server": "(__testAsServer)",
+    "import.meta.client": "(__testAsClient)",
+  });
   const mod = await import("~/middleware/auth.global");
   auth = mod.default as unknown as (to: { path: string; fullPath: string }) => Promise<unknown>;
 });

@@ -8,6 +8,8 @@ export default withNuxt(
       "mini",
       // 独立 Electron 工程，自带 tsconfig 与构建链，不参与主仓库 lint/typecheck
       "desktop",
+      // 测试期改写源码的临时副本（test/helpers/meta-switch.ts 运行时生成，载入后即删）
+      "test/.tmp",
     ],
   },
   {

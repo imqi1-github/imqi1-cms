@@ -25,5 +25,5 @@
     "strict": true
   },
   "include": ["./**/*.ts", "./types/*.d.ts", "./helpers/**/*.d.ts", "../shared/**/*.d.ts", "../.nuxt/nuxt.d.ts"],
-  "exclude": ["node_modules", "../node_modules"]
+  "exclude": ["node_modules", "../node_modules", ".tmp"]
 }

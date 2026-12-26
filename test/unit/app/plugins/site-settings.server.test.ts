@@ -5,25 +5,11 @@
  *  3) 调 getSiteSettings 写 useState("site:settings"); 已有值 → 早返
  *  4) getSiteSettings 抛错 → 静默 catch(console.error),不外抛
  */
-import { readFileSync } from "node:fs";
-
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
-const g = globalThis as Record<string, unknown>;
+import { mockMetaSwitchedModule } from "#test/helpers/meta-switch";
 
-beforeAll(() => {
-  // 改写 import.meta.server → globalThis 可变量;只对 site-settings.server.ts 生效
-  (Bun as unknown as { plugin: (p: unknown) => void }).plugin({
-    name: "site-settings-meta-switcher",
-    setup(build: { onLoad: (opts: { filter: RegExp }, fn: (a: { path: string }) => { contents: string; loader: string } | undefined) => void }) {
-      build.onLoad({ filter: /site-settings\.server\.ts$/ }, (args) => {
-        let src = readFileSync(args.path, "utf8");
-        src = src.replace(/import\.meta\.server/g, "(__testAsServer)");
-        return { contents: src, loader: "ts" };
-      });
-    },
-  });
-});
+const g = globalThis as Record<string, unknown>;
 
 // stateMap 间接引用:plugin 顶部 import 时已调用 useState() 三次,
 // 闭包已经拿到旧 stateMap 引用 → 用 globalThis 上的可变对象转发,
@@ -74,6 +60,9 @@ let plugin: (nuxtApp: unknown) => Promise<unknown>;
 
 beforeAll(async () => {
   installStubs();
+  await mockMetaSwitchedModule("~/plugins/site-settings.server", "app/plugins/site-settings.server.ts", {
+    "import.meta.server": "(__testAsServer)",
+  });
   const mod = await import("~/plugins/site-settings.server");
   plugin = mod.default as unknown as (nuxtApp: unknown) => Promise<unknown>;
 });
