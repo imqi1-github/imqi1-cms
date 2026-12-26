@@ -1149,6 +1149,23 @@ function handleClickOn(
  */
 function handleKeyDown(_view: EditorView, event: KeyboardEvent): boolean {
   if (event.isComposing) return false;
+
+  // 光标在文档最末按回车：新段落落在底部，ProseMirror 默认只把光标露出来（scrollIntoView），
+  // .ProseMirror 的底部 padding + 新段落行高仍留在视口外，视觉上「没滚到底」。让默认 split 先
+  // 执行，再在下一帧把滚动容器滚到真正底部（scrollTop 设超大值会被浏览器钳到 scrollHeight）。
+  if (event.key === "Enter" && !event.shiftKey) {
+    const { state } = _view;
+    const { selection } = state;
+    if (selection.empty && selection.from === state.doc.content.size - 1) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const scrollEl = _view.dom.closest<HTMLElement>(".overflow-auto");
+          if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+        });
+      });
+    }
+  }
+
   const combo = mtCombo(event);
 
   // Tab 键插入 2 个空格（如果选中了 atom 节点如占位卡片，则忽略避免被清除）
@@ -1954,6 +1971,13 @@ const actions = {
   outline: none;
   line-height: 1.8;
   word-wrap: break-word;
+
+  /* 与前台正文一致：正文/图片/视频/容器都收敛到正文宽度（max-w-225），
+     避免编辑器全宽导致图片视频等被撑得过大，WYSIWYG 观感对齐。
+     width:100% 是让 margin-inline:auto 真正居中（块级 width:auto 时 auto 外边距塌成 0） */
+  max-width: 56.25rem;
+  width: 100%;
+  margin-inline: auto;
 }
 
 /* 空文档占位：Tiptap Placeholder 在首个空段落上加 class="is-empty is-editor-empty"
