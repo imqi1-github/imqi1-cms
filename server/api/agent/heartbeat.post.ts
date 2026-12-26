@@ -1,4 +1,4 @@
-import { setHeader } from "h3";
+import { createError, setHeader } from "h3";
 
 import { defineTypedApiHandler } from "#server/types/typedApi";
 import { requireOwnerAgent } from "#server/utils/owner-auth";
@@ -12,17 +12,24 @@ export default defineTypedApiHandler(
     setHeader(event, "Cache-Control", "private, no-store, max-age=0");
 
     requireOwnerAgent(event);
-    const row = await updateOwnerStatus({
-      state: body.state,
-      activity: body.activity,
-      activitySource: body.activitySource,
-    });
+    const result = await updateOwnerStatus(
+      {
+        state: body.state,
+        activity: body.activity,
+        activitySource: body.activitySource,
+      },
+      { sessionId: body.sessionId, deviceName: body.deviceName, claim: body.claim },
+    );
+    if (!result.accepted) {
+      const owner = result.ownerDeviceName ? `（${result.ownerDeviceName}）` : "";
+      throw createError({ statusCode: 409, message: `已被另一台设备${owner}接管` });
+    }
     publishOwnerStatus();
 
     return {
       success: true,
       data: {
-        status: toPublicOwnerStatus(row),
+        status: toPublicOwnerStatus(result.row),
       },
     };
   },

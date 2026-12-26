@@ -133,4 +133,7 @@ export const OwnerHeartbeatSchema = z.object({
   state: z.enum(OWNER_STATES).optional(),
   activity: z.string().trim().max(OWNER_ACTIVITY_MAX_LENGTH).optional(),
   activitySource: z.enum(OWNER_ACTIVITY_SOURCES).optional(),
+  sessionId: z.string().trim().min(1).max(128).optional(),
+  deviceName: z.string().trim().max(64).optional(),
+  claim: z.boolean().optional(),
 });
