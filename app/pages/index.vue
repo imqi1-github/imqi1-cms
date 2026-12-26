@@ -415,13 +415,13 @@
                     <Icon name="ri:time-line" aria-hidden="true" class="size-3" />
                     {{ formatDate(content.created) }}
                   </span>
-                  <span v-tooltip="'评论数量'" class="flex items-center gap-0.5">
+                  <span v-if="content.commentsNum > 0" v-tooltip="'评论数量'" class="flex items-center gap-0.5">
                     <Icon name="ri:chat-2-line" aria-hidden="true" class="size-3" />
-                    {{ content.commentsNum > 0 ? content.commentsNum : "暂无评论" }}
+                    {{ content.commentsNum }}
                   </span>
-                  <span v-tooltip="'点赞数'" class="flex items-center gap-0.5">
+                  <span v-if="content.like_num > 0" v-tooltip="'点赞数'" class="flex items-center gap-0.5">
                     <Icon name="ri:heart-3-line" aria-hidden="true" class="size-3" />
-                    {{ content.like_num > 0 ? content.like_num : "暂无点赞" }}
+                    {{ content.like_num }}
                   </span>
                 </div>
               </div>
@@ -530,13 +530,13 @@
                       <Icon name="ri:time-line" aria-hidden="true" class="size-3" />
                       <span>{{ formatDate(content.created) }}</span>
                     </span>
-                    <span v-tooltip="'评论数量'" class="flex items-center gap-0.5">
+                    <span v-if="content.commentsNum > 0" v-tooltip="'评论数量'" class="flex items-center gap-0.5">
                       <Icon name="ri:chat-2-line" aria-hidden="true" class="size-3" />
-                      <span>{{ content.commentsNum > 0 ? content.commentsNum : "暂无评论" }}</span>
+                      <span>{{ content.commentsNum }}</span>
                     </span>
-                    <span v-tooltip="'点赞数'" class="flex items-center gap-0.5">
+                    <span v-if="content.like_num > 0" v-tooltip="'点赞数'" class="flex items-center gap-0.5">
                       <Icon name="ri:heart-3-line" aria-hidden="true" class="size-3" />
-                      <span>{{ content.like_num > 0 ? content.like_num : "暂无点赞" }}</span>
+                      <span>{{ content.like_num }}</span>
                     </span>
                   </div>
                 </div>

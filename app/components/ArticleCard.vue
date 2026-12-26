@@ -97,14 +97,14 @@ defineProps<{
           </NuxtLink>
         </span>
 
-        <span v-tooltip="`评论数量`" class="flex items-center">
+        <span v-if="content.commentsNum > 0" v-tooltip="`评论数量`" class="flex items-center">
           <Icon name="ri-chat-2-line" class="size-4" />
-          {{ content.commentsNum > 0 ? content.commentsNum : "暂无评论" }}
+          {{ content.commentsNum }}
         </span>
 
-        <span v-tooltip="`点赞数`" class="flex items-center">
+        <span v-if="likesCount && likesCount > 0" v-tooltip="`点赞数`" class="flex items-center">
           <Icon name="ri-heart-3-line" class="size-4" />
-          {{ likesCount && likesCount > 0 ? likesCount : "暂无点赞" }}
+          {{ likesCount }}
         </span>
       </div>
 
