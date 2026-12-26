@@ -238,6 +238,71 @@ describe("useAudioPlayer 上一首/下一首与 Media Session (mfc=0 时跑)", (
   });
 });
 
+describe("useAudioPlayer 切歌状态不变式", () => {
+  // 假 Audio：pause() 异步派发 pause 事件（浏览器的真实行为）。
+  // 页脚音乐渲染两份（移动端抽屉 + PC 端），两处 useAudioPlayer() 闭包不同；
+  // 若监听器按各自闭包挂载，旧元素的 pause 事件摘不掉，会把 isPlaying 打回 false、
+  // shouldAutoPlay 清零 —— 表现为「媒体控制切歌后新曲不播、胶囊点不动」。
+  class FakeAudio extends EventTarget {
+    src: string;
+    preload = "";
+    currentTime = 0;
+    duration = 0;
+    paused = true;
+    constructor(src?: string) {
+      super();
+      this.src = src ?? "";
+    }
+    play() {
+      this.paused = false;
+      this.dispatchEvent(new Event("playing"));
+      return Promise.resolve();
+    }
+    pause() {
+      if (this.paused) return;
+      this.paused = true;
+      setTimeout(() => this.dispatchEvent(new Event("pause")), 0);
+    }
+    load() {}
+  }
+
+  test("切歌后仍是播放态，且新曲立即开播", async () => {
+    (globalThis as unknown as { Audio: unknown }).Audio = FakeAudio;
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+
+    player.togglePlay();
+    expect(player.isPlaying.value).toBe(true);
+    const first = player.currentSong.value!.url;
+
+    player.playNext();
+    expect(player.isPlaying.value).toBe(true);
+    expect(player.currentSong.value!.url).not.toBe(first);
+
+    // 旧元素的 pause 事件（异步派发）不得把状态打回 false
+    await new Promise(r => setTimeout(r, 10));
+    expect(player.isPlaying.value).toBe(true);
+  });
+
+  test("两个实例共用同一份 <audio>：旧元素 pause 事件不会打到另一份闭包", async () => {
+    (globalThis as unknown as { Audio: unknown }).Audio = FakeAudio;
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const a = useAudioPlayer();
+    const b = useAudioPlayer();
+    await a.initPlayer({ id: "p", server: "netease" });
+
+    a.togglePlay();
+    expect(a.isPlaying.value).toBe(true);
+
+    b.playNext();
+    await new Promise(r => setTimeout(r, 10));
+    expect(a.isPlaying.value).toBe(true);
+  });
+});
+
 describe("useAudioPlayer initPlayer 失败闸门(累积)", () => {
   test("mfc=0:首次失败 → 失败计数累加;isDisabled 未触发", async () => {
     setFetchFail();

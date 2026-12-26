@@ -18,6 +18,22 @@ let isDisposed = false;
 // 播放器实例 ID（用于播放器管理器）
 const playerId = `footer-${Date.now()}-${Math.random()}`;
 
+// <audio> 的事件处理器必须全进程唯一：
+// 两处 useAudioPlayer() 各自闭包一份 handler，而监听器挂在同一个 <audio> 上，
+// removeEventListener 按函数引用摘除 —— 另一份闭包挂的监听摘不掉，
+// 旧元素的 pause 事件仍会打到那份闭包，把 isPlaying 打回 false、shouldAutoPlay 清零，
+// 表现为「媒体控制切歌后新曲不播、胶囊点不动」。
+type AudioHandlers = {
+  updateProgress: () => void;
+  handleSongEnd: () => void;
+  handleSongError: () => void;
+  handleSongStalled: () => void;
+  handleCanPlayThrough: () => void;
+  handlePlaying: () => void;
+  handlePause: () => void;
+};
+let audioHandlers: AudioHandlers | null = null;
+
 // 歌单 API 拉取闸门失败计数（内存、非持久）：只在 initPlayer 的 meting 请求失败时累加、成功即清零。
 // 不写 localStorage——瞬时失败不再永久弃用播放器，刷新页面自动重试（自动复位）。
 // 单首播放失败/网络卡顿走独立的会话内计数 playbackFailureCount（见 handleSongProblem），两者完全隔离。
@@ -141,7 +157,7 @@ export function useAudioPlayer() {
       }
     };
 
-    bind("play", () => togglePlay());
+    bind("play", () => play());
     bind("pause", () => pause());
     bind("nexttrack", () => playNext());
     bind("previoustrack", () => playPrevious());
@@ -169,7 +185,7 @@ export function useAudioPlayer() {
     syncPlaybackState("none");
     if (audio) {
       audio.pause();
-      detachAudioListeners(audio);
+        detachAudioListeners(audio);
       audio.removeEventListener("canplay", playWhenReady);
       audio = null; // 释放单例引用，避免已停用实例仍挂事件/被 `canplay` 残留回调复活
     }
@@ -178,7 +194,7 @@ export function useAudioPlayer() {
 
   const handleSongEnd = () => {
     shouldAutoPlay.value = true;
-    playNext();
+    playNext(true);
   };
 
   // error 与 stalled 处理逻辑一致，仅文案不同，合并为单一实现避免重复维护。
@@ -192,7 +208,7 @@ export function useAudioPlayer() {
       return;
     }
     shouldAutoPlay.value = isPlaying.value;
-    playNext();
+    playNext(isPlaying.value);
   }
 
   const handleSongError = () => handleSongProblem("歌曲加载失败，切换下一首", "歌曲连续加载失败");
@@ -241,23 +257,39 @@ export function useAudioPlayer() {
 
   // 统一挂载/卸载 audio 事件，避免 createAudio 与 cleanup 各维护一份相同的监听列表
   function attachAudioListeners(el: HTMLAudioElement) {
-    el.addEventListener("timeupdate", updateProgress);
-    el.addEventListener("ended", handleSongEnd);
-    el.addEventListener("error", handleSongError);
-    el.addEventListener("stalled", handleSongStalled);
-    el.addEventListener("canplaythrough", handleCanPlayThrough);
-    el.addEventListener("playing", handlePlaying);
-    el.addEventListener("pause", handlePause);
+    const h = ensureAudioHandlers();
+    el.addEventListener("timeupdate", h.updateProgress);
+    el.addEventListener("ended", h.handleSongEnd);
+    el.addEventListener("error", h.handleSongError);
+    el.addEventListener("stalled", h.handleSongStalled);
+    el.addEventListener("canplaythrough", h.handleCanPlayThrough);
+    el.addEventListener("playing", h.handlePlaying);
+    el.addEventListener("pause", h.handlePause);
   }
 
   function detachAudioListeners(el: HTMLAudioElement) {
-    el.removeEventListener("timeupdate", updateProgress);
-    el.removeEventListener("ended", handleSongEnd);
-    el.removeEventListener("error", handleSongError);
-    el.removeEventListener("stalled", handleSongStalled);
-    el.removeEventListener("canplaythrough", handleCanPlayThrough);
-    el.removeEventListener("playing", handlePlaying);
-    el.removeEventListener("pause", handlePause);
+    const h = ensureAudioHandlers();
+    el.removeEventListener("timeupdate", h.updateProgress);
+    el.removeEventListener("ended", h.handleSongEnd);
+    el.removeEventListener("error", h.handleSongError);
+    el.removeEventListener("stalled", h.handleSongStalled);
+    el.removeEventListener("canplaythrough", h.handleCanPlayThrough);
+    el.removeEventListener("playing", h.handlePlaying);
+    el.removeEventListener("pause", h.handlePause);
+  }
+
+  // 首个客户端实例创建一次，之后所有实例复用同一份函数引用（attach/detach 才能对称）
+  function ensureAudioHandlers(): AudioHandlers {
+    audioHandlers ??= {
+      updateProgress,
+      handleSongEnd,
+      handleSongError,
+      handleSongStalled,
+      handleCanPlayThrough,
+      handlePlaying,
+      handlePause,
+    };
+    return audioHandlers;
   }
 
   // 创建 Audio 实例
@@ -341,27 +373,17 @@ export function useAudioPlayer() {
 
   // 播放/暂停切换
   function togglePlay() {
-    if (!audio || !currentSong.value) return;
-
     if (isPlaying.value) {
-      audio.pause();
-      shouldAutoPlay.value = false;
+      pause();
       return;
     }
-
-    // 直接 play()：未就绪时浏览器自行排队、就绪即播，避免旧实现「只设乐观状态
-    // 不 play、干等 canplaythrough」造成的 UI 显示播放却迟迟无声。
-    shouldAutoPlay.value = true;
-    isPlaying.value = true;
-    audio.play().catch(err => {
-      console.error("播放失败:", err);
-      isPlaying.value = false;
-      shouldAutoPlay.value = false;
-    });
+    play();
   }
 
   // 切到歌单里的第 index 首
-  function switchToSong(index: number) {
+  // autoplay=false 只备好不播（首曲如此：浏览器会拦自动播放）；
+  // 用户主动切歌（媒体控制 / 上一首下一首）传 true 才会立即开播。
+  function switchToSong(index: number, autoplay = false) {
     const song = playlist.value[index];
     if (!song) return;
 
@@ -370,34 +392,40 @@ export function useAudioPlayer() {
     createAudio(song);
     syncMediaMetadata(song);
 
-    // 如果标记了应该自动播放，等待音频准备好后播放
-    if (shouldAutoPlay.value && audio) {
-      audio.load();
+    if (!autoplay) return;
 
-      audio.addEventListener("canplay", playWhenReady);
-    }
+    shouldAutoPlay.value = true;
+    isPlaying.value = true;
+    syncPlaybackState("playing");
+    audio?.play().catch(err => {
+      console.error("切歌后播放失败:", err);
+      isPlaying.value = false;
+      shouldAutoPlay.value = false;
+      syncPlaybackState("paused");
+    });
   }
 
-  // 播放下一首
-  function playNext() {
+  // 播放下一首（autoplay 默认 true：用户主动切歌要立即开播；
+  // 自然播完/失败续播的内部流程按自身状态显式传值）
+  function playNext(autoplay = true) {
     // 回退过就沿播放顺序往前走，不重新随机（避免同一首反复出现）
     if (playPosition.value + 1 < playedIndices.value.length) {
       playPosition.value += 1;
-      switchToSong(playedIndices.value[playPosition.value]!);
+      switchToSong(playedIndices.value[playPosition.value]!, autoplay);
       return;
     }
 
     const nextIndex = pickRandomUnplayedIndex();
     if (nextIndex === null) return;
     playPosition.value = playedIndices.value.length - 1;
-    switchToSong(nextIndex);
+    switchToSong(nextIndex, autoplay);
   }
 
   // 播放上一首（随机不重复模型下靠播放顺序回退）
-  function playPrevious() {
+  function playPrevious(autoplay = true) {
     if (playPosition.value > 0) {
       playPosition.value -= 1;
-      switchToSong(playedIndices.value[playPosition.value]!);
+      switchToSong(playedIndices.value[playPosition.value]!, autoplay);
       return;
     }
 
@@ -408,11 +436,31 @@ export function useAudioPlayer() {
     }
   }
 
+  // 显式播放（媒体控制的 play 动作）：状态与实际不同步时 toggle 会反向操作
+  function play() {
+    if (!audio || !currentSong.value) return;
+    if (isPlaying.value) return;
+
+    // 直接 play()：未就绪时浏览器自行排队、就绪即播，避免旧实现「只设乐观状态
+    // 不 play、干等 canplaythrough」造成的 UI 显示播放却迟迟无声。
+    shouldAutoPlay.value = true;
+    isPlaying.value = true;
+    syncPlaybackState("playing");
+    audio.play().catch(err => {
+      console.error("播放失败:", err);
+      isPlaying.value = false;
+      shouldAutoPlay.value = false;
+      syncPlaybackState("paused");
+    });
+  }
+
   // 暂停
   function pause() {
-    if (audio) {
-      audio.pause();
-    }
+    if (!audio) return;
+    audio.pause();
+    shouldAutoPlay.value = false;
+    isPlaying.value = false;
+    syncPlaybackState("paused");
   }
 
   // 清理资源：注销播放器管理器 + 暂停/解绑 audio + 释放单例。
@@ -448,6 +496,7 @@ export function useAudioPlayer() {
     maxFailureCount: PLAYBACK_MAX_FAILURE_COUNT,
     initPlayer,
     togglePlay,
+    play,
     playNext,
     playPrevious,
     cleanup,
