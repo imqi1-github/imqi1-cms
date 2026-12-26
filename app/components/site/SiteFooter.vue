@@ -27,6 +27,7 @@ const isTravelPage = computed(() => route.path === "/map");
 
 const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.name);
 const siteIcp = computed(() => siteSettings.value?.siteIcp || "");
+const musicId = computed(() => siteSettings.value?.musicPlaylistId);
 
 const blogStackIcons: FooterIcon[] = [
   {
@@ -418,7 +419,7 @@ onMounted(() => {
       </ClientOnly>
 
       <!-- PC端：页脚音乐播放器 -->
-      <div v-if="!isMusicDisabled" class="max-md:hidden">
+      <div v-if="!isMusicDisabled && musicId" class="max-md:hidden">
         <FooterMusic />
       </div>
 

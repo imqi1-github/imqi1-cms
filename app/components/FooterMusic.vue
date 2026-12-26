@@ -27,6 +27,55 @@ const playlistConfig = computed(() => {
 // 使用全局音频播放器状态
 const { currentSong, isPlaying, isLoaded, isDisabled, progress, initPlayer, togglePlay, cleanup, playbackFailureCount, maxFailureCount } = useAudioPlayer();
 
+// 歌名跑马灯：与站主状态/在线人数胶囊同款——单行装不下时往返滚动
+const MARQUEE_SPEED_PX_PER_SEC = 36;
+const MARQUEE_MIN_CYCLE_MS = 8000;
+const MARQUEE_MAX_CYCLE_MS = 24_000;
+
+const titleViewport = ref<HTMLElement | null>(null);
+const titleDistance = ref(0);
+const titleOverflowing = computed(() => titleDistance.value > 1);
+let marqueeObserver: ResizeObserver | null = null;
+
+function measureTitle() {
+  const viewport = titleViewport.value;
+  const content = viewport?.firstElementChild as HTMLElement | null;
+  if (!viewport || !content) {
+    titleDistance.value = 0;
+    return;
+  }
+  // 用 getBoundingClientRect 取亚像素宽度，offsetWidth 取整会把末尾字符裁掉零点几像素
+  titleDistance.value = Math.max(0, content.getBoundingClientRect().width - viewport.getBoundingClientRect().width);
+}
+
+// 0.3 = 单程滚动占整个周期的比例（keyframes 里 20%→50% 与 70%→100%）
+const marqueeStyle = computed(() => {
+  if (!titleOverflowing.value) return undefined;
+  const cycle = Math.round((titleDistance.value / MARQUEE_SPEED_PX_PER_SEC / 0.3) * 1000);
+  return {
+    "--music-marquee-distance": `-${titleDistance.value}px`,
+    "--music-marquee-duration": `${Math.min(MARQUEE_MAX_CYCLE_MS, Math.max(MARQUEE_MIN_CYCLE_MS, cycle))}ms`,
+  };
+});
+
+// 胶囊随歌名/重试徽标出现而挂载卸载，observer 跟着视口走
+watch(titleViewport, (el, prev) => {
+  if (prev) {
+    marqueeObserver?.unobserve(prev);
+    if (prev.firstElementChild) marqueeObserver?.unobserve(prev.firstElementChild);
+  }
+  if (!el) return;
+  marqueeObserver ??= new ResizeObserver(measureTitle);
+  marqueeObserver.observe(el);
+  if (el.firstElementChild) marqueeObserver.observe(el.firstElementChild);
+  void nextTick(measureTitle);
+});
+
+watch(
+  () => currentSong.value?.name,
+  () => void nextTick(measureTitle),
+);
+
 // 初始化播放器（只执行一次）：延迟到空闲时段，不抢首页加载关键路径。
 // 先用 setTimeout 让出英雄区渐入/字体稳定窗口，再交给 requestIdleCallback 等空闲
 // 时段拉取歌单并创建 Audio；不支持 rIC 的浏览器回退到固定延时。
@@ -44,6 +93,8 @@ onMounted(() => {
 // 页脚卸载时释放全局音频：停止播放、解绑监听、注销播放器管理器、复位单例
 // （否则 SPA 导航/页脚移除后，模块级 audio 仍持续播放并留在播放器管理器）。
 onBeforeUnmount(() => {
+  marqueeObserver?.disconnect();
+  marqueeObserver = null;
   cleanup();
 });
 </script>
@@ -60,9 +111,13 @@ onBeforeUnmount(() => {
         class="absolute inset-y-0 left-0 bg-linear-to-r from-blue-500 to-purple-500 opacity-15 transition-all duration-300"
         :style="{ width: `${progress}%` }"/>
 
-      <!-- 歌曲名称 -->
-      <span class="relative z-1 min-w-0 flex-1">
-        <span class="block text-xs font-medium text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis dark:text-gray-100">
+      <!-- 歌曲名称：溢出时跑马灯往返滚动。视口须是 flex 容器：否则 16px 高的 overflow-hidden
+           会被继承来的 16px 字号撑出行盒，按基线对齐后把文字上下沿裁掉 -->
+      <span ref="titleViewport" class="relative z-1 flex h-4 min-w-0 flex-1 items-center overflow-hidden">
+        <span
+          class="inline-block shrink-0 text-xs font-medium leading-4 text-gray-900 whitespace-nowrap dark:text-gray-100"
+          :class="{ 'music-marquee': titleOverflowing }"
+          :style="marqueeStyle">
           {{ currentSong.name }}
         </span>
       </span>
@@ -74,11 +129,12 @@ onBeforeUnmount(() => {
         重试 {{ playbackFailureCount }}/{{ maxFailureCount }}
       </span>
 
-      <!-- 封面图（播放时旋转） -->
+      <!-- 封面图（播放时旋转）：aspect-square 在图片加载前就占住宽度，
+           否则视口先按无图宽度测量、滚动距离偏小，图片晚到时会停在半截 -->
       <img
         :src="currentSong.pic"
         alt=""
-        class="spin-slow relative z-1 h-full shrink-0 rounded-full object-cover bg-gray-100 dark:bg-gray-700"
+        class="spin-slow relative z-1 aspect-square h-full shrink-0 rounded-full object-cover bg-gray-100 dark:bg-gray-700"
         :style="{ 'animation-play-state': isPlaying ? 'running' : 'paused' }"
         loading="lazy" >
 
@@ -119,5 +175,30 @@ onBeforeUnmount(() => {
 
 .spin-slow {
   animation: spin 16s linear infinite paused;
+}
+
+/* 左端停留 → 匀速滚到右端 → 硬停 → 匀速回到左端（与站主状态胶囊同款） */
+.music-marquee {
+  animation: music-marquee-scroll var(--music-marquee-duration, 8s) linear infinite;
+}
+
+@keyframes music-marquee-scroll {
+  0%,
+  20% {
+    transform: translateX(0);
+  }
+  50%,
+  70% {
+    transform: translateX(var(--music-marquee-distance, 0px));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-marquee {
+    animation: none;
+  }
 }
 </style>
