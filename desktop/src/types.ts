@@ -47,7 +47,9 @@ export interface RendererState {
   manualState: OwnerState;
   manualActivity: string;
   status: PublicOwnerStatus | null;
-  connection: "ok" | "error" | "unconfigured";
+  connection: "ok" | "error" | "unconfigured" | "superseded";
   error: string | null;
+  idleMinutes: number;
+  idlePaused: boolean;
   packaged: boolean;
 }

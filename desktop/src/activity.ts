@@ -3,16 +3,11 @@ import { readFile, readdir, readlink } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { powerMonitor } from "electron";
-
 import { browserHost, cleanBrowserTitle, gameNameFromPath, mapActivity, SENSITIVE_APP } from "./activity-rules";
 import { currentMediaTrack, mediaMatchesApp } from "./media";
 import type { OwnerState } from "./types";
 
 const execFileAsync = promisify(execFile);
-
-/** 空闲超过 10 分钟视为离开 */
-const IDLE_LEAVE_SECONDS = 600;
 
 /** 单条活动上限，服务端 zod 校验同为 80 */
 export const ACTIVITY_MAX = 80;
@@ -205,8 +200,5 @@ export interface DetectedActivity {
 }
 
 export async function detectActivity(showWindowTitle = true): Promise<DetectedActivity> {
-  if (powerMonitor.getSystemIdleTime() >= IDLE_LEAVE_SECONDS) {
-    return { state: "away", activity: "Away" };
-  }
   return buildActivity(await foregroundApp(), showWindowTitle);
 }

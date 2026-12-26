@@ -13,8 +13,11 @@ const api = {
     token?: string;
     autoStart?: boolean;
     showWindowTitle?: boolean;
+    idleMinutes?: number;
   }): Promise<RendererState> =>
     ipcRenderer.invoke("agent:save-settings", payload),
+
+  takeControl: (): Promise<RendererState> => ipcRenderer.invoke("agent:take-control"),
 
   testConnection: (): Promise<{ ok: boolean; error: string | null }> =>
     ipcRenderer.invoke("agent:test-connection"),

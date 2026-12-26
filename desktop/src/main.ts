@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { hostname } from "node:os";
 import { join } from "node:path";
 
 import {
@@ -6,13 +7,22 @@ import {
   BrowserWindow,
   ipcMain,
   Menu,
+  powerMonitor,
   Tray,
   type MenuItemConstructorOptions,
 } from "electron";
 
 import { ACTIVITY_MAX, detectActivity } from "./activity";
 import { AgentApi, AgentApiError, type HeartbeatBody } from "./api";
-import { loadConfig, normalizeServerUrl, readToken, saveConfig, writeToken, type StoredConfig } from "./config";
+import {
+  loadConfig,
+  normalizeIdleMinutes,
+  normalizeServerUrl,
+  readToken,
+  saveConfig,
+  writeToken,
+  type StoredConfig,
+} from "./config";
 import { createTrayIcon } from "./icon";
 import {
   OWNER_ACTIVITY_PRESETS,
@@ -39,6 +49,12 @@ let lastStatus: PublicOwnerStatus | null = null;
 let connection: RendererState["connection"] = "unconfigured";
 let lastError: string | null = null;
 let pendingTab: "status" | "settings" | null = null;
+/** 本次启动的第一拍心跳无条件接管服务端 session */
+let pendingClaim = true;
+/** 被另一台设备接管后停发心跳，等待「以我为准」 */
+let superseded = false;
+/** 自动模式空闲超阈值，暂停心跳，由服务端 TTL 判定离线 */
+let idlePaused = false;
 
 function isOwnerState(value: unknown): value is OwnerState {
   return typeof value === "string" && (OWNER_STATES as readonly string[]).includes(value);
@@ -48,6 +64,12 @@ function statusLabel(status: PublicOwnerStatus | null): string {
   if (!status?.online) return "离线";
   const base = OWNER_STATE_LABELS[status.state];
   return status.activity ? `${base} · ${status.activity}` : base;
+}
+
+function headerLabel(): string {
+  if (superseded) return "已被另一台设备接管";
+  if (idlePaused) return "空闲中（已暂停心跳）";
+  return statusLabel(lastStatus);
 }
 
 // ============ 窗口 ============
@@ -116,6 +138,8 @@ function toRendererState(): RendererState {
     status: lastStatus,
     connection,
     error: lastError,
+    idleMinutes: config.idleMinutes,
+    idlePaused,
     packaged: app.isPackaged,
   };
 }
@@ -171,7 +195,9 @@ function activityMenuItems(): MenuItemConstructorOptions[] {
 function buildTrayMenu(): void {
   if (!tray) return;
   const menu = Menu.buildFromTemplate([
-    { label: `imqi1 桌面助手 · ${statusLabel(lastStatus)}`, enabled: false },
+    { label: `imqi1 桌面助手 · ${headerLabel()}`, enabled: false },
+    { type: "separator" },
+    { label: "以我为准（本机接管上报）", click: () => void takeControl() },
     { type: "separator" },
     { label: "状态", submenu: statusMenuItems() },
     { label: "在做什么", submenu: activityMenuItems() },
@@ -199,7 +225,15 @@ function buildTrayMenu(): void {
   ]);
   tray.setContextMenu(menu);
   tray.setToolTip(
-    `imqi1 桌面助手 · ${connection === "ok" ? statusLabel(lastStatus) : connection === "unconfigured" ? "未配置令牌" : "连接异常"}`,
+    `imqi1 桌面助手 · ${
+      superseded
+        ? "已被接管"
+        : connection === "ok"
+          ? headerLabel()
+          : connection === "unconfigured"
+            ? "未配置令牌"
+            : "连接异常"
+    }`,
   );
 }
 
@@ -233,8 +267,17 @@ async function setStatus(state: OwnerState, activity: string, manual: boolean): 
   await performHeartbeat();
 }
 
+async function takeControl(): Promise<void> {
+  superseded = false;
+  pendingClaim = true;
+  lastError = null;
+  await performHeartbeat();
+  updateTray();
+  pushState();
+}
+
 async function performHeartbeat(): Promise<void> {
-  if (heartbeatInFlight) return;
+  if (heartbeatInFlight || superseded) return;
   heartbeatInFlight = true;
 
   try {
@@ -248,6 +291,18 @@ async function performHeartbeat(): Promise<void> {
       return;
     }
 
+    // 自动模式空闲超阈值就停发心跳，服务端 TTL 到期直接判离线（手动状态不受空闲影响）
+    const idle = !config.manual && powerMonitor.getSystemIdleTime() >= config.idleMinutes * 60;
+    if (idle) {
+      if (!idlePaused) {
+        idlePaused = true;
+        updateTray();
+        pushState();
+      }
+      return;
+    }
+    idlePaused = false;
+
     const detected = config.manual
       ? { state: config.manualState, activity: config.manualActivity }
       : await detectActivity(config.showWindowTitle);
@@ -256,10 +311,14 @@ async function performHeartbeat(): Promise<void> {
       state: detected.state,
       activity: detected.activity.slice(0, ACTIVITY_MAX),
       activitySource: config.manual ? "manual" : "auto",
+      sessionId: config.sessionId,
+      deviceName: hostname(),
+      claim: pendingClaim,
     };
 
     const api = new AgentApi(config.serverUrl, token);
     const data = await api.heartbeat(body);
+    pendingClaim = false;
 
     connection = "ok";
     lastError = null;
@@ -274,11 +333,18 @@ async function performHeartbeat(): Promise<void> {
 
     saveConfig(config);
   } catch (error) {
-    connection = "error";
-    if (error instanceof AgentApiError) {
-      lastError = error.statusCode === 401 ? "设备令牌无效或已撤销" : error.message;
+    if (error instanceof AgentApiError && error.statusCode === 409) {
+      superseded = true;
+      connection = "superseded";
+      lastError = error.message;
+      lastStatus = null;
     } else {
-      lastError = error instanceof Error ? error.message : "心跳失败";
+      connection = "error";
+      if (error instanceof AgentApiError) {
+        lastError = error.statusCode === 401 ? "设备令牌无效或已撤销" : error.message;
+      } else {
+        lastError = error instanceof Error ? error.message : "心跳失败";
+      }
     }
   } finally {
     heartbeatInFlight = false;
@@ -418,9 +484,15 @@ async function quitApp(): Promise<void> {
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   try {
     const token = readToken(config);
-    if (token) {
+    if (token && !superseded) {
       const api = new AgentApi(config.serverUrl, token);
-      await api.heartbeat({ state: "offline", activity: "", activitySource: config.manual ? "manual" : "auto" });
+      await api.heartbeat({
+        state: "offline",
+        activity: "",
+        activitySource: config.manual ? "manual" : "auto",
+        sessionId: config.sessionId,
+        deviceName: hostname(),
+      });
     }
   } catch {
     // 退出时的离线上报尽力而为
@@ -458,6 +530,7 @@ function registerIpc(): void {
       writeToken(config, record.token);
     }
     if (typeof record.showWindowTitle === "boolean") config.showWindowTitle = record.showWindowTitle;
+    if (record.idleMinutes !== undefined) config.idleMinutes = normalizeIdleMinutes(record.idleMinutes);
     saveConfig(config);
     if (typeof record.autoStart === "boolean") applyAutoStart(record.autoStart);
     updateTray();
@@ -476,11 +549,18 @@ function registerIpc(): void {
         state: detected.state,
         activity: detected.activity.slice(0, ACTIVITY_MAX),
         activitySource: config.manual ? "manual" : "auto",
+        sessionId: config.sessionId,
+        deviceName: hostname(),
       });
       return { ok: true, error: null };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : "连接失败" };
     }
+  });
+
+  ipcMain.handle("agent:take-control", async () => {
+    await takeControl();
+    return toRendererState();
   });
 
   ipcMain.handle("agent:hide", () => panel?.hide());
@@ -510,6 +590,7 @@ if (!gotLock) {
 
   void app.whenReady().then(() => {
     config = loadConfig();
+    saveConfig(config);
     Menu.setApplicationMenu(null);
     registerIpc();
 

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -6,9 +7,21 @@ import { app, safeStorage } from "electron";
 import { OWNER_STATES, type OwnerState } from "./types";
 
 export const DEFAULT_SERVER_URL = "https://imqi1.com";
+export const IDLE_MINUTES_DEFAULT = 10;
+export const IDLE_MINUTES_MIN = 1;
+export const IDLE_MINUTES_MAX = 120;
+
+export function normalizeIdleMinutes(value: unknown): number {
+  const n = typeof value === "number" ? Math.round(value) : Number(value);
+  if (!Number.isFinite(n)) return IDLE_MINUTES_DEFAULT;
+  return Math.min(IDLE_MINUTES_MAX, Math.max(IDLE_MINUTES_MIN, n));
+}
 
 export interface StoredConfig {
   serverUrl: string;
+  /** 每台设备一个，服务端据此判定当前上报主设备 */
+  sessionId: string;
+  idleMinutes: number;
   tokenEncrypted: string | null;
   tokenPlain: string | null;
   manual: boolean;
@@ -22,6 +35,8 @@ export interface StoredConfig {
 function defaults(): StoredConfig {
   return {
     serverUrl: DEFAULT_SERVER_URL,
+    sessionId: randomUUID(),
+    idleMinutes: IDLE_MINUTES_DEFAULT,
     tokenEncrypted: null,
     tokenPlain: null,
     manual: false,
@@ -54,6 +69,8 @@ export function loadConfig(): StoredConfig {
       ...base,
       ...raw,
       serverUrl: normalizeServerUrl(raw.serverUrl ?? base.serverUrl),
+      sessionId: typeof raw.sessionId === "string" && raw.sessionId.trim() ? raw.sessionId : base.sessionId,
+      idleMinutes: normalizeIdleMinutes(raw.idleMinutes ?? base.idleMinutes),
       manualState: state,
     };
   } catch (error) {

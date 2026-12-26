@@ -23,6 +23,9 @@ const els = {
   autoStart: $("auto-start"),
   autoStartNote: $("auto-start-note"),
   showWindowTitle: $("show-window-title"),
+  idleMinutes: $("idle-minutes"),
+  statusHint: $("status-hint"),
+  takeControl: $("take-control"),
   settingsResult: $("settings-result"),
   toast: $("toast"),
 };
@@ -65,16 +68,20 @@ function statusDotKind(status) {
 
 function renderState(next) {
   if (next.connection === "ok") {
-    setDot(els.connDot, "ok");
-    els.statusText.textContent = statusLabel(next.status);
+    setDot(els.connDot, next.idlePaused ? "warn" : "ok");
+    els.statusText.textContent = next.idlePaused ? "空闲中 · 已暂停心跳" : statusLabel(next.status);
   } else if (next.connection === "unconfigured") {
     setDot(els.connDot, "warn");
     els.statusText.textContent = "未配置设备令牌";
+  } else if (next.connection === "superseded") {
+    setDot(els.connDot, "error");
+    els.statusText.textContent = next.error || "已被另一台设备接管";
   } else {
     setDot(els.connDot, "error");
     els.statusText.textContent = next.error || "连接失败";
   }
   setDot(els.statusDot, statusDotKind(next.status));
+  els.statusHint.textContent = `桌面助手会根据前台应用自动推断你在做什么；自动模式下空闲 ${next.idleMinutes} 分钟未操作即停止心跳，网站判定离线。`;
 
   els.modeBadge.textContent = next.manual ? "手动" : "自动识别";
 
@@ -86,6 +93,9 @@ function renderState(next) {
   }
   if (document.activeElement !== els.serverUrl) {
     els.serverUrl.value = next.serverUrl;
+  }
+  if (document.activeElement !== els.idleMinutes) {
+    els.idleMinutes.value = next.idleMinutes;
   }
   els.autoStart.checked = !!next.autoStart;
   els.showWindowTitle.checked = next.showWindowTitle !== false;
@@ -161,6 +171,7 @@ async function saveSettings() {
       token: token || undefined,
       autoStart: els.autoStart.checked,
       showWindowTitle: els.showWindowTitle.checked,
+      idleMinutes: Number(els.idleMinutes.value),
     });
     els.tokenInput.value = "";
     renderState(next);
@@ -171,6 +182,19 @@ async function saveSettings() {
     toast(cleanError(error), true);
   } finally {
     button.disabled = false;
+  }
+}
+
+async function takeControl() {
+  els.takeControl.disabled = true;
+  try {
+    const next = await api.takeControl();
+    renderState(next);
+    toast("已接管上报");
+  } catch (error) {
+    toast(cleanError(error), true);
+  } finally {
+    els.takeControl.disabled = false;
   }
 }
 
@@ -197,6 +221,7 @@ function bindEvents() {
   $("hide-btn").addEventListener("click", () => void api.hide());
   $("save-status").addEventListener("click", () => void saveStatus(true));
   $("use-auto").addEventListener("click", () => void saveStatus(false));
+  els.takeControl.addEventListener("click", () => void takeControl());
   $("save-settings").addEventListener("click", () => void saveSettings());
   $("test-connection").addEventListener("click", () => void testConnection());
   $("quit-app").addEventListener("click", () => {

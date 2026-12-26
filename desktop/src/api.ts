@@ -14,6 +14,9 @@ export interface HeartbeatBody {
   state?: OwnerState;
   activity?: string;
   activitySource?: "auto" | "manual";
+  sessionId?: string;
+  deviceName?: string;
+  claim?: boolean;
 }
 
 function errorMessage(payload: unknown, fallback: string): string {
