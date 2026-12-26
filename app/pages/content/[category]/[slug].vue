@@ -439,17 +439,28 @@ watch(
   { immediate: true },
 );
 
-// 相关文章区块：数据随 SSR 首帧直达,渐入改由 onMounted 定时触发(旧版依赖「数据从无到有」的
-// watch,SSR 化后永不触发会导致区块永远 opacity-0)。评论区数据仍由客户端 CommentList 拉取。
-// 时序:正文 100ms → 相关文章 200ms → 评论 300ms,层级递进。
+// 相关文章区块渐入：数据在 SSR 首帧直达，但 SPA 导航下是异步晚到。旧版只在 onMounted 里
+// 固定 200ms 定时查 DOM —— 若相关文章晚于 200ms 才拉到（网络慢/DB 慢），区块已渲染却停在
+// opacity-0 永不消退，用户看到的即「相关文章位置空缺」。改 watch 数据长度：SSR 首帧 immediate
+// 触发、SPA 数据到达时 watch 触发，两条路径都覆盖。
+function revealRelatedSection() {
+  const relatedSection = document.querySelector(".related-contents-section");
+  if (relatedSection && relatedSection.classList.contains("opacity-0")) {
+    relatedSection.classList.remove("opacity-0", "translate-y-8");
+    relatedSection.classList.add("opacity-100", "translate-y-0");
+  }
+}
+watch(
+  () => relatedContents.value.length,
+  (len) => {
+    if (import.meta.client && len > 0) setTimeout(revealRelatedSection, 200);
+  },
+  { immediate: true },
+);
+
+// 评论区：数据仍由客户端 CommentList 拉取，但区块本身挂载即渲染（v-if 仅 commentEnabled），
+// onMounted 定时即可。时序：正文 100ms → 相关文章 200ms → 评论 300ms，层级递进。
 onMounted(() => {
-  setTimeout(() => {
-    const relatedSection = document.querySelector(".related-contents-section");
-    if (relatedSection && relatedSection.classList.contains("opacity-0")) {
-      relatedSection.classList.remove("opacity-0", "translate-y-8");
-      relatedSection.classList.add("opacity-100", "translate-y-0");
-    }
-  }, 200);
   setTimeout(() => {
     const commentSection = document.querySelector(".comment-section");
     if (commentSection && commentSection.classList.contains("opacity-0")) {
