@@ -61,6 +61,12 @@ export async function revokeTrustedDevice(id: number, userId: number): Promise<n
   return count;
 }
 
+/** 批量撤回已信任设备（仅限本人；返回删除条数） */
+export async function revokeTrustedDevices(ids: number[], userId: number): Promise<number> {
+  const { count } = await prisma.trusted_devices.deleteMany({ where: { id: { in: ids }, userId } });
+  return count;
+}
+
 /** 重命名一台已信任设备（仅限本人；name 为 null 则清空，后台显示「未知设备」） */
 export async function renameTrustedDevice(id: number, userId: number, name: string | null): Promise<number> {
   const { count } = await prisma.trusted_devices.updateMany({

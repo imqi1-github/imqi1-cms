@@ -10,6 +10,7 @@ import type {
 import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 
 const toast = useToast()
+const { confirm } = useConfirm()
 
 const loading = ref(true)
 const loadError = ref('')
@@ -28,6 +29,12 @@ const trustedDevices = ref<TrustedDevice[]>([])
 const devicesBusy = ref<number | null>(null)
 const renamingId = ref<number | null>(null)
 const editingName = ref('')
+
+// 批量撤回选择
+const selectedIds = ref<number[]>([])
+const batchRevoking = ref(false)
+const isAllSelected = computed(() => trustedDevices.value.length > 0 && selectedIds.value.length === trustedDevices.value.length)
+const isIndeterminate = computed(() => selectedIds.value.length > 0 && selectedIds.value.length < trustedDevices.value.length)
 
 // 表单数据
 const formData = ref({
@@ -209,6 +216,9 @@ async function fetchTrustedDevices() {
   try {
     const res = await $fetch<TrustedDevicesResponse>('/api/admin/2fa/devices')
     trustedDevices.value = res.devices
+    // 剔除已不存在的选中项（如已单台撤回的），保持勾选态与实际列表一致
+    const valid = new Set(res.devices.map(d => d.id))
+    selectedIds.value = selectedIds.value.filter(id => valid.has(id))
   } catch {
     // 失败不阻断页面
   }
@@ -228,6 +238,56 @@ async function revokeDevice(id: number) {
     toast.error({ message: '撤回失败', error: rawError, description: '请稍后重试' })
   } finally {
     devicesBusy.value = null
+  }
+}
+
+function toggleSelectAll() {
+  if (isAllSelected.value) {
+    selectedIds.value = []
+  } else {
+    selectedIds.value = trustedDevices.value.map(d => d.id)
+  }
+}
+
+function toggleSelect(id: number) {
+  const index = selectedIds.value.indexOf(id)
+  if (index > -1) {
+    selectedIds.value.splice(index, 1)
+  } else {
+    selectedIds.value.push(id)
+  }
+}
+
+async function batchRevoke() {
+  if (selectedIds.value.length === 0) {
+    toast.error({ message: '请选择要撤回的设备' })
+    return
+  }
+  const confirmed = await confirm({
+    title: '批量撤回设备',
+    description: `确定要撤回选中的 ${selectedIds.value.length} 台设备吗？撤回后这些设备需重新输入动态码验证。`,
+    variant: 'destructive',
+    confirmText: '确认撤回',
+    icon: 'lucide:trash-2',
+  })
+  if (!confirmed) return
+  if (!csrfToken.value) {
+    toast.error({ message: '会话已失效，请刷新页面后重试' })
+    return
+  }
+  batchRevoking.value = true
+  try {
+    const res = await $fetch('/api/admin/2fa/devices/batch-delete', {
+      method: 'POST',
+      body: { ids: selectedIds.value, csrfToken: csrfToken.value },
+    })
+    toast.success({ message: `已撤回 ${res.count} 台设备` })
+    selectedIds.value = []
+    await fetchTrustedDevices()
+  } catch (rawError: unknown) {
+    toast.error({ message: '批量撤回失败', error: rawError, description: '请稍后重试' })
+  } finally {
+    batchRevoking.value = false
   }
 }
 
@@ -552,10 +612,27 @@ onMounted(() => {
           </div>
         </div>
         <Separator />
+        <div v-if="trustedDevices.length > 0" class="flex items-center gap-3">
+          <label class="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+            <Checkbox :model-value="isAllSelected" :indeterminate="isIndeterminate" @update:model-value="toggleSelectAll" />
+            全选
+          </label>
+          <Button
+            v-if="selectedIds.length > 0"
+            size="sm"
+            variant="destructive"
+            :disabled="batchRevoking"
+            @click="batchRevoke">
+            <Icon name="lucide:trash-2" class="mr-1.5 size-4" />
+            {{ batchRevoking ? "撤回中..." : `批量撤回 (${selectedIds.length})` }}
+          </Button>
+        </div>
         <p v-if="trustedDevices.length === 0" class="text-sm text-muted-foreground">暂无已信任的设备</p>
         <ul v-else class="space-y-3">
           <li v-for="d in trustedDevices" :key="d.id" class="flex items-center justify-between gap-4 rounded-md border p-3">
-            <div class="min-w-0 space-y-0.5">
+            <div class="flex min-w-0 flex-1 items-start gap-3">
+              <Checkbox :model-value="selectedIds.includes(d.id)" class="mt-1" @update:model-value="toggleSelect(d.id)" />
+              <div class="min-w-0 flex-1 space-y-0.5">
               <template v-if="renamingId === d.id">
                 <div class="flex items-center gap-2">
                   <Input
@@ -591,6 +668,7 @@ onMounted(() => {
               <p class="text-xs text-muted-foreground">
                 IP {{ d.ip || '-' }}<template v-if="d.location"> · {{ d.location }}</template><template v-if="d.isp"> · {{ d.isp }}</template> · 最近登录 {{ fmtDeviceTime(d.lastUsedAt) }} · 到期 {{ fmtDeviceTime(d.expiresAt) }}
               </p>
+              </div>
             </div>
             <Button size="sm" variant="destructive" :disabled="devicesBusy != null" @click="revokeDevice(d.id)">
               {{ devicesBusy === d.id ? '撤回中...' : '撤回' }}
