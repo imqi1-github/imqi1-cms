@@ -17,8 +17,9 @@ export default defineEventHandler(async event => {
         longitude: true,
         latitude: true,
         sort: true,
-        // contenttravels 关联表，需通过 .content 取到文章
+        // contenttravels 关联表，需通过 .content 取到文章；草稿/下架文章不外泄标题
         contenttravels: {
+          where: { content: { status: 1 } },
           select: {
             content: {
               select: {

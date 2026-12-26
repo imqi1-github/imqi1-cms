@@ -204,12 +204,14 @@ const VISITOR_AVATAR_SIZE = 28;
 function singleDotHtml() {
   return `<div style="width:${SINGLE_DOT_SIZE}px;height:${SINGLE_DOT_SIZE}px;border-radius:9999px;background:rgba(37,99,235,.9);box-shadow:0 2px 6px rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.85);"></div>`;
 }
+// 头像 <img> 必须带 no-img-loading：全局 image-loader 插件会把 img 包进 wrapper 并在其后插 spinner，
+// nextElementSibling 就不再是降级块（头像加载失败时整个点隐形、只剩可点区域）。
 function avatarCircleHtml(src: string | null | undefined, name: string, size: number) {
   const avatarSrc = src ? escapeHtml(src) : "";
   const initial = escapeHtml((name || "?").trim().charAt(0) || "?");
   const common = `width:${size}px;height:${size}px;border-radius:9999px;border:2px solid #fff;`;
   return avatarSrc
-    ? `<img src="${avatarSrc}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="${common}display:block;object-fit:cover;background:#2563eb;" /><div style="${common}display:none;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:${Math.max(11, Math.round(size * 0.42))}px;">${initial}</div>`
+    ? `<img src="${avatarSrc}" alt="" class="no-img-loading" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="${common}display:block;object-fit:cover;background:#2563eb;" /><div style="${common}display:none;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:${Math.max(11, Math.round(size * 0.42))}px;">${initial}</div>`
     : `<div style="${common}display:flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:${Math.max(11, Math.round(size * 0.42))}px;">${initial}</div>`;
 }
 function readerMarkerHtml(reader: Reader | null | undefined) {
@@ -272,7 +274,7 @@ function buildBlogCard(place: Place) {
   const avatarSrc = place.avatar ? escapeHtml(place.avatar) : "";
   const initial = escapeHtml((place.name || "?").trim().charAt(0) || "?");
   const avatar = avatarSrc
-    ? `<img src="${avatarSrc}" alt="" style="width:44px;height:44px;border-radius:9999px;object-fit:cover;border:2px solid rgba(148,163,184,.45);flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><div style="width:44px;height:44px;border-radius:9999px;display:none;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:18px;flex-shrink:0;">${initial}</div>`
+    ? `<img src="${avatarSrc}" alt="" class="no-img-loading" style="width:44px;height:44px;border-radius:9999px;object-fit:cover;border:2px solid rgba(148,163,184,.45);flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><div style="width:44px;height:44px;border-radius:9999px;display:none;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:18px;flex-shrink:0;">${initial}</div>`
     : `<div style="width:44px;height:44px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:18px;flex-shrink:0;">${initial}</div>`;
   const meta = serverMetaText(place);
   const metaHtml = meta ? `<span class="travel-info-desc" style="font-size:11px;font-weight:400;margin-left:6px;">${escapeHtml(meta)}</span>` : "";
@@ -301,7 +303,7 @@ function blogEntryHtml(p: Place) {
   const sz = 18;
   const common = `width:${sz}px;height:${sz}px;border-radius:9999px;flex-shrink:0;`;
   const avatar = avatarSrc
-    ? `<img src="${avatarSrc}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="${common}object-fit:cover;" /><span style="${common}display:none;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:11px;">${initial}</span>`
+    ? `<img src="${avatarSrc}" alt="" class="no-img-loading" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="${common}object-fit:cover;" /><span style="${common}display:none;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:11px;">${initial}</span>`
     : `<span style="${common}display:flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:11px;">${initial}</span>`;
   const meta = serverMetaText(p);
   const metaHtml = meta ? `<span class="travel-info-desc" style="font-size:11px;font-weight:400;margin-left:4px;">${escapeHtml(meta)}</span>` : "";

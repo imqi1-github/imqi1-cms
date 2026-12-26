@@ -14,7 +14,7 @@ const FOOTPRINT_CACHE_KEY = "custom:footprint";
 /**
  * 读者足迹（访客分布）聚合端点
  *
- * 把已审核评论的 IP 归属地聚合成「城市 + 读者列表」，供 /map 的「访客分布」视图打点。
+ * 把「已审核 + 所属文章已发布」的评论 IP 归属地聚合成「城市 + 读者列表」，供 /map 的「访客分布」视图打点。
  *
  * 去重：按**读者身份**计一位访客——邮箱优先（同一人换 IP / 换设备 / 手机+家里仍算一位），
  * 无邮箱则用「昵称+网址」（无邮箱的博主跨 IP 合并），再无则退回 IP（纯匿名）。
@@ -60,7 +60,8 @@ export default defineEventHandler(async event => {
   // 取 ip + 昵称(name) + 网址(link) + 邮箱(mail，仅去重用) + coid + 正文(content) + 关联文章；
   // 按时间倒序，使每个身份遍历时首条即其最新评论。take 兜底防止异常规模下全量扫描。
   const rows = await prisma.comments.findMany({
-    where: { status: 1, ip: { not: null } },
+    // 所属文章未发布（草稿/下架）的评论整条排除：其正文不该出现在公开地图上
+    where: { status: 1, ip: { not: null }, content_ref: { status: 1 } },
     take: UNBOUNDED_TAKE_FALLBACK,
     select: {
       ip: true,
@@ -73,7 +74,6 @@ export default defineEventHandler(async event => {
         select: {
           title: true,
           slug: true,
-          status: true,
           // 只取分类关系：一篇文章同时有分类和标签关系，不加 type 过滤时 take:1 可能抓到标签，
           // 拼出 /content/<标签slug>/<文章slug> 而 404
           contentrelations: {
@@ -142,17 +142,13 @@ export default defineEventHandler(async event => {
         const categorySlug = row.content_ref?.contentrelations?.[0]?.metas?.slug ?? null;
         const contentSlug = row.content_ref?.slug ?? null;
         const isMessageContent = contentSlug === "messages";
-        // 仅当文章仍为已发布（status:1）时才生成链接，避免指向已下架/草稿文章而 404；
-        // 读者落点（按 IP 城市）不受影响，仅隐藏失效链接。
-        const contentPublished = row.content_ref?.status === 1;
-        const articleUrl = contentPublished && isMessageContent
+        // 所属文章已发布（查询已过滤），链接不会指向草稿/下架文章
+        const articleUrl = isMessageContent
           ? `/messages#comment-${row.coid}`
-          : contentPublished && categorySlug && contentSlug
+          : categorySlug && contentSlug
             ? `/content/${categorySlug}/${contentSlug}#comment-${row.coid}`
             : null;
-        const articleTitle = contentPublished
-          ? (isMessageContent ? "留言板" : (row.content_ref?.title ?? null))
-          : null;
+        const articleTitle = isMessageContent ? "留言板" : (row.content_ref?.title ?? null);
 
         const reader: Reader = {
           name: row.name?.trim() || "匿名读者",

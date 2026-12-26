@@ -65,22 +65,23 @@ const baseRows = () => [
   },
   {
     coid: 103, ip: "3.3.3.3", name: "匿名", mail: null, link: null, content: "路过",
-    content_ref: null,
+    content_ref: { title: "文章丙", slug: "post-c", status: 1, contentrelations: [] },
     create_time: new Date("2026-02-01T00:00:00Z"),
   },
   {
     coid: 104, ip: "9.9.9.9", name: "海客", mail: "h@x.com", link: null, content: "海外",
-    content_ref: null,
+    content_ref: { title: "文章丙", slug: "post-c", status: 1, contentrelations: [{ metas: { slug: "note" } }] },
     create_time: new Date("2026-01-02T00:00:00Z"),
   },
   {
     coid: 105, ip: "8.8.8.8", name: "迷路人", mail: null, link: null, content: "坐标呢",
-    content_ref: null,
+    content_ref: { title: "文章丙", slug: "post-c", status: 1, contentrelations: [{ metas: { slug: "note" } }] },
     create_time: new Date("2026-01-01T00:00:00Z"),
   },
 ];
 let footprintRows: Array<Record<string, unknown>> = baseRows();
 let findManyCalled = false;
+let seenFootprintWhere: Record<string, unknown> | undefined;
 
 // ===== heatmap 数据 =====
 let heatmapArticles: Array<{ cid: number; create_time: Date }> = [];
@@ -98,7 +99,13 @@ sharedFake.on("comments", "findMany", async ({ where }: { where?: Record<string,
     return heatmapComments.map(c => ({ ...c }));
   }
   findManyCalled = true;
-  return footprintRows.map(r => structuredClone(r));
+  seenFootprintWhere = where;
+  // 忠实模拟 Prisma 的 to-one 关系过滤：content_ref 必须存在且 status 命中
+  const rel = where?.content_ref as { status?: number } | undefined;
+  const rows = rel?.status == null
+    ? footprintRows
+    : footprintRows.filter(r => (r.content_ref as { status?: number } | null)?.status === rel.status);
+  return rows.map(r => structuredClone(r));
 });
 
 // ===== blog-network 数据源 =====
@@ -109,7 +116,11 @@ sharedFake.on("links", "findMany", async () => bnLinks.map(r => ({ ...r })));
 
 // ===== 公开 travels =====
 let travelRows: Array<Record<string, unknown>> = [];
-sharedFake.on("travels", "findMany", async () => travelRows.map(r => structuredClone(r)));
+let seenTravelsArgs: { select?: { contenttravels?: { where?: unknown } } } | undefined;
+sharedFake.on("travels", "findMany", async (args: { select?: { contenttravels?: { where?: unknown } } }) => {
+  seenTravelsArgs = args;
+  return travelRows.map(r => structuredClone(r));
+});
 
 const footprintHandler = (await import("#server/api/footprint.get")).default;
 const heatmapHandler = (await import("#server/api/heatmap.get")).default;
@@ -128,6 +139,7 @@ beforeEach(() => {
   lastSetex = null;
   footprintRows = baseRows();
   findManyCalled = false;
+  seenFootprintWhere = undefined;
   heatmapArticles = [];
   heatmapComments = [];
   commentsQueried = false;
@@ -161,9 +173,10 @@ describe("footprint.get(访客分布)", () => {
     expect(reader.articleUrl).toBe("/content/note/post-a#comment-101");
     expect(reader.articleTitle).toBe("文章甲");
     expect(String(reader.avatar)).toContain("gravatar.com/avatar");
-    // 匿名者无关联文章 → 链接/标题为空
+    // 匿名者的文章无分类关系 → 拼不出链接（标题仍在）
     const sh = r.data.points.find(p => p.name === "上海")!;
     expect(sh.readers[0]!.articleUrl).toBeNull();
+    expect(sh.readers[0]!.articleTitle).toBe("文章丙");
     expect(r.data.overseas).toBe(1);
     expect(r.data.unknown).toBe(1);
     expect(r.data.total).toBe(4);
@@ -185,12 +198,16 @@ describe("footprint.get(访客分布)", () => {
     expect(findManyCalled).toBe(false);
   });
 
-  test("文章已下架:读者仍在落点,但文章链接/标题隐藏", async () => {
-    footprintRows = baseRows().map(r => (r.coid === 101 ? { ...r, content_ref: { ...(r.content_ref as Record<string, unknown>), status: 0 } } : r));
-    const r = (await footprintHandler(ev("10.6.0.3"))) as unknown as { data: { points: Array<{ name: string; readers: Array<Record<string, unknown>> }> } };
-    const reader = (r.data.points.find(p => p.name === "北京") as { readers: Array<Record<string, unknown>> }).readers[0]!;
-    expect(reader.articleUrl).toBeNull();
-    expect(reader.articleTitle).toBeNull();
+  test("草稿/下架文章下的评论整条排除(where 带 content_ref.status)", async () => {
+    footprintRows = baseRows().map(r => (r.coid === 103 ? { ...r, content_ref: { ...(r.content_ref as Record<string, unknown>), status: 0 } } : r));
+    const r = (await footprintHandler(ev("10.6.0.3"))) as unknown as {
+      data: { points: Array<{ name: string }>; overseas: number; unknown: number; total: number };
+    };
+    expect(seenFootprintWhere).toMatchObject({ status: 1, content_ref: { status: 1 } });
+    // 匿名(上海)那条评论属于草稿文章 → 不进地图、不进任何计数桶
+    expect(r.data.points.map(p => p.name)).toEqual(["北京"]);
+    expect(r.data.total).toBe(3);
+    expect(JSON.stringify(r)).not.toContain("路过");
   });
 });
 
@@ -303,6 +320,8 @@ describe("travels.get(公开地点)", () => {
     expect(r.data[1]!.contents[0]!.manyCovers).toBe(false);
     expect(JSON.stringify(r)).not.toContain('"enabled"');
     expect(headers["cache-control"]).toBe(PUBLIC_CACHE_CONTROL);
+    // 关联文章只取已发布，草稿标题不外泄
+    expect(seenTravelsArgs?.select?.contenttravels?.where).toEqual({ content: { status: 1 } });
   });
 
   test("DB 异常 → 500", async () => {
@@ -310,6 +329,9 @@ describe("travels.get(公开地点)", () => {
       throw new Error("db down");
     });
     await expect(travelsHandler(ev("10.6.3.2"))).rejects.toMatchObject({ statusCode: 500 });
-    sharedFake.on("travels", "findMany", async () => travelRows.map(r => structuredClone(r)));
+    sharedFake.on("travels", "findMany", async (args: { select?: { contenttravels?: { where?: unknown } } }) => {
+      seenTravelsArgs = args;
+      return travelRows.map(r => structuredClone(r));
+    });
   });
 });
