@@ -55,16 +55,12 @@ mini/dist
 mini/unpackage
 mini/.vite
 
-/app/generated/prisma
-
-.old-theme
 public/uploads/*
 .sessions
-new-theme.sql
-.system-initialized.lock
 .attachments
 .live-photos
 .compressed-live-photos
+
 # Claude Code: project knowledge (memory/skills/commands) is tracked; machine-local config stays ignored
 .claude/settings.local.json
 .claude/settings.json
