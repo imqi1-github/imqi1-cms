@@ -69,3 +69,6 @@ changelogs.json
 nginx.conf
 .excluded
 *.tsbuildinfo
+
+# 音乐换源映射：部署环境的一部分（不进版本库），改完单独上传到服务器的 runtime-assets/
+server/runtime-assets/music-overrides.json

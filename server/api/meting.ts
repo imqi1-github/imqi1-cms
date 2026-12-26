@@ -3,6 +3,7 @@
 
 import type { MetingSong, FormattedSong } from "#server/types/apis/meting";
 import { toHttps } from "#server/utils/mini";
+import { getMusicOverrides } from "#server/utils/music-overrides";
 
 // 允许的音乐服务域名白名单
 const ALLOWED_REDIRECT_DOMAINS = [
@@ -87,13 +88,20 @@ export default defineEventHandler(async event => {
             message: "Failed to parse music API response",
           });
         }
-        const playlist = songs.map((song: MetingSong) => ({
-          name: song.name,
-          artist: Array.isArray(song.artist) ? song.artist.join("/") : song.artist,
-          url: `/api/meting?server=${song.source}&type=url&id=${song.url_id}`,
-          pic: `/api/meting?server=${song.source}&type=pic&id=${song.pic_id}`,
-          lrc: `/api/meting?server=${song.source}&type=lrc&id=${song.lyric_id}`,
-        }));
+        // 换源映射：只换音频来源（封面与歌词仍用原平台，换源平台的封面多是歌手头像）
+        const overrides = getMusicOverrides();
+        const playlist = songs.map((song: MetingSong) => {
+          const override = overrides[song.url_id];
+          const audioServer = override?.server ?? song.source;
+          const audioId = override?.url_id ?? song.url_id;
+          return {
+            name: song.name,
+            artist: Array.isArray(song.artist) ? song.artist.join("/") : song.artist,
+            url: `/api/meting?server=${audioServer}&type=url&id=${audioId}`,
+            pic: `/api/meting?server=${song.source}&type=pic&id=${song.pic_id}`,
+            lrc: `/api/meting?server=${song.source}&type=lrc&id=${song.lyric_id}`,
+          };
+        });
 
         return formatResponse(playlist, format, callback);
       }

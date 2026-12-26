@@ -25,7 +25,11 @@ const isDryRun = args.includes('--dry-run')
 const includeNodeModules = args.includes('--node-modules')
 // 增量上传：按远端清单的 sha256 跳过未变文件（只看大小会漏掉同尺寸改动）
 const isIncremental = args.includes('--incremental')
+// 只上传音乐换源映射（不进版本库、不进构建产物），改映射时用，不必重新构建
+const isMusicOverridesOnly = args.includes('--music-overrides')
 const MANIFEST_NAME = '.upload-manifest.json'
+const MUSIC_OVERRIDES_FILE = 'music-overrides.json'
+const MUSIC_OVERRIDES_LOCAL = path.join(ROOT_DIR, 'server', 'runtime-assets', MUSIC_OVERRIDES_FILE)
 
 const config = {
   host: process.env.SERVER_HOST,
@@ -48,11 +52,29 @@ function validateConfig() {
     process.exit(1)
   }
 
+  if (isMusicOverridesOnly) {
+    if (!fs.existsSync(MUSIC_OVERRIDES_LOCAL)) {
+      console.error(`❌ 映射文件不存在: ${MUSIC_OVERRIDES_LOCAL}`)
+      process.exit(1)
+    }
+    return
+  }
+
   if (!fs.existsSync(SOURCE_DIR)) {
     console.error(`❌ 源目录不存在: ${SOURCE_DIR}`)
     console.error('请先运行构建命令: bun run build')
     process.exit(1)
   }
+}
+
+// 换源映射直接从源码目录传到服务器的 runtime-assets/（与 qqwry.ipdb 同目录），服务端按分钟级缓存读取
+async function uploadMusicOverrides(sftp) {
+  const remoteDir = toRemotePath(config.remoteDir, 'runtime-assets')
+  const remotePath = toRemotePath(remoteDir, MUSIC_OVERRIDES_FILE)
+  await ensureRemoteDir(sftp, remoteDir)
+  await uploadFile(sftp, MUSIC_OVERRIDES_LOCAL, remotePath)
+  console.log(`✓ 已上传音乐换源映射: ${remotePath}`)
+  console.log('  服务端每分钟重新读取，最迟一分钟后生效，无需重启')
 }
 
 function getAllFiles(dir, fileList = []) {
@@ -237,6 +259,22 @@ async function concurrentUpload(sftp, files) {
 
 async function main() {
   validateConfig()
+
+  if (isMusicOverridesOnly) {
+    const sftp = new SftpClient()
+    try {
+      await sftp.connect({
+        host: config.host,
+        port: config.port,
+        username: config.username,
+        password: config.password,
+      })
+      await uploadMusicOverrides(sftp)
+    } finally {
+      await sftp.end().catch(() => {})
+    }
+    return
+  }
 
   const files = getAllFiles(SOURCE_DIR)
   if (files.length === 0) {
