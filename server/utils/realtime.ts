@@ -18,6 +18,8 @@ interface VisitorRecord {
   peers: Set<string>;
   firstSeen: number;
   lastSeen: number;
+  /** 最后一个连接断开的时间；null = 当前在线。宽限期内重连沿用原 firstSeen */
+  disconnectedAt: number | null;
 }
 
 interface PeerRecord {
@@ -29,7 +31,6 @@ interface PeerRecord {
 interface RealtimeState {
   peers: Map<string, PeerRecord>;
   visitors: Map<string, VisitorRecord>;
-  cityCounts: Map<string, number>;
   joinLimits: Map<string, { count: number; resetAt: number }>;
   broadcastTimer: ReturnType<typeof setTimeout> | null;
   ownerTimer: ReturnType<typeof setInterval> | null;
@@ -45,7 +46,6 @@ function createState(): RealtimeState {
   return {
     peers: new Map(),
     visitors: new Map(),
-    cityCounts: new Map(),
     joinLimits: new Map(),
     broadcastTimer: null,
     ownerTimer: null,
@@ -61,7 +61,11 @@ function state(): RealtimeState {
 
 const MAX_PEERS = 20_000;
 const JOIN_LIMIT_PER_MINUTE = 60;
-const IDLE_MS = 80_000;
+// 空闲判定阈值：必须大于前端 pong 超时（180s），否则后台标签页被节流后会被误判成断线而反复重连
+const IDLE_MS = 200_000;
+// 断线宽限：切网 / 后台节流 / 链路抖动造成的短暂断线，宽限期内重连沿用原 firstSeen，
+// 否则「在线时长」每次重连都归零，看着永远只有几分钟
+const DISCONNECT_GRACE_MS = 10 * 60_000;
 const SWEEP_MS = 30_000;
 // 心跳 15s 一次，10s 检查一次足以在 60s TTL 到期后及时广播离线
 const OWNER_TICK_MS = 10_000;
@@ -89,12 +93,20 @@ function cityLabel(city: Awaited<ReturnType<typeof resolveCity>>): string | null
 
 export function buildVisitors(): RealtimeVisitors {
   const current = state();
-  const cities: RealtimeCityCount[] = [...current.cityCounts.entries()]
-    .filter(([, count]) => count > 0)
+  // 按需统计：断线宽限期内但已无连接的访客不计入在线数
+  const cityCounts = new Map<string, number>();
+  let total = 0;
+  for (const record of current.visitors.values()) {
+    if (record.peers.size === 0) continue;
+    total += 1;
+    if (!record.city) continue;
+    cityCounts.set(record.city, (cityCounts.get(record.city) ?? 0) + 1);
+  }
+  const cities: RealtimeCityCount[] = [...cityCounts.entries()]
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN"))
     .slice(0, REALTIME_CITY_LIMIT);
-  return { total: current.visitors.size, cities };
+  return { total, cities };
 }
 
 /**
@@ -104,6 +116,7 @@ export function buildVisitors(): RealtimeVisitors {
 export function buildVisitorDetails(): RealtimeVisitorDetail[] {
   const current = state();
   return [...current.visitors.entries()]
+    .filter(([, record]) => record.peers.size > 0)
     .map(([visitorId, record]) => ({
       visitorId,
       ip: record.ip,
@@ -113,6 +126,16 @@ export function buildVisitorDetails(): RealtimeVisitorDetail[] {
       lastSeen: record.lastSeen,
     }))
     .sort((a, b) => b.lastSeen - a.lastSeen);
+}
+
+/** 清理超出断线宽限期的访客；测试可传入 now 模拟时间流逝 */
+export function pruneDisconnectedVisitors(now: number = Date.now()) {
+  const current = state();
+  for (const [visitorId, visitor] of current.visitors) {
+    if (visitor.disconnectedAt !== null && now - visitor.disconnectedAt > DISCONNECT_GRACE_MS) {
+      current.visitors.delete(visitorId);
+    }
+  }
 }
 
 async function getOwnerSnapshot(): Promise<PublicOwnerStatus | null> {
@@ -172,6 +195,7 @@ function startTimers() {
       }
       unregisterPeer(peerId);
     }
+    pruneDisconnectedVisitors(now);
   }, SWEEP_MS);
   current.sweepTimer.unref?.();
 }
@@ -201,10 +225,21 @@ export function registerPeer(peer: RealtimePeerLike, visitorId: string, ip: stri
   if (existing) {
     existing.peers.add(peer.id);
     // 同浏览器换网络（移动端切 Wi-Fi/流量）时以最新连接的 IP 为准
-    existing.ip = ip;
+    if (existing.ip !== ip) {
+      existing.ip = ip;
+      existing.city = null; // 换了出口 IP，城市要重新解析
+    }
     existing.lastSeen = now;
+    existing.disconnectedAt = null;
   } else {
-    current.visitors.set(visitorId, { city: null, ip, peers: new Set([peer.id]), firstSeen: now, lastSeen: now });
+    current.visitors.set(visitorId, {
+      city: null,
+      ip,
+      peers: new Set([peer.id]),
+      firstSeen: now,
+      lastSeen: now,
+      disconnectedAt: null,
+    });
   }
   current.peers.set(peer.id, { peer, visitorId, lastActivity: Date.now() });
   startTimers();
@@ -216,8 +251,8 @@ export function registerPeer(peer: RealtimePeerLike, visitorId: string, ip: stri
       if (!label) return;
       const record = current.visitors.get(visitorId);
       if (!record || !record.peers.has(peer.id) || record.city) return;
+      if (record.ip !== ip) return; // 期间换了出口 IP，这次解析结果作废
       record.city = label;
-      current.cityCounts.set(label, (current.cityCounts.get(label) ?? 0) + 1);
       scheduleVisitorsBroadcast();
     })
     .catch(() => {});
@@ -235,14 +270,8 @@ export function unregisterPeer(peerId: string) {
   const visitor = current.visitors.get(record.visitorId);
   if (visitor) {
     visitor.peers.delete(peerId);
-    if (visitor.peers.size === 0) {
-      current.visitors.delete(record.visitorId);
-      if (visitor.city) {
-        const next = (current.cityCounts.get(visitor.city) ?? 0) - 1;
-        if (next > 0) current.cityCounts.set(visitor.city, next);
-        else current.cityCounts.delete(visitor.city);
-      }
-    }
+    // 不立刻删记录：宽限期内重连沿用原 firstSeen，否则在线时长每次重连都归零
+    if (visitor.peers.size === 0) visitor.disconnectedAt = Date.now();
   }
   scheduleVisitorsBroadcast();
 }

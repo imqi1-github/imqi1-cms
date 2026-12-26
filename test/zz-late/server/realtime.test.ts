@@ -18,6 +18,7 @@ mock.module("#server/utils/ip-location", () => ({
 const {
   buildVisitors,
   buildVisitorDetails,
+  pruneDisconnectedVisitors,
   registerPeer,
   resetRealtimeStateForTests,
   sendSnapshot,
@@ -49,7 +50,8 @@ describe("访客在线人数聚合", () => {
 
     const visitors = buildVisitors();
     expect(visitors.total).toBe(1);
-    expect(visitors.cities).toEqual([{ name: "成都", count: 1 }]);
+    // 归属地跟随最新一次连接的 IP（与后台显示的 IP 保持一致）
+    expect(visitors.cities).toEqual([{ name: "北京", count: 1 }]);
   });
 
   test("不同访客按城市累加，仅保留前 3", async () => {
@@ -141,5 +143,56 @@ describe("后台在线访客明细", () => {
   test("公开聚合不含 IP（明细只走后台接口）", () => {
     registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
     expect(JSON.stringify(buildVisitors())).not.toContain("1.1.1.1");
+  });
+});
+
+describe("断线宽限与在线时长", () => {
+  test("短暂断线后重连沿用原 firstSeen（在线时长不归零）", () => {
+    registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
+    const firstSeen = buildVisitorDetails()[0]!.firstSeen;
+
+    unregisterPeer("p1");
+    registerPeer(fakePeer("p2"), "visitor-a", "1.1.1.1");
+
+    expect(buildVisitorDetails()[0]!.firstSeen).toBe(firstSeen);
+  });
+
+  test("断线中的访客不计入公开在线数", () => {
+    registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
+    expect(buildVisitors().total).toBe(1);
+
+    unregisterPeer("p1");
+    expect(buildVisitors().total).toBe(0);
+    expect(buildVisitors().cities).toEqual([]);
+  });
+
+  test("断线中的访客不出现在后台明细里", () => {
+    registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
+    unregisterPeer("p1");
+    expect(buildVisitorDetails()).toEqual([]);
+  });
+
+  test("超出宽限期的访客被清理，重连后重新计时", () => {
+    registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
+    unregisterPeer("p1");
+
+    // 宽限期 10 分钟，超过后记录被清掉
+    pruneDisconnectedVisitors(Date.now() + 11 * 60_000);
+
+    registerPeer(fakePeer("p2"), "visitor-a", "1.1.1.1");
+    const details = buildVisitorDetails();
+    expect(details).toHaveLength(1);
+    expect(details[0]!.firstSeen).toBeGreaterThan(Date.now() - 5000);
+  });
+
+  test("重连换了出口 IP 时城市重新解析", async () => {
+    registerPeer(fakePeer("p1"), "visitor-a", "1.1.1.1");
+    await flush();
+    expect(buildVisitorDetails()[0]!.city).toBe("成都");
+
+    registerPeer(fakePeer("p2"), "visitor-a", "2.2.2.2");
+    await flush();
+    expect(buildVisitorDetails()[0]!.ip).toBe("2.2.2.2");
+    expect(buildVisitorDetails()[0]!.city).toBe("北京");
   });
 });

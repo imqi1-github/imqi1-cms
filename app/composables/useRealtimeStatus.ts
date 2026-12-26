@@ -6,8 +6,9 @@ import type { OwnerStatusResponse } from "~/types/apis/owner";
 // 一个标签页只保持一条连接；跨路由切换不重建
 const VISITOR_ID_KEY = "imqi1:visitor-id";
 const PING_INTERVAL_MS = 25_000;
-// 后台标签页定时器会被节流，留足余量再判定半开连接
-const PONG_TIMEOUT_MS = 60_000;
+// 后台标签页定时器会被节流（Chrome 隐藏页最低 1 分钟一次），pong 超时必须远大于节流后的 ping 间隔，
+// 否则后台标签页会被误判成半开连接而主动断开 → 立刻重连 → 每 1~2 分钟一轮死循环
+const PONG_TIMEOUT_MS = 180_000;
 const RECONNECT_MAX_MS = 30_000;
 const FALLBACK_POLL_MS = 30_000;
 
