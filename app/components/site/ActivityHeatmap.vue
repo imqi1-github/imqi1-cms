@@ -248,7 +248,7 @@ const grid = computed<HeatmapGridBuildResult>(() => {
               v-for="(cell, cellIndex) in week.cells"
               :key="cell ? cell.key : `${week.key}-${cellIndex}`"
               v-tooltip="cell?.tooltip"
-              class="size-3 rounded-[2px]"
+              class="size-3 rounded-xs"
               :class="LEVEL_CLASSES[cell?.level ?? 0]"/>
           </div>
         </div>
@@ -260,7 +260,7 @@ const grid = computed<HeatmapGridBuildResult>(() => {
       v-if="heatmapData && years.length"
       class="mt-4 flex items-center justify-end gap-1 text-[10px] text-slate-400 dark:text-slate-500">
       <span>少</span>
-      <div v-for="level in [0, 1, 2, 3, 4]" :key="level" class="size-3 rounded-[2px]" :class="LEVEL_CLASSES[level]"/>
+      <div v-for="level in [0, 1, 2, 3, 4]" :key="level" class="size-3 rounded-xs" :class="LEVEL_CLASSES[level]"/>
       <span>多</span>
     </div>
 

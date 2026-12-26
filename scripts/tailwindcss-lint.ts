@@ -221,6 +221,16 @@ function buildDesignSystem() {
 }
 
 const canonicalCache = new Map()
+
+// Tailwind 的 canonicalizeCandidates 只对 rem 形式的间距标度给建议：
+// min-h-[11.25rem] → min-h-45 会被提示，但 min-h-[180px] 不被提示（border-[2px] 这类 px 标度例外）。
+// 所以 px 任意值再拿 rem 变体问一次引擎，引擎认了才报 —— 否则这类「手写 px」永远漏检。
+function remVariantOf(token) {
+  const m = token.match(/^([a-z][a-z0-9-]*)-\[(\d+(?:\.\d+)?)px\]$/)
+  if (!m) return null
+  return `${m[1]}-[${Number(m[2]) / 16}rem]`
+}
+
 async function scanCanonical(file, ds) {
   const src = fs.readFileSync(file, 'utf8')
   const findings = []
@@ -232,6 +242,13 @@ async function scanCanonical(file, ds) {
       let canon = canonicalCache.get(t)
       if (canon === undefined) {
         canon = ds.canonicalizeCandidates([t])[0] ?? t
+        if (canon === t) {
+          const remVariant = remVariantOf(t)
+          if (remVariant) {
+            const alt = ds.canonicalizeCandidates([remVariant])[0] ?? remVariant
+            if (alt !== remVariant) canon = alt
+          }
+        }
         canonicalCache.set(t, canon)
       }
       if (canon !== t) findings.push({ line: lineAt(src, list.at), from: t, to: canon })

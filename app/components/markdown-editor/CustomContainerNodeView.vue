@@ -362,7 +362,7 @@ function saveEdit() {
 
         <Textarea
           v-model="editingRaw"
-          class="min-h-[180px] font-mono text-xs"
+          class="min-h-45 font-mono text-xs"
           spellcheck="false"
         />
 
