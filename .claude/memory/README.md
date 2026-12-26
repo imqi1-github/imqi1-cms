@@ -1,20 +1,33 @@
 # 项目记忆（.claude/memory）
 
-这里是 Claude Code 关于本项目的踩坑/约定记忆，**git 跟踪、随仓库分享**。
+Claude Code 关于本项目的踩坑/约定记忆，**git 跟踪、随仓库分享**。
 
-## 结构
-- 每个 `.md` = 一条记忆（见索引 `MEMORY.md` 的 one-line hook）
-- `MEMORY.md` = 索引，每会话加载
+## 结构（两层）
 
-## ⚠️ 双份关系（重要）
-Claude Code 的 auto-memory 每会话自动加载**用户级镜像**，其目录由项目路径自动派生（`~/.claude/projects/<路径派生ID>/memory/`），**随机器/路径不同——勿写死具体 ID**。
+- `MEMORY.md` = **每会话自动加载的常驻索引**：13 条「跨任务都可能踩」的约定（各占一个单文件）+ 域索引表 + 维护约定
+- `domains/<域>.md` = **按域合并的踩坑**：testing / e2e / nuxt / editor / media / mini / map / security / cache / ops / db / desktop 共 12 个。每个文件顶部有「本域索引」（一条一行 hook），正文每条记忆一节 `## <标题>`
+- 常驻那 13 条保持单文件，域文件里用 `[[slug]]` 引用它们；域文件之间用 `` `domains/x.md` 的「标题」 `` 互指
 
-- **本项目 `.claude/memory/` = 权威/存储**（进 git、可分享、跨机一致）
-- **用户级那份 = 自动加载的镜像**（harness 只从那里读）
+## 怎么用
 
-改动某条记忆时**两边同步写**（本项目先写，再把 `.claude/memory/*.md` 复制到本机对应的用户级路径）。只改一边会导致：仓库里有、但本会话自动记忆不更新，或反之。
+- 动某域之前先读对应 `domains/<域>.md`：先看顶部索引定位，再读那一节
+- 新记忆默认追加进域文件（索引加一行 + 正文加一节）；只有跨任务都踩的才进 `MEMORY.md` 常驻区
+- 索引行只写触发条件与结论，细节留正文；已下线 / 已被 lint 或类型强制的直接删，git 可回溯，不另开 archive
+
+## 与自动加载路径的关系
+
+Claude Code 的 auto-memory 只从**用户级目录**加载（`~/.claude/projects/<路径派生ID>/memory/`，ID 由项目路径派生，**随机器/路径不同——勿写死**）。
+
+本机该目录是本仓库 `.claude/memory` 的**目录联接（junction）**：两边是同一份文件，只写仓库这份即可，自动加载的也是它。换机或移动仓库后联接失效，重建：
+
+```powershell
+New-Item -ItemType Junction -Path "<用户级 memory 路径>" -Target "<仓库>\.claude\memory"
+```
+
+junction 不需要管理员权限；`mklink /J` 在 Git Bash 下会被 MSYS 路径转换吃掉 `/J` 参数，用 PowerShell 建。
 
 ## 约定
+
 - 类型：`user` / `feedback` / `project` / `reference`
 - 每条一个重点（修 bug 留的坑、团队规范、外部资源指针）
 - 别记仓库本身已记录的东西（代码结构、git 历史、CLAUDE.md）

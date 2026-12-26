@@ -1,3 +1,10 @@
+---
+name: import-alias-no-relative-paths
+description: 全仓 import 一律用 #shared/#server/#test/~/~~ 别名，禁相对路径；两处必须保留 ../（jiti 与 scripts/ 加载路径不解析别名）
+metadata:
+  type: feedback
+---
+
 # import 一律走别名,禁写相对路径
 
 **用户强原则（2026-09-27）**：全仓（`test/`、`app/`、`server/`、`shared/`）的 import 一律用别名，不写 `from "../foo"` / `from "../../server/x"`。
@@ -18,4 +25,4 @@
 - **搜 `../..` 会命中一堆非 import 的假阳性**，都是预期保留的：`session-store*.test.ts` / `attachment-file.test.ts` / `uploads.test.ts`（路径穿越**攻击载荷**）、`server/utils/session-store.ts` 与 `scripts/file-server.ts` 的防御注释、`SECURITY.md`、`.claude/memory/*`。别再动它们。`./` 同目录 import（aplayer lib、`app/components/ui/*` 桶文件）不在规则范围内。
 - **改完必跑三件套**：`bunx eslint .`（import/order 会因分组变化报错，改动后可 `bunx eslint --fix <dir>`）+ `bunx nuxi typecheck`（**当前仓库存量 0 error、exit 0**，改动后应仍是 0；早期记的「844 条存量」已清零）+ 受影响测试文件。
 
-相关：[[bun-mock-module-leak-zz-late-layout]]（同文件里记了 `test/` 别名与 composable 桩的注入机制）。
+相关：`domains/testing.md` 的「bun mock.module 全进程泄漏 → 集成测试放 test/zz-late/」（同节里记了 `test/` 别名与 composable 桩的注入机制）。

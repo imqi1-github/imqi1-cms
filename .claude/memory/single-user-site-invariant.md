@@ -15,4 +15,4 @@ metadata:
 
 - 判定权限类问题时先确认是不是单用户端点；单人站下「任意已登录==站主」可接受，**别**为「无 role 作者校验/无 publish 校验」报高危。
 - **例外/将来**：若计划加多用户/role 列，须回头重审——附件全局删除权限（`contentattachments.some(owned)`）、订阅/友链公开面、评论归属这些都是真正的授权点。
-- 相关：[[auth-session-security-invariants]]。
+- 相关：`domains/security.md` 的「auth 会话层安全不变式」。

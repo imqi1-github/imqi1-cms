@@ -38,7 +38,11 @@ Nuxt 4 前端（`app/`）+ Nitro API（`server/`）+ uni-app 小程序（`mini/`
 5. **敏感配置运行时化** — redis/amap key 等走构建期烘焙或 env 注入（`shared/redis-config.ts`），别写死在前端/后端分支里。
 
 ## 记忆库（重要，先查再改）
-项目踩坑/规范细节按主题存在 **`.claude/memory/`**（git 跟踪：`MEMORY.md` 索引 + 每主题一个 `.md`）。
-涉及 Nuxt 双 bundle 单例、AMap zooms/complete、Tiptap link/markdown、mini 端、admin CSRF、auth 回跳 fullPath、公开接口白名单等时，**先读 `.claude/memory/` 对应条目再动手**。
+项目踩坑/规范细节存在 **`.claude/memory/`**（git 跟踪），两层结构：
 
-> auto-memory 每会话自动加载的是**用户级镜像**，其目录由 Claude Code 按项目路径**自动派生**（形如 `~/.claude/projects/<路径派生ID>/memory/`），**随机器/路径不同而不同——勿在文件里写死具体 ID**。`.claude/memory/`（git 跟踪）是**仓库权威版、跨机一致**，改记忆以它为准。若要某机会话自动加载到最新，把 `.claude/memory/*.md` 复制到该机对应的用户级镜像目录即可（路径机器相关，属开发态 `cp` 同步）。
+- `MEMORY.md` = 每会话自动加载的**常驻索引**：13 条「跨任务都可能踩」的约定（各占一个单文件）+ 域索引表 + 维护约定
+- `domains/<域>.md` = 按域合并的踩坑（testing / e2e / nuxt / editor / media / mini / map / security / cache / ops / db / desktop），每个文件顶部有「本域索引」
+
+涉及 Nuxt 双 bundle 单例、AMap zooms/complete、Tiptap link/markdown、mini 端、admin CSRF、auth 回跳 fullPath、公开接口白名单等时，**先按 `MEMORY.md` 的域索引读对应 `domains/<域>.md` 再动手**。新记忆默认追加进域文件，只有跨任务都踩的才进常驻区（细则见 `.claude/memory/README.md`）。
+
+> auto-memory 只从**用户级目录**加载（`~/.claude/projects/<路径派生ID>/memory/`，ID 由项目路径派生，**随机器/路径不同——勿在文件里写死**）。本机该目录是 `.claude/memory` 的**目录联接（junction）**，两边同一份、只写仓库这份即可；换机或移动仓库后联接失效，按 `.claude/memory/README.md` 里的 PowerShell 一行重建。

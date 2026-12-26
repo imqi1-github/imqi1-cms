@@ -1,0 +1,245 @@
+---
+name: domain-nuxt
+description: 双 bundle 单例、hydration mismatch、页面过渡与动态路由、自动导入盲区、cn/字体等前端通用坑
+metadata:
+  type: project
+---
+
+# Nuxt 运行时：SSR / 水合 / 路由过渡 / 自动导入 / 样式
+
+> 何时读：改 `app/pages`、`app/components`、`app/composables`、`nuxt.config.ts`、全局样式与字体前。
+
+## 本域索引
+
+- **Nuxt SSR/API 双 bundle 单例坑** — server util 的模块级单例被 app/nitro 两 bundle 各内联一份 ⇒ memory session 互不可见（/admin 进页 302 跳登录又自动回）；修复 = 单例挂 globalThis；file/database 走共享存储不受影响
+- **hydration 首帧不一致：SSR/CSR 首帧渲染分支必须一致** — [slug] 的 watch({immediate:true}) 在客户端 setup 同步置 pending ⇒ 首帧 comment↔div mismatch；修复 = watch 去 immediate + onMounted 触发；排查要 dev 模式 + CDP 抓 console
+- **滚动监听首帧须延后到 onMounted** — 读 window.scrollY 写状态的 composable，首次同步执行必须放 onMounted（水合后）；setup 同步赋值在 scroll restoration 下触发 hydration class mismatch
+- **动态路由切参数过渡 + apiSlug 不 watch** — [slug].vue 顶层 await useFetch ⇒ 每次导航重挂载；勿加 :key；重挂载页里响应 route.params 的 watch 都该删（apiSlug 只 ref(slug.value) 初始化），否则 refetch 清空 data 把孤立图标居中到屏幕中央
+- **前台页面过渡（最终实现）** — 渐出由 router.beforeEach 启动、page:start 为 no-op；旧页渐出仍依赖新页顶层 await 挂起 Suspense（同步页要 await useFadeOutOnNavigate）；位移 transform 与首页/地图等全屏固定页冲突 ⇒ 这些页全程 opacity-only，稳态 transform 必须 none
+- **滚动渐入+SVG图表两坑** — ① 滚动渐入必须配 animationend 移除 .ready，否则播完整页透明；② 图表别用 SVG 动态绑 x/y/height（hydration 走只读 setter 报错 ⇒ 整页空白），改 div+CSS
+- **SFC onMounted 裸 await 编译坑** — SFC 的 onMounted(async) 体内裸 await 会让 nuxt build 报 Unexpected reserved word 'await'；用 async IIFE / async 回调包裹
+- **`#imports` 是 Nuxt 内部 alias 不应直接 import** — composables 由 .nuxt/types/imports.d.ts 声明成全局 const ⇒ 源码直接当全局用、不写 import；`import from '#imports'` 在 root tsconfig 模式下 TS2307；兜底 declare module '#imports' 放 shared/*.d.ts
+- **死代码扫描:Nuxt 自动导入前缀盲区** — 组件可能被自动导入的目录前缀/`Lazy` 前缀引用（`<AdminTravelCoordinatePicker>`、`<LazyContextMenu>`），只看无前缀名会误判活组件为死；eslint 抓不到，用全局 grep 或 knip
+- **前台动态路由 not-found 须 404** — category/tag/content 页 useFetch 收 404 只设 error ref ⇒ SSR 返 200 soft-404；须在 server 端 setResponseStatus(404)，seoMeta 早返也要给 title
+- **cn 是纯 clsx 无 tailwind-merge** — cn 只拼不去重（`cn('flex','block')` 并存，靠 Tailwind 源序决胜）；要压调用方透传的类用 scoped CSS 或直接改传入串；Vue Boolean prop 缺省 false 非 undefined
+- **代码字体 family 名须对齐 @font-face** — @font-face 注册名是无空格 JetBrainsMono；写成 'JetBrains Mono' 会拆成两 token 匹配不上 ⇒ 代码块非等宽 + 图标豆腐块；改 main.css --font-mono 一处全局生效
+
+## Nuxt SSR/API 双 bundle 单例坑
+
+Docker 部署（sessionStoreType=memory）下，每次整页进入 /admin 先 302 跳 /login?to=/admin，login 页 verify 又 valid 自动跳回；dev 无此问题，与容器重启无关。
+
+**Why:** Nuxt 会把同时被 app 层（页面中间件）与 nitro 层（API handler）引用的 server util 分别内联进 **app bundle** 和 **nitro bundle**。`server/utils/session-store.ts` 的模块级单例 `currentStore`（getSessionStore 缓存）因此存在**两份独立实例**。memory store 是纯内存单例 → 登录（API）写进 nitro 那份，SSR 中间件（app 份）读不到 → 302；login 页 verify（API）读得到 → 自动跳回。file/database store 走文件系统/MySQL 天然跨 bundle 共享，故**只有 memory 受影响**。dev 用 file（init-db.ts 不设 sessionStoreType → 默认 file），docker 用 init-db.sql 显式 `('sessionStoreType','memory')` → 只有 docker 中招。
+
+**How to apply:**
+- 排查：curl 登录拿 cookie 后对比 `curl -i /admin`（302）与 `curl /api/auth/verify`（valid）即暴露；302 响应无 Set-Cookie 删除头 = store.get 返回 null（非 authCode 分支）
+- 修复范式：进程内共享单例挂 `globalThis`（`globalStore.__imqiSessionStore`），node-server preset 单进程跨模块图共享；多进程 cluster 时 globalThis 仍不共享，需 file/database
+- 写 Nuxt server util 若含模块级可变状态且可能被 app+nitro 同时引用，一律 globalThis 或共享存储，别用模块级 `let`
+- 相关：`domains/security.md` 的「auth 会话层安全不变式」
+
+## hydration 首帧不一致：SSR/CSR 首帧渲染分支必须一致
+
+### 症状
+- dev console：`[Vue warn]: Hydration node mismatch: - rendered on server: #comment - expected on client: div`，组件栈锚点 `<[slug] ...>`（文章详情页 `app/pages/content/[category]/[slug].vue`）。
+- **生产 prod 构建只报一句** `console.error Hydration completed but contains mismatches.`，per-node 详情被 tree-shake 掉 ⇒ 线上只能看到总览，看不出是哪块。
+
+### 成因模型（仍是最常见的模式）
+「SSR 被 `import.meta.client` 守卫挡回（分支 A）+ 客户端 setup 同步切到分支 B（watch `immediate: true`）」⇒ 首帧 SSR/CSR 渲染的是不同节点 → node mismatch。
+文章页曾因此在 related-contents 区报 `comment↔div`（旧实现是 `watch(() => content.value?.cid, ..., { immediate: true })` + `import.meta.client` 守卫）。**当前代码已改为 `useFetch` 拿到 `pending`**（SSR 阶段会 await，pending 值 SSR/CSR 首帧一致）⇒ 该处问题已消除。
+
+⇒ **通用不变式**：SSR 阶段要么 `await` 该数据（让两侧都渲染同一分支），要么让守卫在两侧结果一致；**不要让客户端 setup 同步把渲染分支切掉**。`watch` + `immediate` + `import.meta.client` 守卫 = 首帧不一致的高发点，审计 SSR/CSR 首帧条件时优先盯这类。
+
+### 排查方法
+- **要揪出具体 mismatch 节点必须跑 dev**（dev 打印每个节点的 SSR/CSR 值 + 组件栈）；prod 抓不到细节。
+- 无 chrome-devtools MCP 时可用系统 Chrome + node 脚本走 CDP（Node≥21 原生 `WebSocket`）：`--remote-debugging-port` + `Runtime.enable` + 监听 `Runtime.consoleAPICalled`。
+- 定位回归：`git show <commit> -- <file>`，看近期是否新增「`import.meta.client` 守卫」「`immediate: true` 的 watch」这类让 SSR/CSR 首帧条件分叉的改动。
+- 验证：`bunx eslint <file>` + `bunx nuxi typecheck`（根跑，见 [[post-change-lint-chain]]）。
+
+### 注意
+- 文章页二维码/小程序码区**不是**这类 mismatch 的根因（该区 SSR/CSR 都按 `hoverQr=null`/`mobileQr 恒 true` 渲染，首帧一致）——怀疑方向别只看最近改的组件，要对照 dev 报的具体 stack。
+
+相关：`domains/nuxt.md` 的「动态路由切参数过渡 + apiSlug 不 watch」
+
+## 滚动监听首帧须延后到 onMounted
+
+读 `window.scrollY` 并据此写响应式状态（如 `isScrolled`、滚动进度、hero 缩放）的滚动监听，其**首次同步执行**必须放在 `onMounted`（水合后），不能在 `setup` / composable 注册阶段同步执行。
+
+**Why:** SSR 渲染时 `window` 不存在，这类状态恒为初始值（如 `isScrolled=false`）。若 composable 在 `setup` 阶段同步读 `window.scrollY` 并赋值，浏览器 scroll restoration 时首帧 `scrollY>0`，客户端首帧就渲染出 `isScrolled=true` 的 class（如 `bg-white/75 …`），与服务端渲染的初始变体不一致 → `Hydration class mismatch`。`onMounted` 在水合完成后才跑，赋值变成水合后的响应式更新，不构成不一致。
+
+**How to apply:** 封装共享 scroll 调度 composable（如 [[useScrollRaf]] / index.vue 的 rAF tick）时，`addEventListener` 与订阅者注册可在 setup 同步做（不执行回调），但**首次回调**包进 `onMounted(() => cb(window.scrollY, innerHeight))`。`index.vue` 原代码已是此模式（`handleScroll()` 在 onMounted 里），迁移时勿破坏时机。等价于「客户端首帧用 ref 初始值与服务端对齐」的通用原则。
+
+## 动态路由切参数过渡 + apiSlug 不 watch
+
+**`pages/category/[slug].vue` / `tag/[slug].vue` 切 `/category/A → /category/B` 是重挂载，不是 Vue Router 复用。** 原因：该页 setup 顶层有 `await useFetch(...)` → 异步 setup → `<NuxtPage>` 的 **Suspense 每次导航都重挂载该异步页**（重跑 setup + await）。证据：`onMounted` 每次切换都触发、旧 `.articles-grid` 元素 `isConnected=false`（被移除而非 patch）；`onBeforeRouteUpdate` 因此**不触发**（每次是新实例）。
+
+**渐出/渐入机制（重挂载下）**：`router.beforeEach` 启动渐出（`mainOpacity=0`）→ 旧页被 Suspense 挂住、随 opacity 渐出 → 新页 `await useFetch` resolve → Suspense 换上新页 → `page:finish` 补满剩余时长 → `mainOpacity 0→1` 渐入（内容切换发生在 opacity≈0 处）。
+
+**❌ 勿加 `<NuxtPage :key>` / `definePageMeta({key})`**：会破坏 Suspense 边界，旧页不再被挂住 → 无渐出。保持无 key。
+
+**Option A 那套（pageDataReady provide/inject + viewData/stableData + onBeforeRouteUpdate/Leave）是冗余死代码**：因重挂载，`onBeforeRouteUpdate` 不触发 → `pageDataReady` 恒 true；`viewData` 在重挂载下就等于 `data`。未来若确认无复用路径可清掉，**勿据此再建类似等数据信号**。
+
+### apiSlug 必须「只初始化、不 watch」
+
+`category/[slug].vue` / `tag/[slug].vue` 里 `slug = computed(() => route.params.slug)`，useFetch 的 URL getter 读 `apiSlug`。
+
+**陷阱**：Nuxt useFetch **自动追踪 URL getter 里读到的响应式依赖**。SPA 从列表页 `/category/note` → 文章页 `/content/note/1012` 时 `route.params.slug` 变成文章 slug，而**旧列表页组件在页面过渡卸载前仍存活** → useFetch 自动用文章 slug 重请求 `/api/category/1012/contents` → 后端找不到 type=category 的 meta → **404 噪音**（线上表现：`GET /api/category/1018/contents 404`）。标签页同理。
+
+**修法**：`apiSlug` 改为**只 `ref(slug.value)` 初始化、删 `watch(slug)`**，并删 `watch(() => route.params.slug)`（原「切分类重触发动画」在重挂载下靠新实例 `onMounted→triggerEntryFadeIn`，无需旧实例响应）；useFetch 的 `watch:[page, apiSlug]` 可保留（apiSlug 永不变，等价 `[page]`）。
+
+**旧 watch 在重挂载下是死代码且有害**：导航瞬间旧实例仍被 Suspense 挂住，watch 同步 apiSlug → useFetch 重请求 → **data 被清空** → `contents=[]` → `articles-grid`（`v-if contents.length>0 && !showSkeleton`）与分页被**移除（不占位）** → 根容器 `flex flex-col justify-center items-center` 把孤立的 `<header>`（含 `ri:menu-line`/`ri:hashtag` 图标）瞬间**居中到屏幕中央**，恰逢渐出 → 用户看到居中的 menu 图标淡出。`watch(route.params.slug)` 里 `page.value=1` 同样触发重请求，一并删。
+
+**结论：重挂载页里任何「同实例响应 route.params 变化」的 watch 都该删，新实例 onMounted 自会处理。**
+
+### 排查 SPA 导航类问题的方法
+
+用 `document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$router.push('/category/x')` 触发**真 SPA 导航**（`history.pushState + dispatchEvent(popstate)` **不可靠**——Vue Router 不响应，只换 URL 不换组件）；再用 8ms `setInterval` 采样 `#main` opacity / root.children / header rect。
+
+### 文章列表「瞬间下跳」
+
+每次重挂载，新实例 `hasPlayedEntryFade=false` → `onMounted→triggerEntryFadeIn` 重放 `translate-y-8→translate-y-0` 的 0.6s 上滑（`.fade-in-element,.entry-fade-element { transition: opacity .6s, transform .6s }` + `.translate-y-8{transform:translateY(2rem)}`）= 用户看到的下偏再滑回。
+
+**当前状态：`hasPlayedEntryFade` 是实例级**（`category/[slug].vue`、`tag/[slug].vue` 各有一份 `ref(false)`），每次导航重挂载重置 ⇒ 切分类**仍会重播**上滑。「仅首播 + 后续原位」方案**未落地**（`useCategoryEntrySlide` / `revealFadeElementsInPlace` 在代码里不存在）。要去掉重播的改法：
+
+- 模块级 `let entrySlidePlayedInSession = false`（模块只求值一次 → 跨重挂载留存，整页刷新才重置；仅客户端生命周期读写，无 SSR 泄漏）。
+- `triggerEntryFadeIn`：`nextTick(() => { if (entrySlidePlayedInSession) revealFadeElementsInPlace(); else { entrySlidePlayedInSession = true; hideFadeElements(true); triggerFadeIn(true); } })` —— 首次播上滑，之后 SPA 到达走 `revealFadeElementsInPlace`（给元素加 `style.transition='none'` + 直接置 opacity-100/translate-y-0，下一帧 rAF 清掉 inline transition）→ 无 transform 动画 → 无下跳，外观渐入交给 `#main` opacity。
+- **ClientOnly 时序坑**：内容包在 `<ClientOnly>` 内，SSR 水合后插槽要等下一帧才渲染进 DOM ⇒ `triggerEntryFadeIn` 必须包 `nextTick` 再查 `.fade-in-element`，否则首屏查不到 → 早返回 → 文章列表卡在 opacity-0 不显现。
+
+相关：`domains/nuxt.md` 的「前台页面过渡（最终实现）」、`domains/nuxt.md` 的「前台动态路由 not-found 须 404」、`domains/nuxt.md` 的「hydration 首帧不一致：SSR/CSR 首帧渲染分支必须一致」
+
+## 前台页面过渡（最终实现）
+
+`app/app.vue`。配置：`siteConfig.pages.transition.fadeDuration`（当前 150ms）、`translateY`（14px）。
+
+### 触发链
+
+- **渐出在 `router.beforeEach` 启动**（`startFadeOut()`：置 `mainOpacity=0`、`mainTranslateY`），同步执行、点击瞬间即生效，**不等新页 chunk 下载**。
+- `page:start` 是 **no-op**（它绑在 Suspense `onPending`，要等 chunk 下完 + async setup 挂起才触发 → 生产首访点导航会「先等一下才渐出」）。⚠️ 不要在 `page:start` 里重置 `transitionStartTime`，否则抹掉「点击→挂起」的下载耗时，破坏剩余时长计算。
+- `page:finish` 算 `remainingFadeOutTime = max(0, fadeDuration - 已耗时)`（从点击时刻起算），补满 fadeDuration 后置 `mainOpacity=1` → 新内容淡入。`<main>` 挂 `transition: opacity ${fadeDuration}ms`。
+- `router.afterEach` 里 `if (failure && pendingFadePath === to.path) cancelFadeOut()` —— `pendingFadePath` token 防「旧导航失败」误伤「新导航过渡」；hash/query-only 导航不触发渐出。
+
+### 关键不变式：钩子触发 ≠ 渐出可见
+
+**旧页能不能渐出，取决于新页 setup 有没有顶层 `await` 挂起 Suspense** —— Suspense pending 期间旧页 DOM 保持挂载，`mainOpacity` 的淡出才作用在旧页上；没有 `await`，新页瞬间替换旧页，`page:finish` 补满的只是「新页透明等待」，旧页早已消失。
+
+⇒ 要「不发请求又保留渐出」，必须另造一次顶层 `await`（等价于一次耗时 fadeDuration 的请求）。**做法：`await useFadeOutOnNavigate()`**（`app/composables/useFadeOutOnNavigate.ts`，仅客户端 SPA 导航生效，SSR/首屏跳过）。
+
+⚠️ **光有 `useFetch` 不够**：本地数据秒回时 Suspense 只挂起十几毫秒，`mainOpacity` 最低到不了 0，渐出几乎不可见。⇒ **新增「SPA 内切参数的动态路由列表页」务必在 useFetch 前 `await useFadeOutOnNavigate()`**（当前 9 个页面在用）。
+
+验证手段：MutationObserver 采样 `#main` 的 `style.opacity`，看 min 是否到 0。
+
+### 位移与 transform 包含块冲突（首页/地图）
+
+渐出时 `mainOpacity 0→1` 并叠加 `mainTranslateY 0→14px`（下移，渐入时上移归位）。
+
+CSS 规则：**任何祖先 `transform`（含 `translateY(0)`）都会为后代 `position:fixed` 创建包含块** ⇒ index.vue 的 hero（`fixed inset-0` + 视差）被 main transform 包含后相对 main 定位 → 下移 80px、居中错位、长页飞出视口。
+
+三条解法缺一不可：
+
+- **涉及「全屏固定页」的导航全程 opacity-only 不位移**：`NO_TRANSLATE_PATHS = new Set(["/", "/map"])`，在 `router.beforeEach` 最早期预算 `navSkipsTranslate`（from/to 任一命中即跳过）。白名单含首页（hero fixed 视差）与 `/map`（全屏 section + absolute 浮层）。**切勿**用 `computed(route.path)` —— 离开这些页的瞬间 route.path 已是新页，会把 transform 挂到仍渲染旧页的 main 上致闪烁。
+- **稳态 transform 必须为 none**：main style 绑 `transform: mainTranslateY ? translateY(${y}px) : undefined` —— 位移为 0 时不渲染 transform ⇒ 无包含块 ⇒ about 的 fixed 装饰、map 的 absolute 浮层稳态安全。
+- **Teleport hero 到 body 不可行**：hero 与 main 成兄弟后，main 的不透明背景会盖住 hero，或透明 main 透出本该 `display:none` 的 hero，层叠死结无干净解 ⇒ 选「首页不位移」。
+
+相关：`domains/nuxt.md` 的「动态路由切参数过渡 + apiSlug 不 watch」、[[single-user-site-invariant]]
+
+## 滚动渐入+SVG图表两坑
+
+做带滚动渐入 + 图表的页面踩的两个坑，症状都是"整页空白/透明"且不报 error、排查反直觉：
+
+**1. 滚动渐入 `.ready{opacity:0}` + `.fadeIn{animation;animation-fill-mode:backwards}` 模式（抄 about.vue）必须配 animationend 移除 .ready：**
+```js
+el.classList.add("fadeIn");
+el.addEventListener("animationend", () => el.classList.remove("ready"), { once: true });
+```
+原因：`backwards` 只在动画开始前应用 0% 帧，播完后**不保持 100% 终态**，元素回到 `.ready{opacity:0}` 又变透明 → 整页内容不可见。移除 .ready 后该 opacity 规则不再生效，才稳定可见。reduced-motion 分支 `.ready{opacity:1}` 兜底（animation:none 不触发 animationend 也能可见）。
+
+**2. 图表别用 SVG `<rect>`/`<text>` 动态绑 `:x`/`:y`/`:width`/`:height`：**
+Vue hydration 时对这些属性走 DOM property 路径（`el.x = value`），而 SVGRectElement.x/y/width/height 是只读 getter、无 setter → 报 `Cannot set property x of #<SVGRectElement> which has only a getter`，刷屏数十条 warn + 中断 onMounted → observer 没建立 → .ready 永久 opacity:0 整页空白（症状"界面不显示"，但 SSR HTML 其实在、标题/SEO 正常）。
+解法：柱状图/进度条改用 `<div>` + CSS（`height:%` 或 `width:var(--p)`），about.vue 的 MBTI 进度条即此范式；SVG 只用于静态属性。
+
+**Why:** 两个坑都不抛 error（SVG 是 warn，动画坑完全静默），症状却都是"开 F12 看到一片空白"，容易误判为数据/路由问题。
+**How to apply:** 新页面抄 about.vue 滚动渐入时务必带 animationend 回调移 ready；任何数据驱动图表首选 div+CSS，慎用 SVG 几何属性动态绑定。
+
+## SFC onMounted 裸 await 编译坑
+
+在 `app/pages/content/[category]/[slug].vue` 这类 SFC 里，即便 `onMounted(async () => {...})`，**直接在 onMounted 体内写裸 `await`**（如 `const r = await fetch(...)`）会让 `nuxt build` 报错：`[vue/compiler-sfc] Unexpected reserved word 'await'`（来自 `?macro=true` 编译趟）。但 `repoWrappers.forEach(async wrapper => { await ... })` 这种把 await 关进 async 回调的写法却能过。
+
+**Why:** Vue SFC 的 macro 提取趟对 onMounted 这层嵌套里的裸 await 识别有缺陷；await 必须落在"一眼可见的 async 函数体"内（async 箭头/async IIFE）。
+
+**How to apply:** 在这类文件 onMounted 里做异步 DOM 重建时，要么 `arr.forEach(async w => {...})`（照搬 repo/music/waterfall 重建范式），要么用 `(async () => { try { const r = await fetch(...) } catch {} })()` IIFE 包住整段。不要直接在 onMounted 体写裸 await。
+
+另：用 Write 新建 .vue 文件后务必 Grep 检查是否误写了 `</content>`/`</invoke>` 这类工具标签进文件（会让 `nuxt build` 报 `Invalid end tag`）。与 `domains/nuxt.md` 的「前台页面过渡（最终实现）」 无关，是构建期独立的坑。
+
+## `#imports` 是 Nuxt 内部 alias 不应直接 import
+
+`#imports` 是 Nuxt 内部 alias（指向 .nuxt/imports/ 目录），composables 由 `.nuxt/types/imports.d.ts` 通过 `declare global { const defineNuxtPlugin: ...; const useState: ...; }` 等暴露成**全局 const**。源码里**不应该**写 `import { defineNuxtPlugin } from "#imports"`，应该直接用全局符号（不写 import）。
+
+**Why**: 源码直接 `import from "#imports"` 在 vue-tsc references 模式下会失败——根 `tsconfig.json` 没 `#imports` paths 定义，TS2307 `Cannot find module '#imports'` 误报。即便路径解析能 fallback，TS7006 `Parameter 'nuxtApp' implicitly has an 'any' type` 仍可能触发（defineNuxtPlugin 拿不到完整 NuxtApp 类型签名）。源码里只用全局 const 是 Nuxt 4 标准模式。`#imports` 只在 Nuxt 生成的代码（如 `.nuxt/pwa-icons-plugin.ts`）里用。
+
+**How to apply**:
+- Nuxt composable（`defineNuxtPlugin` / `useState` / `useNuxtApp` / `navigateTo` / `useFetch` 等）在源码里**不写 import**，直接当全局函数用
+- `#imports` 仅用于 Nuxt 生成代码
+- test 代码若需模拟 composable 行为，用 `#test/helpers/nitro-globals`（运行时桩）+ `test/helpers/test-globals.d.ts`（类型桩），不要 `import from "#imports"`
+- 真要给 `#imports` 加 declare module 兜底（如 pwa-icons-plugin.ts 在 root tsconfig 模式下扫不到 paths），放 shared/*.d.ts 用 `declare module "#imports" { ... }` 作 fallback——paths 命中时不走 fallback，app 端类型不受影响（参照 `shared/pwa-icons-internal.d.ts`）
+
+## 死代码扫描:Nuxt 自动导入前缀盲区
+
+手动扫「未使用的 Vue 组件」时,**不能只看无前缀的 `<组件名>`**。Nuxt 自动导入会给组件加**目录前缀 + Lazy 前缀**:
+- `components/admin/TravelCoordinatePicker.vue` → 必须用 **`<AdminTravelCoordinatePicker>`**
+- `components/site/ActivityHeatmap.vue` → 必须用 **`<SiteActivityHeatmap>`**
+- `components/ContextMenu.vue` → 被 **`<LazyContextMenu>`**(懒加载)用
+- 任意 `components/<目录>/X.vue` → `<目录驼峰X>` 或 `<Lazy目录驼峰X>`
+
+**Why**: 2026-08-27 我扫「未引用组件」时只 grep `<ContextMenu>`/`<ActivityHeatmap>`/`<TravelCoordinatePicker>`(无前缀),把 3 个活组件全误判为死;其中 ContextMenu 被误 `rm` 删除,靠 `git checkout` 恢复。用户坚持「复核」才揪出。eslint `no-unused-vars` 也抓不到(组件是自动导入,无 import 语句)。
+
+**How to apply**: 扫组件死代码前,先弄清该组件所在目录是否参与前缀,或直接全局 grep 组件名(不限定标签格式),排除定义文件后仍有引用即视为活。确定性更高的做法用 `knip` 等专业工具。`.d.ts`/schemas 不走自动导入,无此坑;仅 Vue 组件有。
+
+## 前台动态路由 not-found 须 404
+
+前台 `category/[slug]`、`tag/[slug]`、`content/[category]/[slug]` 这些动态路由页,数据用 `useFetch` 拉,后端 API 对不存在资源已正确抛 404。但 `useFetch` 收到 404 只把 `error` ref 置位、`data` 留 null,**不会**让页面 setup 抛错;页面靠 `isNotFound = !pending && (!data || error)` 计算属性渲染内联 `<NotFound>` 组件——页面组件照常渲染成功,SSR 就返 **HTTP 200**,形成 soft-404(搜索引擎当有效页索引、GSC/死链工具看不到 404)。
+
+**修法:** 在每页 `isNotFound` 计算属性之后加:
+```ts
+if (import.meta.server) {
+  const event = useRequestEvent();
+  if (isNotFound.value) setResponseStatus(event, 404);
+}
+```
+保留友好内联 UI(分类/标签有具体文案),只把状态码改对。`useRequestEvent`/`setResponseStatus` 都是 Nuxt 自动导入,无需手写 import。2026-07-19 已修这 3 页。
+
+**Why:** 这是 useFetch + 内联 NotFound 模式的固有缺口,任何新增动态路由页(如 travels/[id]、links 详情)若沿用此模式都会重蹈。
+**How to apply:** 新增/审查前台动态路由页时,必查 not-found 分支是否设了 404 状态;curl 看 HTTP 状态而非只看 UI。
+
+**附带坑(仅 content 页):** `seoMeta` computed 若在 `!content.value` 时 `return {}`,文档 `<title>` 会缺失(not-found 时整页无标题)。应 `return { title: pageTitle.value }`,pageTitle 由 watch 维护成"页面未找到 - 站名"。相关:[[public-api-explicit-field-whitelist]]。
+
+## cn 是纯 clsx 无 tailwind-merge
+
+本项目 `app/lib/utils.ts` 的 `cn(...inputs)` 实现是 `return clsx(inputs)`——**只拼接、不去重、不带 tailwind-merge**。与 shadcn-vue 默认（`twMerge(clsx(...))`）不同。
+
+**后果**：`cn("flex ...", "block")` 输出串里 `flex` 和 `block` **并存**，谁生效取决于 Tailwind 生成 CSS 里的源序（`flex` 通常排在 `block` 后→`flex` 赢），**不是**类名字面顺序。所以"末尾追加一个 class 来覆盖前面的"这套思路在这里不成立。
+
+**Why**: EmojiRichInput 后台透传 shadcn Textarea 的 `flex`，contenteditable 一旦 flex，`<br>` 沦为零尺寸 flex item 不换行→表情后 Enter 光标挂在表情右侧而非换行；本想 `cn(默认, props.class, "block")` 用 block 压 flex，但 clsx 不去重，flex 仍在。
+
+**How to apply**:
+- 要强制某个属性（display 等）压过调用方透传的 Tailwind 工具类：用 **scoped CSS**。Vue scoped 把 `.foo` 编译成 `.foo[data-v-x]`，特异性 (0,2,0) 压过单类 Tailwind `.flex` (0,1,0)。EmojiRichInput 的 `.rich-input { display:block }` 就是这么兜底的。
+- 或者直接改调用方传入的 class 串（删掉冲突项），不要指望 cn 去重。
+- 判断是否中招：`getComputedStyle(el).display` 与类名字面顺序不一致即可确认。
+- 别给本仓库引入 tailwind-merge 只为这点（影响面大）；scoped CSS 更外科手术。
+
+另：Vue 对**缺省的 Boolean prop** 解析为 `false`（非 `undefined`）。`defineProps<{ floating?: boolean }>()` 不传 floating 时值为 false；要"缺省即 true"必须 `withDefaults(defineProps<...>(), { floating: true })`。EmojiRichInput 的 floating 标签开关就踩了这个，前台不传 floating 被当 false→错进静态模式。
+
+## 代码字体 family 名须对齐 @font-face
+
+主站代码字体：`public/fonts/font.css` 的 @font-face 注册 `font-family: JetBrainsMono`（**无空格**），由 `nuxt.config.ts` 的 `<link href=publicCdnAsset("/fonts/font.css")>` 从 CDN 加载。分三片按 unicode-range 加载：ASCII(u+00??) / Symbols(u+0100-206f,2190-23ff，箭头/数学/Powerline) / Rest(u+0250-10ffff，含 Nerd Font 图标 PUA 字形 U+E000+)，三片均 weight 400。
+
+**现象**：代码块不等宽 + Nerd Font 图标（终端/分支等 PUA 字形）显示成豆腐块。
+
+**根因**：family 名是字符串精确匹配。@font-face 注册的是无空格 `JetBrainsMono`，引用处若写成 `"JetBrains Mono"`（带空格）→ 匹配不上 @font-face → 整条 mono 栈失效，回退到栈里下一个。更糟的是 `font-family: JetBrains Mono, monospace;`（**无引号带空格**）：CSS 解析为 `JetBrains` + `Mono` 两个独立 family token，直接落空到 monospace。
+
+**Why**：差一个空格/引号，family 解析就 null，静默回退；表现是"字体没生效但也不报错"，难定位。
+
+**How to apply**：
+1. `--font-mono`（`app/assets/css/main.css` @theme）和各页面硬编码 font-family 都写无空格 `"JetBrainsMono"`，或直接 `var(--font-mono)` 统一。
+2. 回退栈用**真等宽**：`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`（先前栈误写 `ui-sans-serif, system-ui, sans-serif`，连等宽都不是，雪上加霜）。emoji 兜底放最后，不抢 PUA 图标字形。
+3. **改 --font-mono 一处即全局生效**：Tailwind v4 preflight 给 `pre, code, kbd, samp` 设 `--theme(--default-mono-font-family, …)`，而 `--default-mono-font-family` 默认解析为项目 `--font-mono`。所以**前台代码块（含 Shiki 渲染的 `.shiki pre`、行内 code）也走 --font-mono，不是继承 body**——别去每个页面找 pre 字体，根源在 --font-mono。
+4. mini 端独立：`mini/src/config/env.ts` 的 `codeFontFamily='JetBrainsMono'` + CDN `JetBrainsMono-Rest.woff2`，本来就对，别动。
+
+2026-08-08 修：`main.css` --font-mono 改名 + 回退栈改真等宽；`index.vue`/`changelogs.vue`/`admin/changelogs.vue` 的行内 code `font-family: JetBrains Mono, monospace` 改 `var(--font-mono)`。`index.vue:982` 的 `"JetBrains Mono"` 是首页字体展示列表的显示文本（给用户看的官方名），保留。

@@ -16,4 +16,4 @@ metadata:
 - 已修案例:`server/api/comments.get.ts`(mail/ip/agent → 服务端算 avatar+预解析 device 下发)、`server/api/links.get.ts`(整表 → `select {id,name,desc,link,avatar}`)。
 - 参考正确范式:`server/api/mini/*.get.ts` 全部显式 select;`server/api/footprint.get.ts`(select 了 ip/mail 但仅内部去重/算头像,输出不含)。
 - 头像:服务端 `createHash("md5")` 按 mail 算好 URL 下发,前端不碰邮箱;UA 用服务端 `parseUserAgent` 预解析成 browser/os 图标。
-- 校验:build 绿不够,必须启 dev + `curl <接口> | grep` 确认敏感/内部键不在响应里(同 [[prisma-relation-key-rename-trap]] 的运行时验证纪律)。
+- 校验:build 绿不够,必须启 dev + `curl <接口> | grep` 确认敏感/内部键不在响应里(同 `domains/db.md` 的「Prisma 关系键重命名坑」的运行时验证纪律)。

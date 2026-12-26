@@ -1,96 +1,44 @@
 # Memory Index
 
-- [后台编辑器自动保存+CSRF防丢](admin-editor-autosave-csrf.md) — 自动保存统一走 useEditorAutosave（Ctrl+S / 2s 空闲自动存）；CSRF token 1h 过期是长编辑保存 403 主因 ⇒ 每次保存前调 /api/csrf/token 刷新；401/403 落 localStorage 备份并提示重登
-- [每次改动跑 lint 三件套](post-change-lint-chain.md) — 用户强原则：每次改动后必跑 `bun run lint` + `bun run typecheck` + `bun run tailwindcss:lint`（`bun run check` 一键跑；三件套并列，不是提交前才跑）
-- [死代码扫描:自动导入前缀盲区](dead-code-scan-autolimport-prefix.md) — 组件可能被自动导入的目录前缀/`Lazy` 前缀引用（`<AdminTravelCoordinatePicker>`、`<LazyContextMenu>`），只看无前缀名会误判活组件为死；eslint 抓不到，用全局 grep 或 knip
-- [markdown 行内链接域名图标](markdown-link-chip-display.md) — 已知域名的行内链接在文本前插空 span 图标（CSS mask + currentColor）；扩展 LINK_CHIP_DOMAINS 须具体子域排父域前（mp.weixin.qq.com 会错配成 tencent）
-- [Nuxt SSR/API 双 bundle 单例坑](nuxt-ssr-api-bundle-singleton-memory-session.md) — server util 的模块级单例被 app/nitro 两 bundle 各内联一份 ⇒ memory session 互不可见（/admin 进页 302 跳登录又自动回）；修复 = 单例挂 globalThis；file/database 走共享存储不受影响
-- [Redis 配置源头与开关影响面](redis-build-baked-docker-ondemand.md) — 默认值在 site.config build.redis，构建期烘焙进 runtimeConfig+nitro，开发恒 null；Docker 两套 compose 即开关；开关不影响页面内容，只换短期缓存与限流的后端
-- [Tiptap Link 禁止自动加链接](tiptap-link-inclusive-schema-field.md) — inclusive 是 schema 静态字段，必须 Link.extend({inclusive:()=>false})；链接 mark 只能显式创建（autolink/linkOnPaste/markdownLinks 与 linkify 全关）；弹窗要有「移除链接」入口
-- [cn 是纯 clsx 无 tailwind-merge](cn-is-pure-clsx-no-tailwind-merge.md) — cn 只拼不去重（`cn('flex','block')` 并存，靠 Tailwind 源序决胜）；要压调用方透传的类用 scoped CSS 或直接改传入串；Vue Boolean prop 缺省 false 非 undefined
-- [页面过渡可见性靠 Suspense](page-transition-pjax-origin.md) — 渐出由 router.beforeEach 启动、page:start 为 no-op；旧页渐出仍依赖新页顶层 await 挂起 Suspense（同步页要 await useFadeOutOnNavigate）；位移 transform 与首页/地图等全屏固定页冲突 ⇒ 这些页全程 opacity-only，稳态 transform 必须 none
-- [SFC onMounted 裸 await 编译坑](sfc-onmounted-await-gotcha.md) — SFC 的 onMounted(async) 体内裸 await 会让 nuxt build 报 Unexpected reserved word 'await'；用 async IIFE / async 回调包裹
-- [DB 迁移历史与本地脱节](db-migration-disconnected.md) — 无 prisma/migrations 目录，靠 db push / 原始 SQL 同步；禁用 migrate dev/reset（会 reset 丢数据）；init-db.sql 只管空库初始化，结构变更由站主手动 ALTER
-- [ESLint 严格模式已落地](eslint-adopted-strict.md) — @nuxt/eslint flat config + stylistic（无 Prettier）；根有 `lint`/`lint:fix`（`bun run lint`，忽略 mini/）；刻意保持 error 驱动，别降级为 warn
-- [滚动监听首帧须延后到 onMounted](scroll-listener-hydration-onmounted.md) — 读 window.scrollY 写状态的 composable，首次同步执行必须放 onMounted（水合后）；setup 同步赋值在 scroll restoration 下触发 hydration class mismatch
-- [小程序实况照片点击播放](mini-live-photo-click-play.md) — mini 端 Motion Photo：拉整包扫 ftyp 切 MP4，`<video>` 覆盖静态图；H5 用 blob / 小程序 writeFile 临时文件，用 IS_H5 + 运行时 if 分流（勿双 return）
-- [小程序评论独立开关](mini-comment-feature-switch.md) — `features.miniComment` 是构建期开关，独立于后台 commentEnabled；false 时 comments.get 返空、comments.post 返 403；miniApi 只控制小程序 API 是否打包
-- [Prisma 关系键重命名坑](prisma-relation-key-rename-trap.md) — 批量改标识符时 Prisma 关系键（join 模型上是单数 content）会被误改，typecheck/build 全绿也抓不到，只运行时 500；改完必须启 dev 逐个 curl API
-- [公开接口显式白名单字段](public-api-explicit-field-whitelist.md) — 用户强原则：前台不漏非必要字段（隐私与内部审核字段都算泄露）；公开接口 findMany 必带 select 或逐字段构造，禁 ...row；改完必 curl grep 验
-- [Admin 写接口必须 CSRF](admin-write-api-csrf-required.md) — /api/admin/* 的 POST/PUT/DELETE 必带 validateCsrfToken（POST/PUT 从 body csrfToken、DELETE 从 header x-csrf-token）；referer-check 不是替代；新增写接口别漏
-- [Admin 写接口 catch 别全吞 500](admin-write-catch-swallow-pattern.md) — catch 无条件抛 500 会盖掉 validateXxxData 的 400 与 Prisma P2025 的 404；范式：带 statusCode 的错误原样抛 + code==='P2025' → 404
-- [前台动态路由 not-found 须 404](frontend-soft404-setstatus.md) — category/tag/content 页 useFetch 收 404 只设 error ref ⇒ SSR 返 200 soft-404；须在 server 端 setResponseStatus(404)，seoMeta 早返也要给 title
-- [auth 会话层安全不变式](auth-session-security-invariants.md) — sessionId/authCode 用 crypto.randomBytes；登录响应字段白名单；login-rate-limit 按 IP 限流（Redis 优先+内存兜底）；redirectTo 走白名单防开放重定向
-- [auth 回跳用 fullPath 不是 path](auth-redirect-fullpath-not-path.md) — 用 to.fullPath 而非 to.path（丢 query ⇒ cid 没了 ⇒ 编辑器空载）；用对象式 navigateTo({path,query:{to:fullPath}})，别字符串拼 encodeURIComponent
-- [媒体直链 http 被 CSP 拦(Firefox)](media-csp-https-only-firefox.md) — media-src/img-src 故意无 http:，网易云等直链在 Firefox 被 CSP + 混合内容双拦 ⇒ 连续失败停用页脚音乐；/api/meting 的 url/pic 重定向须升级 https
-- [LivePhoto Firefox HEVC 降级](livephoto-firefox-hevc-degrade.md) — 线上实况照片多为 single ftyp + HEVC，Firefox 不解；降级逻辑只在 LivePhoto.vue 一处；要 Firefox 能播需服务端转码接 compress 脚本
-- [实况照片视频 Blob 全局缓存](livephoto-video-blob-cache.md) — useLivePhoto 模块级缓存 + inflight 去重，文章页与灯箱共享；缓存独占所有权、组件永不 revoke，路由切换时 clearLivePhotoMediaCache()；返回的 imageUrl 供 stillSrc 同步读，别当死代码删；用惰性零拷贝 slice 避免冷路径整段拷贝
-- [页脚音乐架构 useAudioPlayer](footer-music-architecture.md) — 不用 APlayer，走 useAudioPlayer（原生 new Audio，detached 不入 DOM ⇒ querySelector('audio') 为 0 正常）；md:hidden/max-md:hidden 双实例
-- [动态路由切参数过渡 + apiSlug 不 watch](nuxt-page-key-route-path.md) — [slug].vue 顶层 await useFetch ⇒ 每次导航重挂载；勿加 :key；重挂载页里响应 route.params 的 watch 都该删（apiSlug 只 ref(slug.value) 初始化），否则 refetch 清空 data 把孤立图标居中到屏幕中央
-- [QQ音乐听歌数据拿不到](qqmusic-personal-data-unreachable.md) — 听歌排行/播放历史被锁 App 端，官方开放平台无个人接口，主流逆向项目也没有 ⇒ 只能歌单逆向+个人 cookie / Last.fm 中转 / 手动录 admin
-- [小程序评论表情混排](mini-inline-emoji-mix-render.md) — mini 无 v-html 且 `<text>` 不能嵌 `<image>`，行内表情靠 parseCommentContent 切 token 分段渲染；mini 无 shared 别名，emojis.json 与 EMOJI_CATEGORIES 手动同步（capoo 扩展名不统一，必查表）
-- [评论内容入库纯文本+渲染转义一次](comment-content-plaintext-storage.md) — 入库存纯文本（DOMPurify 空标签表 + decodeEntities），渲染只转义一次；换行存 \n，主站靠 EmojiParser 的 whitespace-pre-wrap 显示；裸链须在原文上匹配
-- [小程序页面标题左边距](mini-page-title-bar-padding.md) — 列表/聚合页 `.title-bar` 左右 padding 统一 24rpx（40 24 8）；卡片式头部自成 40rpx 体系不纳入；新增列表页别再写 40rpx
-- [admin 确认弹窗走 useConfirm](admin-confirm-useconfirm-not-native.md) — 统一 useConfirm() + 全局 `<ConfirmDialog/>`（挂 AdminLayout），禁原生 confirm/alert；await confirm({...}) 返回 Promise<boolean>
-- [Tiptap markdown 往返四坑](tiptap-markdown-roundtrip-gotchas.md) — ① Image 须 configure({inline:true})；② 测往返别用 setContent（会绕过 splitMarkdown 损坏 ::: 容器），走 loadMarkdown；③ CodeBlock 改 language 用 NodeView extend；④ handlePaste 必须 sync（async 会被当 truthy 跳过默认粘贴）
-- [MarkdownEditor 固定高度+内部滚动](markdown-editor-fixed-height-internal-scroll.md) — 根固定高度 flex-col + editorHeight 拖拽持久化（默认 720），编辑区 flex-1 overflow-auto 内部滚动；工具栏在 flex 头部天然固定，无需 sticky/fixed
-- [滚动渐入+SVG图表两坑](page-reveal-and-svg-chart-gotchas.md) — ① 滚动渐入必须配 animationend 移除 .ready，否则播完整页透明；② 图表别用 SVG 动态绑 x/y/height（hydration 走只读 setter 报错 ⇒ 整页空白），改 div+CSS
-- [代码字体 family 名须对齐 @font-face](font-mono-jetbrains-name-trap.md) — @font-face 注册名是无空格 JetBrainsMono；写成 'JetBrains Mono' 会拆成两 token 匹配不上 ⇒ 代码块非等宽 + 图标豆腐块；改 main.css --font-mono 一处全局生效
-- [TravelMap 初始化 zooms 上限固定 20](travelmap-maxzoom-sync-createcluster.md) — POI 文字图层的可见级别在初始化时按 zooms 上限锁定 ⇒ `new AMap.Map` 的 zooms 上限必须固定 20（不能写 props.maxZoom??20）；footprint/blogs 的 9 级封顶改在 createCluster 内 setZooms
-- [AMap marker 须等 complete 再建](amap-markers-before-complete-deferred.md) — complete 前建的 marker/聚合推迟到首个渲染周期才画；初次建聚合放 complete 回调；tab 切换点消失用 lastNonEmptyPlaces 顶住旧点 + 右下角状态行与重试按钮（不是遮罩）
-- [/audit Skill 体检流程](audit-skill.md) — 约定+真 bug+拍板+实测一条龙（/review 只扫约定、/check 只 lint/typecheck）；dev server 绑 [::1]:3001；绝不 kill 用户在跑的端口（自己在跑就用别的端口）
-- [app/lib/aplayer 重构版三坑](aplayer-lib-gotchas.md) — 模板 .art→.ts 丢 HTML 转义 ⇒ DOM XSS（模板加 escapeHtml，icons 勿转义）；异步歌词 XHR 竞态致切走再回永久 Loading（占位不入缓存 + destroy abort）；拖拽打啵需 pointercancel/blur 兜底
-- [admin 页面审计九坑](admin-pages-audit-gotchas.md) — csrfToken 空仍发写请求（写函入口 !csrfToken 守卫 + 服务端硬防线）；双击重复提交用 submitting ref；列表竞态用 fetchSeq；URL page 负数 Math.max(1,..)；content-categories 缺 metas type 过滤；status || 吞 0；破坏性确认全 useConfirm
-- [validation 长度上限须对齐列长](validation-length-caps.md) — 上限须 ≤ 真实列长，否则「过校验→写库溢出→500」；PG 下裸 String 是 TEXT（无上限），191 只是保守值；显式 @db.VarChar(n) 的列上限必须 ≤ n
-- [COS 签名三坑](cos-signature-gotchas.md) — Node fetch 禁设 Date/Host 且别纳入签名 headerList（否则 403），只签 content-md5/content-type；SignKey/q-signature/Authorization 别 console.log（600s 窗口可伪造 PUT/DELETE）
-- [session 文件存储路径穿越](session-file-store-path-traversal.md) — sessionId 来自 cookie 未净化，`session=../../package` 可读/删任意 .json；cleanup() 曾是死代码致过期会话泄漏，已在 getSessionStore 内按 TTL 节流触发
-- [urlGuard IPv6 SSRF 判定](ssrf-ipv6-urlguard.md) — Node URL 把 IPv4 映射成 hex `::ffff:a9fe:a9fe` ⇒ IPv6 按 CIDR 判而非字符串前缀；DNS rebinding 由 safe-fetch.ts 钉 IP 封掉（fetch 须从 undici 导入）；新外联一律走 fetchPublicUrl
-- [mini 端 HMAC 签名是防滥用非强认证](mini-auth-hmac-anti-abuse.md) — /api/mini/* 密钥可被反编译提取是有意取舍（勿报高危）；生产未配 MINI_API_SECRET 时 fail-closed 401，dev 跳过；nonce 防重放是单实例内存，多副本需迁 Redis
-- [TRUSTED_PROXY 支持 CIDR + Docker 下 IP 塌缩](trusted-proxy-cidr-and-docker-ip-collapse.md) — 匹配逻辑在 server/utils/ip-match.ts；Docker 端口映射下对端是网桥网关非 loopback，不配则限流键塌缩成一个；ISR 文件缓存故意不挂卷
-- [SSR 内部请求密钥不再回落公开常量](ssr-internal-request-secret.md) — x-ssr-internal-request 曾回落源码里写死的常量（公开=可伪造绕过 referer 门禁）⇒ 改启动时写 process.env 随机兜底，两侧取不到就不放行；发起端在 app bundle、校验端在 nitro bundle，只能靠进程级 process.env
-- [站点单人运营不变式](single-user-site-invariant.md) — 单人博客，users 无 role 列 ⇒「任意已登录用户」=站主本人，别当多用户漏洞；mini/links.get 公开 owner 订阅列表是有意设计
-- [Markdown编辑器保存成功但界面回退](markdown-editor-save-revert-writeback.md) — MD 输入→保存成功但编辑器回编辑前内容：过期 tiptap doc 经 emitMarkdown 回写覆盖 model；修复 = editor→model 回写仅在富文本模式生效 + flush 包 try/catch
-- [build-hash.json 与 nitro 产物路径](build-hash-nitro-path.md) — 唯一写入者是 postbuild update-sw-cdn.ts；产物路径随版本变必须动态定位，否则 build-hash.json 静默缺失 + sw.js 双斜杠
-- [文章详情页 hydration mismatch 首帧](hydration-mismatch-pending-immediate-watch.md) — [slug] 的 watch({immediate:true}) 在客户端 setup 同步置 pending ⇒ 首帧 comment↔div mismatch；修复 = watch 去 immediate + onMounted 触发；排查要 dev 模式 + CDP 抓 console
-- [代码注释应简短必要，每条最多一行](code-comments-should-be-concise.md) — 用户强偏好：只写「为什么」与非显然取舍，不写「做了什么」；每条最多一行（长知识写进记忆）；配置/类型字段的注释只描述字段自身
-- [表格转置羽化溢出检测测滚动容器](markdown-table-transpose-feather-scroll-detection.md) — 判「可否横滚」必须测滚动容器 wrapper（wrap.scrollWidth>clientWidth），测内层 table 永远判不出 ⇒ 羽化渐变永不触发
-- [Gitee 私有源 + GitHub 发版 SOP](gitee-github-release-workflow.md) — 双仓库：origin=私有 Gitee（第一落点）、github=公开（一版一 Release）⇒ 发版 ff origin → push github → tag（只 GitHub）→ gh release；判本人=git ls-remote origin 能连私有 Gitee
-- [图片灯箱 = 自研 top-layer dialog](image-lightbox-top-layer-dialog.md) — 渲染进原生 dialog+showModal；trigger 契约 data-lightbox（改名须四处一致）；启动清源站缓存保证旧 ISR 不残留
-- [site.config.ts 的值只写事实不做适配](site-config-values-stay-bare.md) — 静态资源写裸路径，CDN 前缀归消费点（publicAsset 运行期 / publicCdnAsset 构建期）；别加回已删的 _assetPrefix
-- [重复常量统一进 shared/constants.ts](shared-constants-single-source.md) — 同一值出现 ≥2 处就进 shared/constants.ts（需显式 import）；含分页/默认值/上限/缓存头/9 组 ISR 失效路由集合
-- [Nitro 源站缓存层：键形态与精确失效](nitro-source-cache-layer.md) — node-server 只认 routeRules.cache、裸 isr 是死键；Redis 键冒号/文件键斜杠；精确失效用路径片段前缀+键后缀（驱动无关）；golden vector 测试锁算法；缓存处理器会盖掉 Cache-Control、文件驱动无 TTL（键空间无界只能 Redis）
-- [import 一律走别名,禁写相对路径](import-alias-no-relative-paths.md) — 用户强原则：全仓 import 用 `#shared`/`#server`/`#test`/`~` 别名；两处必须保留 `../`（shared/redis-config.ts 与 scripts/update-sw-cdn.ts 的 `../site.config`，别名在 jiti 加载路径上不解析）；扫相对 import 要匹配两种引号且把 `~/../` 一起搜
+每会话自动加载。**只放「跨任务都可能踩」的常驻约定 + 域索引**；具体踩坑按域合并在 `domains/*.md`，动某域前先读对应域文件（顶部有「本域索引」，读前十几行即可定位到具体那一节）。
 
-- [bun mock.module 全进程泄漏 → 集成测试放 test/zz-late/](bun-mock-module-leak-zz-late-layout.md) — mock.module 无法撤销且按文件字典序向后污染 ⇒ mock server 工具模块的集成测试放 test/zz-late/api/；mock 与真实现同文件也不行（会连真实 import 一起替换 ⇒ 断言静默通过）⇒ 拆两文件
-- [sharedFake snapshot/restore 源头治污染](sharedfake-snapshot-restore-source-fix.md) — bun-preload 全局 beforeEach(setImmediate 推迟一拍) + afterEach 拍/还 sharedFake 状态，根除「上个测试 on() 永久覆盖」；fake-prisma 未注册 handler 返 null 模拟「记录不存在」
+## 常驻约定（改任何东西都可能踩）
 
-- [app/composables 测试 happy-dom + effectScope 三件套](composable-test-happy-dom-effectscope.md) — happy-dom 每 test 起新 Window 并挂 globalThis；布局尺寸用 Object.defineProperty 强写；生命周期警告用 effectScope 包或过滤 [Vue warn]；busy 测试用 setTimeout 10ms；import.meta.client 模块级不可在测试改
+- [每次改动跑 lint 三件套](post-change-lint-chain.md) — 改完即跑 `bun run check`（lint + typecheck + tailwindcss:lint），不攒到提交前
+- [代码注释应简短必要](code-comments-should-be-concise.md) — 只写「为什么」与非显然取舍，每条最多一行
+- [import 一律走别名](import-alias-no-relative-paths.md) — 用 `#shared`/`#server`/`#test`/`~`，禁相对路径（两处例外见正文）
+- [ESLint 严格模式已落地](eslint-adopted-strict.md) — error 驱动，别降级成 warn
+- [公开接口显式白名单字段](public-api-explicit-field-whitelist.md) — findMany 必带 select 或逐字段构造，禁 `...row`（CLAUDE.md 硬性约定 1）
+- [Admin 写接口必须 CSRF](admin-write-api-csrf-required.md) — POST/PUT 取 body、DELETE 取 header（硬性约定 2）
+- [Admin 写接口 catch 别全吞 500](admin-write-catch-swallow-pattern.md) — 带 statusCode 的错误原样抛 + P2025 → 404
+- [DB 迁移历史与本地脱节](db-migration-disconnected.md) — 禁 migrate dev/reset，结构变更由站主手动 ALTER（硬性约定 3）
+- [重复常量统一进 shared/constants.ts](shared-constants-single-source.md) — 同一值出现 ≥2 处就进 shared（需显式 import）
+- [site.config.ts 的值只写事实](site-config-values-stay-bare.md) — 静态资源写裸路径，CDN 前缀归消费点
+- [validation 长度上限须对齐列长](validation-length-caps.md) — 上限 ≤ 真实列长，否则「过校验 → 写库溢出 → 500」
+- [站点单人运营不变式](single-user-site-invariant.md) — 「任意已登录用户」= 站主本人，别当多用户漏洞
+- [久未触碰文件非必然 bug](stale-config-files-not-always-bug.md) — 先跑 lint / 查 alias 兜底 / 实际 fs 检查，无证据的改动只增技术债
 
-- [bun test 加 --isolate 根治跨文件污染](bun-test-isolate-root-fix.md) — 默认 --no-isolate ⇒ 跨文件共享 globalThis + 模块缓存 ⇒ 污染（实测 767 fail→0）；scripts/test.ts 必带 --isolate --max-concurrency=1；--isolate 不影响同文件内共享，故同文件仍要 snapshot/restore
-- [Playwright webServer 杀 dev 留 nuxt.lock](playwright-e2e-webserver-nuxt-lock.md) — 现行约定 = 手动常驻 dev(3001) + reuseExistingServer（自启 dev 测完必杀会留 .nuxt/nuxt.lock 挡死下次 dev）；测试依赖隔离在 test/package.json；chromium v1243 win64 在 builds/cft/<ver>/win64/ 路径
-- [bun-preload plugin 注入判定 includes→startsWith](bun-preload-plugin-include-needle-hazard.md) — src.includes('setup-composable-globals') 会被注释里出现的关键字误判 ⇒ 改 src.startsWith('import "..."')；plugin 注入判定统一用 startsWith
-- [test-globals.d.ts declare global 必须非可选](test-globals-d-ts-no-undefined.md) — 用 declare global 扩 globalThis；声明必须非可选（`var $fetch: $Fetch`），写 | undefined 会污染 app/server 并冒 30+ 个 TS18048
-- [A: 盘上 bun 插件 onLoad 不触发 ⇒ preload 按 argv 兜底](bun-plugin-onload-a-drive-and-preload-fallback.md) — 1.4.4/1.5.0 皆然（非新版回归）；composables 靠 preload 逐文件兜底注入，自建插件的 4 个测试改用 test/helpers/meta-switch.ts；全套 3923/0
-- [test helper handler 签名用 (e: never) => T](test-helper-eventhandler-contravariant.md) — 参数 contravariant，H3Event 是 unknown 的子类型 ⇒ 只能写 (e: never) => T；12 个集成测文件 ~140 个 TS2345 全因此修
-- [`#imports` 是 Nuxt 内部 alias 不应直接 import](nuxt-imports-alias-is-internal.md) — composables 由 .nuxt/types/imports.d.ts 声明成全局 const ⇒ 源码直接当全局用、不写 import；`import from '#imports'` 在 root tsconfig 模式下 TS2307；兜底 declare module '#imports' 放 shared/*.d.ts
-- [第三方服务测试分层](third-party-smoke-strategy.md) — 三层：单测守协议面 / 常规 E2E 拦截 / 冒烟真探活；test:e2e:smoke 跑 COS+高德+百度+SMTP+GitHub，微信默认 skip；冒烟会踢 admin 会话，发版前手动跑
-- [E2E 用户操作用例踩坑](e2e-user-actions-gotchas.md) — 评论框是 EmojiRichInput(contenteditable) 用 role 定位；访客评论强制图形验证码⇒登录态；单端登录互踢⇒一用例只登录一次（全用 page.request）；写库用例 finally 无条件清 marker
+## 域索引（动这些地方前先读）
 
-- [久未触碰文件非必然 bug](stale-config-files-not-always-bug.md) — 「长期没改」不等于 bug ⇒ 先跑 tailwindcss:lint / 查 tsconfig alias 兜底 / 实际 fs 检查；用户对 lint exit 0 有强要求，无证据的改动只增技术债
-- [MCP 运维工具组](mcp-ops-tools.md) — /mcp 加 5 个运维工具，未配 MCP_OPS_TOKEN 整组不注册；clear_cache 是唯一非 readOnly；get_cache_info 统计真实 Redis 键前缀（rl: 是内部前缀）
-- [/link-audit 友链订阅合规审查](link-audit-skill.md) — 只走百度内容审核；结论映射为不合规0.90/疑似0.65；处置走 admin API 才失效 ISR 缓存；密钥只放 .env.local
-- [页面缓存三层结构与 EdgeOne 边缘失效](cdn-edgeone-purge-and-cache-migration.md) — 边缘/源站/短期三层；边缘/源站两档 TTL（边缘 内容页 3600、列表页 15；源站 21600）；写库失效链 + scope 展示面；搜索缓存恒开 TTL=足迹缓存；EdgeOne API 形态与 TC3 签名；nginx 须透传 Cache-Control
+| 何时读 | 文件 |
+|---|---|
+| 改 `test/`、`bunfig`、`preload`、mock、类型替身 | [domains/testing.md](domains/testing.md) |
+| 改 `test/e2e/`、Playwright 配置、冒烟用例 | [domains/e2e.md](domains/e2e.md) |
+| 改 `app/` 页面/组件/composable、`nuxt.config.ts`、全局样式 | [domains/nuxt.md](domains/nuxt.md) |
+| 改 Tiptap、MarkdownEditor、markdown 渲染、admin 表单/弹窗 | [domains/editor.md](domains/editor.md) |
+| 改 LivePhoto、页脚音乐、aplayer、灯箱、CSP | [domains/media.md](domains/media.md) |
+| 改 `mini/`、mini 端 API、评论渲染 | [domains/mini.md](domains/mini.md) |
+| 改 TravelMap、AMap 初始化、marker/点聚合 | [domains/map.md](domains/map.md) |
+| 改 auth、session、SSRF、代理、admin 写接口、COS 签名 | [domains/security.md](domains/security.md) |
+| 改 routeRules 缓存、source-cache、Redis、EdgeOne 失效、`/api/realtime` | [domains/cache.md](domains/cache.md) |
+| 改构建/上传脚本、docker、宝塔、发版、`/audit`、`/link-audit`、文档站 | [domains/ops.md](domains/ops.md) |
+| 改 `prisma/schema.prisma`、`scripts/init-db.sql`、DB 相关测试 | [domains/db.md](domains/db.md) |
+| 改 `desktop/`、`/api/agent/*`、站主状态 | [domains/desktop.md](domains/desktop.md) |
 
-- [getSiteSettings 走 findMany 不是 findUnique](get-site-settings-uses-findmany-not-findunique.md) — 测它或用 siteUrl 的端点时 fake 必须注册 informations.findMany 返数组；漏注册会静默走 defaults 兜底
-- [init-db 显式 cid 不推进 SERIAL](init-db-explicit-cid-serial-pg-p2002.md) — PG 显式值插入不调 nextval ⇒ 测试里 create 不带 cid 会撞 P2002；resetDb 后要 setval 或让表空
-- [mini 子模块要单独设 git identity](mini-submodule-needs-own-git-identity.md) — mini/ 是独立仓库，主仓库 user.name/email 不继承；提交前在 mini 目录 git config（不加 --global）
-- [Prisma adapter 的 transitive deps 要显式兜底](pg-driver-adapter-explicit-deps.md) — @prisma/adapter-pg 的 postgres-array 等可能被 prune 漏装而生产崩 ⇒ 把必带包显式列进根 dependencies，升级后复查
-- [schema 归属指纹](schema-fingerprint-attribution.md) — prisma/schema.prisma 首行是 SHA-256 前缀的归属证据；结构性改动必须刷新（算法在文件里），刻意不留脚本
-- [server-only 热修只改单个 chunk](hotfix-targeted-chunk-upload.md) — chunk 导入别名每次 build 都变；build hash 烘焙进 server 端，不能只传 .output/server；node --check 不解析导入，守卫要前置
-- [教程以文档站为权威](docs-site-is-authoritative-for-tutorials.md) — 教程正文写 X:/imqi1-docs 的 content/**/*.mdx（路由=文件路径）；README 只做速览+链接，不复述步骤；写完核实文件未被并发写入覆盖
-- [站主状态与桌面助手](owner-status-tray.md) — 不建表：状态存 Nitro 进程内存；/api/agent 用 .env OWNER_AGENT_TOKEN 且必须豁免 referer；状态 60s 新鲜度 + 手动状态双向联动；状态胶囊在右下页脚音乐胶囊下方（分类只出图标+窗口标题详情，hover 显示「站主状态」）
-- [桌面助手 Windows 打包](desktop-electron-builder-windows.md) — winCodeSign 符号链接失败要预置 rcedit，别关 signAndEditExecutable（连图标一起丢）；图标源 public/imgs/imqi1.svg → build/icon.png + 内嵌托盘 PNG
-- [宝塔 API 白名单是动态 IP](bt-api-ip-whitelist-dynamic.md) — restart:server 报 IP校验失败 = 本机公网 IP 变了；改 /www/server/panel/config/api.json 的 limit_addr（IPv4+IPv6），改前备份
-- [WebSocket 并发只在 dev 代理层 ECONNRESET](realtime-ws-dev-proxy-econnreset.md) — /api/realtime 突发 ~200 连接时 Nuxt dev 的升级代理抛 read ECONNRESET（非业务代码）；生产 1000 连接实测全部返回快照/pong 且无未处理拒绝 ⇒ 压测用生产构建，dev 报错别当回归
-- [增量上传按 sha256 清单而非文件大小](incremental-server-upload-sha256.md) — Nitro 路由/共享 chunk 文件名稳定，size-only 跳过会留下旧模块 ⇒ 全站 405/500；upload:server --incremental 现在用远端 .upload-manifest.json 的 sha256 比对，缺清单回落全量
-- [浏览器域名靠 UI Automation](desktop-browser-host-uia.md) — 地址栏在无障碍树里：首个 URL 形态 Edit 即 omnibox，跳过 Document 子树；只留主机名，过滤 IP/内网；macOS/Linux 只报标题
+## 维护约定
+
+- **编辑记忆直接改仓库 `.claude/memory/` 下的文件**（Edit / Write / bash 均可），不要用 harness 自带的记忆写入机制——它写用户级路径并带 `node_type` / `originSessionId` / `modified` 这类字段。
+- 新记忆先判断属于哪个域 → 追加进 `domains/<域>.md`：顶部「本域索引」加一行 hook，正文加一节 `## <标题>`。
+- 只有「跨任务都可能踩」的才进上面的常驻约定，并保持单文件（其它域文件用 `[[slug]]` 引用它）。
+- 域索引行只写触发条件与结论，细节留在正文；别把正文搬进索引。
+- 已下线 / 已被 lint 或类型强制的记忆直接删（git 可回溯），不另开 archive 堆积。

@@ -18,4 +18,4 @@ metadata:
 
 **`scripts/init-db.sql` 只用于空库初始化**：当前是**非幂等版本**（纯 `CREATE TABLE`，无 `IF NOT EXISTS`、无 ALTER/DO$$ 迁移块），旧库上重跑会直接报错。**数据库结构变更一律由站主手动执行 ALTER** —— 不要往 init-db.sql 里塞 ALTER/向后兼容块，也不要建议「部署后跑 db:init」来迁移结构（db:init 只管初始化）。发版时把「旧版本 → 新版本」的手动迁移 SQL 写进 GitHub Release Notes。schema 变更后同步三处：`prisma/schema.prisma`、`scripts/init-db.sql`（建表内联新列/新表）、Release Notes（手动 ALTER）。
 
-相关：[[schema-fingerprint-attribution]]、[[init-db-explicit-cid-serial-pg-p2002]]、[[validation-length-caps]]
+相关：`domains/db.md` 的「schema 归属指纹」、「init-db 显式 cid 不推进 SERIAL」、[[validation-length-caps]]
