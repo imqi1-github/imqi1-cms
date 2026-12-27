@@ -36,6 +36,7 @@ Nuxt 4 前端（`app/`）+ Nitro API（`server/`）+ uni-app 小程序（`mini/`
 3. **DB 改动** — 禁用 `migrate dev/reset`（会 reset 丢数据）。schema 变更走 db execute 或 `scripts/` 里幂等 tsx，**库变更由站主手动执行**（DDL 单一来源是 `scripts/init-db.sql`，勿另写一次性迁移脚本）。**库名以 .env `DB_NAME` 为准**（本机真值 `imqi1` = 开发库；测试库 `imqi1_test` 由 `test/helpers/bun-preload.ts` 强制注入，永不误清开发库；`imqi1-cms` / `imqi1-old` / 旧名 imqi1-nodejs 是历史快照/旧名，别碰）；docker-compose 的 `POSTGRES_DB` 取 `${DB_NAME:-imqi1-cms}`（无 .env 时的兜底默认）。
 4. **类型放独立文件** — 前端 `app/types/apis`、服务端 `server/types/apis`，不在 .ts/.vue 内联 interface/type；API 端到端类型用 Nuxt 内置 InternalApi，入参加 zod 局部 `z.infer`。
 5. **敏感配置运行时化** — redis/amap key 等走构建期烘焙或 env 注入（`shared/redis-config.ts`），别写死在前端/后端分支里。
+6. **注释与记忆不写历史沿革** — 代码注释与 `.claude/memory/` 只写**当前仍成立的结论/约束**：禁「x 月 x 日定稿」「YYYY-MM-DD 修/改」「迁自旧版 xx」「上次智能体改过 / 按用户要求调整」等落款或迁移叙述（溯源交给 git）；因 Agent/用户要求而改动的代码不补复述代码行为的解释性注释，注释只留非显而易见的「为什么」且每条最多一行。细则见 `.claude/memory/code-comments-should-be-concise.md`。
 
 ## 记忆库（重要，先查再改）
 项目踩坑/规范细节存在 **`.claude/memory/`**（git 跟踪），两层结构：

@@ -5,7 +5,7 @@
 ## 常驻约定（改任何东西都可能踩）
 
 - [每次改动跑 lint 三件套](post-change-lint-chain.md) — 改完即跑 `bun run check`（lint + typecheck + tailwindcss:lint），不攒到提交前
-- [代码注释应简短必要](code-comments-should-be-concise.md) — 只写「为什么」与非显然取舍，每条最多一行
+- [代码注释应简短必要](code-comments-should-be-concise.md) — 只写「为什么」，每条最多一行；不写历史沿革/日期落款/迁移叙述
 - [import 一律走别名](import-alias-no-relative-paths.md) — 用 `#shared`/`#server`/`#test`/`~`，禁相对路径（两处例外见正文）
 - [ESLint 严格模式已落地](eslint-adopted-strict.md) — error 驱动，别降级成 warn
 - [公开接口显式白名单字段](public-api-explicit-field-whitelist.md) — findMany 必带 select 或逐字段构造，禁 `...row`（CLAUDE.md 硬性约定 1）
@@ -42,3 +42,4 @@
 - 只有「跨任务都可能踩」的才进上面的常驻约定，并保持单文件（其它域文件用 `[[slug]]` 引用它）。
 - 域索引行只写触发条件与结论，细节留在正文；别把正文搬进索引。
 - 已下线 / 已被 lint 或类型强制的记忆直接删（git 可回溯），不另开 archive 堆积。
+- **一次性问题不入记忆** — 很多 bug / 怪现象其实是「以前改的代码或老依赖在新环境下才暴露」的一次性问题，不是多个文件里反复出现、需要反复复用的知识。这类排查结论修完就完，**别写进 `.claude/memory/`**（域文件、常驻区都不加）。只有「改动前不看就会再犯、且会反复踩」的才值得记。

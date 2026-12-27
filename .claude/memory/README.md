@@ -31,3 +31,4 @@ junction 不需要管理员权限；`mklink /J` 在 Git Bash 下会被 MSYS 路�
 - 类型：`user` / `feedback` / `project` / `reference`
 - 每条一个重点（修 bug 留的坑、团队规范、外部资源指针）
 - 别记仓库本身已记录的东西（代码结构、git 历史、CLAUDE.md）
+- 别记一次性问题：很多 bug / 怪现象是「以前改的代码或老依赖在新环境下才暴露」的一次性结论，不是多处反复复用的知识，修完即可（详见 `MEMORY.md` 维护约定）

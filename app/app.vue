@@ -39,6 +39,7 @@ const nuxtApp = useNuxtApp();
 // 全屏固定页（首页 hero fixed 视差 / 地图 h-svh 全屏 section）：任何祖先 transform 都会为后代
 // fixed/absolute 创建包含块破坏视口定位，或让全屏内容整体上下错位，故涉及这些页面的导航全程不位移。
 const NO_TRANSLATE_PATHS = new Set(["/", "/map"]);
+const skipsTranslate = (path: string) => NO_TRANSLATE_PATHS.has(path);
 const router = useRouter();
 let navSkipsTranslate = false;
 // 最近一次触发渐出的目标 path。afterEach 失败回滚时比对它：只有当失败的导航仍是
@@ -96,7 +97,7 @@ function cancelFadeOut() {
 }
 
 router.beforeEach((to, from) => {
-  navSkipsTranslate = NO_TRANSLATE_PATHS.has(from.path) || NO_TRANSLATE_PATHS.has(to.path);
+  navSkipsTranslate = skipsTranslate(from.path) || skipsTranslate(to.path);
   // 仅客户端 SPA 导航触发（首屏 hydration 走 first-loading 遮罩，无旧页可渐出），
   // 且路径真正变化时才渐出（hash/query-only 不触发，与原 page:start 行为一致）。
   if (import.meta.client && !nuxtApp.isHydrating && to.path !== from.path) {

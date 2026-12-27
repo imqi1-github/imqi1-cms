@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import LivePhoto from "./LivePhoto.vue";
 
-import type {Props, WaterfallItem} from "~/types/components/waterfall";
+import type { Props, WaterfallItem } from "~/types/components/waterfall";
 
 const props = withDefaults(defineProps<Props>(), {
   asLink: true,
@@ -39,10 +39,11 @@ const getAspectRatio = (item: WaterfallItem) => {
         v-if="asLink"
         :to="getLinkUrl(item)"
         :aria-label="`查看图片：${getAltText(item)}`"
-        class="block mb-1.5 break-inside-avoid group waterfall-item"
+        class="waterfall-item group mb-1.5 block break-inside-avoid"
       >
         <div
-          class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:shadow-sm transition-all duration-300"
+          data-glow
+          class="waterfall-card relative rounded-xl overflow-hidden border border-slate-200 bg-white transition-all duration-300 dark:border-gray-700 dark:bg-gray-900"
           :style="{ aspectRatio: getAspectRatio(item) }"
         >
           <LivePhoto
@@ -58,7 +59,9 @@ const getAspectRatio = (item: WaterfallItem) => {
             class="absolute inset-0 bg-linear-to-t from-black/35 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
           >
             <div class="absolute bottom-0 left-0 right-0 px-2 py-1">
-              <p class="text-white text-xs text-center font-medium line-clamp-2">
+              <p
+                class="text-white text-xs text-center font-medium line-clamp-2"
+              >
                 {{ getAltText(item) }}
               </p>
             </div>
@@ -67,9 +70,10 @@ const getAspectRatio = (item: WaterfallItem) => {
       </NuxtLink>
 
       <!-- 非链接模式 -->
-      <div v-else class="block mb-1.5 break-inside-avoid group waterfall-item">
+      <div v-else class="waterfall-item group mb-1.5 block break-inside-avoid">
         <div
-          class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:shadow-sm transition-all duration-300"
+          data-glow
+          class="waterfall-card relative rounded-xl overflow-hidden border border-slate-200 bg-white transition-all duration-300 dark:border-gray-700 dark:bg-gray-900"
           :style="{ aspectRatio: getAspectRatio(item) }"
         >
           <LivePhoto
@@ -85,7 +89,9 @@ const getAspectRatio = (item: WaterfallItem) => {
             class="absolute inset-0 bg-linear-to-t from-black/35 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
           >
             <div class="absolute bottom-0 left-0 right-0 px-2 py-1">
-              <p class="text-white text-xs text-center font-medium line-clamp-2">
+              <p
+                class="text-white text-xs text-center font-medium line-clamp-2"
+              >
                 {{ getAltText(item) }}
               </p>
             </div>
@@ -97,9 +103,12 @@ const getAspectRatio = (item: WaterfallItem) => {
 </template>
 
 <style scoped>
-/* 隔离每个瀑布流项的布局与绘制：
-   淡入期间单张图片的解码/回流不会连带重绘相邻项，降低主线程逐帧开销 */
+/* 外层不能用 contain:paint：会裁掉内层卡片的 glow 光斑；绘制隔离放在 .waterfall-card 自身 */
 .waterfall-item {
-  contain: layout paint;
+  contain: layout;
+}
+
+.waterfall-card {
+  contain: paint;
 }
 </style>

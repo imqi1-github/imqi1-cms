@@ -23,6 +23,8 @@ metadata:
 - **前台动态路由 not-found 须 404** — category/tag/content 页 useFetch 收 404 只设 error ref ⇒ SSR 返 200 soft-404；须在 server 端 setResponseStatus(404)，seoMeta 早返也要给 title
 - **cn 是纯 clsx 无 tailwind-merge** — cn 只拼不去重（`cn('flex','block')` 并存，靠 Tailwind 源序决胜）；要压调用方透传的类用 scoped CSS 或直接改传入串；Vue Boolean prop 缺省 false 非 undefined
 - **代码字体 family 名须对齐 @font-face** — @font-face 注册名是无空格 JetBrainsMono；写成 'JetBrains Mono' 会拆成两 token 匹配不上 ⇒ 代码块非等宽 + 图标豆腐块；改 main.css --font-mono 一处全局生效
+- **组件自动导入名 = 目录前缀 + 文件名（去重只发生在文件名以目录名开头时）** — `components/home/X.vue` → `<HomeX>`；`components/home/ShaderField.vue` → `<HomeShaderField>`（**不是** `<ShaderField>`）⇒ 写错名字会静默变成未知元素 + hydration mismatch
+- **ogl 的 Renderer 自建 canvas 但不挂 DOM** — `new Renderer()` 内部 `document.createElement('canvas')` 拿 context 后**不 appendChild**；必须自己 `container.appendChild(renderer.gl.canvas)`，否则画面全白且查不到 canvas 元素
 
 ## Nuxt SSR/API 双 bundle 单例坑
 
@@ -242,4 +244,21 @@ if (import.meta.server) {
 3. **改 --font-mono 一处即全局生效**：Tailwind v4 preflight 给 `pre, code, kbd, samp` 设 `--theme(--default-mono-font-family, …)`，而 `--default-mono-font-family` 默认解析为项目 `--font-mono`。所以**前台代码块（含 Shiki 渲染的 `.shiki pre`、行内 code）也走 --font-mono，不是继承 body**——别去每个页面找 pre 字体，根源在 --font-mono。
 4. mini 端独立：`mini/src/config/env.ts` 的 `codeFontFamily='JetBrainsMono'` + CDN `JetBrainsMono-Rest.woff2`，本来就对，别动。
 
-2026-08-08 修：`main.css` --font-mono 改名 + 回退栈改真等宽；`index.vue`/`changelogs.vue`/`admin/changelogs.vue` 的行内 code `font-family: JetBrains Mono, monospace` 改 `var(--font-mono)`。`index.vue:982` 的 `"JetBrains Mono"` 是首页字体展示列表的显示文本（给用户看的官方名），保留。
+## 卡片指针高亮跟随（pointer glow）的通用做法
+
+`app/assets/css/pointer-glow.css` + `app/plugins/pointer-glow.client.ts`：
+元素加 `data-glow` 属性即可获得「悬浮时整圈边框亮起、光斑跟随指针」的效果。
+
+**How to apply:**
+- 描边环用 `::after` + `padding:1px` + `mask-composite:exclude` 画在**宿主内侧**，
+  所以宿主可以是 `overflow:hidden`（卡片本体就是）—— 不用额外包外壳，推广成本低
+- 光斑（radial-gradient）而不是锥形渐变：指针附近最亮、向外渐隐，整圈边框都参与
+- `rgb()` 的**斜杠 alpha 语法只接受空格分隔分量**（`rgb(37 99 235 / .6)`）；
+  写成逗号分隔（`rgb(37, 99, 235 / .6)`）整条声明失效且不报错 —— 变量里存 RGB 时用空格分隔
+- 指针位置由**一条全局委托的 pointermove**（按 `[data-glow]` 找最近祖先）写入 `--pointer-x/--pointer-y`，
+  读 rect 前用 rAF 合并；做成 **plugin**（app/plugins/pointer-glow.client.ts）就不用每个使用处调一次
+- 全站推广只需给卡片外层加 `data-glow`、小胶囊/图标钮加 `data-glow="pill"`，无需调 composable（全局委托插件自动写变量）
+- **嵌套链接**：链接不能嵌套 ⇒ 卡片根节点不能是 `<a>`；封面/标题/分类/标签做成分立的兄弟 `<a>`、命中区互不重叠。
+  不要用标题链接的 `after:absolute after:inset-0` 拉伸层盖住封面 `<a>`
+- 3D 变换会破坏对齐：`rotateY` + 轨道级 `perspective` 会把远处卡片透视压缩、左右各内缩十几像素
+  ⇒ 要对齐就**把 perspective 放到卡片自身**（`transform: perspective(1400px) rotateY(...)`）并把角度压到 8° 以内

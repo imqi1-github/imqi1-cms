@@ -1,0 +1,121 @@
+/* ============================================
+   指针跟随高亮（pointer glow）
+   ============================================
+
+   给带 [data-glow] 的元素一套统一的悬浮效果：hover 时从指针位置发散出一圈光，
+   卡片边框随之亮起、内部内容区也有一层淡光（不使用投影）。
+
+   两层伪元素：
+   ::before  内部柔光斑：radial-gradient 跟随指针 + blur
+   ::after   边框光斑：同样的 radial-gradient，用 padding + mask-composite:exclude
+             抠成 1px 的环
+
+   两个关键点：
+   1) 用**光斑**而不是锥形渐变 ⇒ 指针附近最亮、向外渐隐，整圈边框都参与
+   2) 描边环画在元素**内侧** ⇒ 宿主可以 overflow:hidden，卡片本体加属性即可，
+      不需要额外包一层外壳
+
+   用法：卡片加 data-glow、小型胶囊/图标按钮加 data-glow="pill"；
+   指针位置由 app/plugins/pointer-glow.client.ts
+   全局委托监听写入 --pointer-x/--pointer-y（指针在元素内的百分比位置）。
+*/
+
+:root {
+  --pointer-glow-color: 29 78 216;
+  --pointer-glow-opacity: 0.05;
+  --pointer-glow-border-opacity: 0.65;
+  --pointer-glow-spot-size: 380px;
+  --pointer-glow-blur: 26px;
+  --pointer-glow-border-spot-size: 300px;
+  --pointer-glow-border-width: 1px;
+}
+
+.dark {
+  --pointer-glow-color: 255 255 255;
+  --pointer-glow-opacity: 0.05;
+  --pointer-glow-border-opacity: 0.52;
+}
+
+[data-glow] {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  position: relative;
+  isolation: isolate;
+  transition:
+    border-color 0.28s ease,
+    background-color 0.28s ease,
+    color 0.28s ease;
+}
+
+/* 胶囊状小按钮（data-glow="pill"）：更小的光斑；
+   overflow:hidden 收住 blur 光斑，避免在视口边缘晕出横向滚动 */
+[data-glow="pill"] {
+  overflow: hidden;
+  --pointer-glow-spot-size: 170px;
+  --pointer-glow-border-spot-size: 120px;
+  --pointer-glow-blur: 12px;
+}
+
+[data-glow]::before,
+[data-glow]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+/* 内部柔光：让卡片内容区也有一层淡淡的光 */
+[data-glow]::before {
+  background: radial-gradient(
+    circle var(--pointer-glow-spot-size) at var(--pointer-x) var(--pointer-y),
+    rgb(var(--pointer-glow-color) / calc(var(--pointer-glow-opacity) * 1.2)) 0%,
+    rgb(var(--pointer-glow-color) / var(--pointer-glow-opacity)) 22%,
+    rgb(var(--pointer-glow-color) / calc(var(--pointer-glow-opacity) * 0.6)) 42%,
+    transparent 84%
+  );
+  filter: blur(var(--pointer-glow-blur));
+}
+
+/* 边框光斑：1px 环。mask 用 content-box 减去整体 ⇒ 只留 padding 那一圈 */
+[data-glow]::after {
+  padding: var(--pointer-glow-border-width);
+  border-radius: inherit;
+  background: radial-gradient(
+    circle var(--pointer-glow-border-spot-size) at var(--pointer-x) var(--pointer-y),
+    rgb(var(--pointer-glow-color) / calc(var(--pointer-glow-border-opacity) * 1.25)) 0%,
+    rgb(var(--pointer-glow-color) / var(--pointer-glow-border-opacity)) 26%,
+    rgb(var(--pointer-glow-color) / calc(var(--pointer-glow-border-opacity) * 0.32)) 52%,
+    transparent 84%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  box-shadow: inset 0 0 0 calc(var(--pointer-glow-border-width) + 0.35px) rgb(var(--pointer-glow-color) / calc(var(--pointer-glow-border-opacity) * 0.18));
+}
+
+[data-glow]:hover::before,
+[data-glow]:hover::after {
+  opacity: 1;
+}
+
+/* 键盘可达：焦点在卡片内时同样亮起 */
+[data-glow]:focus-within::before,
+[data-glow]:focus-within::after {
+  opacity: 1;
+}
+
+/* 减少动效：不做跟随高亮 */
+@media (prefers-reduced-motion: reduce) {
+  [data-glow]::before,
+  [data-glow]::after {
+    display: none;
+  }
+}

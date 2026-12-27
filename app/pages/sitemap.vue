@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { siteConfig } from "~~/site.config";
 import type { SitemapPageItem } from "~/types/pages/sitemap";
+import { siteConfig } from "~~/site.config";
 
 // 顶层 await useFetch：数据在挂载前（旧页面渐出期间）就绪，配合 Suspense 让旧页面完整渐出，
 // 渐入时直接带数据。服务端渲染时通过内部请求 header 放行 referer-check（与其它页面一致）。
@@ -24,7 +24,9 @@ const sitemapData = computed(() => sitemapRes.value?.data ?? null);
 const recentComments = computed(() => commentsRes.value?.data || []);
 const tags = computed(() => tagsRes.value?.data || []);
 // 文章总数（用于「文章标签」分区概要），与关于页同源
-const articlesCount = computed(() => statsRes.value?.data?.publishedContentsNum ?? 0);
+const articlesCount = computed(
+  () => statsRes.value?.data?.publishedContentsNum ?? 0,
+);
 const loading = computed(() => sitemapPending.value);
 
 // 系统页面配置（包含图标、路径、名称）
@@ -40,7 +42,12 @@ const systemPages = [
   { path: "/messages", name: "留言", icon: "ri:chat-3-line" },
   { path: "/sitemap", name: "站点地图", icon: "ri:map-line" },
   { path: "/archiving", name: "文章归档", icon: "ri:archive-line" },
-  { path: "/sitemap.xml", name: "站点地图XML", icon: "ri:file-code-line", external: true },
+  {
+    path: "/sitemap.xml",
+    name: "站点地图XML",
+    icon: "ri:file-code-line",
+    external: true,
+  },
   { path: "/search", name: "搜索", icon: "ri:search-line" },
 ];
 
@@ -67,7 +74,9 @@ const mergedPages = computed(() => {
 
 // 使用全局站点设置
 const { siteSettings } = useSiteSettings();
-const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.name);
+const siteName = computed(
+  () => siteSettings.value?.siteName || siteConfig.site.name,
+);
 
 // 水合完成前，相对时间（基于 now）在服务端与客户端会算出不同文本，导致 hydration mismatch；
 // 用 isHydrated 门控：水合前一律输出稳定的绝对日期，水合后再切换为「x分钟前」
@@ -121,8 +130,14 @@ usePageSeo({
   <div class="max-w-5xl mx-auto">
     <!-- 标题 -->
     <header v-scroll-reveal class="mb-10">
-      <h1 class="text-[3em] font-extrabold text-slate-900 dark:text-white mb-2.5">站点地图</h1>
-      <p class="text-[0.95em] text-slate-600 dark:text-slate-400">浏览本站的全部内容与结构，快速到达任意角落。</p>
+      <h1
+        class="text-[3em] font-extrabold text-slate-900 dark:text-white mb-2.5"
+      >
+        站点地图
+      </h1>
+      <p class="text-[0.95em] text-slate-600 dark:text-slate-400">
+        浏览本站的全部内容与结构，快速到达任意角落。
+      </p>
     </header>
 
     <!-- 加载状态 -->
@@ -130,7 +145,11 @@ usePageSeo({
       <div v-for="i in 3" :key="i" class="animate-pulse">
         <div class="h-7 bg-slate-200 dark:bg-gray-800 rounded w-40 mb-4" />
         <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-          <div v-for="j in 6" :key="j" class="h-16 bg-slate-100 dark:bg-gray-900 rounded-2xl" />
+          <div
+            v-for="j in 6"
+            :key="j"
+            class="h-16 bg-slate-100 dark:bg-gray-900 rounded-2xl"
+          />
         </div>
       </div>
     </div>
@@ -140,20 +159,35 @@ usePageSeo({
       <!-- 页面导航（系统页面 + CMS 独立页面，合并去重） -->
       <section v-if="mergedPages.length > 0" v-scroll-reveal>
         <div class="mb-5">
-          <h2 class="text-xl font-bold text-slate-900 dark:text-white">页面导航</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">站点的功能页面与独立页面</p>
+          <h2 class="text-xl font-bold text-slate-900 dark:text-white">
+            页面导航
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            站点的功能页面与独立页面
+          </p>
         </div>
         <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <li v-for="page in mergedPages" :key="page.path">
             <NuxtLink
               :to="page.path"
               :target="page.external ? '_blank' : undefined"
-              class="group flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-4 py-3 transition-all duration-300 hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-lg hover:shadow-blue-500/10">
-              <div class="flex items-center justify-center size-9 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors duration-300 group-hover:bg-blue-600 group-hover:text-white dark:group-hover:bg-blue-500">
+              data-glow
+              class="group flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-4 py-3 transition-all duration-300 dark:hover:border-blue-400"
+            >
+              <div
+                class="flex items-center justify-center size-9 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors duration-300 group-hover:bg-blue-600 group-hover:text-white dark:group-hover:bg-blue-500"
+              >
                 <Icon :name="page.icon" class="size-5" />
               </div>
-              <span class="font-medium text-slate-700 dark:text-slate-200 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">{{ page.name }}</span>
-              <Icon v-if="page.external" name="ri:external-link-line" class="size-3.5 ml-auto text-slate-400 dark:text-slate-500 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400" />
+              <span
+                class="font-medium text-slate-700 dark:text-slate-200 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                >{{ page.name }}</span
+              >
+              <Icon
+                v-if="page.external"
+                name="ri:external-link-line"
+                class="size-3.5 ml-auto text-slate-400 dark:text-slate-500 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+              />
             </NuxtLink>
           </li>
         </ul>
@@ -163,11 +197,20 @@ usePageSeo({
       <section v-if="tags.length > 0" v-scroll-reveal>
         <div class="mb-5 flex items-end justify-between gap-3">
           <div>
-            <h2 class="text-xl font-bold text-slate-900 dark:text-white">文章标签</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">按主题快速检索文章</p>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white">
+              文章标签
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              按主题快速检索文章
+            </p>
           </div>
-          <div class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-3 py-1 text-xs text-slate-500 dark:text-slate-400 shrink-0">
-            <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ articlesCount }}</span>
+          <div
+            class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-3 py-1 text-xs text-slate-500 dark:text-slate-400 shrink-0"
+          >
+            <span
+              class="font-bold text-slate-900 dark:text-white tabular-nums"
+              >{{ articlesCount }}</span
+            >
             <span>篇文章</span>
           </div>
         </div>
@@ -176,11 +219,16 @@ usePageSeo({
             v-for="tag in tags"
             :key="tag.slug ?? tag.name"
             :to="tag.slug ? `/tag/${tag.slug}` : '#'"
-            class="group inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 transition-all duration-300 hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-600 dark:hover:text-blue-400"
-            :class="{ 'pointer-events-none opacity-50': !tag.slug }">
+            data-glow="pill"
+            class="group inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 transition-all duration-300 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-600 dark:hover:text-blue-400"
+            :class="{ 'pointer-events-none opacity-50': !tag.slug }"
+          >
             <Icon name="ri:price-tag-3-line" class="size-3.5" />
             {{ tag.name }}
-            <span class="ml-0.5 text-xs tabular-nums text-slate-400 dark:text-slate-500 transition-colors duration-300 group-hover:text-blue-500 dark:group-hover:text-blue-300">{{ tag.count }}</span>
+            <span
+              class="ml-0.5 text-xs tabular-nums text-slate-400 dark:text-slate-500 transition-colors duration-300 group-hover:text-blue-500 dark:group-hover:text-blue-300"
+              >{{ tag.count }}</span
+            >
           </NuxtLink>
         </div>
       </section>
@@ -188,38 +236,60 @@ usePageSeo({
       <!-- 分类和文章 -->
       <section v-if="sitemapData.categories" v-scroll-reveal>
         <div class="mb-5">
-          <h2 class="text-xl font-bold text-slate-900 dark:text-white">分类文章</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">按分类浏览最新文章</p>
+          <h2 class="text-xl font-bold text-slate-900 dark:text-white">
+            分类文章
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            按分类浏览最新文章
+          </p>
         </div>
 
         <!-- 分类为空：仅在本分区内展示空态，避免与上方已有分区（页面/标签/评论）并存时视觉错位 -->
-        <div v-if="sitemapData.categories.length === 0" class="text-center py-16">
-          <Icon name="ri:folder-open-line" class="size-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+        <div
+          v-if="sitemapData.categories.length === 0"
+          class="text-center py-16"
+        >
+          <Icon
+            name="ri:folder-open-line"
+            class="size-12 text-slate-300 dark:text-slate-600 mx-auto mb-3"
+          />
           <p class="text-slate-500 dark:text-slate-400">暂无分类</p>
         </div>
         <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div
             v-for="(category, index) in sitemapData.categories"
             :key="category.slug || 'category-' + index"
-            class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 p-5 transition-colors duration-300">
+            data-glow
+            class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 p-5 transition-colors duration-300"
+          >
             <!-- 分类标题 -->
             <div class="mb-4">
               <NuxtLink
                 v-if="category.slug"
                 :to="`/category/${category.slug}`"
-                class="flex items-center gap-2 min-w-0 group">
-                <div class="flex items-center justify-center size-8 rounded-lg bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 shrink-0">
+                class="flex items-center gap-2 min-w-0 group"
+              >
+                <div
+                  class="flex items-center justify-center size-8 rounded-lg bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 shrink-0"
+                >
                   <Icon name="ri:book-open-line" class="size-4" />
                 </div>
-                <span class="text-lg font-semibold text-slate-900 dark:text-white truncate transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                <span
+                  class="text-lg font-semibold text-slate-900 dark:text-white truncate transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                >
                   {{ category.name }}
                 </span>
               </NuxtLink>
               <span v-else class="flex items-center gap-2 min-w-0">
-                <div class="flex items-center justify-center size-8 rounded-lg bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 shrink-0">
+                <div
+                  class="flex items-center justify-center size-8 rounded-lg bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 shrink-0"
+                >
                   <Icon name="ri:book-open-line" class="size-4" />
                 </div>
-                <span class="text-lg font-semibold text-slate-900 dark:text-white truncate">{{ category.name }}</span>
+                <span
+                  class="text-lg font-semibold text-slate-900 dark:text-white truncate"
+                  >{{ category.name }}</span
+                >
               </span>
             </div>
 
@@ -229,29 +299,54 @@ usePageSeo({
                 <NuxtLink
                   v-if="content.slug && category.slug"
                   :to="`/content/${category.slug}/${content.slug}`"
-                  class="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 -mx-2 transition-colors duration-200 hover:bg-slate-50 dark:hover:bg-slate-700/40">
-                  <span class="size-1.5 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0 transition-colors duration-200 group-hover:bg-blue-500 dark:group-hover:bg-blue-400" />
-                  <span class="flex-1 min-w-0 text-sm text-slate-700 dark:text-slate-300 truncate transition-colors duration-200 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                  class="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 -mx-2 transition-colors duration-200 hover:bg-slate-50 dark:hover:bg-slate-700/40"
+                >
+                  <span
+                    class="size-1.5 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0 transition-colors duration-200 group-hover:bg-blue-500 dark:group-hover:bg-blue-400"
+                  />
+                  <span
+                    class="flex-1 min-w-0 text-sm text-slate-700 dark:text-slate-300 truncate transition-colors duration-200 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                  >
                     {{ content.title }}
                   </span>
-                  <span class="shrink-0 text-xs text-slate-400 dark:text-slate-500 tabular-nums">{{ formatDate(content.create_time) }}</span>
+                  <span
+                    class="shrink-0 text-xs text-slate-400 dark:text-slate-500 tabular-nums"
+                    >{{ formatDate(content.create_time) }}</span
+                  >
                 </NuxtLink>
-                <div v-else class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 -mx-2 opacity-70">
-                  <span class="size-1.5 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0" />
-                  <span class="flex-1 min-w-0 text-sm text-slate-700 dark:text-slate-300 truncate">{{ content.title }}</span>
-                  <span class="shrink-0 text-xs text-slate-400 dark:text-slate-500 tabular-nums">{{ formatDate(content.create_time) }}</span>
+                <div
+                  v-else
+                  class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 -mx-2 opacity-70"
+                >
+                  <span
+                    class="size-1.5 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0"
+                  />
+                  <span
+                    class="flex-1 min-w-0 text-sm text-slate-700 dark:text-slate-300 truncate"
+                    >{{ content.title }}</span
+                  >
+                  <span
+                    class="shrink-0 text-xs text-slate-400 dark:text-slate-500 tabular-nums"
+                    >{{ formatDate(content.create_time) }}</span
+                  >
                 </div>
               </li>
             </ul>
 
             <!-- 无文章提示 -->
-            <div v-else class="text-sm text-slate-400 dark:text-slate-500 pl-0.5">暂无文章</div>
+            <div
+              v-else
+              class="text-sm text-slate-400 dark:text-slate-500 pl-0.5"
+            >
+              暂无文章
+            </div>
 
             <!-- 查看更多 -->
             <NuxtLink
               v-if="category.slug && category.contents.length > 0"
               :to="`/category/${category.slug}`"
-              class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-blue-600 dark:hover:text-blue-400">
+              class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-blue-600 dark:hover:text-blue-400"
+            >
               查看全部
               <Icon name="ri:arrow-right-line" class="size-3.5" />
             </NuxtLink>
@@ -260,39 +355,61 @@ usePageSeo({
       </section>
 
       <!-- 最近评论 -->
-      <section v-if="recentComments && recentComments.length > 0" v-scroll-reveal>
+      <section
+        v-if="recentComments && recentComments.length > 0"
+        v-scroll-reveal
+      >
         <div class="mb-5">
-          <h2 class="text-xl font-bold text-slate-900 dark:text-white">最近评论</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">站点最新的留言动态</p>
+          <h2 class="text-xl font-bold text-slate-900 dark:text-white">
+            最近评论
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            站点最新的留言动态
+          </p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <NuxtLink
             v-for="comment in recentComments"
             :key="comment.coid"
             :to="`${comment.contents.url}#comment-${comment.coid}`"
-            class="group block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 p-4 transition-all duration-300 hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-lg hover:shadow-blue-500/10">
+            data-glow
+            class="group block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 p-4 transition-all duration-300 dark:hover:border-blue-400"
+          >
             <div class="flex items-center gap-2 mb-2">
-              <div class="flex items-center justify-center size-7 rounded-full shrink-0 overflow-hidden bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 text-xs font-bold">
+              <div
+                class="flex items-center justify-center size-7 rounded-full shrink-0 overflow-hidden bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 text-xs font-bold"
+              >
                 <img
                   v-if="comment.avatar && !failedAvatars.has(comment.coid)"
                   :src="comment.avatar"
                   :alt="comment.author"
                   loading="lazy"
                   class="no-img-loading w-full h-full object-cover"
-                  @error="markAvatarFailed(comment.coid)">
-                <template v-else>{{ (comment.author || "?").charAt(0).toUpperCase() }}</template>
+                  @error="markAvatarFailed(comment.coid)"
+                >
+                <template v-else>{{
+                  (comment.author || "?").charAt(0).toUpperCase()
+                }}</template>
               </div>
-              <span class="font-semibold text-slate-900 dark:text-white truncate transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+              <span
+                class="font-semibold text-slate-900 dark:text-white truncate transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+              >
                 {{ comment.author }}
               </span>
-              <span class="text-xs text-slate-400 dark:text-slate-500 shrink-0">• {{ formatDateTime(comment.created) }}</span>
+              <span class="text-xs text-slate-400 dark:text-slate-500 shrink-0"
+                >• {{ formatDateTime(comment.created) }}</span
+              >
             </div>
 
-            <p class="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 mb-2">
+            <p
+              class="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 mb-2"
+            >
               <EmojiParser :content="comment.text" size="sm" />
             </p>
 
-            <div class="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+            <div
+              class="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+            >
               <Icon name="ri:article-line" class="size-3.5 shrink-0" />
               <span class="truncate">{{ comment.contents.title }}</span>
             </div>
@@ -303,7 +420,10 @@ usePageSeo({
 
     <!-- 错误状态 -->
     <div v-else class="text-center py-16">
-      <Icon name="ri:cloud-off-line" class="size-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+      <Icon
+        name="ri:cloud-off-line"
+        class="size-12 text-slate-300 dark:text-slate-600 mx-auto mb-3"
+      />
       <p class="text-slate-500 dark:text-slate-400">加载失败，请稍后重试</p>
     </div>
   </div>

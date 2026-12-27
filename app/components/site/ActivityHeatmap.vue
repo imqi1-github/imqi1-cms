@@ -177,6 +177,7 @@ const grid = computed<HeatmapGridBuildResult>(() => {
 
 <template>
   <div
+    data-glow
     class="pointer-events-auto mt-10 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 bg-slate-100/60 dark:bg-slate-800/40 p-5 max-md:p-4 transition-colors duration-300">
     <!-- 头部：标题 + 筛选 -->
     <div class="flex flex-wrap items-center justify-between gap-3">

@@ -92,6 +92,7 @@ function isMonthExpanded(year: number, month: number): boolean {
         v-for="(group, index) in data.data.groups"
         :key="`${group.year}-${group.month}`"
         v-scroll-reveal
+        data-glow
         class="border rounded-lg overflow-hidden"
         :style="{ animationDelay: `${index * 50}ms` }">
         <!-- 月份标题 - 可点击 -->

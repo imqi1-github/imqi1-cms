@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import {computed, onMounted, ref} from "vue";
+import { computed, onMounted, ref } from "vue";
 
-import {useScrollFadeMask} from "~/composables/useScrollFadeMask";
-import {siteConfig} from "~~/site.config";
-import type {SubscribeSource} from "~/types/apis/subscribes";
+import { useScrollFadeMask } from "~/composables/useScrollFadeMask";
+import type { SubscribeSource } from "~/types/apis/subscribes";
+import { siteConfig } from "~~/site.config";
 
 // 使用全局站点设置
 const { siteSettings } = useSiteSettings();
-const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.name);
-const feedCacheInterval = computed(() => siteSettings.value?.feedCacheInterval || 8);
+const siteName = computed(
+  () => siteSettings.value?.siteName || siteConfig.site.name,
+);
+const feedCacheInterval = computed(
+  () => siteSettings.value?.feedCacheInterval || 8,
+);
 
 // 使用全局认证状态
 const { isLoggedIn, isLoadingAuth } = useAuth();
@@ -24,7 +28,12 @@ usePageSeo({
 // 服务端渲染时通过内部请求 header 放行 referer-check（与其它页面一致）。
 // 离场淡出：旧页在新页数据就绪前完整淡出（Suspense 挂起时长覆盖 fadeDuration），SSR/水合为 no-op
 await useFadeOutOnNavigate();
-const { data: contentsRes, pending, error: fetchError, refresh } = await useFetch("/api/subscribes", {
+const {
+  data: contentsRes,
+  pending,
+  error: fetchError,
+  refresh,
+} = await useFetch("/api/subscribes", {
   headers: getInternalRequestHeaders(),
 });
 const contents = computed(() => contentsRes.value?.data || []);
@@ -61,13 +70,19 @@ const isExpanded = ref(false);
 // 处理左侧边栏的滚轮事件
 function handleSidebarWheel(event: WheelEvent) {
   const sidebar = sidebarRef.value;
-  if (sidebar && event.target instanceof Node && sidebar.contains(event.target)) {
+  if (
+    sidebar &&
+    event.target instanceof Node &&
+    sidebar.contains(event.target)
+  ) {
     const delta = event.deltaY;
     // 仅当侧栏真正可滚动、且当前方向还能再滚时才拦截；否则放行让页面滚动（否则悬停左侧窄条会吞掉整页滚轮）
     const canScroll =
       sidebar.scrollHeight > sidebar.clientHeight + 1 &&
       !(
-        (delta > 0 && sidebar.scrollTop + sidebar.clientHeight >= sidebar.scrollHeight - 1) ||
+        (delta > 0 &&
+          sidebar.scrollTop + sidebar.clientHeight >=
+            sidebar.scrollHeight - 1) ||
         (delta < 0 && sidebar.scrollTop <= 1)
       );
     if (!canScroll) return;
@@ -113,13 +128,13 @@ onMounted(() => {
 
   // 添加滚轮事件监听
   if (import.meta.client) {
-    window.addEventListener('wheel', handleSidebarWheel, { passive: false });
+    window.addEventListener("wheel", handleSidebarWheel, { passive: false });
   }
 });
 
 onUnmounted(() => {
   if (import.meta.client) {
-    window.removeEventListener('wheel', handleSidebarWheel);
+    window.removeEventListener("wheel", handleSidebarWheel);
   }
 });
 
@@ -129,13 +144,13 @@ const subscribes = ref<SubscribeSource[]>([]);
 
 function computeSubscribes() {
   const subscribeMap = new Map();
-  contents.value.forEach(content => {
+  contents.value.forEach((content) => {
     if (!subscribeMap.has(content.subscribeId)) {
       subscribeMap.set(content.subscribeId, {
         id: content.subscribeId,
         name: content.subscribeName,
         avatar: content.subscribeAvatar,
-        contentCount: 0
+        contentCount: 0,
       });
     }
     subscribeMap.get(content.subscribeId).contentCount++;
@@ -152,7 +167,9 @@ function computeSubscribes() {
 // 筛选后的文章列表
 const filteredContents = computed(() => {
   if (!selectedSourceId.value) return contents.value;
-  return contents.value.filter(content => content.subscribeId === selectedSourceId.value);
+  return contents.value.filter(
+    (content) => content.subscribeId === selectedSourceId.value,
+  );
 });
 
 // 重新加载订阅文章（错误重试用）
@@ -162,7 +179,7 @@ async function reload() {
 }
 
 function formatDate(dateStr: string | Date | null) {
-  if (!dateStr) return '';
+  if (!dateStr) return "";
   const date = new Date(dateStr);
   // 水合前（含 SSR）不能算相对时间：now 在两端不同会导致文本 mismatch。用 UTC 绝对日期，两端一致。
   if (!isHydrated.value) {
@@ -179,11 +196,11 @@ function formatDate(dateStr: string | Date | null) {
     const hours = Math.floor(diff / (1000 * 60 * 60));
     if (hours === 0) {
       const minutes = Math.floor(diff / (1000 * 60));
-      return minutes === 0 ? '刚刚' : `${minutes}分钟前`;
+      return minutes === 0 ? "刚刚" : `${minutes}分钟前`;
     }
     return `${hours}小时前`;
   } else if (days === 1) {
-    return '昨天';
+    return "昨天";
   } else if (years > 0) {
     return `${years}年前`;
   } else if (months > 0) {
@@ -196,8 +213,8 @@ function formatDate(dateStr: string | Date | null) {
 }
 
 function truncateDescription(desc: string | null, maxLength = 150) {
-  if (!desc) return '';
-  return desc.length > maxLength ? desc.substring(0, maxLength) + '...' : desc;
+  if (!desc) return "";
+  return desc.length > maxLength ? desc.substring(0, maxLength) + "..." : desc;
 }
 
 // 选择订阅源
@@ -228,38 +245,59 @@ function clearFilter() {
     <!-- 页面头部 -->
     <header v-scroll-reveal class="mb-8">
       <h1 class="text-[3em] font-extrabold mb-2.5">订阅文章</h1>
-      <p class="text-[0.8em] text-slate-600 dark:text-slate-400">来自各大订阅源的最新文章，每{{ feedCacheInterval }}小时自动更新</p>
+      <p class="text-[0.8em] text-slate-600 dark:text-slate-400">
+        来自各大订阅源的最新文章，每{{ feedCacheInterval }}小时自动更新
+      </p>
       <ClientOnly>
         <a
           v-if="isLoggedIn && !isLoadingAuth"
           href="/admin/subscribes"
           target="_blank"
-          class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1">
+          class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1"
+        >
           <Icon name="lucide:edit" class="size-3" />
           管理订阅
         </a>
       </ClientOnly>
-      <MapEntryLinks :views="['blogs']" title="看一看这些站点位于哪里" class="mt-3" />
+      <MapEntryLinks
+        :views="['blogs']"
+        title="看一看这些站点位于哪里"
+        class="mt-3"
+      />
     </header>
 
     <!-- 加载占位：客户端重新拉取（如错误重试）时避免空白 -->
     <div v-if="!isLoaded" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"/>
+      <div
+        class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"
+      />
       <p class="ml-3 text-muted-foreground">加载中...</p>
     </div>
 
     <!-- 错误状态 -->
     <div v-if="isLoaded && error" v-scroll-reveal class="text-center py-16">
-      <Icon name="lucide:alert-circle" class="size-16 text-destructive/50 mx-auto mb-4" />
+      <Icon
+        name="lucide:alert-circle"
+        class="size-16 text-destructive/50 mx-auto mb-4"
+      />
       <p class="text-muted-foreground mb-4">{{ error }}</p>
       <Button variant="outline" @click="reload">重试</Button>
     </div>
 
     <!-- 空状态 -->
-    <div v-if="isLoaded && contents.length === 0 && !error" v-scroll-reveal class="text-center py-16">
-      <Icon name="lucide:rss" class="size-16 text-muted-foreground/30 mx-auto mb-4" />
+    <div
+      v-if="isLoaded && contents.length === 0 && !error"
+      v-scroll-reveal
+      class="text-center py-16"
+    >
+      <Icon
+        name="lucide:rss"
+        class="size-16 text-muted-foreground/30 mx-auto mb-4"
+      />
       <p class="text-muted-foreground">暂无订阅文章</p>
-      <p class="text-sm text-muted-foreground mt-2">请先在后台添加订阅源并更新</p>
+      <p class="text-sm text-muted-foreground mt-2">
+        请先在后台添加订阅源并更新
+      </p>
     </div>
 
     <!-- 主内容区 -->
@@ -277,7 +315,7 @@ function clearFilter() {
               'flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg transition-all duration-300 border-2 cursor-pointer',
               !selectedSourceId
                 ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 border-blue-400'
-                : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
+                : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700',
             ]"
             @click="clearFilter"
           >
@@ -293,7 +331,7 @@ function clearFilter() {
               'flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg overflow-hidden transition-all border-2 cursor-pointer',
               selectedSourceId === subscribe.id
                 ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 border-blue-400'
-                : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
+                : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700',
             ]"
             @click="selectSubscribe(subscribe.id)"
           >
@@ -321,7 +359,9 @@ function clearFilter() {
             class="flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg transition-all duration-300 border-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 relative overflow-hidden cursor-pointer"
             @click="toggleExpanded($event)"
           >
-            <span class="font-semibold text-xs lg:text-sm text-slate-600 dark:text-slate-400">
+            <span
+              class="font-semibold text-xs lg:text-sm text-slate-600 dark:text-slate-400"
+            >
               +{{ remainingCount }}
             </span>
           </button>
@@ -333,7 +373,9 @@ function clearFilter() {
             class="flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg transition-all duration-300 border-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 relative overflow-hidden cursor-pointer"
             @click="toggleExpanded($event)"
           >
-            <span class="font-semibold text-xs lg:text-sm text-red-500 dark:text-red-400">
+            <span
+              class="font-semibold text-xs lg:text-sm text-red-500 dark:text-red-400"
+            >
               ×
             </span>
           </button>
@@ -348,7 +390,8 @@ function clearFilter() {
             v-for="content in filteredContents"
             :key="content.id"
             v-scroll-reveal
-            class="border border-gray-200 dark:border-gray-700 rounded-lg p-5 hover:shadow-md hover:border-blue-500 dark:hover:border-blue-500 transition-all bg-white dark:bg-slate-800/50"
+            data-glow
+            class="border border-gray-200 dark:border-gray-700 rounded-lg p-5 dark:transition-all bg-white dark:bg-slate-800/50"
           >
             <div class="flex items-start gap-4 md:gap-3">
               <!-- 订阅源头像（桌面 ≥ md：左侧列；窄屏移到正文摘要下方） -->
@@ -358,8 +401,13 @@ function clearFilter() {
                 @click="selectSubscribe(content.subscribeId)"
               >
                 <Avatar class="size-10">
-                  <AvatarImage v-if="content.subscribeAvatar" :src="content.subscribeAvatar" />
-                  <AvatarFallback>{{ content.subscribeName?.charAt(0) || '?' }}</AvatarFallback>
+                  <AvatarImage
+                    v-if="content.subscribeAvatar"
+                    :src="content.subscribeAvatar"
+                  />
+                  <AvatarFallback>{{
+                    content.subscribeName?.charAt(0) || "?"
+                  }}</AvatarFallback>
                 </Avatar>
               </button>
 
@@ -367,8 +415,13 @@ function clearFilter() {
               <div class="flex-1 min-w-0">
                 <!-- 桌面专属：昵称+时间行；窄屏隐藏（挪到摘要下方） -->
                 <div class="hidden items-center gap-2 mb-1.5 flex-wrap md:flex">
-                  <span class="text-sm text-slate-600 dark:text-slate-400">{{ content.subscribeName }}</span>
-                  <span v-if="content.pubDate" class="text-xs text-slate-500 dark:text-slate-500">
+                  <span class="text-sm text-slate-600 dark:text-slate-400">{{
+                    content.subscribeName
+                  }}</span>
+                  <span
+                    v-if="content.pubDate"
+                    class="text-xs text-slate-500 dark:text-slate-500"
+                  >
                     {{ formatDate(content.pubDate) }}
                   </span>
                 </div>
@@ -378,7 +431,9 @@ function clearFilter() {
                   rel="noopener noreferrer"
                   class="block group"
                 >
-                  <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
+                  <h2
+                    class="text-lg font-semibold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2"
+                  >
                     {{ content.title }}
                   </h2>
                 </a>
@@ -391,14 +446,29 @@ function clearFilter() {
 
                 <!-- 窄屏专属：头像+昵称+时间（+外链）一行，置于正文摘要下方；桌面 ≥ md 隐藏 -->
                 <div class="flex items-center gap-2 mt-3 md:hidden">
-                  <button class="shrink-0" :title="content.subscribeName" @click="selectSubscribe(content.subscribeId)">
+                  <button
+                    class="shrink-0"
+                    :title="content.subscribeName"
+                    @click="selectSubscribe(content.subscribeId)"
+                  >
                     <Avatar class="size-5!">
-                      <AvatarImage v-if="content.subscribeAvatar" :src="content.subscribeAvatar" />
-                      <AvatarFallback>{{ content.subscribeName?.charAt(0) || '?' }}</AvatarFallback>
+                      <AvatarImage
+                        v-if="content.subscribeAvatar"
+                        :src="content.subscribeAvatar"
+                      />
+                      <AvatarFallback>{{
+                        content.subscribeName?.charAt(0) || "?"
+                      }}</AvatarFallback>
                     </Avatar>
                   </button>
-                  <span class="text-xs text-slate-600 dark:text-slate-400 min-w-0 truncate">{{ content.subscribeName }}</span>
-                  <span v-if="content.pubDate" class="shrink-0 text-xs text-slate-500 dark:text-slate-500">
+                  <span
+                    class="text-xs text-slate-600 dark:text-slate-400 min-w-0 truncate"
+                    >{{ content.subscribeName }}</span
+                  >
+                  <span
+                    v-if="content.pubDate"
+                    class="shrink-0 text-xs text-slate-500 dark:text-slate-500"
+                  >
                     {{ formatDate(content.pubDate) }}
                   </span>
                   <a
@@ -427,8 +497,15 @@ function clearFilter() {
           </article>
 
           <!-- 筛选后无结果 -->
-          <div v-if="filteredContents.length === 0 && selectedSourceId" v-scroll-reveal class="text-center py-12">
-            <Icon name="lucide:file-question" class="size-12 text-muted-foreground/30 mx-auto mb-3" />
+          <div
+            v-if="filteredContents.length === 0 && selectedSourceId"
+            v-scroll-reveal
+            class="text-center py-12"
+          >
+            <Icon
+              name="lucide:file-question"
+              class="size-12 text-muted-foreground/30 mx-auto mb-3"
+            />
             <p class="text-muted-foreground">该订阅源暂无文章</p>
           </div>
         </div>
@@ -468,7 +545,9 @@ function clearFilter() {
     #000 calc(100% - var(--fade-bottom)),
     transparent 100%
   );
-  transition: --fade-top 0s ease, --fade-bottom 0s ease;
+  transition:
+    --fade-top 0s ease,
+    --fade-bottom 0s ease;
 }
 
 .sidebar-fade.fade-top {

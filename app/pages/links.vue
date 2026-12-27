@@ -537,6 +537,7 @@ onUnmounted(() => {
         <a
           v-for="link in links"
           :key="link.id"
+          data-glow
           :href="link.link"
           target="_blank"
           rel="noopener noreferrer"
@@ -609,6 +610,7 @@ onUnmounted(() => {
         <a
           v-for="org in siteConfig.pages.links.blogOrganizations"
           :key="org.name"
+          data-glow="pill"
           :href="org.url"
           target="_blank"
           rel="noopener noreferrer"
@@ -626,7 +628,9 @@ onUnmounted(() => {
     <!-- 本站信息卡片 -->
     <section v-scroll-reveal class="my-8">
       <h2 class="text-xl font-bold mb-4">本站信息</h2>
-      <div class="bg-linear-to-br from-blue-50 to-indigo-50 dark:from-slate-800/50 dark:to-slate-900/50 border border-blue-200 dark:border-blue-800 rounded-xl p-6">
+      <div
+        data-glow
+        class="bg-linear-to-br from-blue-50 to-indigo-50 dark:from-slate-800/50 dark:to-slate-900/50 border border-blue-200 dark:border-blue-800 rounded-xl p-6">
         <div class="flex flex-col md:flex-row gap-6">
           <!-- 头像 -->
           <div class="shrink-0">

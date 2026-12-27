@@ -482,6 +482,7 @@ const emptyNoun = computed(() => {
           <article
             v-for="item in results"
             :key="itemKey(item)"
+            data-glow
             class="group border rounded-lg p-5 hover:border-blue-600 transition-all">
 
             <!-- ======== 文章结果 ======== -->

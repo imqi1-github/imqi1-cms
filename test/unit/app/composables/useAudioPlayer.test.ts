@@ -303,6 +303,119 @@ describe("useAudioPlayer 切歌状态不变式", () => {
   });
 });
 
+describe("useAudioPlayer 后台挂起不算故障", () => {
+  // 浏览器在不可见页面（Alt+Tab / 被遮挡 / 最小化）会挂起媒体加载，<audio> 必抛 stalled。
+  // 那是浏览器行为不是网络故障：照常处理会连锁切歌（每次切歌 pause 掉正在放的那首），
+  // 攒够 5 次整个页脚音乐被停用 ⇒ 隐藏期间必须忽略 stalled。
+  class FakeAudio extends EventTarget {
+    static instances: FakeAudio[] = [];
+    src: string;
+    preload = "";
+    currentTime = 0;
+    duration = 0;
+    paused = true;
+    constructor(src?: string) {
+      super();
+      this.src = src ?? "";
+      FakeAudio.instances.push(this);
+    }
+    play() {
+      this.paused = false;
+      this.dispatchEvent(new Event("playing"));
+      return Promise.resolve();
+    }
+    pause() {
+      if (this.paused) return;
+      this.paused = true;
+      setTimeout(() => this.dispatchEvent(new Event("pause")), 0);
+    }
+    load() {}
+  }
+
+  function setVisibility(state: "hidden" | "visible"): void {
+    Object.defineProperty(win.document, "visibilityState", { configurable: true, get: () => state });
+  }
+
+  function setFocus(focused: boolean): void {
+    // hasFocus 是方法，属性得放函数而非布尔值
+    Object.defineProperty(win.document, "hasFocus", { configurable: true, value: () => focused });
+  }
+
+  test("页面隐藏时 stalled → 不切歌、不计数、不断播、不停用", async () => {
+    (globalThis as unknown as { Audio: unknown }).Audio = FakeAudio;
+    FakeAudio.instances = [];
+    setVisibility("hidden");
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+    player.togglePlay();
+    expect(player.isPlaying.value).toBe(true);
+    const songBefore = player.currentSong.value!.url;
+
+    FakeAudio.instances.at(-1)!.dispatchEvent(new Event("stalled"));
+
+    expect(player.currentSong.value!.url).toBe(songBefore);
+    expect(player.playbackFailureCount.value).toBe(0);
+    expect(player.isDisabled.value).toBe(false);
+    expect(player.isPlaying.value).toBe(true);
+  });
+
+  test("页面可见时 stalled → 仍按故障处理（切歌 + 计数）", async () => {
+    (globalThis as unknown as { Audio: unknown }).Audio = FakeAudio;
+    FakeAudio.instances = [];
+    setVisibility("visible");
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+    player.togglePlay();
+    const songBefore = player.currentSong.value!.url;
+
+    FakeAudio.instances.at(-1)!.dispatchEvent(new Event("stalled"));
+
+    // 可见时按故障处理：切下一首（计数会被新曲成功开播清零，故只断言切歌与未停用）
+    expect(player.currentSong.value!.url).not.toBe(songBefore);
+    expect(player.isDisabled.value).toBe(false);
+  });
+
+  test("页面隐藏时系统媒体控制的 pause 动作 → 不暂停（Chrome 焦点切换会派发该动作）", async () => {
+    (globalThis as unknown as { Audio: unknown }).Audio = FakeAudio;
+    FakeAudio.instances = [];
+    setVisibility("hidden");
+    setFocus(false);
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+    player.togglePlay();
+    expect(player.isPlaying.value).toBe(true);
+
+    mediaHandlers.pause!();
+
+    expect(player.isPlaying.value).toBe(true);
+    expect(FakeAudio.instances.at(-1)!.paused).toBe(false);
+  });
+
+  test("页面可见且有焦点时系统媒体控制的 pause 动作 → 照常暂停", async () => {
+    (globalThis as unknown as { Audio: unknown }).Audio = FakeAudio;
+    FakeAudio.instances = [];
+    setVisibility("visible");
+    setFocus(true);
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+    player.togglePlay();
+    expect(player.isPlaying.value).toBe(true);
+
+    mediaHandlers.pause!();
+
+    expect(player.isPlaying.value).toBe(false);
+    expect(FakeAudio.instances.at(-1)!.paused).toBe(true);
+  });
+});
+
 describe("useAudioPlayer initPlayer 失败闸门(累积)", () => {
   test("mfc=0:首次失败 → 失败计数累加;isDisabled 未触发", async () => {
     setFetchFail();

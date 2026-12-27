@@ -102,6 +102,13 @@ function syncPlaybackState(state: "playing" | "paused" | "none") {
   session.playbackState = state;
 }
 
+// 页面是否处于后台（不可见）：Alt+Tab 切到别的应用 / 窗口被遮挡 / 最小化时为 true。
+// 浏览器在不可见页面会挂起媒体加载，<audio> 随即抛 stalled —— 那是浏览器行为不是网络故障，
+// 不能当失败处理（详见 handleSongStalled）。
+function isPageHidden(): boolean {
+  return typeof document !== "undefined" && document.visibilityState === "hidden";
+}
+
 // ===== Composable：SSR 安全的共享状态 + 操作方法 =====
 // 用 useState 替代模块级 ref：服务端按请求隔离，客户端跨组件单例共享，
 // 避免 SSR 时多个请求共享同一份模块级 ref 导致串号。
@@ -157,8 +164,20 @@ export function useAudioPlayer() {
       }
     };
 
-    bind("play", () => play());
-    bind("pause", () => pause());
+    // 页面不可见或窗口失焦时，忽略系统媒体控制派发/重放的 play/pause：
+    // Chrome 在焦点切换时（Alt+Tab 切到别的应用、窗口被遮挡/最小化）会向媒体会话派发 pause|play，
+    // 而一旦注册了 handler 就由页面接管（覆盖浏览器默认行为）——照常响应会让「切出浏览器」直接停掉
+    // 音乐，或把用户主动暂停的歌又放起来。后台期间播放状态保持不变，回前台后再由系统/用户决定。
+    const ignoreWhenAway = () => isPageHidden() || !document.hasFocus();
+
+    bind("play", () => {
+      if (ignoreWhenAway()) return;
+      play();
+    });
+    bind("pause", () => {
+      if (ignoreWhenAway()) return;
+      pause();
+    });
     bind("nexttrack", () => playNext());
     bind("previoustrack", () => playPrevious());
   }
@@ -214,7 +233,16 @@ export function useAudioPlayer() {
   const handleSongError = () => handleSongProblem("歌曲加载失败，切换下一首", "歌曲连续加载失败");
   // stalled 是瞬时网络缓冲（seek/起播/弱网）：虽非硬失败，但连环卡顿同样意味着播放不畅，
   // 故同样累加计数、达到上限停用，不再无限切下一首（原先只轻量切歌、无次数上限）。
-  const handleSongStalled = () => handleSongProblem("网络卡顿，切换下一首", "网络连续卡顿");
+  //
+  // 例外：页面切到后台（Alt+Tab / 被遮挡 / 最小化）时浏览器会挂起媒体加载，<audio> 必然抛 stalled。
+  // 那是浏览器行为而非网络故障，照常处理会连锁切歌——每次切歌 createAudio 都会 pause 掉正在放的
+  // 那首（用户听到的就是「音乐自动暂停」），攒够 5 次后整个页脚音乐还被停用、胶囊消失。
+  // 故隐藏期间一律忽略 stalled：不切歌、不计数、不停用；页面回到前台后浏览器自行续传续播，
+  // 与 QQ 音乐等网页播放器的后台播放行为一致。
+  const handleSongStalled = () => {
+    if (isPageHidden()) return;
+    handleSongProblem("网络卡顿，切换下一首", "网络连续卡顿");
+  };
 
   const handleCanPlayThrough = () => {
     if (shouldAutoPlay.value && audio) {

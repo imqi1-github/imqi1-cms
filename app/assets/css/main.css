@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./vue-sonner.css";
+@import "./pointer-glow.css";
 
 /* 使用 @property 让 CSS 变量支持原生过渡，性能最优 */
 @property --background {
