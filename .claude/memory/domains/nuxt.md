@@ -25,6 +25,10 @@ metadata:
 - **代码字体 family 名须对齐 @font-face** — @font-face 注册名是无空格 JetBrainsMono；写成 'JetBrains Mono' 会拆成两 token 匹配不上 ⇒ 代码块非等宽 + 图标豆腐块；改 main.css --font-mono 一处全局生效
 - **组件自动导入名 = 目录前缀 + 文件名（去重只发生在文件名以目录名开头时）** — `components/home/X.vue` → `<HomeX>`；`components/home/ShaderField.vue` → `<HomeShaderField>`（**不是** `<ShaderField>`）⇒ 写错名字会静默变成未知元素 + hydration mismatch
 - **ogl 的 Renderer 自建 canvas 但不挂 DOM** — `new Renderer()` 内部 `document.createElement('canvas')` 拿 context 后**不 appendChild**；必须自己 `container.appendChild(renderer.gl.canvas)`，否则画面全白且查不到 canvas 元素
+- **v-scroll-reveal 修饰符名编译器不 camelize** — `.no-transform` 编译成 `{"no-transform":true}`（带连字符），指令读 `modifiers.noTransform` 恒为 undefined ⇒ 该修饰符曾从未生效；两种键都要认（`noTransform` + `"no-transform"`）。sticky 容器上用渐入必须配 `.no-transform`（transform 会破坏 sticky 定位）
+- **首页渐入粒度 = 一个 section 一个渐入** — 分类章节例外：每个分类块单独渐入。HomeSection 的 `reveal` prop 切换「壳整体渐入」↔「仅章节头渐入、内容各自渐入」（内部用指令的 `disabled` 选项关掉壳的渐入）；内容槽里不要再加渐入，否则一层内容多段位移
+- **全站动效降级走 reduced-motion.css** — `app/assets/css/reduced-motion.css` 是唯一的降级层（main.css 里 @import），覆盖四套渐入机制：`[data-scroll-reveal]` 指令、`.fade-in-element`/`.entry-fade-element`（分类/标签页）、文章页 `.animate-fade-in`/`.article-body`/`.related-contents-section`/`.comment-section`/`.meta-license-box`、about 页 `.ready`/`.fadeIn`。降级 = 内容直接可见（opacity:1、transform:none、transition:none），用 `!important` 压平 Tailwind 工具类与页面 scoped 样式
+- **新增入场动效必须同步降级** — 在 reduced-motion.css 里加对应选择器；JS 侧用 `prefersReducedMotion()`（app/composables/useReducedMotion.ts，**用 typeof window 判定、不是 import.meta.client**——后者是 Vite 编译期常量、bun:test 里恒 undefined，测试无法覆盖）短路。v-scroll-reveal 指令在降级时直接标 `data-revealed`、不进 IntersectionObserver
 
 ## Nuxt SSR/API 双 bundle 单例坑
 
@@ -258,7 +262,11 @@ if (import.meta.server) {
 - 指针位置由**一条全局委托的 pointermove**（按 `[data-glow]` 找最近祖先）写入 `--pointer-x/--pointer-y`，
   读 rect 前用 rAF 合并；做成 **plugin**（app/plugins/pointer-glow.client.ts）就不用每个使用处调一次
 - 全站推广只需给卡片外层加 `data-glow`、小胶囊/图标钮加 `data-glow="pill"`，无需调 composable（全局委托插件自动写变量）
+- **data-glow 宿主不要再加 `hover:border-*` / `hover:shadow-*`**：边框环与投影反馈统一归 glow（2026-12 全站清理过 markdown 卡片、slug 扫码胶囊、MapEntryLinks、sitemap 卡片/标签、about CTA 的残留）。宿主自身的 `hover:bg-*`/`hover:text-*` 语义反馈可保留（如 LikeButton 的 rose 点赞预览、分页中性底、sitemap 标签变蓝）；输入框组件 FloatingInput/EmojiRichInput 用 `:hover-border="false"` 关掉自带 `hover:border-blue-600`（所有 `data-glow="field"` 包裹处都已传）
 - **嵌套链接**：链接不能嵌套 ⇒ 卡片根节点不能是 `<a>`；封面/标题/分类/标签做成分立的兄弟 `<a>`、命中区互不重叠。
   不要用标题链接的 `after:absolute after:inset-0` 拉伸层盖住封面 `<a>`
 - 3D 变换会破坏对齐：`rotateY` + 轨道级 `perspective` 会把远处卡片透视压缩、左右各内缩十几像素
   ⇒ 要对齐就**把 perspective 放到卡片自身**（`transform: perspective(1400px) rotateY(...)`）并把角度压到 8° 以内
+- 正文 markdown 富组件的 glow 挂点：折叠 `.markdown-details` 根、提示框 `.markdown-callout` 根（语义色用 `data-glow-tone="success|warning|error|info"`，色板在 pointer-glow.css，深色换提亮档）、大小/仓库卡片的 `<a>`/卡体、轮播每张 `.swiper-slide`、瀑布流 `.waterfall-img-wrapper`、代码块由 useMarkdownContent 给 `pre.shiki` 补属性（配套 `pre.shiki[data-glow]{overflow:clip}` 收 blur）、音乐是 MetingPlayer 模板根 div。旧的静态 `hover:border-blue-*` 已从这些卡片移除，别再加回
+- **表格 glow 是双层结构**（useMarkdownTableTranspose 建）：`.markdown-table-shell`（外边框+圆角+`overflow:hidden`+data-glow）> `.markdown-table-wrap`（横向滚动+左右羽化 mask）> `table`（`border-collapse:separate;border-spacing:0`，th/td 无内边框）。外框不能并回 wrap：wrap 的羽化 `mask-image` 会把自身边框一起羽化
+- **APlayer 把 `aplayer` 类直接加到传入的 container 自身**（`this.container.classList.add('aplayer')`，见 app/lib/aplayer/player.ts），不建子节点 ⇒ 给文章音乐播放器挂 glow 直接写 MetingPlayer.vue 模板根 div，别在构造后 `querySelector('.aplayer')`（选不到自身）
