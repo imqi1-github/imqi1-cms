@@ -339,6 +339,11 @@ onUnmounted(() => {
   max-width: 100%;
 }
 
+/* glow 柔光斑带 blur，clip 在不建立滚动容器的前提下收住外溢（折叠态的 overflow:hidden 规则在后面覆盖） */
+.markdown-body :deep(pre.shiki[data-glow]) {
+  overflow: clip;
+}
+
 /* 代码内容单独处理滚动 */
 .markdown-body :deep(pre.shiki > code) {
   display: flex;
@@ -697,27 +702,37 @@ onUnmounted(() => {
 
 .markdown-body :deep(table) {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
+/* 单元格不画内边框；外框/圆角统一由 .markdown-table-shell 承载 */
 .markdown-body :deep(table th),
 .markdown-body :deep(table td) {
   padding: 0.5em 1em;
-  border: 1px solid rgb(229 231 235);
-}
-
-.dark .markdown-body :deep(table th),
-.dark .markdown-body :deep(table td) {
-  border-color: rgb(55 65 81);
+  border: none;
+  text-align: center;
 }
 
 .markdown-body :deep(table th) {
-  background: rgb(249 250 251);
   font-weight: 600;
 }
 
 .dark .markdown-body :deep(table th) {
   background: rgb(31 41 55);
+}
+
+/* 表格外框 + 整体圆角 + glow 宿主（shell 由 useMarkdownTableTranspose 建） */
+.markdown-body :deep(.markdown-table-shell) {
+  max-width: 100%;
+  margin-inline: auto;
+  border: 1px solid rgb(229 231 235);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.dark .markdown-body :deep(.markdown-table-shell) {
+  border-color: rgb(55 65 81);
 }
 
 /* 注册 <length> 才能让 CSS 变量参与 transition */

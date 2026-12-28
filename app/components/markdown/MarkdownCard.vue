@@ -15,7 +15,7 @@ defineProps<{
       :href="url"
       target="_blank"
       rel="noopener noreferrer"
-      class="block group border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden hover:border-blue-600 dark:transition-all duration-300 bg-white dark:bg-slate-800"
+      class="block group border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden dark:transition-all duration-300 bg-white dark:bg-slate-800"
     >
       <div class="flex min-w-0">
         <div

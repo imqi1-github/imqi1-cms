@@ -204,7 +204,7 @@ const langDot = (language?: string | null) => {
     >
       <div
         data-glow
-        class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800 hover:border-blue-400 dark:transition-all duration-300"
+        class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800 dark:transition-all duration-300"
       >
         <div
           class="flex items-center justify-between px-4 py-2.5 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700"

@@ -10,7 +10,7 @@ defineProps<{ url: string; title: string }>();
       :href="url"
       target="_blank"
       rel="noopener noreferrer"
-      class="block group border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden hover:border-blue-600 dark:transition-all duration-300 bg-white dark:bg-slate-800"
+      class="block group border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden dark:transition-all duration-300 bg-white dark:bg-slate-800"
     >
       <div class="flex min-w-0 items-center justify-between gap-3 px-4 py-3">
         <div

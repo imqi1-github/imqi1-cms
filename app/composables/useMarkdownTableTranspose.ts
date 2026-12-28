@@ -313,7 +313,12 @@ function processTable(table: HTMLTableElement, currentInstanceId: number, allowT
   // 再 wrap.appendChild(current)。如果先 appendChild,current 会被搬走、parentElement 变成 wrap 自己,
   // 后续 insertBefore(wrap, ...) 就变成 "把 wrap 插到 wrap 里",抛 HierarchyRequestError。
   const probe = makeWrap(currentInstanceId);
-  parent.insertBefore(probe, current.nextSibling);
+  // shell 是外边框/圆角/glow 宿主；羽化 mask 留在内层 wrap，避免外边框被横向羽化一起裁掉
+  const shell = document.createElement("div");
+  shell.className = "markdown-table-shell";
+  shell.setAttribute("data-glow", "");
+  parent.insertBefore(shell, current.nextSibling);
+  shell.appendChild(probe);
   probe.appendChild(current);
   syncScrollAttrs(probe);
   entries.push({
@@ -358,19 +363,24 @@ function restoreOne(entry: Entry) {
     entry.cleanup();
     return;
   }
+  // 还原目标优先取外层 shell（外框/glow 壳与 wrap 一并移除），无 shell 时退回 wrap
+  const shell = wrap.parentElement?.classList.contains("markdown-table-shell")
+    ? wrap.parentElement
+    : null;
+  const host = shell ?? wrap;
   // 1) 优先处理"被转置"的情况:不论是否被 wrap 包,只要当前节点含 data-table-transposed
   //    就必须用原 outerHTML 重建,否则窄屏转置后的表会在切回宽屏时残留为转置态。
   if (wrap.hasAttribute("data-table-transposed")) {
     const template = document.createElement("template");
     template.innerHTML = original;
     const restored = template.content.firstElementChild as HTMLTableElement | null;
-    if (restored) wrap.replaceWith(restored);
-    else wrap.remove();
+    if (restored) host.replaceWith(restored);
+    else host.remove();
     entry.cleanup();
     return;
   }
 
-  // 2) wrap 是 <div class="markdown-table-wrap">:删 wrapper。
+  // 2) wrap 是 <div class="markdown-table-wrap">:删 wrapper（连同 shell）。
   //    若内部是转置表,必须用 original 还原(不能只把转置表搬出来,否则切宽屏残留转置态);
   //    若内部仍是原表(从未转置、只因超宽被 wrap),直接搬出即可。
   if (wrap.classList.contains("markdown-table-wrap")) {
@@ -379,12 +389,12 @@ function restoreOne(entry: Entry) {
       const template = document.createElement("template");
       template.innerHTML = original;
       const restored = template.content.firstElementChild as HTMLTableElement | null;
-      if (restored) wrap.replaceWith(restored);
-      else wrap.remove();
+      if (restored) host.replaceWith(restored);
+      else host.remove();
     } else if (inner) {
-      wrap.replaceWith(inner);
+      host.replaceWith(inner);
     } else {
-      wrap.remove();
+      host.remove();
     }
     entry.cleanup();
     return;

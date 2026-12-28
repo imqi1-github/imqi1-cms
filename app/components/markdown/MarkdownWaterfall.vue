@@ -8,7 +8,11 @@ defineProps<{ images: Array<{ url: string; caption: string; width: number | null
   <div class="markdown-waterfall">
     <div class="waterfall-grid">
       <div v-for="(img, i) in images" :key="i" class="waterfall-item">
-        <div class="waterfall-img-wrapper" :style="img.width && img.height ? { aspectRatio: `${img.width} / ${img.height}` } : undefined">
+        <div
+          data-glow
+          class="waterfall-img-wrapper"
+          :style="img.width && img.height ? { aspectRatio: `${img.width} / ${img.height}` } : undefined"
+        >
           <div
             class="markdown-live-photo-mount"
             :data-src="img.url"

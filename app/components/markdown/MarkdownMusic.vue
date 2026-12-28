@@ -12,7 +12,11 @@ defineProps<{ server: string; type: string; id: string }>();
       <MetingPlayer :id="id" :server="server" :type="type" />
     </div>
     <div v-else class="min-h-24 flex items-center justify-center p-8 border border-slate-200 dark:border-slate-700 rounded-lg">
-      <div class="p-4 border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 rounded-lg text-red-600 dark:text-red-400">
+      <div
+        data-glow
+        data-glow-tone="error"
+        class="p-4 border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 rounded-lg text-red-600 dark:text-red-400"
+      >
         无法识别的音乐链接
       </div>
     </div>

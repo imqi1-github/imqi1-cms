@@ -34,10 +34,16 @@ const configs = {
 } as const;
 
 const config = configs[props.type as keyof typeof configs] ?? configs.info;
+const tone = (props.type in configs ? props.type : "info") as keyof typeof configs;
 </script>
 
 <template>
-  <div class="markdown-callout p-4 rounded-lg border" :class="[config.bgColor, config.borderColor]">
+  <div
+    data-glow
+    :data-glow-tone="tone"
+    class="markdown-callout p-4 rounded-lg border overflow-hidden"
+    :class="[config.bgColor, config.borderColor]"
+  >
     <div class="flex items-start gap-3">
       <div class="shrink-0 mt-1" :class="config.iconColor" v-html="config.icon" />
       <div class="flex-1" :class="config.textColor">

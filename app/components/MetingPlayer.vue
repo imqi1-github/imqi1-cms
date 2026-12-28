@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="container" class="aplayer-container **:duration-300"/>
+  <div ref="container" data-glow class="aplayer-container **:duration-300"/>
 </template>
 
 <style scoped>

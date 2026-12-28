@@ -11,7 +11,7 @@ const open = ref(false);
 </script>
 
 <template>
-  <div class="markdown-details border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+  <div data-glow class="markdown-details border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
     <button
       class="markdown-details-summary w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 text-left flex items-center justify-start gap-2 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
       type="button"

@@ -21,6 +21,7 @@ export function useMarkdownContent(opts: MarkdownContentOptions) {
 
     // —— 代码块增强：复制按钮 / 折叠展开按钮 / 语言·文件名标签 ——
     document.querySelectorAll(".markdown-body pre.shiki").forEach(pre => {
+      pre.setAttribute("data-glow", "");
       const code = pre.querySelector("code");
       // 提取语言名称
       let lang = "";

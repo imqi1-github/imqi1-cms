@@ -36,11 +36,35 @@
   --pointer-glow-border-opacity: 0.52;
 }
 
+/* 语义色语境（markdown 提示框）：glow 用提示框对应色，深色模式换提亮档 */
+[data-glow][data-glow-tone="success"] {
+  --pointer-glow-color: 22 163 74;
+}
+[data-glow][data-glow-tone="warning"] {
+  --pointer-glow-color: 202 138 4;
+}
+[data-glow][data-glow-tone="error"] {
+  --pointer-glow-color: 220 38 38;
+}
+[data-glow][data-glow-tone="info"] {
+  --pointer-glow-color: 37 99 235;
+}
+.dark [data-glow][data-glow-tone="success"] {
+  --pointer-glow-color: 74 222 128;
+}
+.dark [data-glow][data-glow-tone="warning"] {
+  --pointer-glow-color: 250 204 21;
+}
+.dark [data-glow][data-glow-tone="error"] {
+  --pointer-glow-color: 248 113 113;
+}
+.dark [data-glow][data-glow-tone="info"] {
+  --pointer-glow-color: 96 165 250;
+}
+
 [data-glow] {
   --pointer-x: 50%;
   --pointer-y: 50%;
-  /* 描边环默认贴齐元素自身；带 border 的宿主由下方 .border 规则把描边环外扩到边框外沿 */
-  --pointer-glow-outset: 0px;
   isolation: isolate;
   transition:
     border-color 0.28s ease,
@@ -71,23 +95,12 @@
   --pointer-glow-blur: 14px;
 }
 
-/* 有边框的宿主：伪元素向外扩出边框宽度，描边光环正好压在 border 上而不是缩在其内侧 */
-[data-glow].border {
-  --pointer-glow-outset: 1px;
-}
-[data-glow].border-2 {
-  --pointer-glow-outset: 2px;
-}
-
-/* 描边光环画在 border-box 内侧（负 inset 抵消边框宽度），不超出宿主裁剪范围，
-   所以宿主可以照常使用 overflow:hidden 裁切内容，无需改成 clip 或放宽裁剪边距。 */
-
 [data-glow]::before,
 [data-glow]::after {
   content: "";
   position: absolute;
-  /* 负 inset 抵消边框宽度：伪元素的盒子对齐 border-box，描边环才能与元素边框重合 */
-  inset: calc(-1 * var(--pointer-glow-outset));
+  /* inset:0 对齐 padding box：负 inset 伸到 border 条带的环会被宿主 overflow:hidden 按 padding box 裁掉 */
+  inset: 0;
   z-index: 20;
   pointer-events: none;
   opacity: 0;

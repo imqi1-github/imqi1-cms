@@ -51,7 +51,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="rootEl" :class="['swiper-container', wrapClass]">
     <div class="swiper-wrapper noneed">
-      <div v-for="(slide, i) in slides" :key="i" class="swiper-slide">
+      <div v-for="(slide, i) in slides" :key="i" data-glow class="swiper-slide">
         <div
           class="markdown-live-photo-mount"
           :data-src="slide.url"
