@@ -89,9 +89,8 @@ export const SIGNIFICANT_QUERY_PARAMS: Record<string, string[]> = {
   "/map": ["view", "place"],
   "/subscribes": ["source"],
   "/changelogs": ["type"],
-  // 搜索页：q 决定结果、type 决定搜索类别，两者都影响 SSR 输出，必须保留；
-  // 漏登记会被 cache-key / cache-canonical 中间件剥掉 ⇒ 所有查询共用一个缓存键。
-  "/search": ["q", "type"],
+  // 搜索页：q 决定结果、type 决定类别、page 决定分页切片，漏登记会被剥掉导致同键不同内容。
+  "/search": ["q", "type", "page"],
 };
 
 /** 该路径下需要保留的查询参数名 */

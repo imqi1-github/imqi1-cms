@@ -62,8 +62,8 @@ describe("显著查询参数（影响 SSR 输出的参数）", () => {
     expect(significantQueryParams("/map")).toEqual(["view", "place"]);
     expect(significantQueryParams("/subscribes")).toEqual(["source"]);
     expect(significantQueryParams("/changelogs")).toEqual(["type"]);
-    // 搜索页：q 决定结果、type 决定类别，漏登记会让所有查询共用一个缓存键
-    expect(significantQueryParams("/search")).toEqual(["q", "type"]);
+    // 搜索页：q/type/page 都影响 SSR 输出，漏登记会让不同查询共用一个缓存键
+    expect(significantQueryParams("/search")).toEqual(["q", "type", "page"]);
     expect(significantQueryParams("/about")).toEqual([]);
   });
 
@@ -72,8 +72,8 @@ describe("显著查询参数（影响 SSR 输出的参数）", () => {
     expect(canonicalSearch("/category/note", { page: "2" })).toBe("?page=2");
     expect(canonicalSearch("/about", { utm: "x" })).toBe("");
     expect(canonicalSearch("/subscribes", { source: "3" })).toBe("?source=3");
-    // 搜索页：推广参数剥掉，q/type 保留（剥掉 q 会让所有查询共用一个缓存键）
-    expect(canonicalSearch("/search", { q: "测试", type: "comment", utm: "x" })).toBe("?q=%E6%B5%8B%E8%AF%95&type=comment");
+    // 搜索页：推广参数剥掉，q/type/page 保留（剥掉 q 会让所有查询共用一个缓存键）
+    expect(canonicalSearch("/search", { q: "测试", type: "comment", page: "2", utm: "x" })).toBe("?q=%E6%B5%8B%E8%AF%95&type=comment&page=2");
     expect(canonicalSearch("/search", { utm: "x" })).toBe("");
   });
 
@@ -87,6 +87,7 @@ describe("分页参数归一化", () => {
   test("?page=1 与不带参数等价 → 折叠成一条缓存键", () => {
     expect(canonicalSearch("/category/note", { page: "1" })).toBe("");
     expect(canonicalSearch("/tag/js", { page: "1" })).toBe("");
+    expect(canonicalSearch("/search", { q: "x", page: "1" })).toBe("?q=x");
   });
 
   test("非法 page（后端回退第 1 页）同样折叠", () => {
