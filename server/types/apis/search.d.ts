@@ -3,9 +3,14 @@ export interface SearchContentItem {
   cid: number;
   title: string;
   create_time: Date;
+  update_time?: Date;
   slug: string | null;
   desc: string | null;
   content: string | null;
+  covers?: string | null;
+  many_covers?: boolean;
+  comment_num?: number;
+  travels?: { travel_id: number }[];
   _count: { likes: number };
   contentrelations: {
       metas: {
@@ -28,6 +33,11 @@ export interface ContentSearchResult {
   like_num: number;
   categoryName: string | null;
   categorySlug: string | null;
+  covers: { url: string; desc: string }[];
+  many_covers: boolean;
+  travelCount: number;
+  commentsNum: number;
+  updateTime: Date;
   // 正文高亮摘要
   highlight: string;
 }

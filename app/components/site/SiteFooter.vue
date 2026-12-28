@@ -72,10 +72,10 @@ const footerBtnShell = computed(() =>
 );
 const toggleBtnShell = computed(() => {
   if (isTravelPage.value) {
-    return `${isMobileButtonsOpen.value ? "border-red-500" : "border-transparent"} ${travelBg}`;
+    return `${isMobileButtonsOpen.value ? "border-slate-400/60" : "border-transparent"} ${travelBg}`;
   }
   return isMobileButtonsOpen.value
-    ? "border border-red-500 bg-white dark:bg-slate-800"
+    ? "border border-slate-400/60 bg-white dark:border-slate-500/60 dark:bg-slate-800"
     : "border border-gray-200 dark:border-gray-700 bg-white dark:bg-slate-800";
 });
 
@@ -224,28 +224,26 @@ onMounted(() => {
       v-if="!isTravelPage"
       class="flex items-center justify-between p-5 max-w-175 w-full mx-auto font-semibold text-slate-600 dark:text-slate-400 max-sm:flex-col gap-3"
     >
-      <div v-if="!isTravelPage" class="flex items-center gap-2">
+      <div v-if="!isTravelPage" class="flex flex-wrap items-center gap-2">
         <span>{{ currentYear }} &copy; {{ siteName }}</span>
-        <span class="max-md:hidden"
-          >·
-          <NuxtLink
-            aria-label="本主题已开源于 GitHub"
-            to="https://github.com/imqi1-github/imqi1-cms"
-            target="_blank"
-            class="hover:underline"
-            >主题</NuxtLink
-          ></span
-        >
-        <span class="max-md:hidden"
-          >·
-          <NuxtLink
-            aria-label="查看项目文档"
-            to="https://docs.qi1.website"
-            target="_blank"
-            class="hover:underline"
-            >文档</NuxtLink
-          ></span
-        >
+        <NuxtLink
+          aria-label="本主题已开源于 GitHub"
+          to="https://github.com/imqi1-github/imqi1-cms"
+          target="_blank"
+          class="max-md:hidden group inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 px-2 py-0.5 text-[0.92em] font-medium text-slate-600 transition-all duration-300 hover:border-slate-300 hover:bg-slate-200/80 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700/70 dark:hover:text-slate-100"
+          >
+          <Icon name="ri:github-fill" aria-hidden="true" class="size-3.5 shrink-0 transition-colors duration-300" />
+          主题
+        </NuxtLink>
+        <NuxtLink
+          aria-label="查看项目文档"
+          to="https://docs.qi1.website"
+          target="_blank"
+          class="max-md:hidden group inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 px-2 py-0.5 text-[0.92em] font-medium text-slate-600 transition-all duration-300 hover:border-slate-300 hover:bg-slate-200/80 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700/70 dark:hover:text-slate-100"
+          >
+          <Icon name="ri:book-open-line" aria-hidden="true" class="size-3.5 shrink-0 transition-colors duration-300" />
+          文档
+        </NuxtLink>
         <span v-if="siteIcp && isHomePage" class="max-md:hidden"
           >│
           <NuxtLink
@@ -333,9 +331,9 @@ onMounted(() => {
           <button
             v-if="pageLoading"
             v-tooltip="'页面加载中'"
+            data-glow="pill"
             type="button"
             aria-label="页面加载中"
-            data-glow="pill"
             class="cursor-pointer rounded-full p-1.5 flex items-center justify-center transition-all duration-300 aspect-square size-7.5 max-md:hidden"
             :class="footerBtnShell"
           >
@@ -361,7 +359,7 @@ onMounted(() => {
                 : '返回顶部'
             "
             data-glow="pill"
-            class="group cursor-pointer relative rounded-full p-1.5 flex items-center justify-center transition-all duration-300 aspect-square size-7.5 hover:border-blue-700 max-md:hidden"
+            class="group cursor-pointer relative rounded-full p-1.5 flex items-center justify-center transition-all duration-300 aspect-square size-7.5 max-md:hidden"
             :class="footerBtnShell"
             @click="scrollToTop"
           >
@@ -426,7 +424,6 @@ onMounted(() => {
             v-tooltip="'页面加载中'"
             type="button"
             aria-label="页面加载中"
-            data-glow="pill"
             class="rounded-full p-2 flex items-center justify-center md:hidden"
             :class="footerBtnShell"
           >
@@ -447,7 +444,6 @@ onMounted(() => {
             v-tooltip="'返回顶部'"
             type="button"
             aria-label="返回顶部"
-            data-glow="pill"
             class="rounded-full p-2 flex items-center justify-center md:hidden"
             :class="footerBtnShell"
             @click="scrollToTop"
@@ -474,7 +470,6 @@ onMounted(() => {
                 ? '当前为暗色模式，点击切换为亮色模式'
                 : '当前为亮色模式，点击切换为暗色模式'
             "
-            data-glow="pill"
             class="rounded-full p-2 flex items-center justify-center md:hidden"
             :class="footerBtnShell"
             @click="handleClick"
@@ -503,7 +498,6 @@ onMounted(() => {
             v-tooltip="'后台管理'"
             type="button"
             aria-label="后台管理"
-            data-glow="pill"
             class="rounded-full p-2 flex items-center justify-center md:hidden"
             :class="footerBtnShell"
             @click="goToAdmin"
@@ -543,7 +537,7 @@ onMounted(() => {
               : '当前为亮色模式，点击切换为暗色模式'
           "
           data-glow="pill"
-          class="cursor-pointer rounded-full p-1.5 flex items-center justify-center transition-all duration-300 size-7.5 hover:border-blue-700 max-md:hidden"
+          class="cursor-pointer rounded-full p-1.5 flex items-center justify-center transition-all duration-300 size-7.5 max-md:hidden"
           :class="footerBtnShell"
           @click="handleClick"
         >
@@ -567,10 +561,10 @@ onMounted(() => {
         <button
           v-if="isLoggedIn && !isLoadingAuth"
           v-tooltip="'后台管理'"
+          data-glow="pill"
           type="button"
           aria-label="后台管理"
-          data-glow="pill"
-          class="cursor-pointer rounded-full p-1.5 flex items-center justify-center transition-all duration-300 size-7.5 hover:border-blue-700 max-md:hidden"
+          class="cursor-pointer rounded-full p-1.5 flex items-center justify-center transition-all duration-300 size-7.5 max-md:hidden"
           :class="footerBtnShell"
           @click="goToAdmin"
         >
@@ -598,19 +592,13 @@ onMounted(() => {
       <ClientOnly>
         <button
           v-tooltip="isMobileButtonsOpen ? '收起' : '展开'"
-          data-glow="pill"
           class="rounded-full border p-2 flex items-center justify-center transition-all duration-300 md:hidden"
           :class="toggleBtnShell"
           @click="toggleMobileButtons"
         >
           <Icon
             :name="isMobileButtonsOpen ? 'ri:close-large-line' : 'ri:menu-line'"
-            class="size-5"
-            :class="
-              isMobileButtonsOpen
-                ? 'text-red-500'
-                : 'text-gray-600 dark:text-gray-300'
-            "
+            class="size-5 text-gray-600 dark:text-gray-300"
           />
         </button>
       </ClientOnly>

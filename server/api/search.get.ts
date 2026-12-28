@@ -4,6 +4,7 @@ import { cacheGet, cacheSetex } from "#server/utils/cache/store";
 import { getCommentAvatarService, commentAvatarUrl } from "#server/utils/comment-avatar";
 import { SearchQuerySchema } from "#server/utils/schemas";
 import { sanitizeExternalUrl } from "#server/utils/rss";
+import { parseCovers } from "#server/utils/covers";
 import { defineTypedApiHandler } from "#server/types/typedApi";
 import { escapeHtml, escapeRegExp } from "#shared/html";
 import type {
@@ -94,6 +95,11 @@ function formatSearchResults(contents: SearchContentItem[], query: string): Cont
       like_num: content._count.likes,
       categoryName: category?.name || null,
       categorySlug: category?.slug || null,
+      covers: parseCovers(content.covers).map(c => ({ url: c.url, desc: c.desc })),
+      many_covers: content.many_covers ?? false,
+      travelCount: content.travels?.length ?? 0,
+      commentsNum: content.comment_num ?? 0,
+      updateTime: content.update_time ?? content.create_time,
       // 添加高亮摘要
       highlight: highlightedSnippet,
     };
@@ -119,6 +125,14 @@ async function searchContents(q: string): Promise<SearchBranchResult> {
       desc: true,
       content: true,
       create_time: true,
+      update_time: true,
+      covers: true,
+      many_covers: true,
+      comment_num: true,
+      travels: {
+        where: { travel: { enabled: true } },
+        select: { travel_id: true },
+      },
       // 点赞数（结果角标用）：随搜索一次带出，免掉单独 /api/likes/counts 往返
       _count: { select: { likes: true } },
       contentrelations: {

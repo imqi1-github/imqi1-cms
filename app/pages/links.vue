@@ -542,7 +542,7 @@ onUnmounted(() => {
           target="_blank"
           rel="noopener noreferrer"
           :aria-label="`访问友链：${link.name}${link.desc ? ' - ' + link.desc : ''}`"
-          class="group relative flex flex-col bg-white dark:bg-slate-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl no-underline overflow-hidden transition-all duration-300 ease-out hover:border-blue-600">
+          class="group relative flex flex-col bg-white dark:bg-slate-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl no-underline overflow-hidden transition-all duration-300 ease-out">
           <!-- 状态点（检测中带呼吸光环） -->
           <span
             v-if="linkStatuses[link.id]"
@@ -614,7 +614,7 @@ onUnmounted(() => {
           :href="org.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800/50 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-600 transition-all duration-300 group">
+          class="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800/50 border border-gray-200 dark:border-gray-700 rounded-lg transition-all duration-300 group">
           <img
             :src="publicAsset(org.icon)"
             :alt="org.name"
@@ -666,7 +666,7 @@ onUnmounted(() => {
       <h2 class="text-xl font-bold mb-4">{{ formMode === "apply" ? "申请友链" : "修改友链" }}</h2>
 
       <!-- 模式切换单选按钮 -->
-      <div class="flex items-center gap-6 mb-6 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg">
+      <div data-glow class="flex items-center gap-6 mb-6 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg">
         <label class="flex items-center gap-2 cursor-pointer">
           <input
             v-model="formMode"
@@ -688,6 +688,12 @@ onUnmounted(() => {
       <!-- 申请模式说明 -->
       <div
         v-if="formMode === 'apply'"
+        data-glow
+        :style="{
+          '--pointer-glow-color': '245 158 11',
+          '--pointer-glow-opacity': '0.12',
+          '--pointer-glow-border-opacity': '0.8',
+        }"
         :class="[
           'rounded-lg p-4 text-[0.95em] mb-6',
           showLinkUrlInput
@@ -715,6 +721,7 @@ onUnmounted(() => {
       <!-- 修改模式说明 -->
       <div
         v-else
+        data-glow
         class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 text-blue-800 dark:text-blue-200 text-[0.95em] mb-6">
         <p class="mb-2 flex items-center gap-0.5">
           <Icon name="lucide:info" class="size-4 inline mr-1" />
@@ -763,11 +770,14 @@ onUnmounted(() => {
           <div v-else>
             <!-- 搜索框 -->
             <div class="mb-3">
-              <FloatingInput
-                id="link-search"
-                v-model="linkSearchQuery"
-                icon="lucide:search"
-                label="搜索友链名称或链接..." />
+              <div data-glow="field" class="rounded">
+                <FloatingInput
+                  id="link-search"
+                  v-model="linkSearchQuery"
+                  icon="lucide:search"
+                  label="搜索友链名称或链接..."
+                  :hover-border="false" />
+              </div>
             </div>
 
             <!-- 首字母筛选 -->
@@ -832,38 +842,52 @@ onUnmounted(() => {
         <!-- :key="formMode"：申请/修改切换时整组重建，避免内容被清空后浮动标签出现"落回中央"的过渡动画 -->
         <div v-if="formMode === 'apply' || selectedLink" :key="formMode" class="space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FloatingInput
-              id="link-name"
-              v-model="formData.name"
-              icon="lucide:user"
-              :label="formMode === 'edit' ? '新名称 *' : '名称 *'" />
-            <FloatingInput
-              id="link-url"
-              v-model="formData.link"
-              icon="lucide:link"
-              :label="formMode === 'edit' ? '新链接 *' : '链接 *'" />
+            <div data-glow="field" class="rounded">
+              <FloatingInput
+                id="link-name"
+                v-model="formData.name"
+                icon="lucide:user"
+                :label="formMode === 'edit' ? '新名称 *' : '名称 *'"
+                :hover-border="false" />
+            </div>
+            <div data-glow="field" class="rounded">
+              <FloatingInput
+                id="link-url"
+                v-model="formData.link"
+                icon="lucide:link"
+                :label="formMode === 'edit' ? '新链接 *' : '链接 *'"
+                :hover-border="false" />
+            </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FloatingInput
-              id="link-sort"
-              v-model="formData.sort"
-              icon="lucide:tag"
-              label="描述 / 简介" />
-            <FloatingInput
-              id="link-avatar"
-              v-model="formData.avatar"
-              icon="lucide:image"
-              label="头像" />
+            <div data-glow="field" class="rounded">
+              <FloatingInput
+                id="link-sort"
+                v-model="formData.sort"
+                icon="lucide:tag"
+                label="描述 / 简介"
+                :hover-border="false" />
+            </div>
+            <div data-glow="field" class="rounded">
+              <FloatingInput
+                id="link-avatar"
+                v-model="formData.avatar"
+                icon="lucide:image"
+                label="头像"
+                :hover-border="false" />
+            </div>
           </div>
 
           <!-- 友链地址输入框（仅当后台开启时显示，且仅在申请模式下） -->
-          <FloatingInput
-            v-if="showLinkUrlInput && formMode === 'apply'"
-            id="blog-link-url"
-            v-model="formData.blogLinkUrl"
-            icon="lucide:external-link"
-            label="能看到友情链接的地址 *" />
+          <div v-if="showLinkUrlInput && formMode === 'apply'" data-glow="field" class="rounded">
+            <FloatingInput
+              id="blog-link-url"
+              v-model="formData.blogLinkUrl"
+              icon="lucide:external-link"
+              label="能看到友情链接的地址 *"
+              :hover-border="false" />
+          </div>
         </div>
 
         <button

@@ -373,7 +373,7 @@ usePageSeo({
             :key="comment.coid"
             :to="`${comment.contents.url}#comment-${comment.coid}`"
             data-glow
-            class="group block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 p-4 transition-all duration-300 dark:hover:border-blue-400"
+            class="group flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 p-4 transition-all duration-300 dark:hover:border-blue-400"
           >
             <div class="flex items-center gap-2 mb-2">
               <div

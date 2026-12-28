@@ -331,13 +331,14 @@ async function submitComment() {
       评论即代表你已阅读并同意<a href="/agreement#评论相关" class="text-blue-600 underline underline-offset-2 hover:text-blue-700" target="_blank">评论协议</a>。
     </div>
 
-    <div class="mb-2.5 w-full">
+    <div data-glow="field" class="mb-2.5 w-full rounded">
       <EmojiRichInput
         id="comment-content-input"
         ref="richContentRef"
         v-model="formData.content"
         placeholder="评论内容 *"
-        :enhanced="true" />
+        :enhanced="true"
+        :hover-border="false" />
     </div>
 
     <!-- 蜜罐字段：仅未登录用户渲染。
@@ -367,41 +368,53 @@ async function submitComment() {
       </template>
       <template v-else-if="showGuestFields">
         <div class="min-w-37.5 flex-1 max-sm:min-w-full">
-          <FloatingInput
-            id="comment-input-name"
-            v-model="formData.name"
-            size="sm"
-            label="昵称 *"
-            required />
+          <div data-glow="field" class="rounded">
+            <FloatingInput
+              id="comment-input-name"
+              v-model="formData.name"
+              size="sm"
+              label="昵称 *"
+              :hover-border="false"
+              required />
+          </div>
         </div>
         <div class="min-w-37.5 flex-1 max-sm:min-w-full">
-          <FloatingInput
-            id="comment-input-mail"
-            v-model="formData.mail"
-            type="email"
-            size="sm"
-            :label="requireMail ? '邮箱 *' : '邮箱'" />
+          <div data-glow="field" class="rounded">
+            <FloatingInput
+              id="comment-input-mail"
+              v-model="formData.mail"
+              type="email"
+              size="sm"
+              :hover-border="false"
+              :label="requireMail ? '邮箱 *' : '邮箱'" />
+          </div>
         </div>
         <div class="min-w-37.5 flex-1 max-sm:min-w-full">
-          <FloatingInput
-            id="comment-input-link"
-            v-model="formData.link"
-            type="url"
-            size="sm"
-            :label="requireLink ? '链接 *' : '链接'" />
+          <div data-glow="field" class="rounded">
+            <FloatingInput
+              id="comment-input-link"
+              v-model="formData.link"
+              type="url"
+              size="sm"
+              :hover-border="false"
+              :label="requireLink ? '链接 *' : '链接'" />
+          </div>
         </div>
       </template>
       <!-- 图形验证码（仅未登录用户显示，与昵称/邮箱/链接同行） -->
       <div v-if="showGuestFields" class="flex min-w-37.5 flex-1 items-center gap-1.5 max-sm:min-w-full">
         <div class="min-w-0 flex-1">
-          <FloatingInput
-            id="comment-input-captcha"
-            v-model="captchaInput"
-            label="验证码 *"
-            size="sm"
-            maxlength="6"
-            autocomplete="off"
-            required />
+          <div data-glow="field" class="rounded">
+            <FloatingInput
+              id="comment-input-captcha"
+              v-model="captchaInput"
+              label="验证码 *"
+              size="sm"
+              :hover-border="false"
+              maxlength="6"
+              autocomplete="off"
+              required />
+          </div>
         </div>
         <img
           v-if="captchaUrl"

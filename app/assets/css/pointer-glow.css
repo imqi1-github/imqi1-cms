@@ -39,12 +39,20 @@
 [data-glow] {
   --pointer-x: 50%;
   --pointer-y: 50%;
-  position: relative;
+  /* 描边环默认贴齐元素自身；带 border 的宿主由下方 .border 规则把描边环外扩到边框外沿 */
+  --pointer-glow-outset: 0px;
   isolation: isolate;
   transition:
     border-color 0.28s ease,
     background-color 0.28s ease,
     color 0.28s ease;
+}
+
+/* 零特异性默认定位：放在 base 层，带 sticky/absolute 等工具类时由工具类覆盖 */
+@layer base {
+  :where([data-glow]) {
+    position: relative;
+  }
 }
 
 /* 胶囊状小按钮（data-glow="pill"）：更小的光斑；
@@ -56,11 +64,30 @@
   --pointer-glow-blur: 12px;
 }
 
+/* 细长输入框（data-glow="field"）：更小光斑；不能 overflow:hidden（浮动标签探出上边框） */
+[data-glow="field"] {
+  --pointer-glow-spot-size: 180px;
+  --pointer-glow-border-spot-size: 140px;
+  --pointer-glow-blur: 14px;
+}
+
+/* 有边框的宿主：伪元素向外扩出边框宽度，描边光环正好压在 border 上而不是缩在其内侧 */
+[data-glow].border {
+  --pointer-glow-outset: 1px;
+}
+[data-glow].border-2 {
+  --pointer-glow-outset: 2px;
+}
+
+/* 描边光环画在 border-box 内侧（负 inset 抵消边框宽度），不超出宿主裁剪范围，
+   所以宿主可以照常使用 overflow:hidden 裁切内容，无需改成 clip 或放宽裁剪边距。 */
+
 [data-glow]::before,
 [data-glow]::after {
   content: "";
   position: absolute;
-  inset: 0;
+  /* 负 inset 抵消边框宽度：伪元素的盒子对齐 border-box，描边环才能与元素边框重合 */
+  inset: calc(-1 * var(--pointer-glow-outset));
   z-index: 20;
   pointer-events: none;
   opacity: 0;
@@ -110,6 +137,38 @@
 [data-glow]:focus-within::before,
 [data-glow]:focus-within::after {
   opacity: 1;
+}
+
+/* 输入框聚焦是常态（进页自动聚焦），自带 focus 边框即可，glow 只跟随 hover */
+[data-glow="field"]:focus-within::before,
+[data-glow="field"]:focus-within::after {
+  opacity: 0;
+}
+[data-glow="field"]:hover::before,
+[data-glow="field"]:hover::after {
+  opacity: 1;
+}
+
+/* 选中态（aria-selected / aria-current）：glow 淡出而非移除 data-glow 骤隐，交给 opacity transition */
+[data-glow][aria-selected="true"]::before,
+[data-glow][aria-selected="true"]::after,
+[data-glow][aria-current="page"]::before,
+[data-glow][aria-current="page"]::after {
+  opacity: 0;
+}
+
+/* 禁用按钮不亮起 */
+[data-glow]:disabled::before,
+[data-glow]:disabled::after {
+  opacity: 0;
+}
+
+/* 移动端：整体关闭 pointer glow，节省渲染开销（触屏本无 hover） */
+@media (max-width: 767px) {
+  [data-glow]::before,
+  [data-glow]::after {
+    display: none;
+  }
 }
 
 /* 减少动效：不做跟随高亮 */

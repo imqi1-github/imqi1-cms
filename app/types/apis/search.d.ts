@@ -27,6 +27,12 @@ export interface ContentSearchItem {
 	like_num: number;
 	categoryName: string | null;
 	categorySlug: string | null;
+	/** 封面（卡片展示用；旧缓存可能缺省） */
+	covers?: { url: string; desc?: string }[];
+	many_covers?: boolean;
+	travelCount?: number;
+	commentsNum?: number;
+	updateTime?: string;
 	/** 正文高亮摘要（后端已拼 <mark>） */
 	highlight?: string;
 }

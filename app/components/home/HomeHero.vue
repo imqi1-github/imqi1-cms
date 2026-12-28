@@ -163,7 +163,7 @@ const bands = computed<MarqueeItem[][]>(() =>
             alt="头像"
             fetchpriority="high"
             class="size-14 shrink-0 rounded-full object-cover shadow-lg ring-2 ring-white/70 md:size-16 dark:ring-white/10"
-          />
+          >
           <div
             class="max-w-sm text-[0.9rem] leading-relaxed text-slate-600 dark:text-slate-400 pointer-events-auto"
             v-html="announce"

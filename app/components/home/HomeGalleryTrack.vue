@@ -168,7 +168,7 @@ const linkOf = (content: HomeContent) =>
           <div :class="reduced ? 'overflow-x-auto pb-4' : 'overflow-hidden'">
             <div
               ref="trackRef"
-              class="flex w-max gap-5 px-5 will-change-transform">
+              class="flex w-max gap-5 px-5 will-change-transform pb-1">
               <div
                 v-for="content in contents"
                 :key="content.cid"

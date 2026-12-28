@@ -10,6 +10,9 @@
  * 同一帧最多读一次，避免逐事件触发回流。
  */
 export default defineNuxtPlugin(() => {
+  // 移动端不挂监听：触屏无 hover，减少 pointermove 处理与逐帧 DOM 写入
+  if (window.matchMedia("(max-width: 767px)").matches) return;
+
   let pending = false;
   let lastEvent: PointerEvent | null = null;
 

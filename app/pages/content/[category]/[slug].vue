@@ -680,62 +680,154 @@ onMounted(() => {
         ]"
         class="article-cover"
       >
-        <!-- 多封面轮播 -->
-        <CoverSwiper
-          v-if="hasManyCovers"
-          :covers="covers"
-          :is-photo-category="isPhotoCategory"
-        />
-
-        <!-- 单封面 -->
-        <LivePhoto
-          v-else-if="hasCover"
-          :src="firstCoverUrl"
-          alt="封面"
-          :aspect-ratio="
-            firstCover?.width && firstCover?.height
-              ? `${firstCover.width} / ${firstCover.height}`
-              : undefined
-          "
-          :hover-play="false"
-          data-lightbox="gallery"
-          :data-caption="covers[0]?.desc || '封面'"
-          :class="
-            [
-              'w-full h-full object-cover border border-gray-200 dark:border-gray-800 mb-5 cursor-zoom-in',
-              isPhotoCategory ? 'max-h-150' : 'max-h-37.5',
-            ].join(' ')
-          "
-        />
-
-        <!-- 标题 -->
-        <h1
-          id="article-title"
-          class="text-[3em] font-extrabold leading-tight mb-2.5 text-slate-900 dark:text-slate-100 wrap-break-word"
-        >
-          {{ content.title }}
-        </h1>
-
-        <!-- 描述/摘要 -->
-        <div class="mb-5">
-          <div
-            v-if="content.desc"
-            class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed"
+        <!-- 多封面轮播（原始样式，glow 挂在每张幻灯片上，见 CoverSwiper） -->
+        <template v-if="hasManyCovers">
+          <CoverSwiper
+            :covers="covers"
+            :is-photo-category="isPhotoCategory"
+          />
+          <h1
+            id="article-title"
+            class="text-[3em] font-extrabold leading-tight mb-2.5 text-slate-900 dark:text-slate-100 wrap-break-word"
           >
-            {{ content.desc }}
-          </div>
-          <!-- 编辑按钮（仅登录时显示） -->
-          <ClientOnly>
-            <a
-              v-if="isLoggedIn && !isLoadingAuth"
-              :href="`/admin/contents/edit?cid=${content.cid}`"
-              target="_blank"
-              class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-2"
+            {{ content.title }}
+          </h1>
+            <div class="mb-5">
+              <div
+                v-if="content.desc"
+                class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed"
+              >
+                {{ content.desc }}
+              </div>
+              <ClientOnly>
+                <a
+                  v-if="isLoggedIn && !isLoadingAuth"
+                  :href="`/admin/contents/edit?cid=${content.cid}`"
+                  target="_blank"
+                  class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-2"
+                >
+                  <Icon name="lucide:edit" class="size-3" />
+                  编辑此文章
+                </a>
+              </ClientOnly>
+            </div>
+        </template>
+
+        <!-- 单封面：标题压在封面上的电影海报式头图 -->
+        <div
+          v-else-if="hasCover"
+          data-glow
+          class="relative mb-8 w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-slate-900 dark:border-slate-800"
+        >
+          <LivePhoto
+            :src="firstCoverUrl"
+            alt="封面"
+            :aspect-ratio="firstCover?.width && firstCover?.height ? `${firstCover.width} / ${firstCover.height}` : '16 / 9'"
+            :hover-play="false"
+            data-lightbox="gallery"
+            :data-caption="covers[0]?.desc || '封面'"
+            class="block w-full cursor-zoom-in object-cover"
+          />
+          <!-- 底部压暗渐变，保证白字可读 -->
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0 bg-linear-to-t from-slate-950/85 via-slate-950/35 to-transparent"
+          />
+
+          <div class="absolute inset-x-0 bottom-0 p-5 text-white md:p-8">
+            <div class="mb-3 flex flex-wrap items-center gap-2 text-xs text-white/75">
+              <NuxtLink
+                v-for="cat in categories"
+                :key="cat.mid"
+                v-tooltip="'分类'"
+                :to="`/category/${cat.slug}`"
+                class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+              >
+                <Icon name="ri:menu-line" class="size-3.5" aria-hidden="true" />
+                {{ cat.name }}
+              </NuxtLink>
+              <span class="inline-flex items-center gap-1">
+                <Icon name="ri:calendar-line" class="size-3.5" aria-hidden="true" />
+                <time :datetime="content.create_time">
+                  {{ formatDate(content.create_time) }}
+                </time>
+              </span>
+            </div>
+
+            <h1
+              id="article-title"
+              class="max-w-4xl text-[clamp(1.9rem,4.4vw,3.3rem)] font-extrabold leading-tight tracking-tight wrap-break-word [text-shadow:0_2px_12px_rgb(0_0_0/0.35)]"
             >
-              <Icon name="lucide:edit" class="size-3" />
-              编辑此文章
-            </a>
-          </ClientOnly>
+              {{ content.title }}
+            </h1>
+
+            <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
+              <p
+                v-if="content.desc"
+                class="max-w-2xl text-sm leading-relaxed text-white/80"
+              >
+                {{ content.desc }}
+              </p>
+              <div v-if="tags.length > 0" class="flex flex-wrap gap-1.5">
+                <NuxtLink
+                  v-for="tag in tags"
+                  :key="tag.slug || tag.name"
+                  v-tooltip="'标签'"
+                  :to="tag.slug ? `/tag/${tag.slug}` : '#'"
+                  :class="[
+                    'inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-xs text-white backdrop-blur-sm transition-colors hover:bg-white/30',
+                    tag.slug ? 'cursor-pointer' : 'cursor-default opacity-60',
+                  ]"
+                >
+                  # {{ tag.name }}
+                </NuxtLink>
+              </div>
+            </div>
+
+            <!-- 编辑按钮（仅登录时显示） -->
+            <ClientOnly>
+              <a
+                v-if="isLoggedIn && !isLoadingAuth"
+                :href="`/admin/contents/edit?cid=${content.cid}`"
+                target="_blank"
+                class="mt-3 inline-flex items-center gap-1 text-xs text-white/80 hover:text-white hover:underline"
+              >
+                <Icon name="lucide:edit" class="size-3" />
+                编辑此文章
+              </a>
+            </ClientOnly>
+          </div>
+        </div>
+
+        <!-- 无封面：原始样式，不加 glow -->
+        <div v-else class="flex flex-col items-center">
+          <h1
+            id="article-title"
+            class="text-[3em] font-extrabold leading-tight mb-2.5 text-slate-900 dark:text-slate-100 wrap-break-word"
+          >
+            {{ content.title }}
+          </h1>
+
+          <div class="mb-5">
+            <div
+              v-if="content.desc"
+              class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed"
+            >
+              {{ content.desc }}
+            </div>
+            <!-- 编辑按钮（仅登录时显示） -->
+            <ClientOnly>
+              <a
+                v-if="isLoggedIn && !isLoadingAuth"
+                :href="`/admin/contents/edit?cid=${content.cid}`"
+                target="_blank"
+                class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-2"
+              >
+                <Icon name="lucide:edit" class="size-3" />
+                编辑此文章
+              </a>
+            </ClientOnly>
+          </div>
         </div>
       </header>
 
@@ -775,8 +867,9 @@ onMounted(() => {
           </nav>
         </aside>
 
-        <!-- 文章正文 -->
+        <!-- 文章正文（图片分类等无正文的文章不渲染空容器，避免与下方元信息之间留出大段空隙） -->
         <MarkdownBody
+          v-if="content.renderedContent"
           :html="content.renderedContent"
           :find-image-dimensions="findMarkdownImageDimensions"
           class="min-w-0 w-full opacity-0 translate-y-8 duration-300 ease-out"
@@ -1153,6 +1246,72 @@ onMounted(() => {
   margin-right: auto;
 }
 
+/* 正文标题左侧的级别标志（H1–H6）：绝对定位不占布局，字号跟随标题本身；
+   嵌在卡片/提示块/轮播说明里的标题不算正文标题，故排除（与 MarkdownBody 的标题排除规则一致） */
+.article-body :deep(h1:not(.markdown-callout h1):not(.markdown-card h1):not(.swiper-slide-title h1):not(.markdown-repo h1)),
+.article-body :deep(h2:not(.markdown-callout h2):not(.markdown-card h2):not(.swiper-slide-title h2):not(.markdown-repo h2)),
+.article-body :deep(h3:not(.markdown-callout h3):not(.markdown-card h3):not(.swiper-slide-title h3):not(.markdown-repo h3)),
+.article-body :deep(h4:not(.markdown-callout h4):not(.markdown-card h4):not(.swiper-slide-title h4):not(.markdown-repo h4)),
+.article-body :deep(h5:not(.markdown-callout h5):not(.markdown-card h5):not(.swiper-slide-title h5):not(.markdown-repo h5)),
+.article-body :deep(h6:not(.markdown-callout h6):not(.markdown-card h6):not(.swiper-slide-title h6):not(.markdown-repo h6)) {
+  position: relative;
+}
+
+.article-body :deep(h1:not(.markdown-callout h1):not(.markdown-card h1):not(.swiper-slide-title h1):not(.markdown-repo h1))::before,
+.article-body :deep(h2:not(.markdown-callout h2):not(.markdown-card h2):not(.swiper-slide-title h2):not(.markdown-repo h2))::before,
+.article-body :deep(h3:not(.markdown-callout h3):not(.markdown-card h3):not(.swiper-slide-title h3):not(.markdown-repo h3))::before,
+.article-body :deep(h4:not(.markdown-callout h4):not(.markdown-card h4):not(.swiper-slide-title h4):not(.markdown-repo h4))::before,
+.article-body :deep(h5:not(.markdown-callout h5):not(.markdown-card h5):not(.swiper-slide-title h5):not(.markdown-repo h5))::before,
+.article-body :deep(h6:not(.markdown-callout h6):not(.markdown-card h6):not(.swiper-slide-title h6):not(.markdown-repo h6))::before {
+  content: var(--heading-level, "");
+  position: absolute;
+  right: 100%;
+  top: 0;
+  padding-right: 0.35em;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: inherit;
+  color: rgb(148 163 184 / 0.55);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.article-body :deep(h1:not(.markdown-callout h1):not(.markdown-card h1):not(.swiper-slide-title h1):not(.markdown-repo h1))::before {
+  --heading-level: "H1";
+}
+
+.article-body :deep(h2:not(.markdown-callout h2):not(.markdown-card h2):not(.swiper-slide-title h2):not(.markdown-repo h2))::before {
+  --heading-level: "H2";
+}
+
+.article-body :deep(h3:not(.markdown-callout h3):not(.markdown-card h3):not(.swiper-slide-title h3):not(.markdown-repo h3))::before {
+  --heading-level: "H3";
+}
+
+.article-body :deep(h4:not(.markdown-callout h4):not(.markdown-card h4):not(.swiper-slide-title h4):not(.markdown-repo h4))::before {
+  --heading-level: "H4";
+}
+
+.article-body :deep(h5:not(.markdown-callout h5):not(.markdown-card h5):not(.swiper-slide-title h5):not(.markdown-repo h5))::before {
+  --heading-level: "H5";
+}
+
+.article-body :deep(h6:not(.markdown-callout h6):not(.markdown-card h6):not(.swiper-slide-title h6):not(.markdown-repo h6))::before {
+  --heading-level: "H6";
+}
+
+/* 窄屏左侧没有空间摆放标志，直接隐藏 */
+@media (max-width: 768px) {
+  .article-body :deep(h1:not(.markdown-callout h1):not(.markdown-card h1):not(.swiper-slide-title h1):not(.markdown-repo h1))::before,
+  .article-body :deep(h2:not(.markdown-callout h2):not(.markdown-card h2):not(.swiper-slide-title h2):not(.markdown-repo h2))::before,
+  .article-body :deep(h3:not(.markdown-callout h3):not(.markdown-card h3):not(.swiper-slide-title h3):not(.markdown-repo h3))::before,
+  .article-body :deep(h4:not(.markdown-callout h4):not(.markdown-card h4):not(.swiper-slide-title h4):not(.markdown-repo h4))::before,
+  .article-body :deep(h5:not(.markdown-callout h5):not(.markdown-card h5):not(.swiper-slide-title h5):not(.markdown-repo h5))::before,
+  .article-body :deep(h6:not(.markdown-callout h6):not(.markdown-card h6):not(.swiper-slide-title h6):not(.markdown-repo h6))::before {
+    display: none;
+  }
+}
 /* 目录样式 */
 .toc-sidebar {
   position: relative;

@@ -74,8 +74,8 @@ const tooltipText = computed(() => {
 
 <template>
   <button
-    data-glow="pill"
     v-tooltip="tooltipText"
+    data-glow="pill"
     type="button"
     :aria-pressed="liked"
     :disabled="pending"

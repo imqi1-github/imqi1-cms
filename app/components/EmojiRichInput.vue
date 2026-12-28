@@ -20,6 +20,8 @@ const props = withDefaults(
     floating?: boolean;
     /** true=启用前台编辑增强：撤销/重做、Ctrl 快捷键、剪切、拖拽移动，并把句柄注册给全局右键菜单；false=后台保持原生 */
     enhanced?: boolean;
+    /** 悬浮时是否高亮蓝色边框；外层已挂 pointer glow 时可关掉，把 hover 反馈交给 glow */
+    hoverBorder?: boolean;
     class?: HTMLAttributes["class"];
   }>(),
   // floating/enhanced 必须显式默认：Vue 对缺省的 Boolean prop 解析为 false（非 undefined），
@@ -49,7 +51,8 @@ defineExpose({
 // scoped 选择器 `.rich-input[data-v-x]` 特异性 (0,2,0) 压过 Tailwind `.flex` 的 (0,1,0)。
 const inputClass = computed(() =>
   cn(
-    "w-full rounded bg-white dark:bg-slate-950 border border-gray-200 dark:border-gray-700 outline-none transition-colors text-gray-900 dark:text-gray-100 hover:border-blue-600 focus:border-blue-600 disabled:cursor-not-allowed disabled:opacity-60 min-h-[10em] resize-y py-2.5 leading-normal text-[0.95em] px-3",
+    "w-full rounded bg-white dark:bg-slate-950 border border-gray-200 dark:border-gray-700 outline-none transition-colors text-gray-900 dark:text-gray-100 focus:border-blue-600 disabled:cursor-not-allowed disabled:opacity-60 min-h-[10em] resize-y py-2.5 leading-normal text-[0.95em] px-3",
+    props.hoverBorder !== false && "hover:border-blue-600",
     props.class,
   ),
 );
@@ -161,6 +164,8 @@ onUnmounted(() => {
   background-color: transparent;
   pointer-events: none;
   cursor: text;
+  /* 高于 pointer glow 伪元素（z-20），避免描边光压住浮动标签 */
+  z-index: 21;
   transition:
     top 0.18s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),

@@ -160,8 +160,8 @@ function goToPage(newPage: number) {
   // 标记为翻页操作，立即显示骨架屏
   isPaginating.value = true;
 
-  // 瞬间滚动到页面顶端
-  window.scrollTo(0, 0);
+  // 平滑滚回页面顶端
+  window.scrollTo({ top: 0, behavior: "smooth" });
 
   // 直接更新页码，不进行渐出动画
   router.push({
@@ -359,6 +359,7 @@ useHead({
         <nav
           v-if="pagination && pagination.totalPages > 1"
           aria-label="图片分页"
+          data-glow="pill"
           class="photo-page-control entry-fade-element sticky top-[calc(100vh-3.4rem)] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 inline-grid grid-cols-[1.45rem_auto_1.45rem] items-center gap-0.5 w-max my-0 mb-2 p-[0.22rem] border border-slate-200/90 rounded-full bg-white/82 shadow-lg shadow-slate-900/8 backdrop-blur-xl max-md:top-[calc(100vh-3rem)] max-md:bottom-4 max-md:left-4 max-md:ml-3 opacity-0 translate-y-8 duration-600 ease-out">
           <button
             type="button"
@@ -452,23 +453,13 @@ useHead({
       </template>
 
       <!-- 分页 -->
-      <div v-if="!isPhotoCategory && pagination && pagination.totalPages > 1" class="entry-fade-element flex justify-center gap-2 mt-10 opacity-0 translate-y-8 duration-600 ease-out">
-        <button
-          v-if="pagination.page > 1"
-          class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-          @click="goToPage(pagination.page - 1)">
-          <Icon name="ri-arrow-left-double-line" />
-        </button>
-
-        <span class="px-4 py-2 text-slate-600 dark:text-slate-400"> 第 {{ pagination.page }} / {{ pagination.totalPages }} 页 </span>
-
-        <button
-          v-if="pagination.page < pagination.totalPages"
-          class="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-          @click="goToPage(pagination.page + 1)">
-          <Icon name="ri-arrow-right-double-line" />
-        </button>
-      </div>
+      <PaginationNav
+        v-if="!isPhotoCategory"
+        class="entry-fade-element mt-10 opacity-0 translate-y-8 duration-600 ease-out"
+        aria-label="分类分页"
+        :page="pagination?.page ?? 1"
+        :total-pages="pagination?.totalPages ?? 0"
+        @change="goToPage" />
     </div>
   </ClientOnly>
 </template>

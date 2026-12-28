@@ -483,6 +483,23 @@ function clearFilter() {
                 </div>
               </div>
 
+              <!-- 封面（有则显示；桌面 ≥ sm 右侧缩略图） -->
+              <a
+                v-if="content.cover"
+                :href="content.link || undefined"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="shrink-0 hidden sm:block group/cover self-center"
+                :title="content.title"
+              >
+                <img
+                  :src="content.cover"
+                  :alt="content.title"
+                  loading="lazy"
+                  class="h-18 w-28 rounded-lg object-cover bg-slate-100 transition-transform duration-300 group-hover/cover:scale-[1.03] dark:bg-slate-700"
+                >
+              </a>
+
               <!-- 外部链接图标（桌面 ≥ md：右侧列；窄屏挪到下方 meta 行，上方已隐藏） -->
               <a
                 :href="content.link || undefined"

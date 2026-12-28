@@ -20,6 +20,8 @@ const props = defineProps<{
   size?: "default" | "sm";
   /** 多行文本：渲染 textarea 代替 input（如评论内容） */
   multiline?: boolean;
+  /** 悬浮时是否高亮蓝色边框；外层已挂 pointer glow 时可关掉，把 hover 反馈交给 glow */
+  hoverBorder?: boolean;
   /** 透传到内部 input 的额外 class */
   class?: HTMLAttributes["class"];
 }>();
@@ -38,7 +40,8 @@ const inputClass = computed(() =>
     // 水平内边距按左/右侧图标有无分写 pl/pr，避免与 px 合写时的覆盖歧义。
     // 尺寸：default 用 py-3(约 48px)上下对称、文字垂直居中；
     //       sm 用 h-7(28px)，与评论验证码图/按钮等高(单行 input 文本浏览器自带垂直居中，故只设高度)。
-    "peer w-full rounded bg-white dark:bg-slate-950 border border-gray-200 dark:border-gray-700 outline-none transition-colors text-gray-900 dark:text-gray-100 hover:border-blue-600 focus:border-blue-600 disabled:cursor-not-allowed disabled:opacity-60",
+    "peer w-full rounded bg-white dark:bg-slate-950 border border-gray-200 dark:border-gray-700 outline-none transition-colors text-gray-900 dark:text-gray-100 focus:border-blue-600 disabled:cursor-not-allowed disabled:opacity-60",
+    props.hoverBorder !== false && "hover:border-blue-600",
     // 多行(textarea)：min-h 撑高 + 允许垂直拉伸；单行按尺寸分支定高。
     props.multiline
       ? "min-h-[10em] resize-y py-2.5 leading-normal text-[0.95em]"
@@ -145,6 +148,8 @@ defineExpose({
   background-color: transparent;
   pointer-events: none;
   cursor: text;
+  /* 高于 pointer glow 伪元素（z-20），避免描边光压住浮动标签 */
+  z-index: 21;
   /* 上浮/回落间变化的属性必须全部列入 transition：
      line-height(1.4↔1.1 决定标签盒高)与 background-color(transparent↔notch)
      若遗漏，会在状态切换瞬间瞬变，而 font-size 仍在过渡中，二者不同步

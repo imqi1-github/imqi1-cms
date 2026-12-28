@@ -262,11 +262,3 @@ if (import.meta.server) {
   不要用标题链接的 `after:absolute after:inset-0` 拉伸层盖住封面 `<a>`
 - 3D 变换会破坏对齐：`rotateY` + 轨道级 `perspective` 会把远处卡片透视压缩、左右各内缩十几像素
   ⇒ 要对齐就**把 perspective 放到卡片自身**（`transform: perspective(1400px) rotateY(...)`）并把角度压到 8° 以内
-
-**推广范围与边界（用户逐轮确认，继续推广前先读）：**
-- 已铺：内容卡片根节点用裸 `data-glow`；小型跳转胶囊/圆形图标钮用 `data-glow="pill"`。pill 的 `overflow:hidden` 会裁掉溢出弹层 ⇒ 带 popover/下拉/二维码层的容器禁用 pill。
-- 不加 glow：蓝色底白字主 CTA；带选中态的筛选 Tab/分页器；地图/视图切换浮层；顶部导航的 Logo（自带蓝色悬停遮罩）、面包屑胶囊（`absolute` 定位，`[data-glow]` 的 `position:relative` 会破坏定位）、PC 图标钮（自带蓝色填充 hover 圆底）；评论/音乐/灯箱控件与纯圆形工具钮；markdown 提示块；登录页。这些是否推广等用户明确指令。
-- 导航栏只有右侧 `SiteNavMenu` 集群根挂了裸 `data-glow`（不能用 pill：会裁分类下拉）；该集群滚动 `shadow-xs` 已移除，但 Logo/面包屑胶囊的 `shadow-xs` 保留。
-- 阴影剥离仅限「已挂 data-glow 的同一元素」上的 Tailwind 阴影；蓝色选中 Tab 的彩色阴影、dropdown/dialog/二维码等弹层阴影、骨架屏、头像、媒体/代码块阴影保留。
-- 工具坑：长驻 dev 进程会缓存外部 `.d.ts` 新增的 props 类型（运行时新 prop 不识别、fallthrough 成根属性 + Vue warn）；改 `app/types/**.d.ts` 后表现异常先重启 dev。
-- **交接校验（glow 全站推广 + Hero 改版这批提交后未做）**：未跑 `bun run check`、未做浏览器/暗色/移动端实测。下个会话先跑 check，并目检：Hero（站名来自站点设置可能偏长，clamp 上限 9rem 未做长度自适应；矮视口中部图标行与底部头像签名层可能拥挤）、页脚 9 个悬浮圆钮、导航集群、照片墙、蓝色主 CTA 撤回后的 about 页。

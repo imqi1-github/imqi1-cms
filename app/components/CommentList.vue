@@ -259,9 +259,9 @@ function handleCommentSubmitted() {
           <p class="text-slate-500">暂无评论</p>
         </div>
 
-        <!-- 评论列表（使用递归组件） -->
+        <!-- 评论列表（使用递归组件）：素笺时间线 -->
         <div v-else key="list">
-          <ul class="space-y-6">
+          <ol class="space-y-4">
             <CommentItem
               v-for="comment in comments"
               :key="comment.coid"
@@ -277,12 +277,13 @@ function handleCommentSubmitted() {
               @start-reply="startReply"
               @cancel-reply="cancelReply"
               @comment-submitted="handleCommentSubmitted" />
-          </ul>
+          </ol>
 
           <!-- 加载更多 -->
           <div v-if="hasMore" class="mt-6 text-center">
             <button
               :disabled="loadingMore"
+              data-glow="pill"
               class="px-6 py-2 text-sm text-blue-600 dark:text-blue-400 border border-blue-600 dark:border-blue-400 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               @click="loadMore">
               <div v-if="loadingMore" class="flex items-center gap-2">
@@ -299,8 +300,13 @@ function handleCommentSubmitted() {
 </template>
 
 <style scoped>
-/* 根级评论不需要缩进 */
-:deep(ul.space-y-6) > li > div.flex {
-  padding-left: 0;
+/* 评论列表切换渐入渐出（Transition name="comment-fade"） */
+.comment-enter-active,
+.comment-leave-active {
+  transition: opacity 0.3s ease;
+}
+.comment-enter-from,
+.comment-leave-to {
+  opacity: 0;
 }
 </style>

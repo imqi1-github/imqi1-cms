@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Comment, CommentFormData, ReplyState } from "~/types/components/comment";
+import type { CarrierInfo } from "~/types/utils/carrier";
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   comment: Comment;
   contentId: number;
   replyState: ReplyState;
@@ -11,7 +12,11 @@ const props = defineProps<{
   requireMail: boolean;
   requireLink: boolean;
   formData: CommentFormData;
-}>();
+  /** 是否嵌套在父评论内（回复卡片更紧凑） */
+  nested?: boolean;
+}>(), {
+  nested: false,
+});
 
 const emit = defineEmits<{
   (e: "start-reply", comment: Comment): void;
@@ -67,105 +72,120 @@ function cancelReply() {
 function handleCommentSubmitted() {
   emit("comment-submitted");
 }
+
+// 头像无图时的渐变底色（按 coid 取色，稳定不闪）
+const TIMELINE_TONES = [
+  "from-blue-500 to-indigo-500",
+  "from-rose-400 to-pink-500",
+  "from-emerald-400 to-teal-500",
+  "from-amber-400 to-orange-500",
+];
+
+const timelineTone = computed(() => TIMELINE_TONES[props.comment.coid % TIMELINE_TONES.length]!);
+
+// 归属地运营商 → 品牌图标 + tooltip 名称
+const carrier = computed<CarrierInfo | null>(() => resolveCarrier(props.comment.isp));
 </script>
 
 <template>
   <li :id="`comment-${comment.coid}`">
-    <div class="flex gap-3">
-      <!-- 头像区域（独立列，≥350px；极窄屏挪到元信息行首，见元信息处复刻） -->
-      <div class="relative w-10 h-10 shrink-0 max-xs:hidden">
-        <button
-          v-if="canReply"
-          v-tooltip="'回复'"
-          aria-label="回复"
-          class="absolute -top-1.5 -right-1.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-full w-5 h-5 flex items-center justify-center cursor-pointer text-gray-500 dark:text-gray-400 transition-all hover:text-blue-600 hover:scale-110 z-2"
-          @click="startReply(comment)">
-          <Icon name="ri-reply-fill" class="size-4" />
-        </button>
-        <img
-          v-if="avatarUrl"
-          :src="avatarUrl"
-          :alt="comment.name"
-          class="w-10 h-10 rounded-full shrink-0 object-cover bg-slate-100 dark:bg-slate-700"
-          loading="lazy" >
-        <div
-          v-else
-          class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center font-semibold text-lg text-slate-700 dark:text-slate-300 shrink-0">
-          <span>{{ getAvatarLetter(comment.name) }}</span>
-        </div>
-      </div>
-
-      <!-- 评论主体 -->
-      <div class="flex-1 min-w-0">
-        <!-- 元信息 -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <!-- 极窄屏专属：头像复刻到本行行首，与昵称/网址同排一盒（宽屏仍用上方独立列） -->
-          <div class="hidden max-xs:block relative shrink-0">
-            <button
-              v-if="canReply"
-              v-tooltip="'回复'"
-              aria-label="回复"
-              class="absolute -top-1.5 -right-1.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-full w-5 h-5 flex items-center justify-center cursor-pointer text-gray-500 dark:text-gray-400 transition-all hover:text-blue-600 hover:scale-110 z-2"
-              @click="startReply(comment)">
-              <Icon name="ri-reply-fill" class="size-4" />
-            </button>
-            <img
-              v-if="avatarUrl"
-              :src="avatarUrl"
-              :alt="comment.name"
-              class="w-10 h-10 rounded-full shrink-0 object-cover bg-slate-100 dark:bg-slate-700"
-              loading="lazy" >
-            <div
-              v-else
-              class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center font-semibold text-lg text-slate-700 dark:text-slate-300 shrink-0">
-              <span>{{ getAvatarLetter(comment.name) }}</span>
-            </div>
-          </div>
-          <span class="font-semibold text-slate-900 dark:text-slate-100">{{ comment.name }}</span>
-          <span v-if="comment.parent_name" class="text-sm text-slate-500 dark:text-slate-400">
-            回复 <span class="text-blue-600 dark:text-blue-400">{{ comment.parent_name }}</span>
-          </span>
+    <article
+      data-glow
+      class="transition-all duration-300"
+      :class="
+        nested
+          ? 'rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80'
+          : 'rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60'
+      ">
+      <header class="flex items-center gap-2.5">
+        <span
+          class="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-br font-bold text-white"
+          :class="[timelineTone, nested ? 'size-6 text-[0.65rem]' : 'size-8 text-xs']">
+          <img
+            v-if="avatarUrl"
+            :src="avatarUrl"
+            :alt="comment.name"
+            class="size-full object-cover"
+            loading="lazy" >
+          <template v-else>{{ getAvatarLetter(comment.name) }}</template>
+        </span>
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+          <h2
+            class="flex min-w-0 items-center gap-1.5 truncate font-serif font-bold text-slate-900 dark:text-slate-100"
+            :class="nested ? 'text-sm' : 'text-base'">
+            <span class="truncate">{{ comment.name }}</span>
+            <span v-if="comment.parent_name" class="shrink-0 text-xs font-normal text-slate-500 dark:text-slate-400">
+              回复
+              <span class="text-blue-600 dark:text-blue-400">{{ comment.parent_name }}</span>
+            </span>
+          </h2>
           <a
             v-if="comment.link"
-            v-tooltip="'点击前往'"
+            v-tooltip="comment.link"
             :href="comment.link"
-            class="text-xs text-slate-500 dark:text-slate-400 hover:text-blue-600 transition-colors no-underline"
+            class="min-w-0 shrink truncate text-xs text-slate-400 transition-colors hover:text-blue-600 dark:text-slate-500 dark:hover:text-blue-400"
             target="_blank"
             rel="noreferrer noopener nofollow">
             {{ getLinkText(comment.link) }}
           </a>
         </div>
+      </header>
 
-        <!-- 评论内容 -->
-        <div class="leading-relaxed my-2 text-slate-700 dark:text-slate-300">
-          <EmojiParser :content="comment.content" />
-        </div>
-
-        <!-- 底部信息 -->
-        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-slate-50 dark:bg-slate-800 rounded-full text-xs text-slate-700 dark:text-slate-300 flex-wrap">
-          <span v-tooltip="'评论时间'" class="flex items-center gap-1">
-            <Icon name="ri-time-fill" class="size-4" />
-            {{ formatDate(comment.create_time) }}
-          </span>
-          <span v-if="parsedAgent.browser || parsedAgent.os" class="flex items-center gap-1">
-            <Icon v-tooltip="parsedAgent.browser || '未知浏览器'" :name="parsedAgent.browserIcon" class="size-4" />
-            <Icon v-tooltip="parsedAgent.os || '未知系统'" :name="parsedAgent.osIcon" class="size-4" />
-          </span>
-          <span v-else v-tooltip="'未知设备'" class="flex items-center gap-1">
-            <Icon name="ri-computer-line" class="size-4" />
-          </span>
-          <span v-if="comment.location" v-tooltip="'位置'" class="flex items-center gap-1">
-            <Icon name="ri-map-pin-2-fill" class="size-4" />{{ comment.location }}
-          </span>
-          <span v-if="comment.isp" v-tooltip="'运营商'" class="flex items-center gap-1">
-            <Icon name="ri-earth-fill" class="size-4" />{{ comment.isp }}
-          </span>
-        </div>
+      <div
+        class="font-serif text-slate-700 dark:text-slate-300"
+        :class="nested ? 'mt-1.5 text-[0.9rem] leading-6' : 'mt-3 text-[0.95rem] leading-7'">
+        <EmojiParser :content="comment.content" size="sm" />
       </div>
-    </div>
 
-    <!-- 回复评论框 -->
-    <div v-if="replyState.isReplying && replyState.targetCommentId === comment.coid" class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-800">
+      <footer
+        class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.7rem] leading-none text-slate-400"
+        :class="nested ? 'mt-2' : 'mt-3 border-t border-dashed border-slate-100 pt-2.5 dark:border-slate-800'">
+        <span class="inline-flex items-center gap-1 whitespace-nowrap">
+          <Icon name="ri-time-line" class="meta-icon size-3.5 shrink-0" aria-hidden="true" />
+          <span class="leading-none">{{ formatDate(comment.create_time) }}</span>
+        </span>
+        <span v-if="comment.location" class="inline-flex items-center gap-1 whitespace-nowrap">
+          <Icon name="ri-map-pin-2-line" class="meta-icon size-3.5 shrink-0" aria-hidden="true" />
+          <span class="leading-none">{{ comment.location }}</span>
+        </span>
+        <!-- 浏览器 / 系统 / 运营商：只显示图标，悬浮看名称 -->
+        <span class="inline-flex items-center gap-1.5">
+          <Icon
+            v-if="parsedAgent.browser || parsedAgent.os"
+            v-tooltip="parsedAgent.browser || '未知浏览器'"
+            :name="parsedAgent.browserIcon"
+            class="meta-icon size-3.5 shrink-0" />
+          <Icon
+            v-if="parsedAgent.browser || parsedAgent.os"
+            v-tooltip="parsedAgent.os || '未知系统'"
+            :name="parsedAgent.osIcon"
+            class="meta-icon size-3.5 shrink-0" />
+          <Icon
+            v-else
+            v-tooltip="'未知设备'"
+            name="ri-computer-line"
+            class="meta-icon size-3.5 shrink-0" />
+          <Icon
+            v-if="carrier"
+            v-tooltip="carrier.name"
+            :name="carrier.icon"
+            class="meta-icon carrier-icon size-3.5 shrink-0" />
+        </span>
+        <button
+          v-if="canReply"
+          v-tooltip="'回复'"
+          type="button"
+          class="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.7rem] leading-none text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
+          @click="startReply(comment)">
+          <Icon name="ri-reply-line" class="meta-icon size-3.5 shrink-0" aria-hidden="true" />
+          回复
+        </button>
+      </footer>
+    </article>
+
+    <!-- 回复评论框：紧跟在被回复的评论下方，而非排在子评论之后 -->
+    <div
+      v-if="replyState.isReplying && replyState.targetCommentId === comment.coid" class="my-4">
       <CommentInput
         :form-data="formData"
         :content-id="contentId"
@@ -178,47 +198,45 @@ function handleCommentSubmitted() {
         @comment-submitted="handleCommentSubmitted" />
     </div>
 
-    <!-- 子评论（递归） -->
-    <div v-if="comment.children.length > 0" class="mt-4">
-      <ul class="space-y-4">
-        <CommentItem
-          v-for="child in comment.children"
-          :key="child.coid"
-          :comment="child"
-          :content-id="contentId"
-          :reply-state="replyState"
-          :max-level="maxLevel"
-          :current-level="currentLevel + 1"
-          :comment-interval="commentInterval"
-          :require-mail="requireMail"
-          :require-link="requireLink"
-          :form-data="formData"
-          @start-reply="startReply"
-          @cancel-reply="cancelReply"
-          @comment-submitted="handleCommentSubmitted" />
-      </ul>
-    </div>
+    <!-- 子评论：仅顶层评论的回复缩进一级，更深层与回复平级 -->
+    <ul
+      v-if="comment.children.length > 0"
+      :class="nested ? 'mt-2 space-y-2' : 'mt-2.5 ml-6 space-y-2.5'">
+      <CommentItem
+        v-for="child in comment.children"
+        :key="child.coid"
+        :comment="child"
+        :content-id="contentId"
+        :reply-state="replyState"
+        :max-level="maxLevel"
+        :current-level="currentLevel + 1"
+        :comment-interval="commentInterval"
+        :require-mail="requireMail"
+        :require-link="requireLink"
+        :form-data="formData"
+        nested
+        @start-reply="startReply"
+        @cancel-reply="cancelReply"
+        @comment-submitted="handleCommentSubmitted" />
+    </ul>
   </li>
 </template>
 
 <style scoped>
-/* 递归组件的缩进样式 */
-:deep(ul) > li > div.flex {
-  padding-left: 20px;
+/* 抵消全局 span.iconify 的 0.5px 下移，让图标与文字在信息栏里居中齐平 */
+.meta-icon {
+  translate: none;
 }
-
-@media (max-width: 640px) {
-  :deep(ul) > li > div.flex {
-    padding-left: 12px;
-  }
+/* 运营商品牌图标多为细描边路径，继承 slate-400 会发灰发暗，单独保留更深的颜色 */
+.carrier-icon {
+  color: rgb(144 161 185);
 }
-
+:global(.dark) .carrier-icon {
+  color: rgb(148 164 187);
+}
 /*
   评论高亮框：scrollToComment 给 li 临时加 ring-2/ring-blue-500/ring-offset-2。
-  这里给 li 预留 padding+圆角，让 ring 框有留白、转角圆滑（而非紧贴内容的方框）；
-  负 margin 抵消 padding 避免布局位移；transition 让 ring 淡入淡出更柔和。
-  li 是本组件根元素，scoped 规则在所有渲染评论的页面（文章/留言板/…）一致生效——
-  原本仅 [slug].vue 有此规则，留言板缺失致两页高亮框不一致，故收敛到此处单一事实源。
+  给 li 预留 padding+圆角让 ring 框有留白；负 margin 抵消 padding 避免布局位移。
 */
 li[id^="comment-"] {
   transition: all 0.3s ease-in-out;

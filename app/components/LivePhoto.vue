@@ -582,7 +582,7 @@ onBeforeUnmount(() => videoRef.value?.pause());
       muted
       playsinline
       preload="auto"
-      class="live-photo-video absolute w-full h-full inset-0 max-h-[inherit] rounded-lg pointer-events-none object-cover"
+      class="live-photo-video absolute w-full h-full inset-0 max-h-[inherit] rounded-[inherit] pointer-events-none object-cover"
       :style="mediaStyle"
       @ended="onVideoEnded"
       @error="onVideoError" />

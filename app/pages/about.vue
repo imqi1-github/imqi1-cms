@@ -455,7 +455,8 @@
           16 Personality
         </h2>
         <div
-          class="bg-slate-100 dark:bg-slate-800 rounded-2xl p-8 transition-colors duration-300"
+          data-glow
+          class="pointer-events-auto bg-slate-100 dark:bg-slate-800 rounded-2xl p-8 transition-colors duration-300"
         >
           <div class="flex items-center gap-8 mb-8">
             <div class="shrink-0 max-sm:hidden">
@@ -627,6 +628,7 @@
         </p>
         <div class="flex flex-wrap gap-4">
           <a
+            data-glow="pill"
             :href="siteConfig.pages.aboutLinks.email"
             class="pointer-events-auto flex items-center bg-blue-600 dark:bg-blue-500 border border-slate-200 dark:border-slate-700 rounded-full text-white font-semibold gap-3 px-8 py-4 transition-all duration-200 hover:bg-blue-500 dark:hover:bg-blue-400 hover:shadow"
           >
@@ -637,11 +639,11 @@
             data-glow="pill"
             :href="siteConfig.pages.aboutLinks.website"
             target="_blank"
-            class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200 hover:bg-blue-600 dark:hover:bg-blue-500 hover:shadow hover:text-white group"
+            class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200"
           >
             <Icon
               name="ri:home-line"
-              class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400 group-hover:text-white"
+              class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400"
               mode="svg"
             />
             主页
@@ -650,11 +652,11 @@
             data-glow="pill"
             :href="siteConfig.pages.aboutLinks.github"
             target="_blank"
-            class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200 hover:bg-blue-600 dark:hover:bg-blue-500 hover:shadow hover:text-white group"
+            class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200"
           >
             <Icon
               name="ri:github-line"
-              class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400 group-hover:text-white"
+              class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400"
               mode="svg"
             />
             GitHub

@@ -296,6 +296,38 @@ export async function updateAllSubscribes() {
   return results;
 }
 
+// 从订阅文章的 HTML 片段里提取首张图片作为封面（仅 http/https，过滤危险协议）
+// 解码 HTML 实体（RSS 里的 src 常被转义成 &amp;）并跳过追踪像素（1x1 统计图不是封面）
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
+// 明确不是封面的图：统计卡片 / 徽章 / 被外链屏蔽的占位图
+const NON_COVER_IMAGE_URL_RE = /(github-stats|api\/pin|shields\.io|badge|wangyixinwen|mmbiz\.qpic\.cn\/.*(?:wx_fmt=gif))/i;
+
+function extractCoverImage(description: string | null, content: string | null): string | null {
+  for (const html of [content, description]) {
+    if (!html) continue;
+    const imgTags = html.match(/<img\b[^>]*>/gi) ?? [];
+    for (const tag of imgTags) {
+      // 跳过明显是统计像素/图标的图（宽高 <= 2）
+      if (/\b(?:width|height)\s*=\s*["']?[12]["']?/i.test(tag)) continue;
+      // 懒加载图片的 src 是 data: 占位符，真实地址在 data-src / data-original，按优先级逐个尝试
+      for (const attr of ["data-src", "data-original", "src"]) {
+        const match = tag.match(new RegExp(`\\b${attr}\\s*=\\s*["']([^"']+)["']`, "i"));
+        const raw = match?.[1];
+        if (!raw) continue;
+        const url = sanitizeExternalUrl(decodeHtmlEntities(raw.trim()));
+        if (url && !NON_COVER_IMAGE_URL_RE.test(url)) return url;
+      }
+    }
+  }
+  return null;
+}
+
 // 获取订阅文章列表（每人最多10篇，总共最多30篇）
 // 仅允许 http/https 外链：防止 RSS 投毒的 javascript:/data: 等协议在点击时执行（存储型 XSS）。
 // 导出供搜索等其它消费 RSS 外链的模块复用（如 /api/search 订阅文章类别）。
@@ -338,6 +370,7 @@ export async function getSubscribePosts() {
     title: string;
     link: string;
     description: string | null;
+    cover: string | null;
     pubDate: Date | null;
   }> = [];
 
@@ -351,6 +384,7 @@ export async function getSubscribePosts() {
         title: item.title,
         link: sanitizeExternalUrl(item.link),
         description: item.description,
+        cover: extractCoverImage(item.description, item.content),
         pubDate: item.pubDate,
       });
     }
