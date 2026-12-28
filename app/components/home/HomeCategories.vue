@@ -69,8 +69,8 @@ const linkOf = (block: HomeCategoryBlock, content: HomeContent) =>
 
 <template>
   <div class="grid gap-10 lg:grid-cols-[13rem_1fr] lg:gap-14">
-    <!-- 左侧目录 -->
-    <aside class="hidden lg:block">
+    <!-- 左侧目录：sticky 定位不受 transform 影响，故只用不位移的淡入 -->
+    <aside v-scroll-reveal.no-transform class="hidden lg:block">
       <div class="sticky top-28">
         <div class="text-[0.68rem] font-medium uppercase tracking-[0.28em] text-slate-400 dark:text-slate-600">
           分类漫游

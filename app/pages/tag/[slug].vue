@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { CONTENT_PAGE_SIZE_DEFAULT } from "#shared/constants";
 import { siteConfig } from "~~/site.config";
+import { prefersReducedMotion } from "~/composables/useReducedMotion";
 
 const route = useRoute();
 const router = useRouter();
@@ -127,6 +128,8 @@ function goToPage(newPage: number) {
 }
 
 const hideFadeElements = (includeEntryFade = false) => {
+  // 减少动效偏好下不隐藏：内容直接可见，避免「先消失再出现」的闪烁
+  if (prefersReducedMotion()) return;
   const selector = includeEntryFade ? ".fade-in-element, .entry-fade-element" : ".fade-in-element";
 
   document.querySelectorAll<HTMLElement>(selector).forEach(el => {

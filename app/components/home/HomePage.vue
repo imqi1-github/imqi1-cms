@@ -50,11 +50,13 @@ const quickLinks = [
     />
 
     <!-- ── 分类漫游 ────────────────────────────────────────────── -->
+    <!-- 分类章节：壳不整体渐入，章节头一个渐入，每个分类块在 HomeCategories 内逐个渐入 -->
     <HomeSection
       anchor="ch-categories"
       eyebrow="Categories"
       title="文章分类"
       desc="每个分类都是一条生活的支线。"
+      :reveal="false"
     >
       <HomeCategories :blocks="payload.categoryRecentContents" />
     </HomeSection>
@@ -85,7 +87,7 @@ const quickLinks = [
 
     <!-- ── 尾部快捷入口 ────────────────────────────────────────── -->
     <footer class="mx-auto w-full max-w-6xl px-5 pb-20">
-      <div class="flex flex-wrap items-center justify-center gap-2.5">
+      <div v-scroll-reveal class="flex flex-wrap items-center justify-center gap-2.5">
         <NuxtLink
           v-for="link in quickLinks"
           :key="link.to"

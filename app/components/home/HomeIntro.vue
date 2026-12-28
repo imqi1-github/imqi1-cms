@@ -42,13 +42,11 @@ const stats = computed(() => [
     <!-- 宣言：夹在两段陈述之间 -->
     <div>
       <p
-        v-scroll-reveal
         class="text-[0.95rem] leading-[1.9] tracking-[0.02em] text-slate-600 dark:text-slate-400">
         起初建站只是一时兴起，和大多数人一样，我只是想记录下自己学习编程的心路历程和笔记，供自己以后有个参考。刚开始我以为有一个自己的网站是一个小众爱好，直到后来我才发现网络上有很多对此感兴趣的伙伴，于是我开始和他们保持联系。随着时间的增长，我对软件开发有了更浓厚的兴趣，我开始和同学、朋友交流，也有了自己独立开发的想法。
       </p>
 
       <blockquote
-        v-scroll-reveal="{ delay: 80 }"
         class="my-10 border-l-2 border-blue-500 pl-6 md:pl-8">
         <p class="text-2xl leading-relaxed font-black tracking-tight text-slate-900 md:text-[1.75rem] dark:text-white">
           一切有趣的事情<br>
@@ -57,15 +55,13 @@ const stats = computed(() => [
       </blockquote>
 
       <p
-        v-scroll-reveal="{ delay: 140 }"
         class="text-[0.95rem] leading-[1.9] tracking-[0.02em] text-slate-600 dark:text-slate-400">
         在这之前我曾换过多个框架、主题，最终还是觉得自己开发一个主题最有成就感，也最能证明自己真正地学到了东西 —— 所以你能在这里看到这些文字，也能看到我在此记录的其他内容。
       </p>
     </div>
 
-    <!-- 统计：整体一次渐入 -->
     <dl
-      v-scroll-reveal data-glow
+      data-glow
       class="grid grid-cols-2 gap-px self-start overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 dark:border-gray-700 dark:bg-gray-700">
       <div
         v-for="stat in stats"

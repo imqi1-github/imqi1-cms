@@ -1,5 +1,6 @@
 // scrollReveal directive 边界:
 //   getSSRProps(noTransform modifier) → 同时返回 data-scroll-reveal 和 data-no-transform
+//   getSSRProps(disabled) → 不返回任何属性(元素不做渐入)
 //   mounted:数据属性 + CSS var + transition-delay + IntersectionObserver observe
 //   unmounted:unobserve + 清理回调
 //
@@ -13,7 +14,7 @@ import scrollRevealDirective from "~/directives/scrollReveal";
 // scrollRevealDirective 的 vue 类型是 FunctionDirective(无 getSSRProps/mounted/unmounted 字段),
 // 通过 unknown 桥接绕过 Function vs Object directive 类型窄化,真实方法存在运行时调用即可
 const dir = scrollRevealDirective as unknown as {
-  getSSRProps: (binding: { modifiers?: Record<string, boolean>; value?: { noTransform?: boolean } }) => Record<string, string>;
+  getSSRProps: (binding: { modifiers?: Record<string, boolean>; value?: { noTransform?: boolean; disabled?: boolean } }) => Record<string, string>;
   mounted: (el: HTMLElement, binding: { value?: Record<string, unknown>; modifiers?: Record<string, boolean> }) => void;
   unmounted: (el: HTMLElement) => void;
 };
@@ -82,6 +83,16 @@ describe("scrollReveal.getSSRProps — SSR 降级属性", () => {
     expect(r).toEqual({ "data-scroll-reveal": "", "data-no-transform": "" });
   });
 
+  test("修饰符写成 .no-transform（编译器保留连字符）→ 同样返回 data-no-transform", () => {
+    const r = dir.getSSRProps({ modifiers: { "no-transform": true }, value: undefined });
+    expect(r).toEqual({ "data-scroll-reveal": "", "data-no-transform": "" });
+  });
+
+  test("disabled → 不返回任何属性（元素不做渐入，不被隐藏）", () => {
+    const r = dir.getSSRProps({ modifiers: {}, value: { disabled: true } });
+    expect(r).toEqual({});
+  });
+
   test("value.noTransform=true 也触发 data-no-transform(modifier 优先级低于 value)", () => {
     const r = dir.getSSRProps({ modifiers: {}, value: { noTransform: true } });
     expect(r).toEqual({ "data-scroll-reveal": "", "data-no-transform": "" });
@@ -108,6 +119,41 @@ describe("scrollReveal.mounted — DOM 属性 + CSS 变量", () => {
     const el = makeEl();
     dir.mounted(el, mountBinding(undefined, { noTransform: true }));
     expect(el.getAttribute("data-no-transform")).toBe("");
+  });
+
+  test("修饰符写成 .no-transform（编译器保留连字符）→ 同样设 data-no-transform", () => {
+    const el = makeEl();
+    dir.mounted(el, mountBinding(undefined, { "no-transform": true }));
+    expect(el.getAttribute("data-no-transform")).toBe("");
+  });
+
+  test("disabled → 不设 data-scroll-reveal、不观察", () => {
+    const el = makeEl();
+    dir.mounted(el, mountBinding({ disabled: true }));
+    expect(el.getAttribute("data-scroll-reveal")).toBeNull();
+  });
+
+  test("减少动效偏好 → 直接标记 data-revealed，不进入观察队列", () => {
+    const original = win.matchMedia;
+    // @ts-expect-error 测试桩：只关心 matches
+    win.matchMedia = (q: string) => ({ matches: q.includes("reduced-motion") });
+    try {
+      const el = makeEl();
+      const observed: Element[] = [];
+      class TrackingObserver {
+        observed: Element[] = [];
+        observe(t: Element) { observed.push(t); }
+        unobserve() {}
+        disconnect() {}
+      }
+      (globalThis as Record<string, unknown>).IntersectionObserver = TrackingObserver as never;
+
+      dir.mounted(el, mountBinding(undefined));
+      expect(el.getAttribute("data-revealed")).toBe("");
+      expect(observed).toHaveLength(0);
+    } finally {
+      win.matchMedia = original;
+    }
   });
 
   test("translateY 选项 → 设 CSS var --scroll-reveal-y", () => {

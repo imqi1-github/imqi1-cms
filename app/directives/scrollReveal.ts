@@ -10,9 +10,10 @@
  * 配置项见 ~/types/scroll-reveal 的 ScrollRevealOptions。
  */
 
-import type { Directive } from "vue";
+import type { Directive, DirectiveBinding } from "vue";
 
 import type { ScrollRevealOptions } from "~/types/scroll-reveal";
+import { prefersReducedMotion } from "~/composables/useReducedMotion";
 
 const DATA_ATTR = "data-scroll-reveal";
 const REVEALED_ATTR = "data-revealed";
@@ -56,24 +57,41 @@ function getObserver(threshold: number, rootMargin: string): IntersectionObserve
   return observer;
 }
 
+// 修饰符名在模板里写作 .no-transform，编译器原样保留连字符（键为 "no-transform"），
+// 与 value 里的 noTransform 驼峰写法并存，两种都要认。
+function hasNoTransform(binding: DirectiveBinding<ScrollRevealOptions | undefined>): boolean {
+  const modifiers = binding.modifiers as Record<string, boolean> | undefined;
+  return (
+    modifiers?.noTransform === true ||
+    modifiers?.["no-transform"] === true ||
+    binding.value?.noTransform === true
+  );
+}
+
 const scrollRevealDirective: Directive<HTMLElement, ScrollRevealOptions | undefined> = {
   // SSR：注入 data-scroll-reveal 属性，CSS 在首屏即应用 opacity:0，避免 hydration 闪烁。
   // 同时根据 binding 同步注入 data-no-transform，避免 .no-transform 元素在 SSR 首屏被
   // 默认 translateY 规则命中、待客户端 mounted 才补上属性造成 FOUC（CSS 见 app/assets/styles/scroll-reveal.css）。
   getSSRProps(binding) {
-    const noTransform =
-      binding.modifiers?.noTransform === true || binding.value?.noTransform === true;
-    return noTransform
+    if (binding.value?.disabled === true) return {};
+    return hasNoTransform(binding)
       ? { [DATA_ATTR]: "", [NO_TRANSFORM_ATTR]: "" }
       : { [DATA_ATTR]: "" };
   },
 
   mounted(el, binding) {
     const opts = binding.value ?? {};
+    if (opts.disabled === true) return;
     el.setAttribute(DATA_ATTR, "");
 
-    const noTransform = binding.modifiers.noTransform === true || opts.noTransform === true;
-    if (noTransform) el.setAttribute(NO_TRANSFORM_ATTR, "");
+    if (hasNoTransform(binding)) el.setAttribute(NO_TRANSFORM_ATTR, "");
+
+    // 减少动效偏好：直接标记为已显现，不做观察与过渡（样式见 assets/css/reduced-motion.css）
+    if (prefersReducedMotion()) {
+      el.setAttribute(REVEALED_ATTR, "");
+      opts.onReveal?.(el);
+      return;
+    }
 
     if (opts.translateY != null) {
       el.style.setProperty(CSS_VAR_Y, `${opts.translateY}px`);

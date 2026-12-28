@@ -23,6 +23,8 @@ export interface ScrollRevealOptions {
   delay?: number;
   /** 仅 opacity 渐入、不位移（也可用 v-scroll-reveal.no-transform 修饰符） */
   noTransform?: boolean;
+  /** 完全禁用本指令：SSR 不注入隐藏属性、mounted 不观察（同层需要改由内部元素渐入时用） */
+  disabled?: boolean;
   /** 元素进入视口显现后的回调 */
   onReveal?: (el: HTMLElement) => void;
 }

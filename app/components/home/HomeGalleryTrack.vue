@@ -141,7 +141,13 @@ const linkOf = (content: HomeContent) =>
 </script>
 
 <template>
-  <div :id="anchor" ref="sectionRef" class="relative" :class="reduced ? '' : 'h-[300vh]'">
+  <div
+    :id="anchor"
+    ref="sectionRef"
+    v-scroll-reveal.no-transform
+    class="relative"
+    :class="reduced ? '' : 'h-[300vh]'"
+  >
     <div
       class="flex flex-col justify-center overflow-hidden"
       :class="reduced ? 'gap-6' : 'sticky top-20 h-[calc(100svh-5rem)]'">

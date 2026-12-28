@@ -4,19 +4,28 @@
  *
  * 章节不再编号 —— 长页靠眉标与标题区分即可，数字反而把注意力从内容上带走。
  */
-defineProps<{
-  /** 眉标（蓝色小字） */
-  eyebrow?: string;
-  title: string;
-  desc?: string;
-  /** 锚点 id（供深链跳转） */
-  anchor?: string;
-}>();
+withDefaults(
+  defineProps<{
+    /** 眉标（蓝色小字） */
+    eyebrow?: string;
+    title: string;
+    desc?: string;
+    /** 锚点 id（供深链跳转） */
+    anchor?: string;
+    /** false=章节壳不做整体渐入，仅章节头渐入；内容槽由内部各自渐入（分类章节逐项揭示用） */
+    reveal?: boolean;
+  }>(),
+  { reveal: true },
+);
 </script>
 
 <template>
-  <section :id="anchor" v-scroll-reveal class="relative mx-auto w-full max-w-6xl px-5 py-20 md:py-28">
-    <header class="mb-6 md:mb-8">
+  <section
+    :id="anchor"
+    v-scroll-reveal="{ disabled: !reveal }"
+    class="relative mx-auto w-full max-w-6xl px-5 py-20 md:py-28"
+  >
+    <header v-scroll-reveal="{ disabled: reveal }" class="mb-6 md:mb-8">
       <p
         v-if="eyebrow"
         class="text-[0.7rem] font-medium uppercase tracking-[0.28em] text-blue-600 dark:text-blue-400">

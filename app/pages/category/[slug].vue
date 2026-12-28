@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { CONTENT_PAGE_SIZE_DEFAULT } from "#shared/constants";
 import { siteConfig } from "~~/site.config";
+import { prefersReducedMotion } from "~/composables/useReducedMotion";
 import type { WaterfallItem } from "~/types/components/waterfall";
 
 const route = useRoute();
@@ -174,7 +175,9 @@ function goToPage(newPage: number) {
 // 将所有渐入元素置为隐藏初始态：
 // 普通元素 opacity-0 + translate-y-8；照片瀑布流（.photo-stream-fade）仅 opacity-0，
 // 不对其高子树施加 transform，避免逐帧重绘
+// 减少动效偏好下不隐藏：内容直接可见，避免「先消失再出现」的闪烁
 const hideFadeElements = (includeEntryFade = false) => {
+  if (prefersReducedMotion()) return;
   const selector = includeEntryFade ? ".fade-in-element, .entry-fade-element" : ".fade-in-element";
 
   document.querySelectorAll<HTMLElement>(selector).forEach(el => {

@@ -1,0 +1,60 @@
+/* ============================================
+   减少动效降级（prefers-reduced-motion: reduce）
+   ============================================
+
+   全站「渐入/位移」类动效的统一降级层。命中四套机制：
+
+   1) v-scroll-reveal 指令 —— [data-scroll-reveal] 初始 opacity:0 + translateY，
+      进入视口后加 [data-revealed] 显现
+   2) .fade-in-element / .entry-fade-element —— JS 切 class 从
+      opacity-0 translate-y-8 换到 opacity-100 translate-y-0
+   3) 文章页 .animate-fade-in / .related-contents-section / .comment-section 等
+      —— 同样由 JS 切 class
+   4) about 页 .ready（opacity:0）+ .fadeIn（slideUp 动画）
+
+   降级原则：内容**直接可见**，不做位移、不做透明度过渡。
+   只关「入场动效」，不动 hover 等交互反馈（那些是即时状态变化，非动效）。
+
+   覆盖用 !important：这些选择器散在页面 scoped 样式与 Tailwind 工具类里，
+   特异性不可控，统一用 !important 压平。
+*/
+
+@media (prefers-reduced-motion: reduce) {
+  /* ① 滚动渐入指令：直接可见、无位移、无过渡 */
+  [data-scroll-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* ② JS 切 class 的渐入元素：强制终态，避免停在 opacity-0 */
+  .fade-in-element,
+  .entry-fade-element {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* ③ 文章页入场渐入族 */
+  .animate-fade-in,
+  .article-cover,
+  .article-body,
+  .related-contents-section,
+  .comment-section,
+  .meta-license-box {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* ④ about 页滚动渐入：.ready 初始 opacity:0 + .fadeIn 的 slideUp 动画 */
+  .ready {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .fadeIn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
