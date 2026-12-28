@@ -488,6 +488,8 @@ watch(
         const contentBody = article.querySelector(".article-body");
         const metaLicenseBox = article.querySelector(".meta-license-box");
 
+        // 减少动效偏好：仍切到终态 class（保持 DOM 状态与视觉一致），
+        // 但 reduced-motion.css 已关掉过渡，切换不产生动画
         // 首先渐入文章主要内容
         header?.classList.remove("opacity-0", "translate-y-8");
         header?.classList.add("opacity-100", "translate-y-0");
@@ -734,7 +736,7 @@ onMounted(() => {
             class="pointer-events-none absolute inset-0 bg-linear-to-t from-slate-950/85 via-slate-950/35 to-transparent"
           />
 
-          <div class="absolute inset-x-0 bottom-0 p-5 text-white md:p-8">
+          <div class="absolute inset-x-0 bottom-0 p-5 text-white md:p-8 pointer-events-none *:w-fit *:pointer-events-auto">
             <div class="mb-3 flex flex-wrap items-center gap-2 text-xs text-white/75">
               <NuxtLink
                 v-for="cat in categories"
@@ -982,7 +984,7 @@ onMounted(() => {
                 <button
                   data-glow="pill"
                   type="button"
-                  class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-100 dark:border-blue-800/50 dark:bg-blue-900/20 dark:text-blue-300 dark:hover:bg-blue-900/40 cursor-pointer"
+                  class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 transition-colors dark:border-blue-800/50 dark:bg-blue-900/20 dark:text-blue-300 cursor-pointer"
                 >
                   <Icon mode="svg" name="ri:smartphone-line" class="size-3" />
                   手机浏览器
@@ -1012,7 +1014,7 @@ onMounted(() => {
                 <button
                   data-glow="pill"
                   type="button"
-                  class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-100 dark:border-blue-800/50 dark:bg-blue-900/20 dark:text-blue-300 dark:hover:bg-blue-900/40 cursor-pointer"
+                  class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 transition-colors dark:border-blue-800/50 dark:bg-blue-900/20 dark:text-blue-300 cursor-pointer"
                 >
                   <img
                     :src="publicAsset('/icons/wechat.svg')"
@@ -1078,7 +1080,7 @@ onMounted(() => {
             v-for="relatedContent in relatedContents"
             :key="relatedContent.cid"
             data-glow
-            class="flex-1 min-w-50 min-h-50 relative flex flex-col overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800 hover:border-blue-600 transition-all duration-300"
+            class="flex-1 min-w-50 min-h-50 relative flex flex-col overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800 transition-all duration-300"
           >
             <NuxtLink
               :to="`/content/${relatedContent.categories[0]?.slug || 'uncategorized'}/${relatedContent.slug}`"

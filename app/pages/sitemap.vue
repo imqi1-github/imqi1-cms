@@ -172,7 +172,7 @@ usePageSeo({
               :to="page.path"
               :target="page.external ? '_blank' : undefined"
               data-glow
-              class="group flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-4 py-3 transition-all duration-300 dark:hover:border-blue-400"
+              class="group flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-4 py-3 transition-all duration-300"
             >
               <div
                 class="flex items-center justify-center size-9 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors duration-300 group-hover:bg-blue-600 group-hover:text-white dark:group-hover:bg-blue-500"
@@ -220,7 +220,7 @@ usePageSeo({
             :key="tag.slug ?? tag.name"
             :to="tag.slug ? `/tag/${tag.slug}` : '#'"
             data-glow="pill"
-            class="group inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 transition-all duration-300 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-600 dark:hover:text-blue-400"
+            class="group inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 transition-all duration-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-600 dark:hover:text-blue-400"
             :class="{ 'pointer-events-none opacity-50': !tag.slug }"
           >
             <Icon name="ri:price-tag-3-line" class="size-3.5" />
@@ -373,7 +373,7 @@ usePageSeo({
             :key="comment.coid"
             :to="`${comment.contents.url}#comment-${comment.coid}`"
             data-glow
-            class="group flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 p-4 transition-all duration-300 dark:hover:border-blue-400"
+            class="group flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 p-4 transition-all duration-300"
           >
             <div class="flex items-center gap-2 mb-2">
               <div

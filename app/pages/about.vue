@@ -630,7 +630,7 @@
           <a
             data-glow="pill"
             :href="siteConfig.pages.aboutLinks.email"
-            class="pointer-events-auto flex items-center bg-blue-600 dark:bg-blue-500 border border-slate-200 dark:border-slate-700 rounded-full text-white font-semibold gap-3 px-8 py-4 transition-all duration-200 hover:bg-blue-500 dark:hover:bg-blue-400 hover:shadow"
+            class="pointer-events-auto flex items-center bg-blue-600 dark:bg-blue-500 border border-slate-200 dark:border-slate-700 rounded-full text-white font-semibold gap-3 px-8 py-4 transition-all duration-200 hover:bg-blue-500 dark:hover:bg-blue-400"
           >
             <Icon name="ri:mail-line" class="size-4 text-white" mode="svg" />
             发邮件
