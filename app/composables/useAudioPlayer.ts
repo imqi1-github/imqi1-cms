@@ -43,6 +43,9 @@ let metingFailureCount = 0;
 // 单首播放失败/卡顿的会话内计数上限：达到后停用整个播放器（隐藏胶囊）；成功播放即清零，刷新自动重试。
 const PLAYBACK_MAX_FAILURE_COUNT = 5;
 
+// 胶囊没有音量控件，<audio> 默认 1.0 在正常系统音量下偏响
+const FOOTER_VOLUME = 0.5;
+
 // 获取失败次数
 function getFailureCount(): number {
   return metingFailureCount;
@@ -331,6 +334,7 @@ export function useAudioPlayer() {
     // 创建新实例
     audio = new Audio(song.url);
     audio.preload = "auto";
+    audio.volume = FOOTER_VOLUME;
 
     // 绑定事件
     attachAudioListeners(audio);
