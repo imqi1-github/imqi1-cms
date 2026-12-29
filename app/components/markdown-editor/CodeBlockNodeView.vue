@@ -69,10 +69,10 @@ const language = computed<string>({
   background: rgb(255 255 255 / 0.95);
   border-color: rgb(37 99 235);
 }
-:global(.dark) .lang-input:hover {
+:global(.dark .lang-input:hover) {
   background: rgb(0 0 0 / 0.4);
 }
-:global(.dark) .lang-input:focus {
+:global(.dark .lang-input:focus) {
   color: rgb(96 165 250);
   background: rgb(0 0 0 / 0.6);
   border-color: rgb(96 165 250);

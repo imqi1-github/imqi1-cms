@@ -304,9 +304,6 @@ defineExpose({ skip });
     onclick="
       this.style.display = 'none';
       document.documentElement.classList.remove('site-loader-active');
-      document.querySelectorAll('[data-scroll-reveal]:not([data-revealed])').forEach(function (el) {
-        el.setAttribute('data-revealed', '');
-      });
     "
     @click="skip"
   >

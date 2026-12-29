@@ -219,7 +219,7 @@ const carrier = computed<CarrierInfo | null>(() => resolveCarrier(props.comment.
 .carrier-icon {
   color: rgb(144 161 185);
 }
-:global(.dark) .carrier-icon {
+:global(.dark .carrier-icon) {
   color: rgb(148 164 187);
 }
 /*

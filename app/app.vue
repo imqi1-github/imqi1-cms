@@ -26,7 +26,9 @@ function revealScrollElements() {
     const rect = el.getBoundingClientRect();
     const docTop = rect.top + window.scrollY - shift;
     const docBottom = rect.bottom + window.scrollY - shift;
-    if (docTop < window.innerHeight && docBottom > 0) el.setAttribute("data-no-transform", "");
+    // 视口外的元素留给 IntersectionObserver：全量标记会让全站滚动渐入一次性失效
+    if (docTop >= window.innerHeight || docBottom <= 0) return;
+    el.setAttribute("data-no-transform", "");
     el.setAttribute("data-revealed", "");
   });
 }

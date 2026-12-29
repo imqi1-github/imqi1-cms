@@ -171,8 +171,8 @@ onBeforeUnmount(() => {
 }
 
 /* 灯箱 / 首次加载锁滚时隐藏 */
-:global(html.with-lightbox) .overlay-scrollbar,
-:global(html.site-loader-active) .overlay-scrollbar {
+:global(html.with-lightbox .overlay-scrollbar),
+:global(html.site-loader-active .overlay-scrollbar) {
   display: none;
 }
 

@@ -147,7 +147,7 @@ const bands = computed<MarqueeItem[][]>(() =>
   background-image: radial-gradient(90% 70% at 50% 50%, rgb(59 130 246 / 0.14), transparent 70%);
 }
 
-:global(.dark) .hero-glow {
+:global(.dark .hero-glow) {
   background-image: radial-gradient(90% 70% at 50% 50%, rgb(37 99 235 / 0.2), transparent 70%);
 }
 
@@ -188,12 +188,12 @@ const bands = computed<MarqueeItem[][]>(() =>
   -webkit-text-stroke-color: rgb(59 130 246 / 0.45);
 }
 
-:global(.dark) .marquee-word {
+:global(.dark .marquee-word) {
   color: rgb(248 250 252 / 0.05);
   -webkit-text-stroke-color: rgb(148 163 184 / 0.16);
 }
 
-:global(.dark) .marquee-word-link:hover {
+:global(.dark .marquee-word-link:hover) {
   color: rgb(248 250 252 / 0.32);
   -webkit-text-stroke-color: rgb(96 165 250 / 0.5);
 }

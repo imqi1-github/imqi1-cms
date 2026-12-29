@@ -285,7 +285,7 @@ onUnmounted(() => {
   font-family: "Noto Serif SC", serif !important;
 }
 
-:global(.dark) .travel-coordinate-picker-map {
+:global(.dark .travel-coordinate-picker-map) {
   background-color: #111827 !important;
 }
 </style>
