@@ -74,9 +74,7 @@ const bands = computed<MarqueeItem[][]>(() =>
     <div class="sticky top-0 h-svh overflow-hidden">
       <!-- ── 词带背景 ───────────────────────────────────────────── -->
       <div class="absolute inset-0 z-0">
-        <div
-          class="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_70%_at_50%_50%,rgb(59_130_246/0.14),transparent_70%)] dark:bg-[radial-gradient(90%_70%_at_50%_50%,rgb(37_99_235/0.2),transparent_70%)]"
-        />
+        <div class="pointer-events-none absolute inset-0 hero-glow" />
 
         <!-- 第一排：分类；第二排：标签。容器不能设 pointer-events-none / aria-hidden，
              否则链接既点不动也不被读屏软件识别 -->
@@ -143,6 +141,15 @@ const bands = computed<MarqueeItem[][]>(() =>
 </template>
 
 <style scoped>
+/* 用普通规则而非 Tailwind 任意值：生产构建 Lightning CSS 会省掉默认的 at 50% 50%，被 autoprefixer 误判为旧语法 */
+.hero-glow {
+  background-image: radial-gradient(90% 70% at 50% 50%, rgb(59 130 246 / 0.14), transparent 70%);
+}
+
+:global(.dark) .hero-glow {
+  background-image: radial-gradient(90% 70% at 50% 50%, rgb(37 99 235 / 0.2), transparent 70%);
+}
+
 /**
  * 词带：每排重复 --copies 份，轨道整体位移 -100%/copies 即无缝循环。
  * 站点分类只有 4 个，单份撑不满一屏 ⇒ 复制多份才不会出现右侧留白。
