@@ -73,16 +73,6 @@ function handleCommentSubmitted() {
   emit("comment-submitted");
 }
 
-// 头像无图时的渐变底色（按 coid 取色，稳定不闪）
-const TIMELINE_TONES = [
-  "from-blue-500 to-indigo-500",
-  "from-rose-400 to-pink-500",
-  "from-emerald-400 to-teal-500",
-  "from-amber-400 to-orange-500",
-];
-
-const timelineTone = computed(() => TIMELINE_TONES[props.comment.coid % TIMELINE_TONES.length]!);
-
 // 归属地运营商 → 品牌图标 + tooltip 名称
 const carrier = computed<CarrierInfo | null>(() => resolveCarrier(props.comment.isp));
 </script>
@@ -99,8 +89,8 @@ const carrier = computed<CarrierInfo | null>(() => resolveCarrier(props.comment.
       ">
       <header class="flex items-center gap-2.5">
         <span
-          class="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-br font-bold text-white"
-          :class="[timelineTone, nested ? 'size-6 text-[0.65rem]' : 'size-8 text-xs']">
+          class="flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+          :class="nested ? 'size-6 text-[0.65rem]' : 'size-8 text-xs'">
           <img
             v-if="avatarUrl"
             :src="avatarUrl"
