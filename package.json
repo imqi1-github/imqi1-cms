@@ -28,6 +28,7 @@
     "db:init": "bun scripts/init-db.ts",
     "get:ip": "bun scripts/get-ip.ts",
     "check:update": "bun scripts/check-updates.ts",
+    "check:security": "bun scripts/check-security.ts",
     "tailwindcss:lint": "bun scripts/tailwindcss-lint.ts",
     "test": "bun scripts/test.ts",
     "test:e2e": "bun run --cwd test e2e",
