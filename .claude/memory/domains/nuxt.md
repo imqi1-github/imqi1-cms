@@ -29,6 +29,8 @@ metadata:
 - **首页渐入粒度 = 一个 section 一个渐入** — 分类章节例外：每个分类块单独渐入。HomeSection 的 `reveal` prop 切换「壳整体渐入」↔「仅章节头渐入、内容各自渐入」（内部用指令的 `disabled` 选项关掉壳的渐入）；内容槽里不要再加渐入，否则一层内容多段位移
 - **全站动效降级走 reduced-motion.css** — `app/assets/css/reduced-motion.css` 是唯一的降级层（main.css 里 @import），覆盖四套渐入机制：`[data-scroll-reveal]` 指令、`.fade-in-element`/`.entry-fade-element`（分类/标签页）、文章页 `.animate-fade-in`/`.article-body`/`.related-contents-section`/`.comment-section`/`.meta-license-box`、about 页 `.ready`/`.fadeIn`。降级 = 内容直接可见（opacity:1、transform:none、transition:none），用 `!important` 压平 Tailwind 工具类与页面 scoped 样式
 - **新增入场动效必须同步降级** — 在 reduced-motion.css 里加对应选择器；JS 侧用 `prefersReducedMotion()`（app/composables/useReducedMotion.ts，**用 typeof window 判定、不是 import.meta.client**——后者是 Vite 编译期常量、bun:test 里恒 undefined，测试无法覆盖）短路。v-scroll-reveal 指令在降级时直接标 `data-revealed`、不进 IntersectionObserver
+- **scoped CSS 里 `:global(A) B` 会丢掉 B** — Vue 编译成 `A`（后代选择器消失）⇒ 声明落到错误元素上（`:global(html.x) .y` 变成 `html.x`，实测把整页 `display:none`）。要作用于后代必须写 `:global(A B)`（整段包进同一个 `:global()`）
+- **html 被 `display:none` 会毒化几何缓存** — 整页隐藏 ⇒ body 高度塌成 0（实测 9102→0）⇒ 组件 `onMounted` 量到 0 高度并缓存 ⇒ 视差/横向滚动等几何驱动的动画此后永久失效（须 resize 才重算），且无任何报错。锁滚用的 `html,body { overflow:hidden }` 本身不塌陷，塌陷只来自 display:none
 
 ## Nuxt SSR/API 双 bundle 单例坑
 
@@ -270,3 +272,32 @@ if (import.meta.server) {
 - 正文 markdown 富组件的 glow 挂点：折叠 `.markdown-details` 根、提示框 `.markdown-callout` 根（语义色用 `data-glow-tone="success|warning|error|info"`，色板在 pointer-glow.css，深色换提亮档）、大小/仓库卡片的 `<a>`/卡体、轮播每张 `.swiper-slide`、瀑布流 `.waterfall-img-wrapper`、代码块由 useMarkdownContent 给 `pre.shiki` 补属性（配套 `pre.shiki[data-glow]{overflow:clip}` 收 blur）、音乐是 MetingPlayer 模板根 div。旧的静态 `hover:border-blue-*` 已从这些卡片移除，别再加回
 - **表格 glow 是双层结构**（useMarkdownTableTranspose 建）：`.markdown-table-shell`（外边框+圆角+`overflow:hidden`+data-glow）> `.markdown-table-wrap`（横向滚动+左右羽化 mask）> `table`（`border-collapse:separate;border-spacing:0`，th/td 无内边框）。外框不能并回 wrap：wrap 的羽化 `mask-image` 会把自身边框一起羽化
 - **APlayer 把 `aplayer` 类直接加到传入的 container 自身**（`this.container.classList.add('aplayer')`，见 app/lib/aplayer/player.ts），不建子节点 ⇒ 给文章音乐播放器挂 glow 直接写 MetingPlayer.vue 模板根 div，别在构造后 `querySelector('.aplayer')`（选不到自身）
+
+## scoped CSS 里 `:global(A) B` 会丢掉 B
+
+Vue SFC 的 scoped 编译把 `:global(A) B` 编译成 **`A`**（后代选择器 B 消失），声明因此落到错误元素上。
+
+**症状**：`:global(html.site-loader-active) .overlay-scrollbar { display: none }` 编译成 `html.site-loader-active { display: none }` ⇒ 首屏加载器一加类，**整个 html 被隐藏**（body 高度 9102→0），页面全白；`:global(.dark) .marquee-word { color: … }` 编译成 `.dark { color: … }` ⇒ 颜色落到 html 上污染全站。
+
+**How to apply:**
+- 要作用于后代，**整段包进同一个 `:global()`**：`:global(html.x .y)`、`:global(.dark .z)`，不要写 `:global(html.x) .y`
+- 排查手段：dev 下 `document.styleSheets` 里取该组件 style 标签的 `cssRules`，看 `selectorText` 是否与源码一致（后缀丢失一眼可见）
+- 项目里凡是 `:global(...)` 后跟后代选择器的地方都要查一遍
+
+## html 被 display:none 会毒化几何缓存
+
+`html` 元素一旦 `display: none`，**body 与所有后代高度塌成 0**（实测 9102→0），并非只裁剪滚动。
+
+**Why:** 几何驱动的动效（视差、横向滚动画廊、sticky 行程）在组件 `onMounted` 里量一次尺寸并缓存。遮罩期间若整页被隐藏，量到的就是 0 ⇒ 缓存写死 0 ⇒ 遮罩撤掉后动画永久失效，且**没有任何报错**（重算要等 resize 事件才触发）。`html, body { overflow: hidden }` 本身**不会**塌陷，塌陷只来自 display:none。
+
+**How to apply:**
+- 症状是「遮罩一过，页面动效集体失效」⇒ 先查 html 元素是不是被 display:none 了，别去查动画代码本身
+- 组件里缓存几何前先确认容器有真实高度（`getBoundingClientRect().height > 0`），或改用 `ResizeObserver` 兜底
+- 定位手段：加/去可疑类名时对比 `getComputedStyle(document.documentElement).display` 与 `document.body.getBoundingClientRect().height`
+
+## 首屏遮罩播完只显现视口内的渐入元素
+
+遮罩结束 / 用户跳过时给**所有** `[data-scroll-reveal]` 元素打 `data-revealed` ⇒ 视口外元素永久跳过 IntersectionObserver ⇒ 全站滚动渐入一次性失效（元素直接 opacity:1，无过渡）。
+
+**How to apply:** 只给当前视口内的元素打 `data-revealed`，视口外的留给 IntersectionObserver；视口内的元素本就会被 observer 立即命中，这段只是兜底。
+
