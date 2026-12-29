@@ -303,12 +303,13 @@ export default defineNuxtConfig({
           rel: "stylesheet",
           href: publicCdnAsset("/fonts/font.css"),
         },
+        // 条件分支里的对象须保留字面量类型，否则整个数组的 rel 会被放宽成 string
         ...(isProduction
           ? [
               {
                 rel: "manifest",
                 href: publicCdnAsset("/manifest.webmanifest"),
-              },
+              } as const,
             ]
           : []),
         {

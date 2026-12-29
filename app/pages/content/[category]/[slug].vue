@@ -347,7 +347,7 @@ watch(
 // SEO 元数据
 const seoMeta = computed(() => {
   // 文章不存在或加载中时仍需设置标题（pageTitle 已由 watch 维护），否则文档 <title> 会缺失
-  if (!content.value) return { title: pageTitle.value };
+  if (!content.value) return { title: pageTitle.value, meta: undefined, link: undefined };
 
   // 统一用站点 URL + 路由路径：og:url / canonical 必须稳定，不应随客户端 query/hash 变化
   const fullUrl = `${siteUrl.value}${route.path}`;
@@ -364,56 +364,57 @@ const seoMeta = computed(() => {
 
   return {
     title: pageTitle.value,
+    // 元素逐个 as const 以保留字面量键；数组整体不能 as const（useHead 要求可变数组）
     meta: [
       // 基础元信息
-      { name: "description", content: description },
-      { name: "keywords", content: keywords },
-      { name: "author", content: authorName },
+      { name: "description", content: description } as const,
+      { name: "keywords", content: keywords } as const,
+      { name: "author", content: authorName } as const,
 
       // Open Graph
-      { property: "og:type", content: "article" },
-      { property: "og:title", content: content.value.title },
-      { property: "og:description", content: description },
-      { property: "og:image", content: coverImage },
-      { property: "og:url", content: fullUrl },
-      { property: "og:site_name", content: siteName.value },
-      { property: "article:published_time", content: publishDate },
-      { property: "article:modified_time", content: modifyDate },
-      { property: "article:author", content: authorName },
+      { property: "og:type", content: "article" } as const,
+      { property: "og:title", content: content.value.title } as const,
+      { property: "og:description", content: description } as const,
+      { property: "og:image", content: coverImage } as const,
+      { property: "og:url", content: fullUrl } as const,
+      { property: "og:site_name", content: siteName.value } as const,
+      { property: "article:published_time", content: publishDate } as const,
+      { property: "article:modified_time", content: modifyDate } as const,
+      { property: "article:author", content: authorName } as const,
       ...categories.value.map((cat) => ({
         property: "article:section",
         content: cat.name,
-      })),
+      } as const)),
       ...tags.value.map((tag) => ({
         property: "article:tag",
         content: tag.name,
-      })),
+      } as const)),
 
       // Twitter Card
       {
         name: "twitter:card",
         content: coverImage ? "summary_large_image" : "summary",
-      },
-      { name: "twitter:title", content: content.value.title },
-      { name: "twitter:description", content: description },
-      { name: "twitter:image", content: coverImage },
-      { name: "twitter:site", content: siteConfig.seo.twitterSite },
+      } as const,
+      { name: "twitter:title", content: content.value.title } as const,
+      { name: "twitter:description", content: description } as const,
+      { name: "twitter:image", content: coverImage } as const,
+      { name: "twitter:site", content: siteConfig.seo.twitterSite } as const,
 
       // 其他
-      { name: "robots", content: "index, follow" },
-      { name: "googlebot", content: "index, follow" },
+      { name: "robots", content: "index, follow" } as const,
+      { name: "googlebot", content: "index, follow" } as const,
     ],
     link: [
       {
         rel: "canonical",
         href: fullUrl,
-      },
+      } as const,
       {
         rel: "alternate",
         type: "application/rss+xml",
         title: "《" + (content.value?.title ?? "") + "》的评论",
         href: `/feed/comments/${content.value?.cid ?? ""}`,
-      },
+      } as const,
     ],
   };
 });
