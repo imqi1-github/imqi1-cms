@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
         <span class="block text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis"> 音乐加载中 </span>
       </span>
       <span class="relative z-1 flex aspect-square h-full shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700">
-        <Icon name="lucide:loader-2" class="size-3.5 animate-spin text-gray-400 dark:text-gray-500" mode="svg" />
+        <PixelSpinner :cell="3" tone="inherit" class="text-gray-400 dark:text-gray-500" />
       </span>
     </div>
   </template>

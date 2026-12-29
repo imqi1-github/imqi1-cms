@@ -71,8 +71,7 @@ const linkOf = (block: HomeCategoryBlock, content: HomeContent) => `/content/${b
     <!-- 左侧目录：sticky 定位不受 transform 影响，故只用不位移的淡入 -->
     <aside v-scroll-reveal.no-transform class="hidden lg:block">
       <div class="sticky top-28">
-        <div class="text-[0.68rem] font-medium uppercase tracking-[0.28em] text-slate-400 dark:text-slate-600">分类漫游</div>
-        <ul class="mt-5 space-y-1">
+        <ul class="space-y-1">
           <li v-for="(block, index) in blocks" :key="block.category.slug">
             <button
               type="button"

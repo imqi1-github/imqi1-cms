@@ -162,7 +162,7 @@ const langDot = (language?: string | null) => {
       v-if="state === 'loading'"
       class="markdown-repo-loading flex min-h-36 items-center justify-center p-8 border border-slate-200 dark:border-slate-700 rounded-lg"
     >
-      <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mr-3" />
+      <PixelSpinner :cell="5" class="mr-3" />
       <span class="text-slate-600 dark:text-slate-400">加载仓库信息...</span>
     </div>
 

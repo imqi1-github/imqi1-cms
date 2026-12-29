@@ -424,18 +424,18 @@ onMounted(() => {
         <p class="text-sm text-muted-foreground mt-1">管理系统配置和参数</p>
       </div>
       <div class="flex gap-2 max-xs:flex-col">
-        <Button variant="outline" :disabled="initializing" @click="initializeMissingSettings">
+        <AdminUiButton variant="outline" :disabled="initializing" @click="initializeMissingSettings">
           <Icon
             :name="initializing ? 'lucide:loader-2' : 'lucide:database-zap'"
             :class="{ 'animate-spin': initializing }"
             class="mr-2 size-4"
           />
           {{ initializing ? "补全中..." : "补全缺失配置" }}
-        </Button>
-        <Button variant="outline" :disabled="initializing || loading" @click="confirmReset">
+        </AdminUiButton>
+        <AdminUiButton variant="outline" :disabled="initializing || loading" @click="confirmReset">
           <Icon name="lucide:rotate-ccw" class="mr-2 size-4" />
           重置为默认
-        </Button>
+        </AdminUiButton>
       </div>
     </div>
 
@@ -999,10 +999,10 @@ onMounted(() => {
               <div v-if="settings.emailPushType === 'smtp'" class="space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h4 class="text-sm font-medium">SMTP 服务器配置</h4>
-                  <Button variant="outline" size="sm" :disabled="testingEmail" @click="testEmail">
+                  <AdminUiButton variant="outline" size="sm" :disabled="testingEmail" @click="testEmail">
                     <Icon name="lucide:send" class="mr-2 size-4" />
                     {{ testingEmail ? "发送中..." : "发送测试邮件" }}
-                  </Button>
+                  </AdminUiButton>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1129,23 +1129,23 @@ onMounted(() => {
             </CardHeader>
             <CardContent class="space-y-6">
               <div class="flex flex-col sm:flex-row gap-3">
-                <Button variant="outline" :disabled="exporting" @click="exportData">
+                <AdminUiButton variant="outline" :disabled="exporting" @click="exportData">
                   <Icon
                     :name="exporting ? 'lucide:loader-2' : 'lucide:download'"
                     :class="{ 'animate-spin': exporting }"
                     class="mr-2 size-4"
                   />
                   {{ exporting ? "导出中..." : "导出所有数据" }}
-                </Button>
+                </AdminUiButton>
                 <input ref="importFileInput" type="file" accept=".json,application/json" class="hidden" @change="onImportFile" />
-                <Button variant="outline" :disabled="importing" @click="triggerImport">
+                <AdminUiButton variant="outline" :disabled="importing" @click="triggerImport">
                   <Icon
                     :name="importing ? 'lucide:loader-2' : 'lucide:upload'"
                     :class="{ 'animate-spin': importing }"
                     class="mr-2 size-4"
                   />
                   {{ importing ? "导入中..." : "导入所有数据" }}
-                </Button>
+                </AdminUiButton>
               </div>
 
               <div class="p-4 bg-muted/30 rounded-lg space-y-3">
@@ -1212,10 +1212,10 @@ onMounted(() => {
 
       <!-- 保存按钮 -->
       <div class="flex justify-end">
-        <Button size="lg" :disabled="saving || loading" @click="saveSettings">
+        <AdminUiButton size="lg" :disabled="saving || loading" @click="saveSettings">
           <Icon name="lucide:save" class="mr-2 size-4" />
           {{ saving ? "保存中..." : "保存设置" }}
-        </Button>
+        </AdminUiButton>
       </div>
     </div>
   </AdminLayout>

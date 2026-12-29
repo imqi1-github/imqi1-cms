@@ -300,10 +300,10 @@ onMounted(() => {
         <h2 class="text-2xl font-bold">旅行地点</h2>
         <p class="text-sm text-muted-foreground mt-1">管理旅行地图上的地点（名称、坐标、关联文章、封面）</p>
       </div>
-      <Button @click="showAddModal = true">
+      <AdminUiButton @click="showAddModal = true">
         <Icon name="lucide:plus" class="mr-2 size-4" />
         添加地点
-      </Button>
+      </AdminUiButton>
     </div>
 
     <Card>
@@ -388,15 +388,20 @@ onMounted(() => {
             </TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button variant="outline" size="sm" @click="toggleEnabled(travel)">
+                <AdminUiButton variant="outline" size="sm" @click="toggleEnabled(travel)">
                   {{ travel.enabled ? "禁用" : "启用" }}
-                </Button>
-                <Button variant="ghost" size="icon" class="size-8" @click="openEditModal(travel)">
+                </AdminUiButton>
+                <AdminUiButton variant="ghost" size="icon" class="size-8" @click="openEditModal(travel)">
                   <Icon name="lucide:pencil" class="size-4" />
-                </Button>
-                <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" @click="deleteTravel(travel.id)">
+                </AdminUiButton>
+                <AdminUiButton
+                  variant="ghost"
+                  size="icon"
+                  class="size-8 text-destructive hover:text-destructive"
+                  @click="deleteTravel(travel.id)"
+                >
                   <Icon name="lucide:trash-2" class="size-4" />
-                </Button>
+                </AdminUiButton>
               </div>
             </TableCell>
           </TableRow>
@@ -445,15 +450,20 @@ onMounted(() => {
           <p v-if="travel.desc" class="text-sm text-muted-foreground line-clamp-2">{{ travel.desc }}</p>
 
           <div class="flex items-center justify-end pt-2 border-t gap-1">
-            <Button variant="outline" size="sm" @click="toggleEnabled(travel)">
+            <AdminUiButton variant="outline" size="sm" @click="toggleEnabled(travel)">
               {{ travel.enabled ? "禁用" : "启用" }}
-            </Button>
-            <Button variant="ghost" size="icon" class="size-8" @click="openEditModal(travel)">
+            </AdminUiButton>
+            <AdminUiButton variant="ghost" size="icon" class="size-8" @click="openEditModal(travel)">
               <Icon name="lucide:pencil" class="size-4" />
-            </Button>
-            <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" @click="deleteTravel(travel.id)">
+            </AdminUiButton>
+            <AdminUiButton
+              variant="ghost"
+              size="icon"
+              class="size-8 text-destructive hover:text-destructive"
+              @click="deleteTravel(travel.id)"
+            >
               <Icon name="lucide:trash-2" class="size-4" />
-            </Button>
+            </AdminUiButton>
           </div>
         </div>
       </div>
@@ -461,10 +471,10 @@ onMounted(() => {
       <div v-if="travels.length === 0 && !loading" class="text-center py-12">
         <Icon name="lucide:map-pin" class="size-12 text-muted-foreground/30 mx-auto mb-4" />
         <p class="text-muted-foreground">暂无旅行地点</p>
-        <Button variant="outline" class="mt-4" @click="showAddModal = true">
+        <AdminUiButton variant="outline" class="mt-4" @click="showAddModal = true">
           <Icon name="lucide:plus" class="mr-2 size-4" />
           添加第一个地点
-        </Button>
+        </AdminUiButton>
       </div>
     </Card>
 
@@ -541,8 +551,8 @@ onMounted(() => {
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" @click="showAddModal = false">取消</Button>
-            <Button type="submit">确定</Button>
+            <AdminUiButton type="button" variant="outline" @click="showAddModal = false">取消</AdminUiButton>
+            <AdminUiButton type="submit">确定</AdminUiButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -630,11 +640,11 @@ onMounted(() => {
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" @click="showEditModal = false">取消</Button>
-            <Button type="submit">
+            <AdminUiButton type="button" variant="outline" @click="showEditModal = false">取消</AdminUiButton>
+            <AdminUiButton type="submit">
               <Icon name="lucide:save" class="mr-2 size-4" />
               保存
-            </Button>
+            </AdminUiButton>
           </DialogFooter>
         </form>
       </DialogContent>

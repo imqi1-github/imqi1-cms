@@ -399,10 +399,10 @@ onMounted(() => {
 
           <!-- 操作按钮 -->
           <div class="flex justify-end gap-3">
-            <Button type="submit" :disabled="saving">
+            <AdminUiButton type="submit" :disabled="saving">
               <Icon v-if="saving" name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
               {{ saving ? "保存中..." : "保存" }}
-            </Button>
+            </AdminUiButton>
           </div>
         </div>
       </form>
@@ -484,10 +484,10 @@ onMounted(() => {
       <div class="flex flex-col items-center justify-center gap-4 text-center">
         <Icon name="lucide:circle-alert" class="size-8 text-destructive" />
         <p class="text-muted-foreground">{{ loadError }}</p>
-        <Button variant="outline" @click="fetchUser">
+        <AdminUiButton variant="outline" @click="fetchUser">
           <Icon name="lucide:refresh-cw" class="mr-2 size-4" />
           重试
-        </Button>
+        </AdminUiButton>
       </div>
     </Card>
 
@@ -515,7 +515,7 @@ onMounted(() => {
           </div>
           <div class="flex items-end gap-2 max-w-sm">
             <Input v-model="twoFACode" inputmode="numeric" maxlength="6" placeholder="输入动态码以停用" class="flex-1" />
-            <Button variant="destructive" :disabled="twoFABusy" @click="disable2FA">停用</Button>
+            <AdminUiButton variant="destructive" :disabled="twoFABusy" @click="disable2FA">停用</AdminUiButton>
           </div>
           <p class="text-xs text-muted-foreground">若认证器不可用，可改用账户密码停用（服务端支持密码回退）。</p>
         </div>
@@ -524,10 +524,10 @@ onMounted(() => {
         <div v-else class="space-y-4">
           <template v-if="!twoFASetup.secret">
             <p class="text-sm text-muted-foreground">启用后登录需输入认证器 App 的 6 位动态码，可防密码泄露被登入。</p>
-            <Button :disabled="twoFABusy" @click="enable2FA">
+            <AdminUiButton :disabled="twoFABusy" @click="enable2FA">
               <Icon v-if="twoFABusy" name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
               启用两步验证
-            </Button>
+            </AdminUiButton>
           </template>
 
           <!-- 已生成密钥：引导录入并确认 -->
@@ -546,18 +546,18 @@ onMounted(() => {
                 <p class="text-xs text-muted-foreground">密钥（手动输入）</p>
                 <div class="flex items-center gap-2">
                   <code class="font-mono text-sm break-all">{{ twoFASetup.secret }}</code>
-                  <Button variant="ghost" size="sm" @click="copyText(twoFASetup.secret)">复制</Button>
+                  <AdminUiButton variant="ghost" size="sm" @click="copyText(twoFASetup.secret)">复制</AdminUiButton>
                 </div>
                 <p class="text-xs text-muted-foreground pt-1">或打开链接自动添加：</p>
                 <div class="flex items-center gap-2">
                   <code class="font-mono text-xs break-all text-muted-foreground max-w-[90%]">{{ twoFASetup.otpauthUrl }}</code>
-                  <Button variant="ghost" size="sm" @click="copyText(twoFASetup.otpauthUrl)">复制</Button>
+                  <AdminUiButton variant="ghost" size="sm" @click="copyText(twoFASetup.otpauthUrl)">复制</AdminUiButton>
                 </div>
               </div>
               <p class="pt-1">2. 输入 App 显示的当前动态码，确认后即启用。</p>
               <div class="flex items-end gap-2 max-w-sm">
                 <Input v-model="twoFACode" inputmode="numeric" maxlength="6" placeholder="6 位动态码" class="flex-1" />
-                <Button :disabled="twoFABusy" @click="confirmEnable">确认启用</Button>
+                <AdminUiButton :disabled="twoFABusy" @click="confirmEnable">确认启用</AdminUiButton>
               </div>
             </div>
           </template>
@@ -581,10 +581,10 @@ onMounted(() => {
             <Checkbox :model-value="isAllSelected" :indeterminate="isIndeterminate" @update:model-value="toggleSelectAll" />
             全选
           </label>
-          <Button v-if="selectedIds.length > 0" size="sm" variant="destructive" :disabled="batchRevoking" @click="batchRevoke">
+          <AdminUiButton v-if="selectedIds.length > 0" size="sm" variant="destructive" :disabled="batchRevoking" @click="batchRevoke">
             <Icon name="lucide:trash-2" class="mr-1.5 size-4" />
             {{ batchRevoking ? "撤回中..." : `批量撤回 (${selectedIds.length})` }}
-          </Button>
+          </AdminUiButton>
         </div>
         <p v-if="trustedDevices.length === 0" class="text-sm text-muted-foreground">暂无已信任的设备</p>
         <ul v-else class="space-y-3">
@@ -595,16 +595,16 @@ onMounted(() => {
                 <template v-if="renamingId === d.id">
                   <div class="flex items-center gap-2">
                     <Input v-model="editingName" maxlength="100" placeholder="设备名称" class="h-8 flex-1" @keyup.enter="saveRename" />
-                    <Button size="sm" :disabled="devicesBusy != null" @click="saveRename">
+                    <AdminUiButton size="sm" :disabled="devicesBusy != null" @click="saveRename">
                       {{ devicesBusy === d.id ? "保存中..." : "保存" }}
-                    </Button>
-                    <Button size="sm" variant="ghost" :disabled="devicesBusy != null" @click="cancelRename"> 取消 </Button>
+                    </AdminUiButton>
+                    <AdminUiButton size="sm" variant="ghost" :disabled="devicesBusy != null" @click="cancelRename"> 取消 </AdminUiButton>
                   </div>
                 </template>
                 <template v-else>
                   <div class="flex items-center gap-1.5">
                     <p class="truncate text-sm font-medium" :title="d.name || ''">{{ d.name || "未知设备" }}</p>
-                    <Button
+                    <AdminUiButton
                       size="sm"
                       variant="ghost"
                       class="h-6 px-2 text-muted-foreground"
@@ -613,7 +613,7 @@ onMounted(() => {
                       @click="startRename(d)"
                     >
                       <Icon name="lucide:pencil" class="size-3.5" />
-                    </Button>
+                    </AdminUiButton>
                   </div>
                 </template>
                 <p class="text-xs text-muted-foreground">
@@ -623,9 +623,9 @@ onMounted(() => {
                 </p>
               </div>
             </div>
-            <Button size="sm" variant="destructive" :disabled="devicesBusy != null" @click="revokeDevice(d.id)">
+            <AdminUiButton size="sm" variant="destructive" :disabled="devicesBusy != null" @click="revokeDevice(d.id)">
               {{ devicesBusy === d.id ? "撤回中..." : "撤回" }}
-            </Button>
+            </AdminUiButton>
           </li>
         </ul>
       </div>

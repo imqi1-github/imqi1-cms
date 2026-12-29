@@ -1175,7 +1175,7 @@ watch(contentId, newCid => {
                             {{ Number(t.longitude).toFixed(4) }}, {{ Number(t.latitude).toFixed(4) }}
                           </p>
                         </div>
-                        <Button
+                        <AdminUiButton
                           variant="ghost"
                           size="icon"
                           class="size-7 shrink-0 text-destructive hover:text-destructive"
@@ -1183,7 +1183,7 @@ watch(contentId, newCid => {
                           @click="disassociateTravel(t)"
                         >
                           <Icon name="lucide:x" class="size-4" />
-                        </Button>
+                        </AdminUiButton>
                       </div>
                     </div>
                   </div>
@@ -1241,22 +1241,22 @@ watch(contentId, newCid => {
                     <CardDescription>管理此文章的图片和视频附件</CardDescription>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <Button :disabled="uploading" @click="handleLivePhotoSelect">
+                    <AdminUiButton :disabled="uploading" @click="handleLivePhotoSelect">
                       <Icon
                         :name="uploading ? 'lucide:loader-2' : 'lucide:aperture'"
                         :class="{ 'animate-spin': uploading }"
                         class="mr-2 size-4"
                       />
                       上传实况照片
-                    </Button>
-                    <Button :disabled="uploading" @click="handleFileSelect">
+                    </AdminUiButton>
+                    <AdminUiButton :disabled="uploading" @click="handleFileSelect">
                       <Icon
                         :name="uploading ? 'lucide:loader-2' : 'lucide:upload'"
                         :class="{ 'animate-spin': uploading }"
                         class="mr-2 size-4"
                       />
                       {{ uploading ? `上传中 ${uploadProgress}%` : "上传附件" }}
-                    </Button>
+                    </AdminUiButton>
                   </div>
                 </div>
               </CardHeader>
@@ -1307,11 +1307,7 @@ watch(contentId, newCid => {
 
                   <!-- 附件网格 -->
                   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div
-                      v-for="item in attachments"
-                      :key="item.id"
-                      class="group relative border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
-                    >
+                    <div v-for="item in attachments" :key="item.id" class="group relative border rounded-lg overflow-hidden">
                       <!-- 预览图 -->
                       <div class="aspect-square bg-muted flex items-center justify-center overflow-hidden">
                         <img
@@ -1330,10 +1326,16 @@ watch(contentId, newCid => {
                       <div
                         class="absolute inset-0 top-[calc(100%-40px)] bg-linear-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center gap-1 sm:gap-2 pb-2"
                       >
-                        <Button variant="secondary" size="sm" class="h-7 text-xs px-2" title="复制链接" @click.stop="copyLink(item.url)">
+                        <AdminUiButton
+                          variant="secondary"
+                          size="sm"
+                          class="h-7 text-xs px-2"
+                          title="复制链接"
+                          @click.stop="copyLink(item.url)"
+                        >
                           <Icon name="lucide:copy" class="size-3" />
-                        </Button>
-                        <Button
+                        </AdminUiButton>
+                        <AdminUiButton
                           variant="destructive"
                           size="sm"
                           class="h-7 text-xs px-2"
@@ -1341,7 +1343,7 @@ watch(contentId, newCid => {
                           @click.stop="deleteAttachment(item)"
                         >
                           <Icon name="lucide:unlink" class="size-3" />
-                        </Button>
+                        </AdminUiButton>
                       </div>
 
                       <!-- 信息 -->
@@ -1394,14 +1396,14 @@ watch(contentId, newCid => {
             <div class="space-y-2">
               <Label>发布状态</Label>
               <div class="flex gap-2">
-                <Button :variant="status === 'draft' ? 'default' : 'outline'" class="flex-1" @click="status = 'draft'">
+                <AdminUiButton :variant="status === 'draft' ? 'default' : 'outline'" class="flex-1" @click="status = 'draft'">
                   <Icon name="lucide:file" class="mr-1 sm:mr-2 size-4" />
                   <span class="text-sm">草稿</span>
-                </Button>
-                <Button :variant="status === 'published' ? 'default' : 'outline'" class="flex-1" @click="status = 'published'">
+                </AdminUiButton>
+                <AdminUiButton :variant="status === 'published' ? 'default' : 'outline'" class="flex-1" @click="status = 'published'">
                   <Icon name="lucide:globe" class="mr-1 sm:mr-2 size-4" />
                   <span class="text-sm">发布</span>
-                </Button>
+                </AdminUiButton>
               </div>
             </div>
 
@@ -1492,10 +1494,10 @@ watch(contentId, newCid => {
         <!-- 操作按钮 -->
         <Card>
           <CardContent class="pt-6 space-y-2">
-            <Button class="w-full" size="lg" :disabled="loading || saving" @click="saveNow('manual')">
+            <AdminUiButton class="w-full" size="lg" :disabled="loading || saving" @click="saveNow('manual')">
               <Icon name="lucide:save" class="mr-2 size-4" />
               {{ saving ? "保存中..." : "保存文章" }}
-            </Button>
+            </AdminUiButton>
             <!-- 自动保存/会话过期内联状态（非 toast） -->
             <div class="space-y-1 text-xs">
               <p v-if="saveStatus === 'saving'" class="flex items-center gap-1.5 text-muted-foreground">
@@ -1506,7 +1508,7 @@ watch(contentId, newCid => {
               <p v-else-if="saveStatus === 'error'" class="text-destructive">保存失败，请重试</p>
               <div v-else-if="saveStatus === 'expired'" class="flex items-center justify-between gap-2 text-destructive">
                 <span>登录已过期，内容已暂存本地</span>
-                <Button variant="outline" size="sm" class="h-6 text-xs" @click="saveNow('manual')">重试</Button>
+                <AdminUiButton variant="outline" size="sm" class="h-6 text-xs" @click="saveNow('manual')">重试</AdminUiButton>
               </div>
               <!-- 云端同步指示：仅草稿模式触发，失败要可见（否则用户误以为稿子已同步） -->
               <p v-if="cloudSyncError" class="text-destructive">云端同步失败：{{ cloudSyncError }}</p>
@@ -1514,10 +1516,10 @@ watch(contentId, newCid => {
                 草稿已云同步 {{ formatSavedTime(cloudSyncedAt) }}
               </p>
             </div>
-            <Button variant="outline" class="w-full" size="lg" :disabled="!contentId" @click="openContent">
+            <AdminUiButton variant="outline" class="w-full" size="lg" :disabled="!contentId" @click="openContent">
               <Icon name="lucide:eye" class="mr-2 size-4" />
               查看本文章
-            </Button>
+            </AdminUiButton>
           </CardContent>
         </Card>
       </div>

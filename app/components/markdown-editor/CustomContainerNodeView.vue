@@ -192,7 +192,7 @@ function saveEdit() {
 
 <template>
   <NodeViewWrapper as="div" class="my-3 not-prose">
-    <div class="group relative" :class="selected ? 'rounded-lg ring-2 ring-ring/50' : ''">
+    <div class="group relative" :class="selected ? 'rounded-lg border border-foreground' : 'border border-transparent'">
       <!-- 折叠区块：标题 + 正文内联可编辑 -->
       <div v-if="containerType === 'details'" class="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
         <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 dark:bg-slate-800">
@@ -399,14 +399,14 @@ function saveEdit() {
 
       <!-- hover 操作浮层：编辑源码（URL/参数类与改 callout 变体）+ 删除 -->
       <div
-        class="container-actions pointer-events-none absolute right-1.5 top-1.5 flex gap-0.5 rounded-md bg-background/90 p-0.5 shadow-sm opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
+        class="container-actions pointer-events-none absolute right-1.5 top-1.5 flex gap-0.5 rounded-md border bg-background/90 p-0.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
       >
-        <Button v-if="!isInlineEditable" variant="ghost" size="icon" class="size-6" title="编辑源码" @click.stop="openEditor">
+        <AdminUiButton v-if="!isInlineEditable" variant="ghost" size="icon" class="size-6" title="编辑源码" @click.stop="openEditor">
           <Icon name="lucide:pencil" class="size-3" />
-        </Button>
-        <Button variant="ghost" size="icon" class="size-6" title="删除" @click.stop="deleteNode">
+        </AdminUiButton>
+        <AdminUiButton variant="ghost" size="icon" class="size-6" title="删除" @click.stop="deleteNode">
           <Icon name="lucide:trash-2" class="size-3" />
-        </Button>
+        </AdminUiButton>
       </div>
     </div>
 
@@ -424,8 +424,8 @@ function saveEdit() {
         <Textarea v-model="editingRaw" class="min-h-45 font-mono text-xs" spellcheck="false" />
 
         <DialogFooter>
-          <Button variant="outline" @click="dialogOpen = false">取消</Button>
-          <Button @click="saveEdit">保存</Button>
+          <AdminUiButton variant="outline" @click="dialogOpen = false">取消</AdminUiButton>
+          <AdminUiButton @click="saveEdit">保存</AdminUiButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

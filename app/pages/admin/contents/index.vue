@@ -474,7 +474,7 @@ onMounted(() => {
               }}</TableCell>
               <TableCell class="text-xs whitespace-nowrap">{{ formatDate(row.create_time) }}</TableCell>
               <TableCell class="text-right">
-                <Button
+                <AdminUiButton
                   variant="ghost"
                   size="icon"
                   class="size-7 text-destructive hover:text-destructive"
@@ -484,13 +484,13 @@ onMounted(() => {
                 >
                   <Icon v-if="likesDialogDeleting === row.id" name="lucide:loader-2" class="size-3.5 animate-spin" />
                   <Icon v-else name="lucide:trash-2" class="size-3.5" />
-                </Button>
+                </AdminUiButton>
               </TableCell>
             </TableRow>
           </TableBody>
         </Table>
         <DialogFooter>
-          <Button variant="outline" @click="likesDialogOpen = false">关闭</Button>
+          <AdminUiButton variant="outline" @click="likesDialogOpen = false">关闭</AdminUiButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -502,14 +502,14 @@ onMounted(() => {
         <p class="text-sm text-muted-foreground mt-1">管理所有文章内容</p>
       </div>
       <div class="flex items-center gap-2">
-        <Button v-if="selectedIds.length > 0" variant="destructive" :disabled="deleting" @click="batchDelete">
+        <AdminUiButton v-if="selectedIds.length > 0" variant="destructive" :disabled="deleting" @click="batchDelete">
           <Icon name="lucide:trash-2" class="mr-2 size-4" />
           {{ deleting ? "删除中..." : `删除选中 (${selectedIds.length})` }}
-        </Button>
-        <Button @click="createContent">
+        </AdminUiButton>
+        <AdminUiButton @click="createContent">
           <Icon name="lucide:plus" class="mr-2 size-4" />
           新建文章
-        </Button>
+        </AdminUiButton>
       </div>
     </div>
 
@@ -585,10 +585,10 @@ onMounted(() => {
               </template>
             </ClientOnly>
           </div>
-          <Button variant="outline" @click="clearFilters">
+          <AdminUiButton variant="outline" @click="clearFilters">
             <Icon name="lucide:x" class="mr-2 size-4" />
             清除筛选
-          </Button>
+          </AdminUiButton>
         </div>
       </CardContent>
     </Card>
@@ -704,13 +704,13 @@ onMounted(() => {
             <TableCell>{{ formatDate(content.create_time) }}</TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button variant="ghost" size="icon" class="size-8" title="预览" @click="previewContent(content)">
+                <AdminUiButton variant="ghost" size="icon" class="size-8" title="预览" @click="previewContent(content)">
                   <Icon name="lucide:eye" class="size-4" />
-                </Button>
-                <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="editContent(content.cid)">
+                </AdminUiButton>
+                <AdminUiButton variant="ghost" size="icon" class="size-8" title="编辑" @click="editContent(content.cid)">
                   <Icon name="lucide:pencil" class="size-4" />
-                </Button>
-                <Button
+                </AdminUiButton>
+                <AdminUiButton
                   variant="ghost"
                   size="icon"
                   class="size-8 text-destructive hover:text-destructive"
@@ -718,7 +718,7 @@ onMounted(() => {
                   @click="deleteContent(content.cid)"
                 >
                   <Icon name="lucide:trash-2" class="size-4" />
-                </Button>
+                </AdminUiButton>
               </div>
             </TableCell>
           </TableRow>
@@ -793,13 +793,13 @@ onMounted(() => {
           <div class="flex items-center justify-between pt-2 border-t">
             <span class="text-xs text-muted-foreground">{{ formatDate(content.create_time) }}</span>
             <div class="flex items-center gap-1">
-              <Button variant="ghost" size="icon" class="size-8" title="预览" @click="previewContent(content)">
+              <AdminUiButton variant="ghost" size="icon" class="size-8" title="预览" @click="previewContent(content)">
                 <Icon name="lucide:eye" class="size-4" />
-              </Button>
-              <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="editContent(content.cid)">
+              </AdminUiButton>
+              <AdminUiButton variant="ghost" size="icon" class="size-8" title="编辑" @click="editContent(content.cid)">
                 <Icon name="lucide:pencil" class="size-4" />
-              </Button>
-              <Button
+              </AdminUiButton>
+              <AdminUiButton
                 variant="ghost"
                 size="icon"
                 class="size-8 text-destructive hover:text-destructive"
@@ -807,7 +807,7 @@ onMounted(() => {
                 @click="deleteContent(content.cid)"
               >
                 <Icon name="lucide:trash-2" class="size-4" />
-              </Button>
+              </AdminUiButton>
             </div>
           </div>
         </div>
@@ -817,10 +817,10 @@ onMounted(() => {
       <div v-if="!loading && contents.length === 0" class="text-center py-12">
         <Icon name="lucide:file-text" class="size-12 text-muted-foreground/30 mx-auto mb-4" />
         <p class="text-muted-foreground">暂无文章</p>
-        <Button variant="outline" class="mt-4" @click="createContent">
+        <AdminUiButton variant="outline" class="mt-4" @click="createContent">
           <Icon name="lucide:plus" class="mr-2 size-4" />
           创建第一篇文章
-        </Button>
+        </AdminUiButton>
       </div>
 
       <!-- 分页 - 桌面端 -->
@@ -832,12 +832,12 @@ onMounted(() => {
           <AdminPageSizeSelect v-model="pageSize" />
         </div>
         <div v-if="pagination.totalPages > 1" class="flex items-center gap-2">
-          <Button variant="outline" size="sm" :disabled="pagination.page <= 1" @click="goToPage(pagination.page - 1)">
+          <AdminUiButton variant="outline" size="sm" :disabled="pagination.page <= 1" @click="goToPage(pagination.page - 1)">
             <Icon name="lucide:chevron-left" class="size-4" />
             上一页
-          </Button>
+          </AdminUiButton>
           <div class="flex items-center gap-1">
-            <Button
+            <AdminUiButton
               v-for="(page, pageIndex) in pageRange"
               :key="typeof page === 'number' ? `page-${page}` : `gap-${pageIndex}`"
               :variant="page === pagination.page ? 'default' : 'outline'"
@@ -847,12 +847,17 @@ onMounted(() => {
               @click="typeof page === 'number' && goToPage(page)"
             >
               {{ page }}
-            </Button>
+            </AdminUiButton>
           </div>
-          <Button variant="outline" size="sm" :disabled="pagination.page >= pagination.totalPages" @click="goToPage(pagination.page + 1)">
+          <AdminUiButton
+            variant="outline"
+            size="sm"
+            :disabled="pagination.page >= pagination.totalPages"
+            @click="goToPage(pagination.page + 1)"
+          >
             下一页
             <Icon name="lucide:chevron-right" class="size-4" />
-          </Button>
+          </AdminUiButton>
         </div>
       </div>
 
@@ -867,13 +872,18 @@ onMounted(() => {
         <div class="flex items-center gap-3">
           <AdminPageSizeSelect v-model="pageSize" />
           <div v-if="pagination.totalPages > 1" class="flex items-center gap-1">
-            <Button variant="outline" size="sm" :disabled="pagination.page <= 1" @click="goToPage(pagination.page - 1)">
+            <AdminUiButton variant="outline" size="sm" :disabled="pagination.page <= 1" @click="goToPage(pagination.page - 1)">
               <Icon name="lucide:chevron-left" class="size-4" />
-            </Button>
+            </AdminUiButton>
             <span class="text-sm">{{ pagination.page }}</span>
-            <Button variant="outline" size="sm" :disabled="pagination.page >= pagination.totalPages" @click="goToPage(pagination.page + 1)">
+            <AdminUiButton
+              variant="outline"
+              size="sm"
+              :disabled="pagination.page >= pagination.totalPages"
+              @click="goToPage(pagination.page + 1)"
+            >
               <Icon name="lucide:chevron-right" class="size-4" />
-            </Button>
+            </AdminUiButton>
           </div>
         </div>
       </div>

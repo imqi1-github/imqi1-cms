@@ -264,10 +264,10 @@ onUnmounted(() => {
     <!-- 页面标题 -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
       <h2 class="text-xl sm:text-2xl font-bold">仪表盘</h2>
-      <Button class="w-full sm:w-auto" @click="createContent">
+      <AdminUiButton class="w-full sm:w-auto" @click="createContent">
         <Icon name="lucide:plus" class="mr-2 size-4" />
         新建文章
-      </Button>
+      </AdminUiButton>
     </div>
 
     <!-- 统计卡片骨架屏 -->
@@ -288,7 +288,7 @@ onUnmounted(() => {
 
     <!-- 主要统计卡片 -->
     <div v-else class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-      <Card v-for="card in statCards" :key="card.title" class="hover:shadow-md transition-shadow">
+      <Card v-for="card in statCards" :key="card.title">
         <CardContent class="p-4 sm:p-6">
           <div class="flex items-center justify-between gap-3">
             <div class="flex-1 min-w-0">
@@ -337,7 +337,7 @@ onUnmounted(() => {
         </Card>
       </template>
       <template v-else>
-        <Card v-for="card in additionalStatCards" :key="card.title" class="hover:shadow-md transition-shadow">
+        <Card v-for="card in additionalStatCards" :key="card.title">
           <CardContent class="p-4 sm:p-6">
             <div class="flex items-center justify-between gap-3">
               <div class="flex-1 min-w-0">
@@ -351,7 +351,7 @@ onUnmounted(() => {
         </Card>
 
         <!-- 系统信息卡片 -->
-        <Card class="hover:shadow-md transition-shadow">
+        <Card>
           <CardContent class="p-4 sm:p-6">
             <div class="flex items-center justify-between mb-3">
               <p class="text-sm text-muted-foreground">系统运行时间</p>
@@ -379,9 +379,9 @@ onUnmounted(() => {
         <CardAction>
           <div class="flex items-center gap-2">
             <Badge variant="secondary" class="text-xs">{{ realtimeVisitors.length }} 人在线</Badge>
-            <Button variant="ghost" size="icon" class="size-8" title="刷新" @click="fetchRealtimeVisitors">
+            <AdminUiButton variant="ghost" size="icon" class="size-8" title="刷新" @click="fetchRealtimeVisitors">
               <Icon name="lucide:refresh-cw" class="size-4" />
-            </Button>
+            </AdminUiButton>
           </div>
         </CardAction>
       </CardHeader>
@@ -459,17 +459,17 @@ onUnmounted(() => {
               </div>
               <div class="flex items-center gap-1 sm:gap-2 shrink-0">
                 <Badge variant="outline" class="text-xs">{{ content.status === 1 ? "已发布" : "草稿" }}</Badge>
-                <Button variant="ghost" size="icon" class="size-8" @click="editContent(content.cid)">
+                <AdminUiButton variant="ghost" size="icon" class="size-8" @click="editContent(content.cid)">
                   <Icon name="lucide:pencil" class="size-4" />
-                </Button>
-                <Button
+                </AdminUiButton>
+                <AdminUiButton
                   variant="ghost"
                   size="icon"
                   class="size-8 text-destructive hover:text-destructive"
                   @click="deleteContent(content.cid)"
                 >
                   <Icon name="lucide:trash-2" class="size-4" />
-                </Button>
+                </AdminUiButton>
               </div>
             </div>
           </div>
@@ -479,10 +479,10 @@ onUnmounted(() => {
         <div v-else class="text-center py-8 sm:py-12">
           <Icon name="lucide:file-text" class="size-10 sm:size-12 text-muted-foreground/30 mx-auto mb-4" />
           <p class="text-muted-foreground text-sm">暂无文章</p>
-          <Button variant="outline" class="mt-4" @click="createContent">
+          <AdminUiButton variant="outline" class="mt-4" @click="createContent">
             <Icon name="lucide:plus" class="mr-2 size-4" />
             创建第一篇文章
-          </Button>
+          </AdminUiButton>
         </div>
       </CardContent>
     </Card>
@@ -524,14 +524,14 @@ onUnmounted(() => {
                   <p class="font-medium truncate text-sm">{{ comment.name || "匿名" }}</p>
                   <p class="text-xs text-muted-foreground">{{ formatDateTime(comment.create_time) }}</p>
                 </div>
-                <Button
+                <AdminUiButton
                   variant="ghost"
                   size="icon"
                   class="size-8 text-destructive hover:text-destructive shrink-0"
                   @click="deleteComment(comment.coid)"
                 >
                   <Icon name="lucide:trash-2" class="size-4" />
-                </Button>
+                </AdminUiButton>
               </div>
               <p class="text-sm text-muted-foreground line-clamp-2 mb-2">
                 <EmojiParser :content="comment.content" size="sm" />

@@ -291,26 +291,26 @@ onMounted(() => {
             <CardDescription>管理和配置 RSS 订阅源</CardDescription>
           </div>
           <div class="flex gap-2 max-xs:flex-col">
-            <Button variant="outline" :disabled="taskSubmitting" @click="submitUpdateTask">
+            <AdminUiButton variant="outline" :disabled="taskSubmitting" @click="submitUpdateTask">
               <Icon
                 :name="taskSubmitting ? 'lucide:loader-2' : 'lucide:play'"
                 :class="{ 'animate-spin': taskSubmitting }"
                 class="mr-2 size-4"
               />
               {{ taskSubmitting ? "提交中..." : "提交更新订阅" }}
-            </Button>
-            <Button variant="outline" :disabled="refreshing" @click="refreshData">
+            </AdminUiButton>
+            <AdminUiButton variant="outline" :disabled="refreshing" @click="refreshData">
               <Icon
                 :name="refreshing ? 'lucide:loader-2' : 'lucide:refresh-cw'"
                 :class="{ 'animate-spin': refreshing }"
                 class="mr-2 size-4"
               />
               {{ refreshing ? "刷新中..." : "刷新订阅状态" }}
-            </Button>
-            <Button @click="showAddForm = true">
+            </AdminUiButton>
+            <AdminUiButton @click="showAddForm = true">
               <Icon name="lucide:plus" class="mr-2 size-4" />
               添加订阅
-            </Button>
+            </AdminUiButton>
           </div>
         </div>
       </CardHeader>
@@ -323,8 +323,8 @@ onMounted(() => {
             <Input v-model="newSubscribe.url" type="url" placeholder="RSS URL" required />
             <Input v-model="newSubscribe.avatar" type="url" placeholder="头像 URL（可选）" />
             <div class="flex gap-2">
-              <Button type="submit">添加</Button>
-              <Button type="button" variant="outline" @click="cancelAdd">取消</Button>
+              <AdminUiButton type="submit">添加</AdminUiButton>
+              <AdminUiButton type="button" variant="outline" @click="cancelAdd">取消</AdminUiButton>
             </div>
           </form>
         </div>
@@ -396,8 +396,8 @@ onMounted(() => {
                     <Input v-model="editingSubscribe.url" type="url" placeholder="RSS URL" required />
                     <Input v-model="editingSubscribe.avatar" type="url" placeholder="头像 URL（可选）" />
                     <div class="flex gap-2">
-                      <Button type="submit" :disabled="saveUpdating">保存</Button>
-                      <Button type="button" variant="outline" @click="cancelEdit">取消</Button>
+                      <AdminUiButton type="submit" :disabled="saveUpdating">保存</AdminUiButton>
+                      <AdminUiButton type="button" variant="outline" @click="cancelEdit">取消</AdminUiButton>
                     </div>
                   </form>
                 </TableCell>
@@ -435,17 +435,17 @@ onMounted(() => {
                 </TableCell>
                 <TableCell class="text-right">
                   <div class="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon" class="size-8" @click="openEditForm(sub)">
+                    <AdminUiButton variant="ghost" size="icon" class="size-8" @click="openEditForm(sub)">
                       <Icon name="lucide:pencil" class="size-4" />
-                    </Button>
-                    <Button
+                    </AdminUiButton>
+                    <AdminUiButton
                       variant="ghost"
                       size="icon"
                       class="size-8 text-destructive hover:text-destructive"
                       @click="deleteSubscribe(sub.id)"
                     >
                       <Icon name="lucide:trash-2" class="size-4" />
-                    </Button>
+                    </AdminUiButton>
                   </div>
                 </TableCell>
               </TableRow>
@@ -482,8 +482,8 @@ onMounted(() => {
                 <Input v-model="editingSubscribe.url" type="url" placeholder="RSS URL" required />
                 <Input v-model="editingSubscribe.avatar" type="url" placeholder="头像 URL（可选）" />
                 <div class="flex gap-2">
-                  <Button type="submit" :disabled="saveUpdating">保存</Button>
-                  <Button type="button" variant="outline" @click="cancelEdit">取消</Button>
+                  <AdminUiButton type="submit" :disabled="saveUpdating">保存</AdminUiButton>
+                  <AdminUiButton type="button" variant="outline" @click="cancelEdit">取消</AdminUiButton>
                 </div>
               </form>
             </div>
@@ -514,17 +514,17 @@ onMounted(() => {
               <div class="flex flex-col items-end gap-2">
                 <span class="text-xs text-muted-foreground">{{ formatDate(sub.lastUpdated) }}</span>
                 <div class="flex gap-1">
-                  <Button variant="ghost" size="icon" class="size-8" @click="openEditForm(sub)">
+                  <AdminUiButton variant="ghost" size="icon" class="size-8" @click="openEditForm(sub)">
                     <Icon name="lucide:pencil" class="size-4" />
-                  </Button>
-                  <Button
+                  </AdminUiButton>
+                  <AdminUiButton
                     variant="ghost"
                     size="icon"
                     class="size-8 text-destructive hover:text-destructive"
                     @click="deleteSubscribe(sub.id)"
                   >
                     <Icon name="lucide:trash-2" class="size-4" />
-                  </Button>
+                  </AdminUiButton>
                 </div>
               </div>
             </div>
@@ -535,10 +535,10 @@ onMounted(() => {
         <div v-else-if="hasLoadedSubscribes" class="text-center py-16">
           <Icon name="lucide:rss" class="size-16 text-muted-foreground/30 mx-auto mb-4" />
           <p class="text-muted-foreground">暂无订阅源</p>
-          <Button variant="outline" class="mt-4" @click="showAddForm = true">
+          <AdminUiButton variant="outline" class="mt-4" @click="showAddForm = true">
             <Icon name="lucide:plus" class="mr-2 size-4" />
             添加第一个订阅
-          </Button>
+          </AdminUiButton>
         </div>
       </CardContent>
     </Card>

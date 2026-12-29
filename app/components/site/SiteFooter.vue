@@ -300,7 +300,7 @@ onMounted(() => {
             class="cursor-pointer rounded-full p-1.5 flex items-center justify-center transition-all duration-300 aspect-square size-7.5 max-md:hidden"
             :class="footerBtnShell"
           >
-            <Icon name="lucide:loader-2" aria-hidden="true" class="size-4 text-gray-600 dark:text-gray-300 animate-spin" />
+            <PixelSpinner :cell="3" tone="inherit" class="text-gray-600 dark:text-gray-300" />
           </button>
         </Transition>
       </ClientOnly>
@@ -363,7 +363,7 @@ onMounted(() => {
             class="rounded-full p-2 flex items-center justify-center md:hidden"
             :class="footerBtnShell"
           >
-            <Icon name="lucide:loader-2" aria-hidden="true" class="size-5 text-gray-600 dark:text-gray-300 animate-spin" />
+            <PixelSpinner :cell="3" tone="inherit" class="text-gray-600 dark:text-gray-300" />
           </button>
         </Transition>
       </ClientOnly>

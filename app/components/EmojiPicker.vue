@@ -116,9 +116,7 @@ function insertEmoji(key: string) {
             v-if="panelLoading"
             class="pointer-events-none absolute inset-0 flex items-center justify-center rounded bg-white/60 dark:bg-slate-900/60"
           >
-            <span
-              class="size-5 animate-spin rounded-full border-2 border-slate-300 border-t-blue-500 dark:border-slate-600 dark:border-t-blue-400"
-            />
+            <PixelSpinner :cell="4" />
           </div>
         </div>
       </div>

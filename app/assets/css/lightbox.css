@@ -7,10 +7,7 @@
 
 /* ---------- 滚动锁定（原 html.with-fancybox 的替代） ---------- */
 
-html.with-lightbox {
-  scrollbar-gutter: auto !important;
-}
-
+/* 根滚动条已不占宽度（悬浮自绘），锁滚时无需再补 margin；--lb-scrollbar-width 兜底恒 0。 */
 html.with-lightbox body.lb-hide-scrollbar {
   margin-right: var(--lb-scrollbar-width, 0px) !important;
   overflow: hidden !important;

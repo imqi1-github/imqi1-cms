@@ -53,8 +53,15 @@
     transform: none !important;
   }
 
-  .fadeIn {
+  .fadeIn,
+  .fadeIn-instant {
     animation: none !important;
     transition: none !important;
+  }
+
+  /* ⑤ 像素加载指示器：停住并保持可见 */
+  .pixel-spinner i {
+    animation: none !important;
+    opacity: 0.7 !important;
   }
 }

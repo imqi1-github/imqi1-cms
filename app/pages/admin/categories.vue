@@ -182,10 +182,10 @@ onMounted(() => {
         <h2 class="text-2xl font-bold">分类管理</h2>
         <p class="text-sm text-muted-foreground mt-1">管理文章分类</p>
       </div>
-      <Button @click="showAddModal = true">
+      <AdminUiButton @click="showAddModal = true">
         <Icon name="lucide:plus" class="mr-2 size-4" />
         新建分类
-      </Button>
+      </AdminUiButton>
     </div>
 
     <Card>
@@ -256,7 +256,7 @@ onMounted(() => {
             </TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button
+                <AdminUiButton
                   variant="ghost"
                   size="icon"
                   class="size-8"
@@ -265,11 +265,11 @@ onMounted(() => {
                   @click="viewCategoryContents(category)"
                 >
                   <Icon name="lucide:list" class="size-4" />
-                </Button>
-                <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="openEditModal(category)">
+                </AdminUiButton>
+                <AdminUiButton variant="ghost" size="icon" class="size-8" title="编辑" @click="openEditModal(category)">
                   <Icon name="lucide:pencil" class="size-4" />
-                </Button>
-                <Button
+                </AdminUiButton>
+                <AdminUiButton
                   variant="ghost"
                   size="icon"
                   class="size-8 text-destructive hover:text-destructive"
@@ -278,7 +278,7 @@ onMounted(() => {
                   @click="deleteCategory(category.mid)"
                 >
                   <Icon name="lucide:trash-2" class="size-4" />
-                </Button>
+                </AdminUiButton>
               </div>
             </TableCell>
           </TableRow>
@@ -326,7 +326,7 @@ onMounted(() => {
           </div>
 
           <div class="flex items-center justify-end pt-2 border-t gap-1">
-            <Button
+            <AdminUiButton
               variant="ghost"
               size="icon"
               class="size-8"
@@ -335,11 +335,11 @@ onMounted(() => {
               @click="viewCategoryContents(category)"
             >
               <Icon name="lucide:list" class="size-4" />
-            </Button>
-            <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="openEditModal(category)">
+            </AdminUiButton>
+            <AdminUiButton variant="ghost" size="icon" class="size-8" title="编辑" @click="openEditModal(category)">
               <Icon name="lucide:pencil" class="size-4" />
-            </Button>
-            <Button
+            </AdminUiButton>
+            <AdminUiButton
               variant="ghost"
               size="icon"
               class="size-8 text-destructive hover:text-destructive"
@@ -348,7 +348,7 @@ onMounted(() => {
               @click="deleteCategory(category.mid)"
             >
               <Icon name="lucide:trash-2" class="size-4" />
-            </Button>
+            </AdminUiButton>
           </div>
         </div>
       </div>
@@ -357,10 +357,10 @@ onMounted(() => {
       <div v-if="!loading && categories.length === 0" class="text-center py-12">
         <Icon name="lucide:folder" class="size-12 text-muted-foreground/30 mx-auto mb-4" />
         <p class="text-muted-foreground">暂无分类</p>
-        <Button variant="outline" class="mt-4" @click="showAddModal = true">
+        <AdminUiButton variant="outline" class="mt-4" @click="showAddModal = true">
           <Icon name="lucide:plus" class="mr-2 size-4" />
           创建第一个分类
-        </Button>
+        </AdminUiButton>
       </div>
     </Card>
 
@@ -387,8 +387,8 @@ onMounted(() => {
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" @click="closeAddModal"> 取消 </Button>
-            <Button type="submit">确定</Button>
+            <AdminUiButton type="button" variant="outline" @click="closeAddModal"> 取消 </AdminUiButton>
+            <AdminUiButton type="submit">确定</AdminUiButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -417,8 +417,8 @@ onMounted(() => {
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" @click="closeEditModal"> 取消 </Button>
-            <Button type="submit">保存</Button>
+            <AdminUiButton type="button" variant="outline" @click="closeEditModal"> 取消 </AdminUiButton>
+            <AdminUiButton type="submit">保存</AdminUiButton>
           </DialogFooter>
         </form>
       </DialogContent>

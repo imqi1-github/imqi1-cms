@@ -245,7 +245,7 @@ function clearFilter() {
 
     <!-- 加载占位：客户端重新拉取（如错误重试）时避免空白 -->
     <div v-if="!isLoaded" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <PixelSpinner :cell="7" />
       <p class="ml-3 text-muted-foreground">加载中...</p>
     </div>
 

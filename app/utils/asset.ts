@@ -51,14 +51,20 @@ export function publicAsset(input?: string | null, options: PublicAssetOptions =
  * 开发环境下图片走本地图床而非 CDN，故放行本机来源以便本地联调。
  */
 export function isOwnImageSrc(src: string): boolean {
+  if (!src) return false;
+  // 用固定基准解析：依赖 location 会让 SSR(false)/客户端(true) 结果分叉，触发 crossorigin 水合不匹配
+  const base = "http://localhost/";
   let url: URL;
   try {
-    url = new URL(src, location.href);
+    url = new URL(src, base);
   } catch {
     return false;
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
   const cdnBase = siteConfig.site.cdnUrl || "";
   if (cdnBase && url.origin === new URL(cdnBase).origin) return true;
+  // 相对路径（同源）始终算本站；绝对地址在开发环境放行本机来源
+  const isRelative = !/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(src);
+  if (isRelative) return true;
   return !import.meta.env?.PROD && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
 }

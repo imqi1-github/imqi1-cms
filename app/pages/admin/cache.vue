@@ -363,21 +363,21 @@ async function checkCdnStatus() {
                 <p class="font-medium">全站页面</p>
                 <p class="text-sm text-muted-foreground">刷新根目录下所有页面（首页 + 全部子页）</p>
               </div>
-              <Button variant="outline" :disabled="!cdnReady || purgingAll" @click="purgeAllPages">
+              <AdminUiButton variant="outline" :disabled="!cdnReady || purgingAll" @click="purgeAllPages">
                 <Icon
                   :name="purgingAll ? 'lucide:loader-2' : 'lucide:refresh-cw'"
                   :class="{ 'animate-spin': purgingAll }"
                   class="mr-2 size-4"
                 />
                 {{ purgingAll ? "提交中..." : "刷新" }}
-              </Button>
+              </AdminUiButton>
             </div>
 
             <div class="space-y-2">
               <p class="font-medium">按类别刷新</p>
               <p class="text-sm text-muted-foreground">只刷新某一类前台页面</p>
               <div class="flex flex-wrap gap-2">
-                <Button
+                <AdminUiButton
                   v-for="cat in categories"
                   :key="`cdn-${cat.route}`"
                   variant="outline"
@@ -389,7 +389,7 @@ async function checkCdnStatus() {
                   <Icon v-if="purgingRoute === cat.route" name="lucide:loader-2" class="animate-spin" />
                   <Icon v-else :name="cat.icon" />
                   <span>{{ purgingRoute === cat.route ? "提交中" : cat.label }}</span>
-                </Button>
+                </AdminUiButton>
               </div>
             </div>
 
@@ -399,14 +399,14 @@ async function checkCdnStatus() {
                 <p class="text-sm text-muted-foreground">每行一个完整 URL（需带 https://）</p>
                 <Input v-model="customUrls" class="mt-2" :disabled="!cdnReady" placeholder="https://imqi1.com/content/xxx" />
               </div>
-              <Button variant="outline" :disabled="!cdnReady || purgingUrls" @click="purgeCustomUrls">
+              <AdminUiButton variant="outline" :disabled="!cdnReady || purgingUrls" @click="purgeCustomUrls">
                 <Icon
                   :name="purgingUrls ? 'lucide:loader-2' : 'lucide:eraser'"
                   :class="{ 'animate-spin': purgingUrls }"
                   class="mr-2 size-4"
                 />
                 {{ purgingUrls ? "提交中..." : "刷新" }}
-              </Button>
+              </AdminUiButton>
             </div>
 
             <div v-if="lastCdnJobId" class="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
@@ -414,14 +414,14 @@ async function checkCdnStatus() {
                 最近一次刷新任务号：<code>{{ lastCdnJobId }}</code
                 >（EdgeOne 异步执行，可查执行状态）
               </p>
-              <Button variant="outline" size="sm" :disabled="!cdnReady || checkingStatus" @click="checkCdnStatus">
+              <AdminUiButton variant="outline" size="sm" :disabled="!cdnReady || checkingStatus" @click="checkCdnStatus">
                 <Icon
                   :name="checkingStatus ? 'lucide:loader-2' : 'lucide:circle-help'"
                   :class="{ 'animate-spin': checkingStatus }"
                   class="mr-2 size-4"
                 />
                 {{ checkingStatus ? "查询中..." : "查询状态" }}
-              </Button>
+              </AdminUiButton>
             </div>
 
             <!-- 整站刷新：说明与按钮垂直居中对齐 -->
@@ -432,14 +432,14 @@ async function checkCdnStatus() {
                   整站刷新（purge_all）会清掉站点下所有缓存，CDN 配额消耗大（免费版每天仅 10 次），仅在必要时使用
                 </p>
               </div>
-              <Button variant="destructive" :disabled="!cdnReady || purgingZone" @click="purgeZone">
+              <AdminUiButton variant="destructive" :disabled="!cdnReady || purgingZone" @click="purgeZone">
                 <Icon
                   :name="purgingZone ? 'lucide:loader-2' : 'lucide:flame'"
                   :class="{ 'animate-spin': purgingZone }"
                   class="mr-2 size-4"
                 />
                 {{ purgingZone ? "提交中..." : "整站刷新" }}
-              </Button>
+              </AdminUiButton>
             </div>
           </CardContent>
         </Card>
@@ -481,14 +481,14 @@ async function checkCdnStatus() {
                 数据，包括页面缓存、搜索缓存、图标缓存等。图标与页面在访问后会自动重建，但操作不可撤销，请谨慎。
               </div>
             </div>
-            <Button variant="destructive" :disabled="clearingAll" @click="showAllDialog = true">
+            <AdminUiButton variant="destructive" :disabled="clearingAll" @click="showAllDialog = true">
               <Icon
                 :name="clearingAll ? 'lucide:loader-2' : 'lucide:trash-2'"
                 :class="{ 'animate-spin': clearingAll }"
                 class="mr-2 size-4"
               />
               {{ clearingAll ? "清空中..." : "一键清空全部缓存" }}
-            </Button>
+            </AdminUiButton>
           </CardContent>
         </Card>
 
@@ -507,14 +507,14 @@ async function checkCdnStatus() {
                   热门关键词的结果缓存为 <code>search:&lt;关键词&gt;:&lt;类型&gt;</code>，内容更新后清除
                 </p>
               </div>
-              <Button variant="outline" :disabled="clearingSearch" @click="clearSearchCache">
+              <AdminUiButton variant="outline" :disabled="clearingSearch" @click="clearSearchCache">
                 <Icon
                   :name="clearingSearch ? 'lucide:loader-2' : 'lucide:eraser'"
                   :class="{ 'animate-spin': clearingSearch }"
                   class="mr-2 size-4"
                 />
                 {{ clearingSearch ? "清除中..." : "清除" }}
-              </Button>
+              </AdminUiButton>
             </div>
 
             <!-- 足迹地理位置缓存 -->
@@ -523,14 +523,14 @@ async function checkCdnStatus() {
                 <p class="font-medium">足迹地理位置</p>
                 <p class="text-sm text-muted-foreground">访客分布聚合（<code>custom:footprint</code>），访客分布更新后清除</p>
               </div>
-              <Button variant="outline" :disabled="clearingFootprint" @click="clearFootprint">
+              <AdminUiButton variant="outline" :disabled="clearingFootprint" @click="clearFootprint">
                 <Icon
                   :name="clearingFootprint ? 'lucide:loader-2' : 'lucide:map'"
                   :class="{ 'animate-spin': clearingFootprint }"
                   class="mr-2 size-4"
                 />
                 {{ clearingFootprint ? "清除中..." : "清除" }}
-              </Button>
+              </AdminUiButton>
             </div>
           </CardContent>
         </Card>
@@ -543,7 +543,7 @@ async function checkCdnStatus() {
           </CardHeader>
           <CardContent>
             <div class="flex flex-wrap gap-3">
-              <Button
+              <AdminUiButton
                 v-for="cat in categories"
                 :key="cat.keyword"
                 variant="outline"
@@ -554,7 +554,7 @@ async function checkCdnStatus() {
                 <Icon v-if="clearingPreset === cat.keyword" name="lucide:loader-2" class="animate-spin" />
                 <Icon v-else :name="cat.icon" />
                 <span>{{ clearingPreset === cat.keyword ? "清理中" : cat.label }}</span>
-              </Button>
+              </AdminUiButton>
             </div>
           </CardContent>
         </Card>
@@ -568,14 +568,14 @@ async function checkCdnStatus() {
           <CardContent>
             <div class="flex gap-3">
               <Input v-model="customKeyword" placeholder="例如 sitemap、content、about" @keyup.enter="clearKeyword" />
-              <Button :disabled="clearingKeyword" @click="clearKeyword">
+              <AdminUiButton :disabled="clearingKeyword" @click="clearKeyword">
                 <Icon
                   :name="clearingKeyword ? 'lucide:loader-2' : 'lucide:search'"
                   :class="{ 'animate-spin': clearingKeyword }"
                   class="mr-2 size-4"
                 />
                 {{ clearingKeyword ? "清理中..." : "清理" }}
-              </Button>
+              </AdminUiButton>
             </div>
           </CardContent>
         </Card>
@@ -592,11 +592,11 @@ async function checkCdnStatus() {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" @click="showAllDialog = false">取消</Button>
-          <Button variant="destructive" :disabled="clearingAll" @click="clearAll">
+          <AdminUiButton variant="outline" @click="showAllDialog = false">取消</AdminUiButton>
+          <AdminUiButton variant="destructive" :disabled="clearingAll" @click="clearAll">
             <Icon :name="clearingAll ? 'lucide:loader-2' : 'lucide:trash-2'" :class="{ 'animate-spin': clearingAll }" class="mr-2 size-4" />
             确认清空
-          </Button>
+          </AdminUiButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

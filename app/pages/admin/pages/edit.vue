@@ -755,22 +755,22 @@ onUnmounted(() => {
                     <CardDescription>管理此页面的图片和视频附件</CardDescription>
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <Button :disabled="uploading" @click="handleLivePhotoSelect">
+                    <AdminUiButton :disabled="uploading" @click="handleLivePhotoSelect">
                       <Icon
                         :name="uploading ? 'lucide:loader-2' : 'lucide:aperture'"
                         :class="{ 'animate-spin': uploading }"
                         class="mr-2 size-4"
                       />
                       上传实况照片
-                    </Button>
-                    <Button :disabled="uploading" @click="handleFileSelect">
+                    </AdminUiButton>
+                    <AdminUiButton :disabled="uploading" @click="handleFileSelect">
                       <Icon
                         :name="uploading ? 'lucide:loader-2' : 'lucide:upload'"
                         :class="{ 'animate-spin': uploading }"
                         class="mr-2 size-4"
                       />
                       {{ uploading ? `上传中 ${uploadProgress}%` : "上传附件" }}
-                    </Button>
+                    </AdminUiButton>
                   </div>
                 </div>
               </CardHeader>
@@ -811,11 +811,7 @@ onUnmounted(() => {
 
                   <!-- 附件网格 -->
                   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div
-                      v-for="item in attachments"
-                      :key="item.id"
-                      class="group relative border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
-                    >
+                    <div v-for="item in attachments" :key="item.id" class="group relative border rounded-lg overflow-hidden">
                       <!-- 预览图 -->
                       <div class="aspect-square bg-muted flex items-center justify-center overflow-hidden">
                         <img
@@ -834,10 +830,16 @@ onUnmounted(() => {
                       <div
                         class="absolute inset-0 top-[calc(100%-40px)] bg-linear-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center gap-1 sm:gap-2 pb-2"
                       >
-                        <Button variant="secondary" size="sm" class="h-7 text-xs px-2" title="复制链接" @click.stop="copyLink(item.url)">
+                        <AdminUiButton
+                          variant="secondary"
+                          size="sm"
+                          class="h-7 text-xs px-2"
+                          title="复制链接"
+                          @click.stop="copyLink(item.url)"
+                        >
                           <Icon name="lucide:copy" class="size-3" />
-                        </Button>
-                        <Button
+                        </AdminUiButton>
+                        <AdminUiButton
                           variant="destructive"
                           size="sm"
                           class="h-7 text-xs px-2"
@@ -845,7 +847,7 @@ onUnmounted(() => {
                           @click.stop="deleteAttachment(item)"
                         >
                           <Icon name="lucide:unlink" class="size-3" />
-                        </Button>
+                        </AdminUiButton>
                       </div>
 
                       <!-- 信息 -->
@@ -895,14 +897,14 @@ onUnmounted(() => {
             <div class="space-y-2">
               <Label>发布状态</Label>
               <div class="flex gap-2">
-                <Button :variant="status === 0 ? 'default' : 'outline'" class="flex-1" @click="status = 0">
+                <AdminUiButton :variant="status === 0 ? 'default' : 'outline'" class="flex-1" @click="status = 0">
                   <Icon name="lucide:file" class="mr-1 sm:mr-2 size-4" />
                   <span class="text-sm">草稿</span>
-                </Button>
-                <Button :variant="status === 1 ? 'default' : 'outline'" class="flex-1" @click="status = 1">
+                </AdminUiButton>
+                <AdminUiButton :variant="status === 1 ? 'default' : 'outline'" class="flex-1" @click="status = 1">
                   <Icon name="lucide:globe" class="mr-1 sm:mr-2 size-4" />
                   <span class="text-sm">发布</span>
-                </Button>
+                </AdminUiButton>
               </div>
             </div>
 
@@ -920,10 +922,10 @@ onUnmounted(() => {
         <!-- 操作按钮 -->
         <Card>
           <CardContent class="pt-6 space-y-2">
-            <Button class="w-full" size="lg" :disabled="loading || saving" @click="saveNow('manual')">
+            <AdminUiButton class="w-full" size="lg" :disabled="loading || saving" @click="saveNow('manual')">
               <Icon name="lucide:save" class="mr-2 size-4" />
               {{ saving ? "保存中..." : "保存页面" }}
-            </Button>
+            </AdminUiButton>
             <!-- 自动保存/会话过期内联状态（非 toast） -->
             <div class="space-y-1 text-xs">
               <p v-if="saveStatus === 'saving'" class="flex items-center gap-1.5 text-muted-foreground">
@@ -934,13 +936,13 @@ onUnmounted(() => {
               <p v-else-if="saveStatus === 'error'" class="text-destructive">保存失败，请重试</p>
               <div v-else-if="saveStatus === 'expired'" class="flex items-center justify-between gap-2 text-destructive">
                 <span>登录已过期，内容已暂存本地</span>
-                <Button variant="outline" size="sm" class="h-6 text-xs" @click="saveNow('manual')">重试</Button>
+                <AdminUiButton variant="outline" size="sm" class="h-6 text-xs" @click="saveNow('manual')">重试</AdminUiButton>
               </div>
             </div>
-            <Button variant="outline" class="w-full" size="lg" @click="cancel">
+            <AdminUiButton variant="outline" class="w-full" size="lg" @click="cancel">
               <Icon name="lucide:x" class="mr-2 size-4" />
               取消
-            </Button>
+            </AdminUiButton>
           </CardContent>
         </Card>
       </div>

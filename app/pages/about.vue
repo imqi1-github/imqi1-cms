@@ -61,36 +61,42 @@
 
       <!-- 游山玩水 -->
       <div class="ready ml-[5%] mb-24 max-md:ml-0">
-        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">01</div>
+        <div class="mb-2 flex items-center gap-2 text-blue-600 dark:text-blue-400 text-xs font-bold transition-colors duration-300">
+          <span class="pixel-blocks" aria-hidden="true"><i /><i /></span>01
+        </div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
           游山玩水
         </h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="aspect-video rounded-2xl overflow-hidden relative">
-            <img class="w-full h-full object-cover transition-transform duration-300" :src="publicAsset('/imgs/jixi.webp')" alt="鸡西" />
-            <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
-              <div class="text-xs mb-1 opacity-80">来自</div>
-              <div class="text-lg font-semibold">黑龙江省鸡西市</div>
-            </div>
-          </div>
-          <div class="aspect-video rounded-2xl overflow-hidden relative">
-            <img class="w-full h-full object-cover transition-transform duration-300" :src="publicAsset('/imgs/ysu.webp')" alt="燕山大学" />
-            <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
-              <div class="text-xs mb-1 opacity-80">毕业于</div>
-              <div class="text-lg font-semibold">燕山大学</div>
-            </div>
-          </div>
-          <div class="aspect-video rounded-2xl overflow-hidden relative">
+          <div data-glow class="aspect-video rounded-2xl overflow-hidden relative">
             <img
               class="w-full h-full object-cover transition-transform duration-300"
               :src="publicAsset('/imgs/shenyang.webp')"
               alt="沈阳"
             />
             <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
-              <div class="text-xs mb-1 opacity-80">现居</div>
+              <div class="text-xs mb-1 opacity-80">来自</div>
               <div class="text-lg font-semibold">辽宁省沈阳市</div>
+            </div>
+          </div>
+          <div data-glow class="aspect-video rounded-2xl overflow-hidden relative">
+            <img class="w-full h-full object-cover transition-transform duration-300" :src="publicAsset('/imgs/ysu.webp')" alt="燕山大学" />
+            <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
+              <div class="text-xs mb-1 opacity-80">毕业于</div>
+              <div class="text-lg font-semibold">燕山大学</div>
+            </div>
+          </div>
+          <div data-glow class="aspect-video rounded-2xl overflow-hidden relative">
+            <img
+              class="w-full h-full object-cover transition-transform duration-300"
+              :src="publicAsset('/imgs/guangzhou.webp')"
+              alt="广州"
+            />
+            <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
+              <div class="text-xs mb-1 opacity-80">现居</div>
+              <div class="text-lg font-semibold">广东省广州市</div>
             </div>
           </div>
         </div>
@@ -99,7 +105,9 @@
 
       <!-- 技多不压身 -->
       <div class="ready ml-[32%] mb-24 max-md:ml-0">
-        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">02</div>
+        <div class="mb-2 flex items-center gap-2 text-blue-600 dark:text-blue-400 text-xs font-bold transition-colors duration-300">
+          <span class="pixel-blocks" aria-hidden="true"><i /><i /></span>02
+        </div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
@@ -221,7 +229,9 @@
 
       <!-- 兴趣广泛 -->
       <div class="ready ml-[5%] mb-24 max-md:ml-0">
-        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">03</div>
+        <div class="mb-2 flex items-center gap-2 text-blue-600 dark:text-blue-400 text-xs font-bold transition-colors duration-300">
+          <span class="pixel-blocks" aria-hidden="true"><i /><i /></span>03
+        </div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
@@ -329,7 +339,9 @@
 
       <!-- 16 Personality -->
       <div class="ready ml-[40%] mb-24 max-md:ml-0">
-        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">04</div>
+        <div class="mb-2 flex items-center gap-2 text-blue-600 dark:text-blue-400 text-xs font-bold transition-colors duration-300">
+          <span class="pixel-blocks" aria-hidden="true"><i /><i /></span>04
+        </div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
@@ -345,19 +357,19 @@
               <div class="text-slate-600 dark:text-slate-400 mb-4 transition-colors duration-300">外向 · 直觉 · 情感 · 判断</div>
               <div class="flex flex-wrap gap-2">
                 <span
-                  class="bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-sm px-3 py-1 transition-colors duration-300"
+                  class="bg-slate-200 dark:bg-slate-700 text-slate-600 rounded-lg dark:text-slate-300 text-sm px-3 py-1 transition-colors duration-300"
                   >完美主义</span
                 >
                 <span
-                  class="bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-sm px-3 py-1 transition-colors duration-300"
+                  class="bg-slate-200 dark:bg-slate-700 text-slate-600 rounded-lg dark:text-slate-300 text-sm px-3 py-1 transition-colors duration-300"
                   >志向</span
                 >
                 <span
-                  class="bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-sm px-3 py-1 transition-colors duration-300"
+                  class="bg-slate-200 dark:bg-slate-700 text-slate-600 rounded-lg dark:text-slate-300 text-sm px-3 py-1 transition-colors duration-300"
                   >内在动力</span
                 >
                 <span
-                  class="bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-sm px-3 py-1 transition-colors duration-300"
+                  class="bg-slate-200 dark:bg-slate-700 text-slate-600 rounded-lg dark:text-slate-300 text-sm px-3 py-1 transition-colors duration-300"
                   >领导欲望</span
                 >
               </div>
@@ -397,7 +409,9 @@
 
       <!-- 站点统计 -->
       <div class="ready ml-[5%] mb-24 max-md:ml-0">
-        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">05</div>
+        <div class="mb-2 flex items-center gap-2 text-blue-600 dark:text-blue-400 text-xs font-bold transition-colors duration-300">
+          <span class="pixel-blocks" aria-hidden="true"><i /><i /></span>05
+        </div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
@@ -434,7 +448,9 @@
 
       <!-- 交个朋友 -->
       <div class="ready ml-[50%] mb-24 max-md:ml-0">
-        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">06</div>
+        <div class="mb-2 flex items-center gap-2 text-blue-600 dark:text-blue-400 text-xs font-bold transition-colors duration-300">
+          <span class="pixel-blocks" aria-hidden="true"><i /><i /></span>06
+        </div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
@@ -445,7 +461,7 @@
           <a
             data-glow="pill"
             :href="siteConfig.pages.aboutLinks.email"
-            class="pointer-events-auto flex items-center bg-blue-600 dark:bg-blue-500 border border-slate-200 dark:border-slate-700 rounded-full text-white font-semibold gap-3 px-8 py-4 transition-all duration-200 hover:bg-blue-500 dark:hover:bg-blue-400"
+            class="pointer-events-auto flex items-center bg-blue-600 dark:bg-blue-500 border rounded-full border-slate-200 dark:border-slate-700 text-white font-semibold gap-3 px-8 py-4 transition-all duration-200 hover:bg-blue-500 dark:hover:bg-blue-400"
           >
             <Icon name="ri:mail-line" class="size-4 text-white" mode="svg" />
             发邮件
@@ -454,7 +470,7 @@
             data-glow="pill"
             :href="siteConfig.pages.aboutLinks.website"
             target="_blank"
-            class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200"
+            class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border rounded-full border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200"
           >
             <Icon name="ri:home-line" class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400" mode="svg" />
             主页
@@ -463,7 +479,7 @@
             data-glow="pill"
             :href="siteConfig.pages.aboutLinks.github"
             target="_blank"
-            class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200"
+            class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border rounded-full border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200"
           >
             <Icon name="ri:github-line" class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400" mode="svg" />
             GitHub
@@ -494,7 +510,7 @@
           <NuxtLink
             data-glow
             href="/archiving"
-            class="pointer-events-auto group bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-10 transition-all duration-300 hover:bg-white dark:hover:bg-slate-700"
+            class="pointer-events-auto group bg-slate-100 dark:bg-slate-800 border rounded-2xl border-slate-200 dark:border-slate-700 p-10 transition-all duration-300 hover:bg-white dark:hover:bg-slate-700"
           >
             <div
               class="flex items-center justify-center bg-slate-200 dark:bg-slate-700 rounded-lg text-blue-600 dark:text-blue-400 text-2xl w-16 h-16 mb-16 transition-all duration-300 group-hover:bg-blue-600 group-hover:text-white dark:group-hover:bg-blue-500 group-hover:scale-110"
@@ -511,7 +527,7 @@
           <NuxtLink
             data-glow
             to="/sitemap"
-            class="pointer-events-auto group bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-10 transition-all duration-300 hover:bg-white dark:hover:bg-slate-700"
+            class="pointer-events-auto group bg-slate-100 dark:bg-slate-800 border rounded-2xl border-slate-200 dark:border-slate-700 p-10 transition-all duration-300 hover:bg-white dark:hover:bg-slate-700"
           >
             <div
               class="flex items-center justify-center bg-slate-200 dark:bg-slate-700 rounded-lg text-blue-600 dark:text-blue-400 text-2xl w-16 h-16 mb-16 transition-all duration-300 group-hover:bg-blue-600 group-hover:text-white dark:group-hover:bg-blue-500 group-hover:scale-110"
@@ -528,7 +544,7 @@
           <NuxtLink
             data-glow
             to="/changelogs"
-            class="pointer-events-auto group bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-10 transition-all duration-300 hover:bg-white dark:hover:bg-slate-700"
+            class="pointer-events-auto group bg-slate-100 dark:bg-slate-800 border rounded-2xl border-slate-200 dark:border-slate-700 p-10 transition-all duration-300 hover:bg-white dark:hover:bg-slate-700"
           >
             <div
               class="flex items-center justify-center bg-slate-200 dark:bg-slate-700 rounded-lg text-blue-600 dark:text-blue-400 text-2xl w-16 h-16 mb-16 transition-all duration-300 group-hover:bg-blue-600 group-hover:text-white dark:group-hover:bg-blue-500 group-hover:scale-110"
@@ -963,7 +979,7 @@ onMounted(() => {
         rect.right <= (window.innerWidth || document.documentElement.clientWidth);
 
       if (isInViewport) {
-        el.classList.add("fadeIn");
+        el.classList.add("fadeIn-instant");
         // 立即移除ready类，避免透明度为0的问题
         setTimeout(() => {
           el.classList.remove("ready");
@@ -1115,6 +1131,21 @@ onUnmounted(() => {
   animation-fill-mode: backwards;
 }
 
+/* 首屏可见元素只淡入不位移 */
+.fadeIn-instant {
+  animation: fadeInOnly 0.4s ease;
+  animation-fill-mode: backwards;
+}
+
+@keyframes fadeInOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes slideUp {
   0% {
     opacity: 0;
@@ -1187,7 +1218,8 @@ onUnmounted(() => {
   .ready {
     opacity: 1;
   }
-  .fadeIn {
+  .fadeIn,
+  .fadeIn-instant {
     animation: none;
     transition: none;
   }

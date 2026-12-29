@@ -1,0 +1,37 @@
+/* 像素风前台延伸：与首屏加载器、页面切换瓦片共用点阵 / 色块 / 蓝红配色 */
+:root {
+  --pixel-dot: rgb(15 23 42 / 0.07);
+  --pixel-blue: #2563eb;
+  --pixel-red: #dc2626;
+}
+
+.dark {
+  --pixel-dot: rgb(248 250 252 / 0.07);
+  --pixel-blue: #60a5fa;
+  --pixel-red: #ef4444;
+}
+
+/* 纸面点阵：与 SiteLoader::before 同间距同透明度 */
+.pixel-paper {
+  background-image: radial-gradient(var(--pixel-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* 章节眉标的像素块：前两块蓝色、末块红色（呼应首屏 IM / QI1 配色） */
+.pixel-blocks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+}
+
+.pixel-blocks i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  background: var(--pixel-blue);
+}
+
+.pixel-blocks i:last-child {
+  background: var(--pixel-red);
+}

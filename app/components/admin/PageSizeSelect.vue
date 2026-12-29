@@ -87,8 +87,8 @@ function cancelCustom() {
         @keydown.esc="cancelCustom"
       />
       <span class="whitespace-nowrap text-xs text-muted-foreground">{{ ADMIN_PAGE_SIZE_MIN }}-{{ ADMIN_PAGE_SIZE_MAX }} 条/页</span>
-      <Button size="sm" class="h-8 px-2" @click="applyCustom">确定</Button>
-      <Button variant="ghost" size="sm" class="h-8 px-2" @click="cancelCustom">取消</Button>
+      <AdminUiButton size="sm" class="h-8 px-2" @click="applyCustom">确定</AdminUiButton>
+      <AdminUiButton variant="ghost" size="sm" class="h-8 px-2" @click="cancelCustom">取消</AdminUiButton>
     </template>
   </div>
 </template>

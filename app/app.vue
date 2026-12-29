@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { printWelcomeBanner } from "#shared/welcome-banner";
+import { prefersReducedMotion } from "~/composables/useReducedMotion";
 import { siteConfig } from "~~/site.config";
 
 const route = useRoute();
@@ -14,6 +15,79 @@ useScrollbarTheme();
 // 判断是否是前台页面（非后台）
 const isFrontend = computed(() => !route.path.startsWith("/admin") && route.path !== "/login");
 const showFirstLoading = ref(true);
+// 页面已就绪 → 加载器进度冲 100% 并播放像素网格揭示
+const firstLoadingReady = ref(false);
+const firstLoadingDone = ref(false);
+
+function revealScrollElements() {
+  document.querySelectorAll("[data-scroll-reveal]:not([data-revealed])").forEach(el => {
+    // 首屏内元素只淡入不位移（此时 translateY 仍待归零，用位移量反推原位置）
+    const shift = Number.parseFloat((el as HTMLElement).style.getPropertyValue("--scroll-reveal-y")) || 30;
+    const rect = el.getBoundingClientRect();
+    const docTop = rect.top + window.scrollY - shift;
+    const docBottom = rect.bottom + window.scrollY - shift;
+    if (docTop < window.innerHeight && docBottom > 0) el.setAttribute("data-no-transform", "");
+    el.setAttribute("data-revealed", "");
+  });
+}
+
+// 页面切换像素瓦片：cover 盖住旧页 → 新页就绪 → reveal 露出新页
+const tilesPhase = ref<"idle" | "cover" | "reveal">("idle");
+let tilesCovered = false;
+let pendingTileReveal = false;
+
+function startTileTransition() {
+  if (prefersReducedMotion()) return;
+  tilesCovered = false;
+  pendingTileReveal = false;
+  tilesPhase.value = "cover";
+}
+
+function onTilesCovered() {
+  tilesCovered = true;
+  if (pendingTileReveal) {
+    pendingTileReveal = false;
+    tilesPhase.value = "reveal";
+  }
+}
+
+function onTilesFinished() {
+  tilesCovered = false;
+  pendingTileReveal = false;
+  tilesPhase.value = "idle";
+}
+
+function revealTileTransition() {
+  if (tilesPhase.value === "idle") return;
+  if (tilesCovered) {
+    tilesPhase.value = "reveal";
+  } else {
+    pendingTileReveal = true;
+  }
+}
+
+// 网格揭示播完：卸载加载器再显示正文
+function onFirstLoadingDone() {
+  revealScrollElements();
+  firstLoadingDone.value = true;
+  showFirstLoading.value = false;
+  window.removeEventListener("keydown", onFirstLoadingKeydown);
+}
+
+// 点击遮罩 / 按 Esc：立即完成（跳过揭幕过程）
+function skipFirstLoading() {
+  if (firstLoadingDone.value) return;
+  revealScrollElements();
+  firstLoadingDone.value = true;
+  showFirstLoading.value = false;
+  window.removeEventListener("keydown", onFirstLoadingKeydown);
+}
+
+function onFirstLoadingKeydown(event: KeyboardEvent) {
+  if ((event.key === "Escape" || event.key === "Esc") && showFirstLoading.value) {
+    skipFirstLoading();
+  }
+}
 
 // 页面加载状态
 const showPageLoading = ref(false);
@@ -23,9 +97,6 @@ let loadingTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
 // 页面过渡状态
 const isPageTransitioning = ref(false);
 const mainOpacity = ref(1);
-// 渐出/渐入的位移量：非「全屏固定页」间导航叠加（首页 hero fixed 视差 / 地图全屏 section，由 navSkipsTranslate 控制跳过）
-const mainTranslateY = ref(0);
-const TRANSLATE_Y = siteConfig.pages.transition.translateY;
 let transitionStartTime = 0;
 let fadeOutTimer: ReturnType<typeof setTimeout> | null = null;
 const FADE_OUT_DURATION = siteConfig.pages.transition.fadeDuration; // 淡出动画时长
@@ -33,20 +104,12 @@ const FADE_OUT_DURATION = siteConfig.pages.transition.fadeDuration; // 淡出动
 // 监听页面开始加载
 const nuxtApp = useNuxtApp();
 
-// 在导航最早期（beforeEach）预算「是否跳过位移」——这里同时启动渐出，
-// 必须用 from/to 显式判定；若改用响应式 route.path，渐出启动那一刻它可能已是新页，
-// 会在离开这些页面瞬间把 transform 挂到仍渲染旧页的 <main> 上致闪烁。
-// 全屏固定页（首页 hero fixed 视差 / 地图 h-svh 全屏 section）：任何祖先 transform 都会为后代
-// fixed/absolute 创建包含块破坏视口定位，或让全屏内容整体上下错位，故涉及这些页面的导航全程不位移。
-const NO_TRANSLATE_PATHS = new Set(["/", "/map"]);
-const skipsTranslate = (path: string) => NO_TRANSLATE_PATHS.has(path);
 const router = useRouter();
-let navSkipsTranslate = false;
 // 最近一次触发渐出的目标 path。afterEach 失败回滚时比对它：只有当失败的导航仍是
 // 最近一次渐出目标、且没有更新的导航接手时才回滚，避免「旧导航失败」误伤「新导航过渡」。
 let pendingFadePath: string | null = null;
 
-// 启动渐出：#main 透明度置 0、（非全屏固定页）下移。由 router.beforeEach 调用，
+// 启动渐出：#main 透明度置 0。由 router.beforeEach 调用，
 // 让点击瞬间就渐出——不必等 Vue Router 下载新页 chunk、跑 setup 挂起 Suspense。
 // （原实现挂在 page:start，而 page:start 绑在 Suspense onPending，要等 chunk 下完才触发，
 //  生产环境首访每页都要现下 JS/CSS chunk，且导航按钮用 router.push 无 NuxtLink 预取，
@@ -67,10 +130,9 @@ function startFadeOut() {
   showLoadingTimeout.value = false;
   isPageTransitioning.value = true;
   transitionStartTime = Date.now();
+  startTileTransition();
 
-  // 立即开始淡出（涉及首页/地图等全屏固定页则不位移，保护 hero 与全屏布局）
   mainOpacity.value = 0;
-  mainTranslateY.value = navSkipsTranslate ? 0 : TRANSLATE_Y;
 
   // 设置定时器，500ms 后显示加载提示（超过 fadeDuration，渐出期不会误显）
   loadingTimeoutTimer = setTimeout(() => {
@@ -92,12 +154,13 @@ function cancelFadeOut() {
   showPageLoading.value = false;
   showLoadingTimeout.value = false;
   isPageTransitioning.value = false;
+  tilesPhase.value = "idle";
+  tilesCovered = false;
+  pendingTileReveal = false;
   mainOpacity.value = 1;
-  mainTranslateY.value = 0;
 }
 
 router.beforeEach((to, from) => {
-  navSkipsTranslate = skipsTranslate(from.path) || skipsTranslate(to.path);
   // 仅客户端 SPA 导航触发（首屏 hydration 走 first-loading 遮罩，无旧页可渐出），
   // 且路径真正变化时才渐出（hash/query-only 不触发，与原 page:start 行为一致）。
   if (import.meta.client && !nuxtApp.isHydrating && to.path !== from.path) {
@@ -147,12 +210,11 @@ nuxtApp.hook("page:finish", () => {
   function finishPageTransition() {
     // 等待 Vue 更新 DOM 后再淡入，避免样式冲突
     nextTick(() => {
-      // 重置状态，触发淡入动画（渐出若设了位移，此处 14→0 即「向上移动」渐入）
       showLoadingTimeout.value = false;
       showPageLoading.value = false;
       isPageTransitioning.value = false;
       mainOpacity.value = 1;
-      mainTranslateY.value = 0;
+      revealTileTransition();
     });
   }
 });
@@ -185,13 +247,19 @@ useHead({
         function hide(){
           var el=document.getElementById('first-loading');
           if(!el)return;
+          document.documentElement.classList.remove('site-loader-active');
           var els=document.querySelectorAll('[data-scroll-reveal]:not([data-revealed])');
           for(var i=0;i<els.length;i++){els[i].setAttribute('data-revealed','');}
           el.style.display='none';
         }
+        document.addEventListener('click',function(e){
+          var t=e.target;
+          while(t&&t!==document){ if(t.id==='first-loading'){hide();return;} t=t.parentNode; }
+        },true);
         document.addEventListener('keydown',function(e){
           if((e.key==='Escape'||e.key==='Esc')&&document.getElementById('first-loading')){hide();}
         });
+        setTimeout(hide,15000);
         window.addEventListener('load',function(){setTimeout(hide,10000);});
       })();`,
     },
@@ -244,58 +312,24 @@ watch(
 );
 
 onMounted(() => {
-  // 页面加载完成后，延迟隐藏首次加载遮罩
-  showFirstLoading.value = false;
-
+  if (prefersReducedMotion()) {
+    skipFirstLoading();
+  } else {
+    // 首屏加载完成（已达 onMounted）：驱动加载器冲向 100% 并播放网格揭示
+    firstLoadingReady.value = true;
+    window.addEventListener("keydown", onFirstLoadingKeydown);
+  }
   printWelcomeBanner();
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onFirstLoadingKeydown);
 });
 </script>
 
 <template>
-  <!-- 首次加载遮罩 -->
-  <Transition name="first-loading">
-    <div
-      v-if="showFirstLoading && isFrontend"
-      id="first-loading"
-      class="fixed inset-0 z-9999 flex cursor-pointer select-none items-center justify-center bg-white dark:bg-slate-950"
-      onclick="
-        const fadeElements = document.querySelectorAll('[data-scroll-reveal]:not([data-revealed])');
-        fadeElements.forEach(el => {
-          el.setAttribute('data-revealed', '');
-        });
-        this.style.display = 'none';
-      "
-    >
-      <div class="flex flex-col items-center gap-7">
-        <!-- 品牌 wordmark：字母依次呼吸上跳，QI1 保持红色 -->
-        <div class="flex items-end gap-0.5 font-serif text-5xl font-black tracking-tight max-md:text-4xl">
-          <span class="loading-letter text-slate-900 dark:text-white">I</span>
-          <span class="loading-letter text-slate-900 dark:text-white">M</span>
-          <span class="loading-letter text-red-600 dark:text-red-500">Q</span>
-          <span class="loading-letter text-red-600 dark:text-red-500">I</span>
-          <span class="loading-letter text-red-600 dark:text-red-500">1</span>
-          <span class="ml-1 text-xl font-bold text-slate-400 dark:text-slate-600">.COM</span>
-        </div>
-
-        <!-- 自定义扫描进度条：彗星拖尾从左掠过 -->
-        <div class="relative h-1 w-52 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800/80 max-md:w-44">
-          <div
-            class="loading-comet absolute inset-y-0 left-0 w-2/5 rounded-full bg-linear-to-r from-transparent via-blue-500 to-violet-500 shadow-[0_0_10px_rgba(59,130,246,0.65)]"
-          />
-        </div>
-
-        <!-- 文字提示（省略号循环） -->
-        <p class="text-sm text-slate-500 dark:text-slate-400 font-serif">正在加载中<span class="loading-ellipsis" /></p>
-      </div>
-
-      <!-- 兜底提示：加载耗时较长时淡入，告知可点击 / Esc 跳过（点击事件冒泡至遮罩 onclick） -->
-      <p
-        class="loading-skip-hint absolute bottom-8 left-1/2 -translate-x-1/2 text-center font-serif text-xs text-slate-400 dark:text-slate-600"
-      >
-        加载未完成？点击任意处或按 Esc 跳过
-      </p>
-    </div>
-  </Transition>
+  <!-- 首次加载：全屏像素网格揭示，结束后露出正文 -->
+  <SiteLoader v-if="showFirstLoading && isFrontend" :ready="firstLoadingReady" @done="onFirstLoadingDone" @skip="skipFirstLoading" />
 
   <!-- 前台布局：Header 和 Footer 不刷新 -->
   <template v-if="isFrontend">
@@ -312,15 +346,14 @@ onMounted(() => {
         tabindex="-1"
         class="bg-white dark:bg-slate-950 flex pt-20 px-5 pb-10 grow z-1"
         :style="{
-          transition: `opacity ${siteConfig.pages.transition.fadeDuration}ms ease, transform ${siteConfig.pages.transition.fadeDuration}ms ease`,
+          transition: `opacity ${siteConfig.pages.transition.fadeDuration}ms ease`,
           opacity: mainOpacity,
-          // 位移为 0 时不渲染 transform（避免稳态 translateY(0) 创建包含块破坏后代 fixed 定位）
-          transform: mainTranslateY ? `translateY(${mainTranslateY}px)` : undefined,
         }"
       >
         <NuxtPage class="font-serif font-[450] grow min-w-0" />
       </main>
       <SiteFooter class="font-serif font-[450]" />
+      <PageTiles :phase="tilesPhase" @covered="onTilesCovered" @finished="onTilesFinished" />
     </div>
   </template>
 
@@ -333,9 +366,7 @@ onMounted(() => {
        提示落在空白背景上；后台 <NuxtPage> 无渐出，旧页仍可见，叠加提示会和页面内容重叠，故后台不显。 -->
   <div v-if="showLoadingTimeout && isFrontend" class="fixed inset-0 z-40 pointer-events-none flex items-center justify-center">
     <div class="flex items-center gap-4">
-      <div class="animate-spin">
-        <Icon name="lucide:loader-2" class="size-5 text-blue-600 dark:text-blue-400" mode="svg" />
-      </div>
+      <PixelSpinner :cell="6" tone="brand" />
       <div>
         <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 font-serif">页面加载中...</h3>
       </div>
@@ -345,141 +376,15 @@ onMounted(() => {
   <Toaster />
   <LazyContextMenu class="right-button" />
   <FrontNotification />
+  <!-- 悬浮滚动条：根滚动条不占宽度，右侧自绘细条 -->
+  <OverlayScrollbar />
   <!-- 全局图片灯箱：渲染进 <dialog> top layer，故放在 <main> 之外也无需担心祖先 transform -->
   <Lightbox />
 </template>
 
 <style scoped>
-/* 首次加载遮罩：提升合成层，让 opacity 渐隐在合成线程运行。
-   首页水合尾段主线程仍有微任务洪峰（约 283ms），若不提升，遮罩 0.3s 渐隐
-   期间主线程一忙就掉帧；提升后合成线程独立插值，主线程繁忙不再卡顿。 */
+/* 首次加载遮罩：提升合成层，降低低端设备上的退化 */
 #first-loading {
   will-change: opacity;
-}
-
-/* 首次加载遮罩过渡动画 */
-.first-loading-enter-active,
-.first-loading-leave-active {
-  transition: opacity 0.5s ease;
-}
-
-.first-loading-enter-from,
-.first-loading-leave-to {
-  opacity: 0;
-}
-
-.first-loading-enter-to,
-.first-loading-leave-from {
-  opacity: 1;
-}
-
-/* 首次加载遮罩的淡出效果 */
-.first-loading-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-/* 品牌 wordmark：字母依次呼吸上跳 */
-.loading-letter {
-  display: inline-block;
-  animation: loading-letter-pulse 1.4s ease-in-out infinite;
-}
-
-.loading-letter:nth-child(1) {
-  animation-delay: 0s;
-}
-
-.loading-letter:nth-child(2) {
-  animation-delay: 0.1s;
-}
-
-.loading-letter:nth-child(3) {
-  animation-delay: 0.2s;
-}
-
-.loading-letter:nth-child(4) {
-  animation-delay: 0.3s;
-}
-
-.loading-letter:nth-child(5) {
-  animation-delay: 0.4s;
-}
-
-@keyframes loading-letter-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: translateY(0);
-  }
-
-  50% {
-    opacity: 1;
-    transform: translateY(-5px);
-  }
-}
-
-/* 扫描进度条：彗星拖尾从左掠到右 */
-.loading-comet {
-  animation: loading-comet-sweep 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-@keyframes loading-comet-sweep {
-  0% {
-    transform: translateX(-100%);
-  }
-
-  100% {
-    transform: translateX(330%);
-  }
-}
-
-/* 省略号循环：. → .. → ... */
-.loading-ellipsis::after {
-  content: "...";
-  animation: loading-ellipsis 1.4s steps(1, end) infinite;
-}
-
-@keyframes loading-ellipsis {
-  0% {
-    content: "";
-  }
-
-  33% {
-    content: ".";
-  }
-
-  66% {
-    content: "..";
-  }
-
-  100% {
-    content: "...";
-  }
-}
-
-/* 兜底提示：加载耗时较长（2.5s）后才淡入，快加载场景用户不会看到 */
-.loading-skip-hint {
-  opacity: 0;
-  animation: loading-hint-fade-in 0.6s ease 2.5s forwards;
-}
-
-@keyframes loading-hint-fade-in {
-  to {
-    opacity: 1;
-  }
-}
-
-/* 尊重「减少动态效果」无障碍偏好 */
-@media (prefers-reduced-motion: reduce) {
-  .loading-letter,
-  .loading-comet,
-  .loading-ellipsis::after,
-  .loading-skip-hint {
-    animation: none;
-  }
-
-  .loading-letter,
-  .loading-skip-hint {
-    opacity: 1;
-  }
 }
 </style>

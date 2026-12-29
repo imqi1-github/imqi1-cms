@@ -410,14 +410,20 @@ onMounted(() => {
         </p>
       </div>
       <div class="flex items-center gap-2 w-full sm:w-auto">
-        <Button v-if="filterCid" variant="outline" class="flex-1 sm:flex-none" @click="clearFilter">
+        <AdminUiButton v-if="filterCid" variant="outline" class="flex-1 sm:flex-none" @click="clearFilter">
           <Icon name="lucide:x" class="mr-2 size-4" />
           显示所有评论
-        </Button>
-        <Button v-if="selectedIds.length > 0" variant="destructive" :disabled="deleting" class="flex-1 sm:flex-none" @click="batchDelete">
+        </AdminUiButton>
+        <AdminUiButton
+          v-if="selectedIds.length > 0"
+          variant="destructive"
+          :disabled="deleting"
+          class="flex-1 sm:flex-none"
+          @click="batchDelete"
+        >
           <Icon name="lucide:trash-2" class="mr-2 size-4" />
           {{ deleting ? "删除中..." : `删除选中 (${selectedIds.length})` }}
-        </Button>
+        </AdminUiButton>
       </div>
     </div>
 
@@ -524,7 +530,7 @@ onMounted(() => {
                 <p class="max-w-md line-clamp-2"><EmojiParser :content="comment.content" size="sm" /></p>
               </TableCell>
               <TableCell>
-                <Button
+                <AdminUiButton
                   variant="ghost"
                   size="sm"
                   class="h-auto p-1 justify-start text-left font-normal hover:bg-muted"
@@ -532,7 +538,7 @@ onMounted(() => {
                 >
                   <Icon name="lucide:filter" class="size-3 mr-1 shrink-0" />
                   <span class="text-sm truncate">{{ getContentTitle(comment) }}</span>
-                </Button>
+                </AdminUiButton>
               </TableCell>
               <TableCell>
                 <Badge :variant="getStatusInfo(comment.status).variant">
@@ -547,9 +553,9 @@ onMounted(() => {
                 <div class="flex items-center justify-end gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger as-child>
-                      <Button variant="ghost" size="icon" class="size-8">
+                      <AdminUiButton variant="ghost" size="icon" class="size-8">
                         <Icon name="lucide:more-horizontal" class="size-4" />
-                      </Button>
+                      </AdminUiButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem @click="openEditDialog(comment)">
@@ -646,7 +652,7 @@ onMounted(() => {
                 <EmojiParser :content="comment.content" size="sm" />
               </p>
               <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground items-center">
-                <Button
+                <AdminUiButton
                   variant="ghost"
                   size="sm"
                   class="h-auto p-0.5 justify-start text-left font-normal hover:bg-muted"
@@ -654,7 +660,7 @@ onMounted(() => {
                 >
                   <Icon name="lucide:filter" class="size-3 mr-1 shrink-0" />
                   <span class="truncate">{{ getContentTitle(comment) }}</span>
-                </Button>
+                </AdminUiButton>
                 <span>{{ formatDate(comment.create_time) }} · {{ formatCommentMeta(comment) }}</span>
                 <span>{{ comment.ip }}</span>
               </div>
@@ -664,9 +670,9 @@ onMounted(() => {
             <div class="flex items-center justify-end pl-9 pt-2 border-t">
               <DropdownMenu>
                 <DropdownMenuTrigger as-child>
-                  <Button variant="ghost" size="icon" class="size-8">
+                  <AdminUiButton variant="ghost" size="icon" class="size-8">
                     <Icon name="lucide:more-horizontal" class="size-4" />
-                  </Button>
+                  </AdminUiButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem @click="openEditDialog(comment)">
@@ -761,7 +767,7 @@ onMounted(() => {
                 <EmojiParser :content="comment.content" size="sm" />
               </p>
               <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground items-center overflow-hidden">
-                <Button
+                <AdminUiButton
                   variant="ghost"
                   size="sm"
                   class="h-auto p-0.5 justify-start text-left font-normal hover:bg-muted"
@@ -769,7 +775,7 @@ onMounted(() => {
                 >
                   <Icon name="lucide:filter" class="size-3 mr-1 shrink-0" />
                   <span class="truncate">{{ getContentTitle(comment) }}</span>
-                </Button>
+                </AdminUiButton>
                 <span>{{ formatDate(comment.create_time) }} · {{ formatCommentMeta(comment) }}</span>
                 <span>{{ comment.ip }}</span>
               </div>
@@ -779,9 +785,9 @@ onMounted(() => {
             <div class="flex items-center justify-end pl-7 sm:pl-9 pt-2 border-t">
               <DropdownMenu>
                 <DropdownMenuTrigger as-child>
-                  <Button variant="ghost" size="icon" class="size-8">
+                  <AdminUiButton variant="ghost" size="icon" class="size-8">
                     <Icon name="lucide:more-horizontal" class="size-4" />
-                  </Button>
+                  </AdminUiButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem @click="openEditDialog(comment)">
@@ -828,12 +834,18 @@ onMounted(() => {
           <AdminPageSizeSelect v-model="pageSize" />
         </div>
         <div v-if="pagination.totalPages > 1" class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center">
-          <Button variant="outline" size="sm" :disabled="pagination.page <= 1" class="h-8 px-2" @click="goToPage(pagination.page - 1)">
+          <AdminUiButton
+            variant="outline"
+            size="sm"
+            :disabled="pagination.page <= 1"
+            class="h-8 px-2"
+            @click="goToPage(pagination.page - 1)"
+          >
             <Icon name="lucide:chevron-left" class="size-4" />
             <span class="hidden sm:inline ml-1">上一页</span>
-          </Button>
+          </AdminUiButton>
           <div class="flex items-center gap-1">
-            <Button
+            <AdminUiButton
               v-for="page in pageRange"
               :key="page"
               :variant="page === pagination.page ? 'default' : 'outline'"
@@ -843,9 +855,9 @@ onMounted(() => {
               @click="typeof page === 'number' && goToPage(page)"
             >
               {{ page }}
-            </Button>
+            </AdminUiButton>
           </div>
-          <Button
+          <AdminUiButton
             variant="outline"
             size="sm"
             :disabled="pagination.page >= pagination.totalPages"
@@ -854,7 +866,7 @@ onMounted(() => {
           >
             <span class="hidden sm:inline mr-1">下一页</span>
             <Icon name="lucide:chevron-right" class="size-4" />
-          </Button>
+          </AdminUiButton>
         </div>
       </div>
     </Card>
@@ -909,7 +921,7 @@ onMounted(() => {
               v-model="editForm.content"
               :floating="false"
               placeholder="评论内容"
-              class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+              class="border-input placeholder:text-muted-foreground focus-visible:border-foreground aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
             />
             <div class="flex justify-end">
               <EmojiPicker @insert="key => editContentRef?.insertEmoji(key)" />
@@ -917,11 +929,11 @@ onMounted(() => {
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" @click="editDialogOpen = false"> 取消 </Button>
-          <Button @click="saveEdit">
+          <AdminUiButton variant="outline" @click="editDialogOpen = false"> 取消 </AdminUiButton>
+          <AdminUiButton @click="saveEdit">
             <Icon name="lucide:save" class="mr-2 size-4" />
             保存
-          </Button>
+          </AdminUiButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -74,6 +74,7 @@ const bands = computed<MarqueeItem[][]>(() =>
     <div class="sticky top-0 h-svh overflow-hidden">
       <!-- ── 词带背景 ───────────────────────────────────────────── -->
       <div class="absolute inset-0 z-0">
+        <div class="pixel-paper pointer-events-none absolute inset-0" />
         <div class="pointer-events-none absolute inset-0 hero-glow" />
 
         <!-- 第一排：分类；第二排：标签。容器不能设 pointer-events-none / aria-hidden，
@@ -102,7 +103,7 @@ const bands = computed<MarqueeItem[][]>(() =>
 
         <!-- 站名取自站点信息 -->
         <h1 class="text-[clamp(3rem,12vw,9rem)] leading-[0.9] font-black tracking-tighter text-slate-900 dark:text-white">
-          IM<span class="text-blue-600 dark:text-blue-500">QI1</span>
+          IM<span class="text-red-600 dark:text-red-500">QI1</span>
         </h1>
 
         <!-- 联系/入口图标行 -->

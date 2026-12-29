@@ -132,13 +132,24 @@ function goToPage(newPage: number) {
 }
 
 const hideFadeElements = (includeEntryFade = false) => {
-  // 减少动效偏好下不隐藏：内容直接可见，避免「先消失再出现」的闪烁
   if (prefersReducedMotion()) return;
   const selector = includeEntryFade ? ".fade-in-element, .entry-fade-element" : ".fade-in-element";
 
   document.querySelectorAll<HTMLElement>(selector).forEach(el => {
+    const shifted = el.classList.contains("translate-y-8");
+    const rect = el.getBoundingClientRect();
+    const offset = shifted ? 32 : 0;
+    const docTop = rect.top + window.scrollY - offset;
+    const docBottom = rect.bottom + window.scrollY - offset;
+    const keepStill = docTop < window.innerHeight && docBottom > 0;
+
+    // 无过渡地摆到初态，避免隐藏瞬间的可见跳动
+    el.style.transition = "none";
     el.classList.remove("opacity-100", "translate-y-0", "translate-y-8");
-    el.classList.add("opacity-0", "translate-y-8");
+    if (!keepStill) el.classList.add("translate-y-8");
+    void el.offsetHeight;
+    el.style.transition = "";
+    el.classList.add("opacity-0");
   });
 };
 
@@ -149,8 +160,10 @@ function triggerFadeIn(includeEntryFade = false) {
       const selector = includeEntryFade ? ".fade-in-element, .entry-fade-element" : ".fade-in-element";
 
       document.querySelectorAll<HTMLElement>(selector).forEach(el => {
+        const shifted = el.classList.contains("translate-y-8");
         el.classList.remove("opacity-0", "translate-y-8");
-        el.classList.add("opacity-100", "translate-y-0");
+        el.classList.add("opacity-100");
+        if (shifted) el.classList.add("translate-y-0");
       });
     });
   });

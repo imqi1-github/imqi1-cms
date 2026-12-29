@@ -318,14 +318,14 @@ onMounted(async () => {
         <p class="text-sm text-muted-foreground mt-1">管理图片和视频附件</p>
       </div>
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <Button :disabled="uploading" @click="handleLivePhotoSelect">
+        <AdminUiButton :disabled="uploading" @click="handleLivePhotoSelect">
           <Icon :name="uploading ? 'lucide:loader-2' : 'lucide:aperture'" :class="{ 'animate-spin': uploading }" class="mr-2 size-4" />
           上传实况照片
-        </Button>
-        <Button :disabled="uploading" @click="handleFileSelect">
+        </AdminUiButton>
+        <AdminUiButton :disabled="uploading" @click="handleFileSelect">
           <Icon :name="uploading ? 'lucide:loader-2' : 'lucide:upload'" :class="{ 'animate-spin': uploading }" class="mr-2 size-4" />
           {{ uploading ? `上传中 ${uploadProgress}%` : "上传附件" }}
-        </Button>
+        </AdminUiButton>
       </div>
     </div>
 
@@ -379,20 +379,16 @@ onMounted(async () => {
           <Icon name="lucide:paperclip" class="size-16 text-muted-foreground/30 mx-auto mb-4" />
           <p class="text-muted-foreground text-lg mb-2">暂无附件</p>
           <p class="text-sm text-muted-foreground mb-4">可直接在本页上传附件，之后可在附件详情页关联文章或页面</p>
-          <Button @click="handleFileSelect">
+          <AdminUiButton @click="handleFileSelect">
             <Icon name="lucide:upload" class="mr-2 size-4" />
             上传附件
-          </Button>
+          </AdminUiButton>
         </div>
 
         <!-- 附件网格 -->
         <div v-else>
           <div class="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            <div
-              v-for="item in attachments"
-              :key="item.id"
-              class="group relative border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
-            >
+            <div v-for="item in attachments" :key="item.id" class="group relative border rounded-lg overflow-hidden">
               <!-- 预览图 -->
               <NuxtLink :to="detailRoute(item.id)" class="block">
                 <div class="aspect-square bg-muted flex items-center justify-center overflow-hidden">
@@ -413,15 +409,15 @@ onMounted(async () => {
               <div
                 class="absolute inset-0 top-[calc(100%-60px)] bg-linear-to-t from-black/60 to-transparent opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity flex items-end justify-center gap-2 pb-2"
               >
-                <Button variant="secondary" size="sm" class="h-8" title="复制链接" @click.stop="copyLink(item.url)">
+                <AdminUiButton variant="secondary" size="sm" class="h-8" title="复制链接" @click.stop="copyLink(item.url)">
                   <Icon name="lucide:copy" class="size-4" />
-                </Button>
-                <Button variant="secondary" size="sm" class="h-8" title="编辑" @click.stop="navigateTo(detailRoute(item.id))">
+                </AdminUiButton>
+                <AdminUiButton variant="secondary" size="sm" class="h-8" title="编辑" @click.stop="navigateTo(detailRoute(item.id))">
                   <Icon name="lucide:settings" class="size-4" />
-                </Button>
-                <Button variant="destructive" size="sm" class="h-8" title="删除" @click.stop="deleteAttachment(item)">
+                </AdminUiButton>
+                <AdminUiButton variant="destructive" size="sm" class="h-8" title="删除" @click.stop="deleteAttachment(item)">
                   <Icon name="lucide:trash-2" class="size-4" />
-                </Button>
+                </AdminUiButton>
               </div>
 
               <!-- 信息 -->
@@ -454,9 +450,11 @@ onMounted(async () => {
           <!-- 分页 -->
           <div v-if="total > 0" class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
             <div v-if="total > pageSize" class="flex items-center gap-3 sm:gap-4">
-              <Button variant="outline" size="sm" :disabled="page === 1" @click="page--"> 上一页 </Button>
+              <AdminUiButton variant="outline" size="sm" :disabled="page === 1" @click="page--"> 上一页 </AdminUiButton>
               <span class="text-sm text-muted-foreground"> 第 {{ page }} / {{ Math.ceil(total / pageSize) }} 页 </span>
-              <Button variant="outline" size="sm" :disabled="page >= Math.ceil(total / pageSize)" @click="page++"> 下一页 </Button>
+              <AdminUiButton variant="outline" size="sm" :disabled="page >= Math.ceil(total / pageSize)" @click="page++">
+                下一页
+              </AdminUiButton>
             </div>
             <AdminPageSizeSelect v-model="pageSize" />
           </div>

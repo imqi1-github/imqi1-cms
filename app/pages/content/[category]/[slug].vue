@@ -404,6 +404,28 @@ function hideQrSoon() {
   }, 180);
 }
 
+// 首屏可见区块只淡入不位移，屏外区块保留上移渐入
+function revealAnimatedBlock(el: Element | null) {
+  if (!(el instanceof HTMLElement) || !el.classList.contains("opacity-0")) return;
+  const shifted = el.classList.contains("translate-y-8");
+  const rect = el.getBoundingClientRect();
+  const offset = shifted ? 32 : 0;
+  const docTop = rect.top + window.scrollY - offset;
+  const docBottom = rect.bottom + window.scrollY - offset;
+  const visible = docTop < window.innerHeight && docBottom > 0;
+  if (visible && shifted) {
+    el.style.transition = "none";
+    el.classList.remove("translate-y-8");
+    void el.offsetHeight;
+    el.style.transition = "";
+    el.classList.remove("opacity-0");
+    el.classList.add("opacity-100");
+    return;
+  }
+  el.classList.remove("opacity-0", "translate-y-8");
+  el.classList.add("opacity-100", "translate-y-0");
+}
+
 // 监听文章数据变化，触发渐入动画
 watch(
   () => content.value,
@@ -433,15 +455,9 @@ watch(
         const contentBody = article.querySelector(".article-body");
         const metaLicenseBox = article.querySelector(".meta-license-box");
 
-        // 减少动效偏好：仍切到终态 class（保持 DOM 状态与视觉一致），
-        // 但 reduced-motion.css 已关掉过渡，切换不产生动画
-        // 首先渐入文章主要内容
-        header?.classList.remove("opacity-0", "translate-y-8");
-        header?.classList.add("opacity-100", "translate-y-0");
-        contentBody?.classList.remove("opacity-0", "translate-y-8");
-        contentBody?.classList.add("opacity-100", "translate-y-0");
-        metaLicenseBox?.classList.remove("opacity-0", "translate-y-8");
-        metaLicenseBox?.classList.add("opacity-100", "translate-y-0");
+        revealAnimatedBlock(header);
+        revealAnimatedBlock(contentBody);
+        revealAnimatedBlock(metaLicenseBox);
       }, 100);
     }
   },
@@ -454,10 +470,7 @@ watch(
 // 触发、SPA 数据到达时 watch 触发，两条路径都覆盖。
 function revealRelatedSection() {
   const relatedSection = document.querySelector(".related-contents-section");
-  if (relatedSection && relatedSection.classList.contains("opacity-0")) {
-    relatedSection.classList.remove("opacity-0", "translate-y-8");
-    relatedSection.classList.add("opacity-100", "translate-y-0");
-  }
+  revealAnimatedBlock(relatedSection);
 }
 watch(
   () => relatedContents.value.length,
@@ -471,11 +484,7 @@ watch(
 // onMounted 定时即可。时序：正文 100ms → 相关文章 200ms → 评论 300ms，层级递进。
 onMounted(() => {
   setTimeout(() => {
-    const commentSection = document.querySelector(".comment-section");
-    if (commentSection && commentSection.classList.contains("opacity-0")) {
-      commentSection.classList.remove("opacity-0", "translate-y-8");
-      commentSection.classList.add("opacity-100", "translate-y-0");
-    }
+    revealAnimatedBlock(document.querySelector(".comment-section"));
   }, 300);
 });
 
@@ -577,7 +586,7 @@ onMounted(() => {
     ]"
   >
     <div v-if="pending" class="py-20 text-center">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
+      <PixelSpinner :cell="7" />
       <p class="mt-2 text-slate-500">加载中...</p>
     </div>
 
@@ -916,7 +925,7 @@ onMounted(() => {
 
       <!-- 相关文章 -->
       <div v-if="relatedContentsPending" class="article-constrained flex items-center justify-center gap-2 py-4 text-muted-foreground">
-        <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-primary" />
+        <PixelSpinner :cell="3" />
         <span class="text-sm">加载相关文章...</span>
       </div>
       <section

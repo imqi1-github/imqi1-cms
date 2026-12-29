@@ -276,23 +276,23 @@ onMounted(() => {
   <AdminLayout>
     <div class="flex items-center justify-between mb-6">
       <div class="flex items-center gap-4">
-        <Button variant="ghost" size="icon" @click="backToAttachments">
+        <AdminUiButton variant="ghost" size="icon" @click="backToAttachments">
           <Icon name="lucide:arrow-left" class="size-5" />
-        </Button>
+        </AdminUiButton>
         <div>
           <h2 class="text-2xl font-bold">附件详情</h2>
           <p class="text-sm text-muted-foreground mt-1">查看和编辑附件信息</p>
         </div>
       </div>
       <div class="flex items-center gap-2 max-xs:flex-col">
-        <Button variant="outline" @click="deleteAttachment">
+        <AdminUiButton variant="outline" @click="deleteAttachment">
           <Icon name="lucide:trash-2" class="mr-2 size-4" />
           删除
-        </Button>
-        <Button :disabled="saving || loading" @click="saveAttachment">
+        </AdminUiButton>
+        <AdminUiButton :disabled="saving || loading" @click="saveAttachment">
           <Icon :name="saving ? 'lucide:loader-2' : 'lucide:save'" :class="{ 'animate-spin': saving }" class="mr-2 size-4" />
           {{ saving ? "保存中..." : "保存" }}
-        </Button>
+        </AdminUiButton>
       </div>
     </div>
 
@@ -326,9 +326,9 @@ onMounted(() => {
                 >
                   {{ attachment?.url }}
                 </div>
-                <Button variant="outline" size="icon" title="复制链接" @click="copyLink">
+                <AdminUiButton variant="outline" size="icon" title="复制链接" @click="copyLink">
                   <Icon name="lucide:copy" class="size-4" />
-                </Button>
+                </AdminUiButton>
               </div>
             </div>
           </CardContent>
@@ -422,9 +422,9 @@ onMounted(() => {
                       <p class="mt-1 truncate text-xs text-muted-foreground">Slug: {{ content.slug || "-" }}</p>
                     </div>
                   </NuxtLink>
-                  <Button variant="ghost" size="icon" title="取消关联" @click="removeRelation(content.cid)">
+                  <AdminUiButton variant="ghost" size="icon" title="取消关联" @click="removeRelation(content.cid)">
                     <Icon name="lucide:x" class="size-4" />
-                  </Button>
+                  </AdminUiButton>
                 </div>
               </div>
               <div v-else class="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">未关联内容</div>
@@ -445,7 +445,7 @@ onMounted(() => {
                     <div class="h-9 min-w-0 flex-1 rounded-md border bg-muted/50" />
                   </template>
                 </ClientOnly>
-                <Button :disabled="!selectedContentId" @click="addRelation"> 添加 </Button>
+                <AdminUiButton :disabled="!selectedContentId" @click="addRelation"> 添加 </AdminUiButton>
               </div>
             </div>
           </CardContent>

@@ -59,13 +59,13 @@ const isDestructive = computed(() => display.value?.variant === "destructive");
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>
-        <Button variant="outline" @click="answer(false)">
+        <AdminUiButton variant="outline" @click="answer(false)">
           {{ display?.cancelText }}
-        </Button>
-        <Button :variant="isDestructive ? 'destructive' : 'default'" @click="answer(true)">
+        </AdminUiButton>
+        <AdminUiButton :variant="isDestructive ? 'destructive' : 'default'" @click="answer(true)">
           <Icon v-if="display?.icon && isDestructive" :name="display.icon" class="mr-2 size-4" />
           {{ display?.confirmText }}
-        </Button>
+        </AdminUiButton>
       </DialogFooter>
     </DialogContent>
   </Dialog>

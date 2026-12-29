@@ -248,7 +248,7 @@ onMounted(() => {
         </div>
         <div class="flex items-center gap-2">
           <input ref="fileInput" type="file" accept=".json,application/json" class="hidden" @change="onImportFile" />
-          <Button
+          <AdminUiButton
             v-tooltip.bottom="'JSON 格式：条目数组 [{ type, value }, ...]，一个文件 = 一条记录；多条记录可用 [{ entries: [...] }, ...]'"
             variant="outline"
             size="sm"
@@ -257,7 +257,7 @@ onMounted(() => {
           >
             <Icon :name="importing ? 'lucide:loader-2' : 'lucide:upload'" class="mr-1 size-4" :class="importing ? 'animate-spin' : ''" />
             {{ importing ? "导入中..." : "导入 JSON" }}
-          </Button>
+          </AdminUiButton>
         </div>
       </div>
 
@@ -299,7 +299,7 @@ onMounted(() => {
                   <label class="block text-xs font-medium mb-1 text-muted-foreground">内容</label>
                   <Textarea v-model="entry.value" placeholder="输入更新内容，支持 Markdown 格式" rows="2" />
                 </div>
-                <Button
+                <AdminUiButton
                   type="button"
                   variant="ghost"
                   size="icon"
@@ -308,19 +308,19 @@ onMounted(() => {
                   @click="removeEntry(index)"
                 >
                   <Icon name="lucide:x" class="size-4" />
-                </Button>
+                </AdminUiButton>
               </div>
             </template>
           </div>
           <div class="flex justify-between">
-            <Button type="button" variant="outline" size="sm" @click="addEntry">
+            <AdminUiButton type="button" variant="outline" size="sm" @click="addEntry">
               <Icon name="lucide:plus" class="mr-1 size-4" />
               添加条目
-            </Button>
-            <Button type="submit" :disabled="submitting || !canSave">
+            </AdminUiButton>
+            <AdminUiButton type="submit" :disabled="submitting || !canSave">
               <Icon v-if="submitting" name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
               {{ submitting ? "提交中..." : "添加" }}
-            </Button>
+            </AdminUiButton>
           </div>
         </form>
       </Card>
@@ -363,17 +363,17 @@ onMounted(() => {
             <Checkbox :model-value="isAllSelected" :indeterminate="isIndeterminate" @update:model-value="toggleSelectAll" />
             <span class="text-sm cursor-pointer select-none" @click="toggleSelectAll">全选</span>
           </div>
-          <Button v-if="selectedIds.length > 0" variant="destructive" size="sm" :disabled="deleting" @click="batchDelete">
+          <AdminUiButton v-if="selectedIds.length > 0" variant="destructive" size="sm" :disabled="deleting" @click="batchDelete">
             <Icon :name="deleting ? 'lucide:loader-2' : 'lucide:trash-2'" class="mr-1 size-4" :class="deleting ? 'animate-spin' : ''" />
             {{ deleting ? "删除中..." : `删除选中 (${selectedIds.length})` }}
-          </Button>
+          </AdminUiButton>
         </div>
 
         <Card
           v-for="log in logs"
           :key="log.id"
           class="p-3"
-          :class="{ 'ring-2 ring-primary': editingId === log.id, 'bg-muted/50': selectedIds.includes(log.id) }"
+          :class="{ 'border-primary': editingId === log.id, 'bg-muted/50': selectedIds.includes(log.id) }"
         >
           <!-- 编辑模式 -->
           <form v-if="editingId === log.id" class="space-y-3" @submit.prevent="save">
@@ -397,7 +397,7 @@ onMounted(() => {
                     <label class="block text-xs font-medium mb-1 text-muted-foreground">内容</label>
                     <Textarea v-model="entry.value" placeholder="输入更新内容，支持 Markdown 格式" rows="2" />
                   </div>
-                  <Button
+                  <AdminUiButton
                     type="button"
                     variant="ghost"
                     size="icon"
@@ -406,21 +406,21 @@ onMounted(() => {
                     @click="removeEntry(index)"
                   >
                     <Icon name="lucide:x" class="size-4" />
-                  </Button>
+                  </AdminUiButton>
                 </div>
               </div>
             </div>
             <div class="flex justify-between">
-              <Button type="button" variant="outline" size="sm" @click="addEntry">
+              <AdminUiButton type="button" variant="outline" size="sm" @click="addEntry">
                 <Icon name="lucide:plus" class="mr-1 size-4" />
                 添加条目
-              </Button>
+              </AdminUiButton>
               <div class="flex gap-2">
-                <Button type="button" variant="outline" @click="cancelEdit"> 取消 </Button>
-                <Button type="submit" :disabled="submitting || !canSave">
+                <AdminUiButton type="button" variant="outline" @click="cancelEdit"> 取消 </AdminUiButton>
+                <AdminUiButton type="submit" :disabled="submitting || !canSave">
                   <Icon v-if="submitting" name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
                   {{ submitting ? "保存中..." : "保存" }}
-                </Button>
+                </AdminUiButton>
               </div>
             </div>
           </form>
@@ -435,9 +435,9 @@ onMounted(() => {
                 </span>
               </div>
               <div class="flex gap-1 shrink-0">
-                <Button variant="ghost" size="icon" class="size-8" @click="startEdit(log)">
+                <AdminUiButton variant="ghost" size="icon" class="size-8" @click="startEdit(log)">
                   <Icon name="lucide:pencil" class="size-3.5" />
-                </Button>
+                </AdminUiButton>
               </div>
             </div>
             <div class="space-y-2">

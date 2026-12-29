@@ -2,6 +2,7 @@
 @import "./vue-sonner.css";
 @import "./pointer-glow.css";
 @import "./reduced-motion.css";
+@import "./pixel.css";
 
 /* 使用 @property 让 CSS 变量支持原生过渡，性能最优 */
 @property --background {
@@ -91,6 +92,16 @@ span.iconify {
   * {
     border-color: hsl(var(--border));
     word-break: break-word;
+  }
+  html {
+    /* 根滚动条不占宽度：隐藏原生滚动条，改由 OverlayScrollbar 悬浮绘制（避免短页/长页切换时横向跳动与右侧白边） */
+    scrollbar-width: none !important;
+    scrollbar-gutter: auto;
+  }
+  html::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
   }
   body {
     background-color: hsl(var(--background));
@@ -329,11 +340,6 @@ html.theme-tooltip-suppress .v-popper__popper {
 
 .scrollbar-light,
 .scrollbar-dark {
-  html {
-    /* 正常状态下使用 scrollbar-gutter 防止布局偏移 */
-    scrollbar-gutter: stable;
-  }
-
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);

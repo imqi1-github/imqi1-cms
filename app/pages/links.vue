@@ -517,7 +517,7 @@ onUnmounted(() => {
 
       <!-- 加载状态 -->
       <div v-if="pending" class="py-10 text-center">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
+        <PixelSpinner :cell="7" />
         <p class="mt-2 text-slate-500">加载中...</p>
       </div>
 
@@ -543,7 +543,7 @@ onUnmounted(() => {
           target="_blank"
           rel="noopener noreferrer"
           :aria-label="`访问友链：${link.name}${link.desc ? ' - ' + link.desc : ''}`"
-          class="group relative flex flex-col bg-white dark:bg-slate-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl no-underline overflow-hidden transition-all duration-300 ease-out"
+          class="group relative flex flex-col bg-white dark:bg-slate-800/60 border rounded-2xl border-gray-200 dark:border-gray-700/60 no-underline overflow-hidden transition-all duration-300 ease-out"
         >
           <!-- 状态点（检测中带呼吸光环） -->
           <span
@@ -828,6 +828,7 @@ onUnmounted(() => {
 
             <!-- 友链列表 -->
             <div
+              data-glow
               class="max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg divide-y divide-gray-200 dark:divide-gray-700"
             >
               <div

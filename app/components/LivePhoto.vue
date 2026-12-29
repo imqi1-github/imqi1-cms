@@ -621,7 +621,7 @@ onBeforeUnmount(() => videoRef.value?.pause());
       v-if="showLiveLoadingTip"
       class="absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-xs text-white backdrop-blur-sm pointer-events-none font-serif"
     >
-      <Icon name="ri:loader-4-line" class="size-3.5 animate-spin" mode="svg" />
+      <PixelSpinner :cell="3" tone="white" />
       <span>加载中</span>
     </div>
 

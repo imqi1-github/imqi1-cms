@@ -216,10 +216,10 @@ onMounted(() => {
         <h2 class="text-2xl font-bold">友情链接</h2>
         <p class="text-sm text-muted-foreground mt-1">管理友情链接</p>
       </div>
-      <Button @click="showAddModal = true">
+      <AdminUiButton @click="showAddModal = true">
         <Icon name="lucide:plus" class="mr-2 size-4" />
         添加链接
-      </Button>
+      </AdminUiButton>
     </div>
 
     <Card>
@@ -316,25 +316,40 @@ onMounted(() => {
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-2">
                 <template v-if="link.isModification && link.modificationStatus === 'pending'">
-                  <Button variant="outline" size="sm" class="text-green-600 hover:text-green-700" @click="approveModification(link, true)">
+                  <AdminUiButton
+                    variant="outline"
+                    size="sm"
+                    class="text-green-600 hover:text-green-700"
+                    @click="approveModification(link, true)"
+                  >
                     <Icon name="lucide:check" class="size-4 mr-1" />
                     批准
-                  </Button>
-                  <Button variant="outline" size="sm" class="text-red-600 hover:text-red-700" @click="approveModification(link, false)">
+                  </AdminUiButton>
+                  <AdminUiButton
+                    variant="outline"
+                    size="sm"
+                    class="text-red-600 hover:text-red-700"
+                    @click="approveModification(link, false)"
+                  >
                     <Icon name="lucide:x" class="size-4 mr-1" />
                     拒绝
-                  </Button>
+                  </AdminUiButton>
                 </template>
                 <template v-else>
-                  <Button variant="outline" size="sm" @click="toggleEnabled(link)">
+                  <AdminUiButton variant="outline" size="sm" @click="toggleEnabled(link)">
                     {{ link.enabled ? "禁用" : "启用" }}
-                  </Button>
-                  <Button variant="ghost" size="icon" class="size-8" @click="openEditModal(link)">
+                  </AdminUiButton>
+                  <AdminUiButton variant="ghost" size="icon" class="size-8" @click="openEditModal(link)">
                     <Icon name="lucide:pencil" class="size-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" @click="deleteLink(link.id)">
+                  </AdminUiButton>
+                  <AdminUiButton
+                    variant="ghost"
+                    size="icon"
+                    class="size-8 text-destructive hover:text-destructive"
+                    @click="deleteLink(link.id)"
+                  >
                     <Icon name="lucide:trash-2" class="size-4" />
-                  </Button>
+                  </AdminUiButton>
                 </template>
               </div>
             </TableCell>
@@ -401,25 +416,35 @@ onMounted(() => {
 
           <div class="flex items-center justify-end pt-2 border-t gap-1">
             <template v-if="link.isModification && link.modificationStatus === 'pending'">
-              <Button variant="outline" size="sm" class="text-green-600 hover:text-green-700" @click="approveModification(link, true)">
+              <AdminUiButton
+                variant="outline"
+                size="sm"
+                class="text-green-600 hover:text-green-700"
+                @click="approveModification(link, true)"
+              >
                 <Icon name="lucide:check" class="size-4 mr-1" />
                 批准
-              </Button>
-              <Button variant="outline" size="sm" class="text-red-600 hover:text-red-700" @click="approveModification(link, false)">
+              </AdminUiButton>
+              <AdminUiButton variant="outline" size="sm" class="text-red-600 hover:text-red-700" @click="approveModification(link, false)">
                 <Icon name="lucide:x" class="size-4 mr-1" />
                 拒绝
-              </Button>
+              </AdminUiButton>
             </template>
             <template v-else>
-              <Button variant="outline" size="sm" @click="toggleEnabled(link)">
+              <AdminUiButton variant="outline" size="sm" @click="toggleEnabled(link)">
                 {{ link.enabled ? "禁用" : "启用" }}
-              </Button>
-              <Button variant="ghost" size="icon" class="size-8" @click="openEditModal(link)">
+              </AdminUiButton>
+              <AdminUiButton variant="ghost" size="icon" class="size-8" @click="openEditModal(link)">
                 <Icon name="lucide:pencil" class="size-4" />
-              </Button>
-              <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" @click="deleteLink(link.id)">
+              </AdminUiButton>
+              <AdminUiButton
+                variant="ghost"
+                size="icon"
+                class="size-8 text-destructive hover:text-destructive"
+                @click="deleteLink(link.id)"
+              >
                 <Icon name="lucide:trash-2" class="size-4" />
-              </Button>
+              </AdminUiButton>
             </template>
           </div>
         </div>
@@ -428,10 +453,10 @@ onMounted(() => {
       <div v-if="links.length === 0 && !loading" class="text-center py-12">
         <Icon name="lucide:link" class="size-12 text-muted-foreground/30 mx-auto mb-4" />
         <p class="text-muted-foreground">暂无友情链接</p>
-        <Button variant="outline" class="mt-4" @click="showAddModal = true">
+        <AdminUiButton variant="outline" class="mt-4" @click="showAddModal = true">
           <Icon name="lucide:plus" class="mr-2 size-4" />
           添加第一个链接
-        </Button>
+        </AdminUiButton>
       </div>
     </Card>
 
@@ -462,8 +487,8 @@ onMounted(() => {
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" @click="showAddModal = false"> 取消 </Button>
-            <Button type="submit">确定</Button>
+            <AdminUiButton type="button" variant="outline" @click="showAddModal = false"> 取消 </AdminUiButton>
+            <AdminUiButton type="submit">确定</AdminUiButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -496,11 +521,11 @@ onMounted(() => {
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" @click="showEditModal = false"> 取消 </Button>
-            <Button type="submit">
+            <AdminUiButton type="button" variant="outline" @click="showEditModal = false"> 取消 </AdminUiButton>
+            <AdminUiButton type="submit">
               <Icon name="lucide:save" class="mr-2 size-4" />
               保存
-            </Button>
+            </AdminUiButton>
           </DialogFooter>
         </form>
       </DialogContent>

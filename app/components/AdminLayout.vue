@@ -191,9 +191,9 @@ const handleLogout = async () => {
               后台管理
             </h1>
             <!-- 移动端关闭按钮 -->
-            <Button variant="ghost" size="icon" class="lg:hidden" @click="closeMobileSidebar">
+            <AdminUiButton variant="ghost" size="icon" class="lg:hidden" @click="closeMobileSidebar">
               <Icon name="lucide:x" class="size-5" />
-            </Button>
+            </AdminUiButton>
           </div>
 
           <!-- 导航菜单 -->
@@ -226,16 +226,16 @@ const handleLogout = async () => {
         <header class="sticky top-0 z-100 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
           <div class="flex h-14 items-center gap-4 px-4 lg:px-6">
             <!-- 汉堡菜单按钮（仅移动端显示） -->
-            <Button variant="ghost" size="icon" class="lg:hidden" @click="toggleMobileSidebar">
+            <AdminUiButton variant="ghost" size="icon" class="lg:hidden" @click="toggleMobileSidebar">
               <Icon name="lucide:menu" class="size-5" />
-            </Button>
+            </AdminUiButton>
 
             <div class="flex-1">
               <h2 class="text-base font-semibold lg:text-lg">{{ pageTitle }}</h2>
             </div>
 
             <!-- 返回主页按钮 -->
-            <Button
+            <AdminUiButton
               v-tooltip="'返回主页'"
               variant="ghost"
               size="icon"
@@ -243,11 +243,11 @@ const handleLogout = async () => {
               @click="() => navigateTo('/', { open: { target: '_blank' } })"
             >
               <Icon name="lucide:home" class="size-5" />
-            </Button>
+            </AdminUiButton>
 
-            <Button v-tooltip="'退出登录'" aria-label="退出登录" variant="ghost" size="icon" @click="handleLogout">
+            <AdminUiButton v-tooltip="'退出登录'" aria-label="退出登录" variant="ghost" size="icon" @click="handleLogout">
               <Icon name="lucide:log-out" class="size-5" />
-            </Button>
+            </AdminUiButton>
           </div>
         </header>
 

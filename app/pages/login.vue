@@ -51,9 +51,9 @@
             </div>
           </div>
 
-          <Button class="w-full" :disabled="loading" @click="handleLogin">
+          <AdminUiButton class="w-full" :disabled="loading" @click="handleLogin">
             {{ loading ? "登录中..." : "登录" }}
-          </Button>
+          </AdminUiButton>
         </template>
 
         <!-- ========== 第二步：TOTP 动态码（密码已过、需第二因素） ========== -->
@@ -84,9 +84,9 @@
             <Input id="deviceName" v-model="deviceName" maxlength="100" placeholder="如：我的台式机" />
           </div>
 
-          <Button class="w-full" :disabled="loading2FA" @click="handleVerify2FA">
+          <AdminUiButton class="w-full" :disabled="loading2FA" @click="handleVerify2FA">
             {{ loading2FA ? "验证中..." : "确认登录" }}
-          </Button>
+          </AdminUiButton>
         </template>
       </CardContent>
     </Card>

@@ -621,10 +621,8 @@ const isInViewport = (r: DOMRect | null) =>
 
 const lockScroll = () => {
   const html = document.documentElement;
-  // main.css 的 scrollbar-gutter: stable 因原生嵌套写法实际不生效，此处量测兜底：
-  // 未预留槽位时用实测滚动条宽度补 margin，避免页面横向跳动
-  const reservesGutter = (getComputedStyle(html).scrollbarGutter ?? "").includes("stable");
-  html.style.setProperty("--lb-scrollbar-width", `${reservesGutter ? 0 : window.innerWidth - html.clientWidth}px`);
+  // 根滚动条不占宽度（隐藏原生、自绘悬浮），锁滚时无需补滚动条宽度，margin 恒 0
+  html.style.setProperty("--lb-scrollbar-width", "0px");
   html.classList.add("with-lightbox");
   document.body.classList.add("lb-hide-scrollbar");
 };

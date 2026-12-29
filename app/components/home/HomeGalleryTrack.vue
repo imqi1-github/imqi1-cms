@@ -156,7 +156,11 @@ const linkOf = (content: HomeContent) => `/content/${content.categories?.[0]?.sl
       <div ref="containerRef" class="mx-auto w-full" :class="reduced ? 'max-w-none' : 'max-w-6xl'">
         <div class="flex items-end justify-between gap-6 px-5">
           <div>
-            <h2 class="text-3xl font-black tracking-tight text-slate-900 md:text-[2.4rem] dark:text-white">
+            <p class="flex items-center gap-2 text-[0.7rem] font-medium tracking-[0.28em] text-blue-600 uppercase dark:text-blue-400">
+              <span class="pixel-blocks" aria-hidden="true"><i /><i /><i /></span>
+              RECENTLY
+            </p>
+            <h2 class="mt-2 text-3xl font-black tracking-tight text-slate-900 md:text-[2.4rem] dark:text-white">
               {{ heading }}
             </h2>
             <p v-if="subtitle" class="mt-2 max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">

@@ -1702,7 +1702,7 @@ const actions = {
           <div
             v-if="findReplaceState.open"
             ref="findPanelRef"
-            class="find-panel z-50 flex flex-col items-stretch gap-1 rounded-md border bg-background p-1 text-xs shadow-lg @2xl:flex-row @2xl:items-center @2xl:gap-1.5 @2xl:rounded-lg @2xl:p-2 @2xl:text-sm"
+            class="find-panel z-50 flex flex-col items-stretch gap-1 rounded-md border bg-background p-1 text-xs @2xl:flex-row @2xl:items-center @2xl:gap-1.5 @2xl:rounded-lg @2xl:p-2 @2xl:text-sm"
             :style="
               findPanelPosInitialized ? { '--find-panel-left': `${findPanelPos.left}px`, '--find-panel-top': `${findPanelPos.top}px` } : {}
             "
@@ -1753,13 +1753,13 @@ const actions = {
               <span class="whitespace-nowrap text-muted-foreground text-[11px] @2xl:text-xs">
                 {{ findReplaceState.matchIndex }}/{{ findReplaceState.matchCount }}
               </span>
-              <Button variant="ghost" size="icon" class="size-7 @2xl:size-7" title="上一个" @click="findPrev">
+              <AdminUiButton variant="ghost" size="icon" class="size-7 @2xl:size-7" title="上一个" @click="findPrev">
                 <Icon name="lucide:chevron-up" class="size-3.5 @2xl:size-4" />
-              </Button>
-              <Button variant="ghost" size="icon" class="size-7 @2xl:size-7" title="下一个" @click="findNext">
+              </AdminUiButton>
+              <AdminUiButton variant="ghost" size="icon" class="size-7 @2xl:size-7" title="下一个" @click="findNext">
                 <Icon name="lucide:chevron-down" class="size-3.5 @2xl:size-4" />
-              </Button>
-              <Button
+              </AdminUiButton>
+              <AdminUiButton
                 variant="outline"
                 size="sm"
                 class="h-7 flex-1 text-[11px] @2xl:flex-none @2xl:text-xs"
@@ -1767,8 +1767,8 @@ const actions = {
                 @click="replaceCurrent"
               >
                 替换
-              </Button>
-              <Button
+              </AdminUiButton>
+              <AdminUiButton
                 variant="outline"
                 size="sm"
                 class="h-7 flex-1 text-[11px] @2xl:flex-none @2xl:text-xs"
@@ -1776,10 +1776,10 @@ const actions = {
                 @click="replaceAll"
               >
                 全部
-              </Button>
-              <Button variant="ghost" size="icon" class="size-7 ml-auto @2xl:ml-0" title="关闭 (Esc)" @click="closeFind">
+              </AdminUiButton>
+              <AdminUiButton variant="ghost" size="icon" class="size-7 ml-auto @2xl:ml-0" title="关闭 (Esc)" @click="closeFind">
                 <Icon name="lucide:x" class="size-3.5 @2xl:size-4" />
-              </Button>
+              </AdminUiButton>
             </div>
           </div>
 
@@ -1858,16 +1858,16 @@ const actions = {
           @keydown.enter="confirmPrompt"
         />
         <DialogFooter>
-          <Button
+          <AdminUiButton
             v-if="promptState.mode === 'link' && activeFlags.link"
             variant="destructive"
             class="mr-auto"
             @click="removeLinkFromPrompt"
           >
             移除链接
-          </Button>
-          <Button variant="outline" @click="promptState.open = false">取消</Button>
-          <Button @click="confirmPrompt">确定</Button>
+          </AdminUiButton>
+          <AdminUiButton variant="outline" @click="promptState.open = false">取消</AdminUiButton>
+          <AdminUiButton @click="confirmPrompt">确定</AdminUiButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1913,8 +1913,8 @@ const actions = {
           首行作为表头
         </label>
         <DialogFooter>
-          <Button variant="outline" @click="tableCreateState.open = false">取消</Button>
-          <Button @click="confirmTableCreate">插入</Button>
+          <AdminUiButton variant="outline" @click="tableCreateState.open = false">取消</AdminUiButton>
+          <AdminUiButton @click="confirmTableCreate">插入</AdminUiButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1999,20 +1999,20 @@ const actions = {
 .markdown-editor :deep(.ProseMirror .find-match) {
   background-color: rgba(250, 204, 21, 0.35);
   border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(202, 138, 4, 0.35);
+  outline: 1px solid rgba(202, 138, 4, 0.35);
 }
 .dark .markdown-editor :deep(.ProseMirror .find-match) {
   background-color: rgba(250, 204, 21, 0.22);
-  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.35);
+  outline: 1px solid rgba(250, 204, 21, 0.35);
 }
 .markdown-editor :deep(.ProseMirror .find-match-current) {
   background-color: rgba(250, 204, 21, 0.65);
   border-radius: 2px;
-  box-shadow: 0 0 0 2px rgba(202, 138, 4, 0.6);
+  outline: 2px solid rgba(202, 138, 4, 0.6);
 }
 .dark .markdown-editor :deep(.ProseMirror .find-match-current) {
   background-color: rgba(250, 204, 21, 0.45);
-  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.6);
+  outline: 2px solid rgba(250, 204, 21, 0.6);
 }
 
 /* 标题：忠于前台字号层级 */
