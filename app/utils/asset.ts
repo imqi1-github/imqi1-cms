@@ -44,3 +44,21 @@ export function publicAsset(input?: string | null, options: PublicAssetOptions =
 
   return `${cdnBase.replace(/\/$/, "")}${input}`;
 }
+
+/**
+ * 图片是否来自本站图床（可放心以 CORS 方式重新加载）：生产只认 CDN 域名，
+ * 第三方图床（订阅封面、外链头像等）不允许跨域读取，不在此列。
+ * 开发环境下图片走本地图床而非 CDN，故放行本机来源以便本地联调。
+ */
+export function isOwnImageSrc(src: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(src, location.href);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+  const cdnBase = siteConfig.site.cdnUrl || "";
+  if (cdnBase && url.origin === new URL(cdnBase).origin) return true;
+  return !import.meta.env?.PROD && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+}

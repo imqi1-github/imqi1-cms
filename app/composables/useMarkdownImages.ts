@@ -1,6 +1,7 @@
 import { createVNode, render, type Component } from "vue";
 
 import LivePhoto from "~/components/LivePhoto.vue";
+import { isOwnImageSrc } from "~/utils/asset";
 import type { MarkdownImageMountOptions } from "~/types/composables/markdown-images";
 import type { NuxtVueApp } from "~/types/nuxt";
 import { escapeHtmlAttr } from "~/utils/markdownWidgets";
@@ -92,6 +93,8 @@ export const useMarkdownImages = () => {
         // 创建挂载容器
         const container = document.createElement("div");
         container.className = "live-photo-container markdown-live-photo-container";
+        container.setAttribute("data-glow", "");
+        container.setAttribute("data-glow-image", "");
         if (wrapperStyle) {
           container.setAttribute("style", wrapperStyle);
         }
@@ -122,10 +125,11 @@ export const useMarkdownImages = () => {
         const wrapper = document.createElement("div");
         wrapper.className = "markdown-image-container";
         wrapper.innerHTML = `
-          <div class="markdown-image-wrapper relative overflow-hidden ${escapeHtmlAttr(className)}"${wrapperStyle ? ` style="${escapeHtmlAttr(wrapperStyle)}"` : ""}>
+          <div data-glow data-glow-image class="markdown-image-wrapper relative overflow-hidden ${escapeHtmlAttr(className)}"${wrapperStyle ? ` style="${escapeHtmlAttr(wrapperStyle)}"` : ""}>
             <img
               src="${escapeHtmlAttr(src)}"
               alt="${escapeHtmlAttr(alt)}"
+              ${isOwnImageSrc(src) ? 'crossorigin="anonymous"' : ""}
               decoding="async"
               ${dataLightbox ? `data-lightbox="${escapeHtmlAttr(dataLightbox)}"` : ""}
               ${dataCaption ? `data-caption="${escapeHtmlAttr(dataCaption)}"` : ""}

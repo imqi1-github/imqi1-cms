@@ -12,6 +12,7 @@ import {useMediaQuery} from "@vueuse/core";
 
 import {useLivePhoto} from "~/composables/useLivePhoto";
 import type {LivePhotoElement, LivePhotoProps} from "~/types/components/live-photo";
+import { isOwnImageSrc } from "~/utils/asset";
 
 // 禁用自动属性继承，手动控制属性传递
 defineOptions({
@@ -96,6 +97,12 @@ const imageAttrs = computed(() => {
   });
   return result;
 });
+
+/**
+ * 本站图片以 CORS 方式加载：这样浏览器缓存的同一份图片既能显示、又能被 glow 取色读取像素，
+ * 取色无需再请求一次。只按原始地址判断来源，实况照片提取后换成 blob 不影响。
+ */
+const imageCrossOrigin = computed(() => (isOwnImageSrc(props.src) ? "anonymous" : undefined));
 
 // ✅ 懒加载状态：是否已经开始加载（实况照片也走视口懒加载，进视口才提取视频，避免图片页一堆视频同时 fetch+解码）
 const shouldLoad = ref<boolean>(!props.lazy);
@@ -592,6 +599,7 @@ onBeforeUnmount(() => videoRef.value?.pause());
       ref="imgRef"
       :src="stillSrc"
       :alt="alt"
+      :crossorigin="imageCrossOrigin"
       v-bind="imageAttrs"
       :loading="lazy ? 'lazy' : 'eager'"
       decoding="async"
@@ -646,6 +654,7 @@ onBeforeUnmount(() => videoRef.value?.pause());
       ref="imgRef"
       :src="actualSrc"
       :alt="alt"
+      :crossorigin="imageCrossOrigin"
       v-bind="imageAttrs"
       :loading="lazy ? 'lazy' : 'eager'"
       decoding="async"

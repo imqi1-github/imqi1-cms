@@ -1,0 +1,85 @@
+import { getImageAccent } from "~/utils/imageColor";
+
+/**
+ * 图片 glow 跟随图片整体颜色。
+ *
+ * 指针移入带 [data-glow-image] 的元素时，按其内部图片取色并以行内样式写进 --pointer-glow-color
+ * （行内样式优先于样式表，故同时覆盖浅色 / 深色两档默认色）。
+ * 取不到色调（灰阶图、跨域未放行）时不写入，元素沿用 pointer-glow.css 的默认色。
+ *
+ * 取色放在移入这一刻：glow 本就只在悬浮时出现，无需预扫描整页；
+ * 正文动态插入的图片、轮播切换后的图片也都自然覆盖。结果按图片地址缓存，同一张图只取一次。
+ */
+export default defineNuxtPlugin(() => {
+  // 移动端无悬浮，glow 整体关闭，取色也没有意义
+  if (window.matchMedia("(max-width: 767px)").matches) return;
+
+  const cache = new Map<string, string | null>();
+  const pending = new Map<string, Promise<string | null>>();
+  /** 指针当前停留的元素：只有它会在图片延迟加载时补取色 */
+  let hovered: HTMLElement | null = null;
+  /** 每个元素最近一次取色所用的图片地址，用于识别取色期间元素换了图 */
+  const lastSource = new WeakMap<HTMLElement, string>();
+
+  /** 按图片地址取色并缓存；image 为页面上对应的 <img>，同源时直接复用、不重复请求 */
+  const read = (src: string, image: HTMLImageElement): Promise<string | null> => {
+    const hit = cache.get(src);
+    if (hit !== undefined) return Promise.resolve(hit);
+    const inflight = pending.get(src);
+    if (inflight) return inflight;
+    const task = getImageAccent(image)
+      .then(result => (result.rgb ? result.rgb.join(" ") : null))
+      .catch(() => null)
+      .finally(() => {
+        pending.delete(src);
+      });
+    pending.set(src, task);
+    return task;
+  };
+
+  const apply = (host: HTMLElement) => {
+    const image = host.querySelector<HTMLImageElement>("img");
+    const src = image?.currentSrc || image?.src;
+    // 懒加载的图片在进入视口前不渲染 <img>：等它加载完成时由下方 load 监听补取
+    if (!src || !image) return;
+    lastSource.set(host, src);
+    void read(src, image).then(value => {
+      // 取色期间元素换过图时不写入，下一次移入会按新图重新取
+      if (lastSource.get(host) !== src) return;
+      if (value) host.style.setProperty("--pointer-glow-color", value);
+      else host.style.removeProperty("--pointer-glow-color");
+    });
+  };
+
+  document.addEventListener(
+    "pointerover",
+    event => {
+      const host = (event.target as HTMLElement | null)?.closest?.<HTMLElement>("[data-glow-image]");
+      if (!host) return;
+      hovered = host;
+      apply(host);
+    },
+    { passive: true },
+  );
+
+  document.addEventListener(
+    "pointerout",
+    event => {
+      // 指针移出当前 glow 元素（或离开文档）后清空；仍在同一元素内移动时不处理
+      const current = hovered;
+      if (!current || event.relatedTarget instanceof Node && current.contains(event.relatedTarget)) return;
+      hovered = null;
+    },
+    { passive: true },
+  );
+
+  // load 不冒泡，只能在捕获阶段监听；仅对指针正停留的元素补取色
+  document.addEventListener(
+    "load",
+    event => {
+      if (!(event.target instanceof HTMLImageElement) || !hovered) return;
+      if (hovered.contains(event.target)) apply(hovered);
+    },
+    true,
+  );
+});

@@ -486,17 +486,19 @@ function clearFilter() {
               <!-- 封面（有则显示；桌面 ≥ sm 右侧缩略图） -->
               <a
                 v-if="content.cover"
+                data-glow
+                data-glow-image
                 :href="content.link || undefined"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="shrink-0 hidden sm:block group/cover self-center"
+                class="shrink-0 hidden sm:block group/cover self-center overflow-hidden rounded-[15px] border border-slate-200 dark:border-slate-700"
                 :title="content.title"
               >
                 <img
                   :src="content.cover"
                   :alt="content.title"
                   loading="lazy"
-                  class="h-18 w-28 rounded-lg object-cover bg-slate-100 transition-transform duration-300 group-hover/cover:scale-[1.03] dark:bg-slate-700"
+                  class="h-18 w-28 object-cover bg-slate-100 transition-transform duration-300 group-hover/cover:scale-[1.03] dark:bg-slate-700"
                 >
               </a>
 

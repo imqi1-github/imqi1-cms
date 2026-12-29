@@ -190,6 +190,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 1px solid rgb(229 231 235);
+  border-radius: 15px;
+}
+
+.dark .markdown-body :deep(.markdown-image-wrapper) {
+  border-color: rgb(51 65 85);
 }
 
 .markdown-body :deep(.markdown-image) {
@@ -201,8 +207,14 @@ onUnmounted(() => {
   object-fit: contain;
 }
 
-.markdown-body :deep(.markdown-live-photo-container > .live-photo-wrapper) {
+.markdown-body :deep(.markdown-live-photo-container) {
   overflow: hidden;
+  border: 1px solid rgb(229 231 235);
+  border-radius: 15px;
+}
+
+.dark .markdown-body :deep(.markdown-live-photo-container) {
+  border-color: rgb(51 65 85);
 }
 
 .markdown-body :deep(.markdown-live-photo-container .live-photo-image),

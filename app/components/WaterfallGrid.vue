@@ -43,7 +43,8 @@ const getAspectRatio = (item: WaterfallItem) => {
       >
         <div
           data-glow
-          class="waterfall-card relative rounded-xl overflow-hidden border border-slate-200 bg-white transition-all duration-300 dark:border-gray-700 dark:bg-gray-900"
+          data-glow-image
+          class="waterfall-card relative rounded-[15px] overflow-hidden border border-slate-200 bg-white transition-all duration-300 dark:border-gray-700 dark:bg-gray-900"
           :style="{ aspectRatio: getAspectRatio(item) }"
         >
           <LivePhoto
@@ -73,7 +74,8 @@ const getAspectRatio = (item: WaterfallItem) => {
       <div v-else class="waterfall-item group mb-1.5 block break-inside-avoid">
         <div
           data-glow
-          class="waterfall-card relative rounded-xl overflow-hidden border border-slate-200 bg-white transition-all duration-300 dark:border-gray-700 dark:bg-gray-900"
+          data-glow-image
+          class="waterfall-card relative rounded-[15px] overflow-hidden border border-slate-200 bg-white transition-all duration-300 dark:border-gray-700 dark:bg-gray-900"
           :style="{ aspectRatio: getAspectRatio(item) }"
         >
           <LivePhoto
