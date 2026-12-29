@@ -77,7 +77,8 @@ const formData = computed({
   },
 });
 
-const loggedInDisplayName = computed(() => currentUser.value?.nickname || currentUser.value?.name || formData.value.name || "已登录用户");
+// 登录用户的展示名与提交值同源
+const loggedInDisplayName = computed(() => currentUser.value?.nickname || currentUser.value?.name || "已登录用户");
 
 // 评论内容富文本输入引用：<EmojiPicker> 的 insert 事件触发 EmojiRichInput.insertEmoji(key)
 const richContentRef = ref<{ insertEmoji: (key: string) => void; focus: () => void }>();
@@ -363,7 +364,7 @@ async function submitComment() {
             :src="currentUser.avatar"
             :alt="loggedInDisplayName"
             class="size-5.5 shrink-0 rounded-full border border-[rgb(229,224,224)] bg-slate-200 object-cover" >
-          <span v-else>{{ currentUser?.nickname || currentUser?.name || "匿名" }}</span>
+          <span v-else>{{ loggedInDisplayName }}</span>
         </div>
       </template>
       <template v-else-if="showGuestFields">

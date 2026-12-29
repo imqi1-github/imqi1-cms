@@ -7,11 +7,14 @@ import { publishOwnerStatus } from "#server/utils/realtime";
 import { OwnerHeartbeatSchema } from "#server/utils/schemas";
 
 export default defineTypedApiHandler(
-  { body: OwnerHeartbeatSchema, description: "桌面助手心跳" },
+  {
+    body: OwnerHeartbeatSchema,
+    description: "桌面助手心跳",
+    guard: requireOwnerAgent,
+  },
   async (event, { body }) => {
     setHeader(event, "Cache-Control", "private, no-store, max-age=0");
 
-    requireOwnerAgent(event);
     const result = await updateOwnerStatus(
       {
         state: body.state,

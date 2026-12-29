@@ -11,6 +11,7 @@ import {
     watch,
 } from "vue";
 
+import { COMMENT_ANCHOR_RETRY_INTERVAL_MS, COMMENT_ANCHOR_RETRY_TIMES } from "#shared/constants";
 import LivePhoto from "~/components/LivePhoto.vue";
 import type { ContentDetailResponse } from "~/types/apis/content/detail";
 import type { RelatedContent } from "~/types/apis/content/related-contents";
@@ -541,17 +542,16 @@ watch(
     if (newHash && newHash.startsWith("#comment-")) {
       // 等待 DOM 更新和评论渲染
       nextTick(() => {
-        // 多次尝试以确保评论已渲染
+        // 评论区异步渲染，元素未挂载前持续重试，耗尽后才滚动
         let attempts = 0;
-        const maxAttempts = 10;
         const checkAndScroll = () => {
           const commentId = newHash.replace(/^#comment-/, "");
           const element = document.getElementById(`comment-${commentId}`);
-          if (element || attempts >= maxAttempts) {
+          if (element || attempts >= COMMENT_ANCHOR_RETRY_TIMES) {
             scrollToComment(newHash);
           } else {
             attempts++;
-            setTimeout(checkAndScroll, 100);
+            setTimeout(checkAndScroll, COMMENT_ANCHOR_RETRY_INTERVAL_MS);
           }
         };
         checkAndScroll();

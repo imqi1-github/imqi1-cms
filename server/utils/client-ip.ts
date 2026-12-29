@@ -36,13 +36,28 @@ function isTrustedProxy(peer: string): boolean {
 
 type HeaderReader = (name: string) => string | null | undefined;
 
+/** x-forwarded-for 最右非 unknown 段（右段由最近可信代理追加，左段可被客户端伪造） */
+function resolveForwardedIp(readHeader: HeaderReader): string {
+  const xff = readHeader("x-forwarded-for");
+  if (typeof xff !== "string" || xff.trim().length === 0) return "unknown";
+  const parts = xff.split(",");
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = (parts[i] ?? "").trim();
+    if (p.length > 0 && p.toLowerCase() !== "unknown") {
+      return normalizeIp(p);
+    }
+  }
+  return "unknown";
+}
+
 /** HTTP 与 WebSocket 升级请求共用；headers 读取器按运行环境注入 */
 export function resolveClientIp(rawPeer: string | null | undefined, readHeader: HeaderReader): string {
   const peer = normalizeIp(rawPeer ?? "");
 
   // 非受信对端（如 node 直连暴露）：头可能被伪造，直接用对端地址，丢弃代理头
   if (!isTrustedProxy(peer)) {
-    return peer || "unknown";
+    // 取不到对端地址（Nitro dev 走 unix socket）时无从判断头是否可信：开发环境取代理回传的最右段便于本地联调，其余一律 unknown
+    return peer || (import.meta.dev ? resolveForwardedIp(readHeader) : "unknown");
   }
 
   // 受信代理：沿用 x-real-ip → x-forwarded-for 最右段 → 对端 的回退链
@@ -52,18 +67,8 @@ export function resolveClientIp(rawPeer: string | null | undefined, readHeader: 
     return normalizeIp(realIp);
   }
 
-  const xff = readHeader("x-forwarded-for");
-  if (typeof xff === "string" && xff.trim().length > 0) {
-    const parts = xff.split(",");
-    for (let i = parts.length - 1; i >= 0; i--) {
-      const p = (parts[i] ?? "").trim();
-      if (p.length > 0 && p.toLowerCase() !== "unknown") {
-        return normalizeIp(p);
-      }
-    }
-  }
-
-  return peer || "unknown";
+  const forwarded = resolveForwardedIp(readHeader);
+  return forwarded === "unknown" ? peer || "unknown" : forwarded;
 }
 
 export function getClientIp(event: H3Event): string {

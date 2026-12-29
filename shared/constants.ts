@@ -54,6 +54,9 @@ export const DEFAULT_COMMENT_PAGE_SIZE = 10;
 export const DEFAULT_COMMENT_MAX_LEVEL = 4;
 /** 评论发布间隔（秒） */
 export const DEFAULT_COMMENT_INTERVAL = 60;
+/** 页面带 #comment-锚点进入时，等待评论区异步渲染的重试次数与间隔 */
+export const COMMENT_ANCHOR_RETRY_TIMES = 30;
+export const COMMENT_ANCHOR_RETRY_INTERVAL_MS = 100;
 /** 订阅源缓存刷新间隔（小时） */
 export const DEFAULT_FEED_CACHE_INTERVAL = 8;
 /** 附件存储位置：local（本地） | cos（腾讯云） */

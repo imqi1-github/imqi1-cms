@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, watch } from "vue";
 
+import { COMMENT_ANCHOR_RETRY_INTERVAL_MS, COMMENT_ANCHOR_RETRY_TIMES } from "#shared/constants";
 import { siteConfig } from "~~/site.config";
 
 // 使用全局站点设置
@@ -46,16 +47,15 @@ watch(
     if (!hash?.startsWith("#comment-")) return;
     nextTick(() => {
       // 评论依赖两跳异步（顶层 useFetch /api/messages/config → CommentList 再加载评论），
-      // 延长重试窗口（最多 ~3s）否则慢网时 1s 内元素未挂载、重试耗尽直接 return 停在顶部
+      // 元素未挂载前持续重试，耗尽后才滚动，否则慢网时会停在顶部
       let attempts = 0;
-      const maxAttempts = 30;
       const checkAndScroll = () => {
         const commentId = hash.replace(/^#comment-/, "");
         const element = document.getElementById(`comment-${commentId}`);
-        if (element || attempts >= maxAttempts) scrollToComment(hash);
+        if (element || attempts >= COMMENT_ANCHOR_RETRY_TIMES) scrollToComment(hash);
         else {
           attempts++;
-          hashRetryTimer = setTimeout(checkAndScroll, 100);
+          hashRetryTimer = setTimeout(checkAndScroll, COMMENT_ANCHOR_RETRY_INTERVAL_MS);
         }
       };
       checkAndScroll();

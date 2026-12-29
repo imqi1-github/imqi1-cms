@@ -13,6 +13,8 @@ export interface TypedApiDefinition<
   query?: TQuery;
   body?: TBody;
   description?: string;
+  /** 入参校验前执行的鉴权；未通过时抛错，不回显入参结构 */
+  guard?: (event: H3Event) => void;
 }
 
 /**
@@ -39,6 +41,8 @@ export function defineTypedApiHandler<
   return defineEventHandler(async (event: H3Event) => {
     let validatedQuery: Infer<TQuery> = undefined as Infer<TQuery>;
     let validatedBody: Infer<TBody> = undefined as Infer<TBody>;
+
+    definition.guard?.(event);
 
     if (definition.query) {
       const result = definition.query.safeParse(getQuery(event));

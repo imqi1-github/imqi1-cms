@@ -45,10 +45,8 @@ export default defineWebSocketHandler({
       return;
     }
     const readHeader = (name: string) => peer.request.headers.get(name);
-    // Nitro dev 走 unix socket ⇒ peer.remoteAddress 为空，此时取代理回传的最右段兜底
-    const ip = peer.remoteAddress
-      ? resolveClientIp(peer.remoteAddress, readHeader)
-      : (readHeader("x-forwarded-for")?.split(",").pop()?.trim() || "unknown");
+    // Nitro dev 走 unix socket 时对端地址为空，兜底规则见 resolveClientIp
+    const ip = resolveClientIp(peer.remoteAddress, readHeader);
     if (!registerPeer(peer, visitorId, ip)) {
       peer.close(1013, "busy");
       return;

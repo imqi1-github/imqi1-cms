@@ -44,6 +44,15 @@ describe("getClientIp:非受信对端", () => {
       expect(getClientIp(makeEvent(""))).toBe("unknown");
     });
   });
+
+  test("对端为空时转发头不可信，不采信伪造的 x-forwarded-for / x-real-ip", () => {
+    withProxy(undefined, () => {
+      const ip = getClientIp(makeEvent("", { "x-real-ip": "1.2.3.4", "x-forwarded-for": "5.6.7.8, 9.9.9.9" }));
+      // 开发环境仅取 x-forwarded-for 最右段；生产构建下恒为 unknown（两条断言都要求不含 x-real-ip）
+      expect(ip).not.toBe("1.2.3.4");
+      expect(ip === "unknown" || ip === "9.9.9.9").toBe(true);
+    });
+  });
 });
 
 describe("getClientIp:loopback 对端(本机反代)", () => {
