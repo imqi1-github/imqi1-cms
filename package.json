@@ -73,16 +73,16 @@
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "dompurify": "^3.4.11",
+    "dompurify": "^3.5.2",
     "dotenv": "^17.4.2",
-    "fast-xml-parser": "^5.9.3",
+    "fast-xml-parser": "^5.12.2",
     "floating-vue": "^5.2.2",
     "ioredis": "^5.11.1",
     "ipdb": "0.4.0",
     "isomorphic-dompurify": "^3.18.0",
     "lowlight": "^3.3.0",
     "lucide-vue-next": "^1.0.0",
-    "markdown-it": "^14.2.0",
+    "markdown-it": "^14.4.1",
     "markdown-it-container": "^4.0.0",
     "nodemailer": "^9.0.3",
     "nuxt": "4.4.8",
@@ -101,7 +101,7 @@
     "vue": "^3.5.39",
     "vue-router": "^5.1.0",
     "vue-sonner": "^2.0.9",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "packageManager": "bun@1.4.4",
   "devDependencies": {
