@@ -11,7 +11,7 @@ description: >-
 模拟「逐目录人工 review」的完整流程：列文件 → 约定 → 真 bug → 用户拍板 → 实测。**不要只扫约定**，也要读逻辑找真 bug；给用户选择题；最后真浏览器验证。
 
 ## 0. 确定目标
-- 参数 = 一个目录/路径（如 `app/pages/admin`、`server/api/admin/attachments`）→ 只审它；无参数 → 默认 `app/pages/admin`（后台最易暴露问题，也可改）。
+- 参数 = 一个目录/路径（如 `app/pages/admin`、`server/api/admin/attachments`）→ 只审它；无参数 → 默认最近几个提交（如某一个提交距离上一个提交有好几天，就从这个提交开始）中修改的文件，最可能引入新问题。
 - 前置：`cd "$(git rev-parse --show-toplevel)"` 校正到项目根，防 CWD 残留在 `mini/` 验错项目。
 
 ## 1. 列目录，建立全貌
