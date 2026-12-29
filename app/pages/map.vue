@@ -17,9 +17,7 @@ const route = useRoute();
 const router = useRouter();
 
 // 视图来自 query.view，默认「我的足迹」（travels）。可分享 / 书签。
-const view = computed(() =>
-  route.query.view === "footprint" ? "footprint" : route.query.view === "blogs" ? "blogs" : "travels",
-);
+const view = computed(() => (route.query.view === "footprint" ? "footprint" : route.query.view === "blogs" ? "blogs" : "travels"));
 
 const viewOptions = [
   { value: "travels", label: "我的足迹", icon: "ri:map-pin-line" },
@@ -145,26 +143,14 @@ const blogPlaces = computed(() =>
 
 // 当前视图的真实点集：切换 tab 时新视图数据未到（pending）会先为空数组
 const currentPlaces = computed(() =>
-  view.value === "footprint"
-    ? footprintPlaces.value
-    : view.value === "blogs"
-      ? blogPlaces.value
-      : travelPlaces.value,
+  view.value === "footprint" ? footprintPlaces.value : view.value === "blogs" ? blogPlaces.value : travelPlaces.value,
 );
 
 const pending = computed(() =>
-  view.value === "footprint"
-    ? footprintPending.value
-    : view.value === "blogs"
-      ? blogPending.value
-      : travelsPending.value,
+  view.value === "footprint" ? footprintPending.value : view.value === "blogs" ? blogPending.value : travelsPending.value,
 );
 const error = computed(() =>
-  view.value === "footprint"
-    ? footprintError.value
-    : view.value === "blogs"
-      ? blogError.value
-      : travelsError.value,
+  view.value === "footprint" ? footprintError.value : view.value === "blogs" ? blogError.value : travelsError.value,
 );
 
 // 地图组件自身的加载/失败状态（TravelMap 经 loading-change / error-change 上报）：
@@ -191,11 +177,7 @@ const statusText = computed(() => {
   }
   if (view.value === "footprint") {
     const stats = footprintStats.value;
-    return stats
-      ? stats.total > 0
-        ? `共 ${stats.total} 位访客 · 海外 ${stats.overseas} · 未知 ${stats.unknown}`
-        : "还没有访客足迹"
-      : "";
+    return stats ? (stats.total > 0 ? `共 ${stats.total} 位访客 · 海外 ${stats.overseas} · 未知 ${stats.unknown}` : "还没有访客足迹") : "";
   }
   if (view.value === "blogs") {
     const stats = blogStats.value;
@@ -210,9 +192,7 @@ const statusText = computed(() => {
 
 // 最近一次非空 places 引用：tab 切换、新视图数据未到（pending）时用它顶住旧点，
 // 避免地图上的点「短暂消失再跳变」。引用不变 → TravelMap 的 places watch 不触发、旧聚合不被销毁。
-const lastNonEmptyPlaces = shallowRef<(typeof currentPlaces)["value"]>(
-  [] as (typeof currentPlaces)["value"],
-);
+const lastNonEmptyPlaces = shallowRef<(typeof currentPlaces)["value"]>([] as (typeof currentPlaces)["value"]);
 watch(
   currentPlaces,
   cp => {
@@ -222,9 +202,7 @@ watch(
 );
 
 // 交给 TravelMap 的点集：加载中保持旧点（引用稳定），数据到位后整体替换触发重建聚合。
-const places = computed(() =>
-  pending.value && currentPlaces.value.length === 0 ? lastNonEmptyPlaces.value : currentPlaces.value,
-);
+const places = computed(() => (pending.value && currentPlaces.value.length === 0 ? lastNonEmptyPlaces.value : currentPlaces.value));
 const mapEverShown = ref(false);
 watch(
   places,
@@ -259,9 +237,7 @@ const viewTitleMap: Record<string, string> = {
 usePageSeo({
   title: computed(() => {
     const viewLabel = viewTitleMap[view.value] || "地图";
-    const placeName = route.query.place
-      ? travelPlaces.value.find(p => String(p.id) === String(route.query.place))?.name
-      : null;
+    const placeName = route.query.place ? travelPlaces.value.find(p => String(p.id) === String(route.query.place))?.name : null;
     return placeName ? `${placeName} - ${viewLabel} - ${siteName.value}` : `${viewLabel} - ${siteName.value}`;
   }),
   description: siteConfig.seo.pages.map.description,
@@ -313,7 +289,8 @@ onUnmounted(() => {
         :focus-id="focusId"
         :max-zoom="view === 'footprint' || view === 'blogs' ? FOOTPRINT_MAX_ZOOM : undefined"
         @loading-change="mapLoading = $event"
-        @error-change="mapLoadError = $event" />
+        @error-change="mapLoadError = $event"
+      />
       <template #fallback>
         <div class="w-full h-full bg-gray-100 dark:bg-gray-900 animate-pulse" />
       </template>
@@ -322,7 +299,8 @@ onUnmounted(() => {
     <!-- 左侧浮层：视图选择器（毛玻璃，复用 SiteHeader 的 frosted 样式） -->
     <div class="pointer-events-none absolute left-4 top-1/2 z-20 -translate-y-1/2 sm:left-6">
       <div
-        class="pointer-events-auto flex flex-col gap-1 rounded-2xl p-1.5 shadow-[0_8px_16px_-4px_rgba(44,45,48,0.047)] backdrop-blur-[20px] bg-linear-to-b from-white/60 to-white/85 dark:from-black/60 dark:to-black/85">
+        class="pointer-events-auto flex flex-col gap-1 rounded-2xl p-1.5 shadow-[0_8px_16px_-4px_rgba(44,45,48,0.047)] backdrop-blur-[20px] bg-linear-to-b from-white/60 to-white/85 dark:from-black/60 dark:to-black/85"
+      >
         <button
           v-for="opt in viewOptions"
           :key="opt.value"
@@ -333,7 +311,8 @@ onUnmounted(() => {
               ? 'bg-blue-600 text-white shadow'
               : 'text-slate-700 dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10'
           "
-          @click="setView(opt.value)">
+          @click="setView(opt.value)"
+        >
           <Icon :name="opt.icon" class="size-4" />
           <span class="hidden sm:inline">{{ opt.label }}</span>
         </button>
@@ -342,21 +321,24 @@ onUnmounted(() => {
 
     <div
       class="pointer-events-none absolute left-21 bottom-1 z-10 text-xs leading-none text-slate-700/80 dark:text-slate-300/80"
-      :style="{ bottom: `${footerH + 6}px` }">
+      :style="{ bottom: `${footerH + 6}px` }"
+    >
       {{ currentYear }}@{{ siteName }}
     </div>
 
     <!-- 右下角状态行：统计 / 加载中 / 地图加载中 / 加载失败（可点重试）/ 空态，统一小字一行，不用遮罩 -->
     <div
       class="pointer-events-none absolute right-2 z-20 flex items-end gap-1.5 text-[10px] leading-none text-slate-700 dark:text-slate-200"
-      :style="{ bottom: `${footerH + 4}px` }">
+      :style="{ bottom: `${footerH + 4}px` }"
+    >
       <!-- 已登录：前往后台编辑足迹（外层 pointer-events-none 不挡地图，链接单独可点） -->
       <ClientOnly>
         <NuxtLink
           v-if="isLoggedIn && view === 'travels' && travelProvinceStats.places > 0"
           to="/admin/travels"
           target="_blank"
-          class="pointer-events-auto inline-flex items-center gap-1 font-medium text-slate-700 hover:text-blue-600">
+          class="pointer-events-auto inline-flex items-center gap-1 font-medium text-slate-700 hover:text-blue-600"
+        >
           <Icon name="ri:edit-line" class="size-3" />
           编辑足迹
         </NuxtLink>
@@ -365,7 +347,8 @@ onUnmounted(() => {
         v-if="error"
         type="button"
         class="pointer-events-auto inline-flex cursor-pointer items-center gap-1 hover:underline"
-        @click="retryCurrentView">
+        @click="retryCurrentView"
+      >
         <Icon name="ri:refresh-line" class="size-3" />
         加载失败，点击重试
       </button>
@@ -373,7 +356,8 @@ onUnmounted(() => {
         v-else-if="mapLoadError"
         type="button"
         class="pointer-events-auto inline-flex cursor-pointer items-center gap-1 hover:underline"
-        @click="retryMap">
+        @click="retryMap"
+      >
         <Icon name="ri:refresh-line" class="size-3" />
         地图加载失败，点击重试
       </button>

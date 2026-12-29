@@ -149,11 +149,7 @@ export async function loadAmap(options: LoadAmapOptions = {}): Promise<typeof AM
         script.parentNode?.removeChild(script);
         Reflect.deleteProperty(browserWindow, AMAP_SCRIPT_CALLBACK);
         resetLoaderState();
-        reject(new Error(
-          useProxy
-            ? "Failed to load the proxied AMap script."
-            : "Failed to load the AMap script.",
-        ));
+        reject(new Error(useProxy ? "Failed to load the proxied AMap script." : "Failed to load the AMap script."));
       };
 
       parentNode.appendChild(script);

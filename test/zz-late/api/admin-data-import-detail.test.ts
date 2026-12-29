@@ -44,52 +44,69 @@ function buildPayload(): string {
 
 describe("admin/data/import.post(数据导入)", () => {
   test("未登录但 csrfToken 缺 → 403(CSRF check 在鉴权前)", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN, source: buildPayload() },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN, source: buildPayload() },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("CSRF 失败 → 403", async () => {
     const session = await loginSessionCookie();
     const cookie = `${session}; csrf_token=wrong-token`;
-    await expect(callAdmin(handler, {
-      method: "POST", cookie,
-      headers: { [CSRF_HEADER]: CSRF_TOKEN },
-      body: { csrfToken: CSRF_TOKEN, source: buildPayload() },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        headers: { [CSRF_HEADER]: CSRF_TOKEN },
+        body: { csrfToken: CSRF_TOKEN, source: buildPayload() },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("source 缺 → 400 备份文件内容为空", async () => {
     const cookie = await authedCookie();
-    await expect(callAdmin(handler, {
-      method: "POST", cookie,
-      body: { csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400, message: "备份文件内容为空" });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        body: { csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "备份文件内容为空" });
   });
 
   test("source 非字符串 → 400", async () => {
     const cookie = await authedCookie();
-    await expect(callAdmin(handler, {
-      method: "POST", cookie,
-      body: { csrfToken: CSRF_TOKEN, source: { not: "string" } },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        body: { csrfToken: CSRF_TOKEN, source: { not: "string" } },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("source 是坏 JSON → 400 备份文件格式错误", async () => {
     const cookie = await authedCookie();
-    await expect(callAdmin(handler, {
-      method: "POST", cookie,
-      body: { csrfToken: CSRF_TOKEN, source: "not-json{" },
-    })).rejects.toMatchObject({ statusCode: 400, message: "备份文件格式错误，无法解析" });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        body: { csrfToken: CSRF_TOKEN, source: "not-json{" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "备份文件格式错误，无法解析" });
   });
 
   test("source 超 50MB → 400 备份文件过大", async () => {
     const cookie = await authedCookie();
-    await expect(callAdmin(handler, {
-      method: "POST", cookie,
-      body: { csrfToken: CSRF_TOKEN, source: "x".repeat(51 * 1024 * 1024) },
-    })).rejects.toMatchObject({ statusCode: 400, message: "备份文件过大" });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        body: { csrfToken: CSRF_TOKEN, source: "x".repeat(51 * 1024 * 1024) },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "备份文件过大" });
   });
 
   // 完整成功路径(含 TRUNCATE + 13 表 createMany + 序列重置 + sessionStore 补回)

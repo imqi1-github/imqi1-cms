@@ -4,9 +4,7 @@ import { escapeHtmlAttr, parseImageLine, safeDecodeURIComponent } from "~/utils/
 
 describe("escapeHtmlAttr", () => {
   test("转义全部 5 个 HTML 特殊字符", () => {
-    expect(escapeHtmlAttr('a & b "c" <d> \'e\'')).toBe(
-      "a &amp; b &quot;c&quot; &lt;d&gt; &#39;e&#39;",
-    );
+    expect(escapeHtmlAttr("a & b \"c\" <d> 'e'")).toBe("a &amp; b &quot;c&quot; &lt;d&gt; &#39;e&#39;");
   });
 
   test("普通文本原样", () => {

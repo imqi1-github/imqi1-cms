@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type {AcceptableValue} from "reka-ui";
+import type { AcceptableValue } from "reka-ui";
 
 import { ADMIN_PAGE_SIZE_MAX, ADMIN_PAGE_SIZE_MIN, ADMIN_PAGE_SIZE_PRESETS, clampAdminPageSize } from "#shared/constants";
 
@@ -84,7 +84,8 @@ function cancelCustom() {
         class="h-8 w-16"
         :aria-label="`每页条数（${ADMIN_PAGE_SIZE_MIN}-${ADMIN_PAGE_SIZE_MAX}）`"
         @keydown.enter="applyCustom"
-        @keydown.esc="cancelCustom" />
+        @keydown.esc="cancelCustom"
+      />
       <span class="whitespace-nowrap text-xs text-muted-foreground">{{ ADMIN_PAGE_SIZE_MIN }}-{{ ADMIN_PAGE_SIZE_MAX }} 条/页</span>
       <Button size="sm" class="h-8 px-2" @click="applyCustom">确定</Button>
       <Button variant="ghost" size="sm" class="h-8 px-2" @click="cancelCustom">取消</Button>

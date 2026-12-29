@@ -26,7 +26,10 @@ describe("admin/system-info.get", () => {
 
   test("已登录 → 返回完整系统信息字段", async () => {
     sharedFake.on("$queryRaw", async () => [{ version: "PostgreSQL 15.0" }]);
-    sharedFake.on("attachments", "findMany", async () => [{ metadata: { size: 100, width: null, height: null, format: null } }, { metadata: { size: 200, width: null, height: null, format: null } }]);
+    sharedFake.on("attachments", "findMany", async () => [
+      { metadata: { size: 100, width: null, height: null, format: null } },
+      { metadata: { size: 200, width: null, height: null, format: null } },
+    ]);
     sharedFake.on("attachments", "count", async () => 2);
     const r = (await callAdmin(sysInfoHandler, {
       method: "GET",
@@ -48,12 +51,11 @@ describe("admin/system-info.get", () => {
 
   test("附件 metadata 是对象(已解析)→ 正确求和", async () => {
     sharedFake.on("$queryRaw", async () => [{ version: "x" }]);
-    sharedFake.on("attachments", "findMany", async () => [
-      { metadata: { size: 1000 } },
-      { metadata: { size: 2000 } },
-    ]);
+    sharedFake.on("attachments", "findMany", async () => [{ metadata: { size: 1000 } }, { metadata: { size: 2000 } }]);
     sharedFake.on("attachments", "count", async () => 2);
-    const r = (await callAdmin(sysInfoHandler, { method: "GET", cookie: await cookie() })) as { attachments: { totalSize: number } };
+    const r = (await callAdmin(sysInfoHandler, { method: "GET", cookie: await cookie() })) as {
+      attachments: { totalSize: number };
+    };
     expect(r.attachments.totalSize).toBe(3000);
   });
 
@@ -80,7 +82,9 @@ describe("admin/system-info.get", () => {
 
 describe("admin/detailed-stats.get", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(detailedStatsHandler, { method: "GET", cookie: "" })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(callAdmin(detailedStatsHandler, { method: "GET", cookie: "" })).rejects.toMatchObject({
+      statusCode: 401,
+    });
   });
 
   test("已登录 → 返回详细统计(articles/published/drafts/comments/users/categories/tags/thisMonth)", async () => {

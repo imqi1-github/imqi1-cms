@@ -1,21 +1,25 @@
 // 将 art-template 转换为 JavaScript 模板函数
-import tplListItem from './list-item'
+import tplListItem from "./list-item";
 
-import { escapeHtml } from '~/lib/aplayer/utils';
-import type { APlayerPlayTemplateData } from '~/types/aplayer';
+import { escapeHtml } from "~/lib/aplayer/utils";
+import type { APlayerPlayTemplateData } from "~/types/aplayer";
 
 export default function (data: APlayerPlayTemplateData): string {
-  const { options, icons, cover } = data
+  const { options, icons, cover } = data;
 
   if (!options.fixed) {
     return `
 <div class="aplayer-body">
     <div class="aplayer-pic" style="background-color: ${escapeHtml(options.theme)};">
-        ${cover ? `
+        ${
+          cover
+            ? `
             <div class="aplayer-pic-box">
                 <img src="${escapeHtml(cover)}" alt="歌曲封面"/>
             </div>
-        ` : ''}
+        `
+            : ""
+        }
     </div>
     <div class="aplayer-info">
         <div class="aplayer-music">
@@ -60,10 +64,10 @@ export default function (data: APlayerPlayTemplateData): string {
                     </div>
                 </div>
                 <button type="button" class="aplayer-icon aplayer-icon-order">
-                    ${options.order === 'list' ? icons.orderList : options.order === 'random' ? icons.orderRandom : ''}
+                    ${options.order === "list" ? icons.orderList : options.order === "random" ? icons.orderRandom : ""}
                 </button>
                 <button type="button" class="aplayer-icon aplayer-icon-loop">
-                    ${options.loop === 'one' ? icons.loopOne : options.loop === 'all' ? icons.loopAll : options.loop === 'none' ? icons.loopNone : ''}
+                    ${options.loop === "one" ? icons.loopOne : options.loop === "all" ? icons.loopAll : options.loop === "none" ? icons.loopNone : ""}
                 </button>
                 <button type="button" class="aplayer-icon aplayer-icon-menu">
                     ${icons.menu}
@@ -77,25 +81,29 @@ export default function (data: APlayerPlayTemplateData): string {
     <div class="aplayer-notice"></div>
     <div class="aplayer-miniswitcher"><button class="aplayer-icon">${icons.right}</button></div>
 </div>
-<div class="aplayer-list${options.listFolded ? ' aplayer-list-hide' : ''}">
+<div class="aplayer-list${options.listFolded ? " aplayer-list-hide" : ""}">
     <ol>
         ${tplListItem({ theme: options.theme, audio: options.audio, index: 1 })}
     </ol>
-</div>`
+</div>`;
   } else {
     return `
-<div class="aplayer-list${options.listFolded ? ' aplayer-list-hide' : ''}">
+<div class="aplayer-list${options.listFolded ? " aplayer-list-hide" : ""}">
     <ol>
         ${tplListItem({ theme: options.theme, audio: options.audio, index: 1 })}
     </ol>
 </div>
 <div class="aplayer-body">
     <div class="aplayer-pic" style="background-color: ${escapeHtml(options.theme)};">
-        ${cover ? `
+        ${
+          cover
+            ? `
             <div class="aplayer-pic-box">
                 <img src="${escapeHtml(cover)}" alt="歌曲封面"/>
             </div>
-        ` : ''}
+        `
+            : ""
+        }
     </div>
     <div class="aplayer-info" style="display: none;">
         <div class="aplayer-music">
@@ -137,10 +145,10 @@ export default function (data: APlayerPlayTemplateData): string {
                     </div>
                 </div>
                 <button type="button" class="aplayer-icon aplayer-icon-order">
-                    ${options.order === 'list' ? icons.orderList : options.order === 'random' ? icons.orderRandom : ''}
+                    ${options.order === "list" ? icons.orderList : options.order === "random" ? icons.orderRandom : ""}
                 </button>
                 <button type="button" class="aplayer-icon aplayer-icon-loop">
-                    ${options.loop === 'one' ? icons.loopOne : options.loop === 'all' ? icons.loopAll : options.loop === 'none' ? icons.loopNone : ''}
+                    ${options.loop === "one" ? icons.loopOne : options.loop === "all" ? icons.loopAll : options.loop === "none" ? icons.loopNone : ""}
                 </button>
                 <button type="button" class="aplayer-icon aplayer-icon-menu">
                     ${icons.menu}
@@ -156,6 +164,6 @@ export default function (data: APlayerPlayTemplateData): string {
 </div>
 <div class="aplayer-lrc">
     <div class="aplayer-lrc-contents" style="transform: translateY(0); -webkit-transform: translateY(0);"></div>
-</div>`
+</div>`;
   }
 }

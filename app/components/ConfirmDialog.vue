@@ -14,7 +14,7 @@ const display = ref<ConfirmState | null>(null);
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 // 弹窗生命周期跟随全局 state：非 null 打开，null 关闭
-watch(state, (s) => {
+watch(state, s => {
   if (s) {
     if (closeTimer) {
       clearTimeout(closeTimer);
@@ -32,7 +32,7 @@ watch(state, (s) => {
 });
 
 // 经遮罩/ESC 关闭（radix 把 open 置 false 但 state 仍在）→ 视为取消
-watch(open, (v) => {
+watch(open, v => {
   if (!v && state.value !== null) {
     answer(false);
   }
@@ -63,11 +63,7 @@ const isDestructive = computed(() => display.value?.variant === "destructive");
           {{ display?.cancelText }}
         </Button>
         <Button :variant="isDestructive ? 'destructive' : 'default'" @click="answer(true)">
-          <Icon
-            v-if="display?.icon && isDestructive"
-            :name="display.icon"
-            class="mr-2 size-4"
-          />
+          <Icon v-if="display?.icon && isDestructive" :name="display.icon" class="mr-2 size-4" />
           {{ display?.confirmText }}
         </Button>
       </DialogFooter>

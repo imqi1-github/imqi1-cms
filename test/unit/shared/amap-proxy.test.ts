@@ -159,12 +159,14 @@ describe("resolveAmapProxyTarget", () => {
   });
 
   test("路径不在 basePath 前缀下 → 返回 null", () => {
-    expect(resolveAmapProxyTarget({
-      pathname: "/other/maps",
-      search: "",
-      key,
-      securityJsCode: jscode,
-    })).toBeNull();
+    expect(
+      resolveAmapProxyTarget({
+        pathname: "/other/maps",
+        search: "",
+        key,
+        securityJsCode: jscode,
+      }),
+    ).toBeNull();
   });
 
   test("SSRF 防御:子路径含 scheme → 被 URL 当绝对 URL 解析,hostname 不在白名单 → null", () => {
@@ -195,13 +197,15 @@ describe("resolveAmapProxyTarget", () => {
   test("自定义 basePath 下走非前缀路径 → null", () => {
     // pathname 不以 /amap-api/ 开头 → 走 basePath 前缀检查分支 → null
     // 注:pathname 在 basePath 下但落在通用 restapi 分支时,host 仍是 restapi.amap.com → 不为 null
-    expect(resolveAmapProxyTarget({
-      pathname: "/other/wrong",
-      search: "",
-      key,
-      securityJsCode: jscode,
-      basePath: "/amap-api",
-    })).toBeNull();
+    expect(
+      resolveAmapProxyTarget({
+        pathname: "/other/wrong",
+        search: "",
+        key,
+        securityJsCode: jscode,
+        basePath: "/amap-api",
+      }),
+    ).toBeNull();
   });
 
   test("无 search 时不报错,query 仍带上 key/jscode", () => {

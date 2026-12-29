@@ -14,9 +14,18 @@ function makeJpegPlusMp4Bytes(): Uint8Array {
   // 2 字节 JPEG EOI (0xFF 0xD9) + MP4 box(8 字节 box size + 'ftyp' + 8 字节 minor type)
   const jpegEoi = [0xff, 0xd9];
   const mp4Box = [
-    0x00, 0x00, 0x00, 0x20, // box size=72
-    0x66, 0x74, 0x79, 0x70, // 'ftyp'
-    0x69, 0x73, 0x6f, 0x6d, // 'isom'
+    0x00,
+    0x00,
+    0x00,
+    0x20, // box size=72
+    0x66,
+    0x74,
+    0x79,
+    0x70, // 'ftyp'
+    0x69,
+    0x73,
+    0x6f,
+    0x6d, // 'isom'
   ];
   const arr = new Uint8Array([...jpegEoi, ...mp4Box]);
   // bytes[0]=FF, bytes[1]=D9, bytes[2..]=mp4 box
@@ -116,10 +125,7 @@ describe("useLivePhoto inflight 去重", () => {
   test("同 URL 并发两次 → fetch 只调一次,两个调用方拿到同结果", async () => {
     const url = "https://x.com/b.jpg#live";
     const { extractLivePhotoMedia } = useLivePhoto();
-    const [r1, r2] = await Promise.all([
-      extractLivePhotoMedia(url),
-      extractLivePhotoMedia(url),
-    ]);
+    const [r1, r2] = await Promise.all([extractLivePhotoMedia(url), extractLivePhotoMedia(url)]);
     expect(fetchCalls).toHaveLength(1);
     expect(r1.videoUrl).toBe(r2.videoUrl);
   });
@@ -128,20 +134,22 @@ describe("useLivePhoto inflight 去重", () => {
 describe("useLivePhoto cacheEpoch 隔离", () => {
   test("clearLivePhotoMediaCache 后旧 promise resolve 时不写回新 cache,blob 立即 revoke", async () => {
     let resolver!: (b: Uint8Array) => void;
-    globalThis.fetch = (async (): Promise<Response> => new Promise<Response>((resolve) => {
-      resolver = (b) => resolve({
-        ok: true,
-        status: 200,
-        statusText: "OK",
-        blob: async () => ({
-          size: b.length,
-          type: "image/jpeg",
-          slice: (s: number, e: number) => ({ size: e - s }),
-          arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
-        }),
-        arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
-      } as Response);
-    })) as unknown as typeof globalThis.fetch;
+    globalThis.fetch = (async (): Promise<Response> =>
+      new Promise<Response>(resolve => {
+        resolver = b =>
+          resolve({
+            ok: true,
+            status: 200,
+            statusText: "OK",
+            blob: async () => ({
+              size: b.length,
+              type: "image/jpeg",
+              slice: (s: number, e: number) => ({ size: e - s }),
+              arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
+            }),
+            arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
+          } as Response);
+      })) as unknown as typeof globalThis.fetch;
     const { extractLivePhotoMedia, peekLivePhotoImageUrl } = useLivePhoto();
     const url = "https://x.com/c.jpg#live";
     const p = extractLivePhotoMedia(url);
@@ -174,7 +182,7 @@ describe("useLivePhoto retiredBlobUrls 延后 revoke", () => {
     // 第二次 clear:真正 revoke
     clearLivePhotoMediaCache();
     expect(((globalThis as Record<string, unknown>).__revokeCount as () => number)()).toBeGreaterThan(revokeBefore);
-    const revokeCalls = ((globalThis as Record<string, unknown>).__revokeCalls as unknown[]) as string[];
+    const revokeCalls = (globalThis as Record<string, unknown>).__revokeCalls as unknown[] as string[];
     expect(revokeCalls).toContain(createdBlob);
   });
 });

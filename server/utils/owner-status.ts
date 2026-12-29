@@ -1,8 +1,4 @@
-import {
-  OWNER_ONLINE_TTL_MS,
-  type OwnerActivitySource,
-  type OwnerState,
-} from "#shared/constants";
+import { OWNER_ONLINE_TTL_MS, type OwnerActivitySource, type OwnerState } from "#shared/constants";
 import type { PublicOwnerStatus } from "#shared/owner";
 
 export interface OwnerStatusRow {
@@ -27,9 +23,7 @@ export interface OwnerHeartbeatMeta {
   claim?: boolean;
 }
 
-export type UpdateOwnerStatusResult =
-  | { accepted: true, row: OwnerStatusRow }
-  | { accepted: false, ownerDeviceName: string };
+export type UpdateOwnerStatusResult = { accepted: true; row: OwnerStatusRow } | { accepted: false; ownerDeviceName: string };
 
 const LEGACY_SESSION_ID = "legacy";
 
@@ -66,10 +60,7 @@ export async function getPublicOwnerStatus(now = Date.now()): Promise<PublicOwne
 }
 
 /** 心跳与后台保存共用：总是刷新 last_seen，只覆盖显式传入的字段；非当前 session 拒绝写入 */
-export async function updateOwnerStatus(
-  input: UpdateOwnerStatusInput,
-  meta: OwnerHeartbeatMeta = {},
-): Promise<UpdateOwnerStatusResult> {
+export async function updateOwnerStatus(input: UpdateOwnerStatusInput, meta: OwnerHeartbeatMeta = {}): Promise<UpdateOwnerStatusResult> {
   const sessionId = meta.sessionId ?? LEGACY_SESSION_ID;
   if (activeSessionId === null || meta.claim) {
     activeSessionId = sessionId;

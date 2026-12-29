@@ -50,19 +50,20 @@ export async function metaContentPaths(mid: number, pagePath?: string | null): P
   const total = (await prisma.contentrelations.count({ where: { mid } })) ?? 0;
   if (total > PURGE_CONTENT_URL_LIMIT) return null;
 
-  const relations = (await prisma.contentrelations.findMany({
-    where: { mid },
-    select: {
-      content: {
-        select: {
-          cid: true,
-          slug: true,
-          type: true,
-          contentrelations: { select: { metas: { select: { slug: true, type: true } } } },
+  const relations =
+    (await prisma.contentrelations.findMany({
+      where: { mid },
+      select: {
+        content: {
+          select: {
+            cid: true,
+            slug: true,
+            type: true,
+            contentrelations: { select: { metas: { select: { slug: true, type: true } } } },
+          },
         },
       },
-    },
-  })) ?? [];
+    })) ?? [];
 
   const paths = new Set<string>();
   for (const relation of relations) {
@@ -161,13 +162,13 @@ export async function relatedContentPagePaths(cid: number, tagMids: number[]): P
   }
   const poolRows = poolCids.size
     ? await prisma.contents.findMany({
-      where: { cid: { in: [...poolCids] } },
-      select: { cid: true, slug: true, type: true, create_time: true, contentrelations: contentrelationsSelect },
-    })
+        where: { cid: { in: [...poolCids] } },
+        select: { cid: true, slug: true, type: true, create_time: true, contentrelations: contentrelationsSelect },
+      })
     : [];
   const poolById = new Map(poolRows.map(row => [row.cid, row]));
 
-  const tagMidsOf = (row: typeof poolRows[number]): number[] =>
+  const tagMidsOf = (row: (typeof poolRows)[number]): number[] =>
     row.contentrelations.filter(relation => relation.metas.type === "tag").map(relation => relation.metas.mid);
 
   const pages = new Set<string>();
@@ -191,7 +192,7 @@ export async function relatedContentPagePaths(cid: number, tagMids: number[]): P
         row,
         relevance: candidateTags.filter(mid => tagMidsOf(row).includes(mid)).length,
       }))
-      .sort((a, b) => (b.relevance - a.relevance) || (b.row.create_time.getTime() - a.row.create_time.getTime()))
+      .sort((a, b) => b.relevance - a.relevance || b.row.create_time.getTime() - a.row.create_time.getTime())
       .slice(0, RELATED_TAKE);
 
     if (ranked.some(item => item.row.cid === cid)) {

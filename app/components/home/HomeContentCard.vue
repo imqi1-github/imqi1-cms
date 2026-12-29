@@ -29,16 +29,10 @@ const props = withDefaults(
 const { format } = useHydratedDate();
 
 const cover = computed(() => props.content.covers?.[0]);
-const extraCovers = computed(() =>
-  Math.max((props.content.covers?.length ?? 1) - 1, 0),
-);
-const category = computed(
-  () => props.categoryName || props.content.categories?.[0]?.name || "",
-);
+const extraCovers = computed(() => Math.max((props.content.covers?.length ?? 1) - 1, 0));
+const category = computed(() => props.categoryName || props.content.categories?.[0]?.name || "");
 const categorySlug = computed(() => props.content.categories?.[0]?.slug || "");
-const tags = computed(() =>
-  (props.content.tags ?? []).filter((tag) => tag.slug).slice(0, 3),
-);
+const tags = computed(() => (props.content.tags ?? []).filter(tag => tag.slug).slice(0, 3));
 </script>
 
 <template>
@@ -47,26 +41,16 @@ const tags = computed(() =>
     class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-colors duration-300 dark:border-gray-700 dark:bg-gray-900"
   >
     <!-- 封面 -->
-    <div
-      class="relative overflow-hidden bg-slate-100 dark:bg-gray-800"
-      :class="compact ? 'aspect-video h-full' : 'aspect-16/10'"
-    >
-      <NuxtLink
-        :to="link"
-        class="absolute inset-0"
-        :aria-label="`阅读文章：${content.title}`"
-      >
+    <div class="relative overflow-hidden bg-slate-100 dark:bg-gray-800" :class="compact ? 'aspect-video h-full' : 'aspect-16/10'">
+      <NuxtLink :to="link" class="absolute inset-0" :aria-label="`阅读文章：${content.title}`">
         <img
           v-if="cover"
           :src="cover.url"
           :alt="content.title"
           class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
           loading="lazy"
-        >
-        <div
-          v-else
-          class="flex h-full items-center justify-center text-5xl font-black text-slate-300 dark:text-gray-700"
-        >
+        />
+        <div v-else class="flex h-full items-center justify-center text-5xl font-black text-slate-300 dark:text-gray-700">
           {{ content.title?.[0] }}
         </div>
       </NuxtLink>
@@ -92,9 +76,7 @@ const tags = computed(() =>
 
     <!-- 文本 -->
     <div class="flex flex-1 flex-col gap-2 p-4">
-      <div
-        class="relative z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.7rem] text-slate-500 dark:text-slate-400"
-      >
+      <div class="relative z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.7rem] text-slate-500 dark:text-slate-400">
         <!-- 分类按钮 -->
         <NuxtLink
           v-if="showCategory && category && categorySlug"
@@ -124,11 +106,7 @@ const tags = computed(() =>
           <Icon name="ri:time-line" class="size-3.5" />
           {{ format(content.created) }}
         </time>
-        <span
-          v-if="content.commentsNum"
-          v-tooltip="`${content.commentsNum} 条评论`"
-          class="flex items-center gap-px"
-        >
+        <span v-if="content.commentsNum" v-tooltip="`${content.commentsNum} 条评论`" class="flex items-center gap-px">
           <Icon name="ri:chat-2-line" class="size-3.5" />
           {{ content.commentsNum }}
         </span>
@@ -140,10 +118,7 @@ const tags = computed(() =>
         <NuxtLink :to="link" class="rounded-sm">{{ content.title }}</NuxtLink>
       </h3>
 
-      <p
-        v-if="content.desc"
-        class="line-clamp-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400"
-      >
+      <p v-if="content.desc" class="line-clamp-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
         {{ content.desc }}
       </p>
     </div>

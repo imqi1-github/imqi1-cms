@@ -41,8 +41,7 @@ function installStubs(): void {
 
   // getUser 走 await import("#server/lib/auth"),需要 mock.module 替换
   mock.module("#server/lib/auth", () => ({
-    getUser: async (event: unknown) =>
-      (g.__testGetUserImpl as (e: unknown) => Promise<unknown>)(event),
+    getUser: async (event: unknown) => (g.__testGetUserImpl as (e: unknown) => Promise<unknown>)(event),
   }));
 }
 
@@ -75,8 +74,14 @@ afterEach(() => {
   if (g.__testAsServer === true) g.__testAsClient = false;
 });
 
-function setServer(): void { g.__testAsServer = true; g.__testAsClient = false; }
-function setClient(): void { g.__testAsServer = false; g.__testAsClient = true; }
+function setServer(): void {
+  g.__testAsServer = true;
+  g.__testAsClient = false;
+}
+function setClient(): void {
+  g.__testAsServer = false;
+  g.__testAsClient = true;
+}
 
 describe("auth.global middleware", () => {
   test("非 admin 路径:server / client 都不调 navigateTo、不调 getUser/$fetch", async () => {
@@ -106,27 +111,23 @@ describe("auth.global middleware", () => {
     setServer();
     g.__testGetUserImpl = async () => null;
     await auth({ path: "/admin/x", fullPath: "/admin/x?tab=info" });
-    expect(g.__testNavCalls).toEqual([
-      { path: "/login", query: { to: "/admin/x?tab=info" } },
-    ]);
+    expect(g.__testNavCalls).toEqual([{ path: "/login", query: { to: "/admin/x?tab=info" } }]);
   });
 
   test("admin + server + 无 event(null) → 兜底 navigateTo", async () => {
     setServer();
     g.__testEvent = null;
     await auth({ path: "/admin/x", fullPath: "/admin/x" });
-    expect(g.__testNavCalls).toEqual([
-      { path: "/login", query: { to: "/admin/x" } },
-    ]);
+    expect(g.__testNavCalls).toEqual([{ path: "/login", query: { to: "/admin/x" } }]);
   });
 
   test("admin + server + getUser 抛错 → catch 兜底 navigateTo", async () => {
     setServer();
-    g.__testGetUserImpl = async () => { throw new Error("session store down"); };
+    g.__testGetUserImpl = async () => {
+      throw new Error("session store down");
+    };
     await auth({ path: "/admin/x", fullPath: "/admin/x" });
-    expect(g.__testNavCalls).toEqual([
-      { path: "/login", query: { to: "/admin/x" } },
-    ]);
+    expect(g.__testNavCalls).toEqual([{ path: "/login", query: { to: "/admin/x" } }]);
   });
 
   test("admin + client + $fetch.valid=true → 不跳、调用一次 /api/auth/verify", async () => {
@@ -142,19 +143,17 @@ describe("auth.global middleware", () => {
     setClient();
     g.__testFetchImpl = async () => ({ valid: false });
     await auth({ path: "/admin/x", fullPath: "/admin/x?q=1" });
-    expect(g.__testNavCalls).toEqual([
-      { path: "/login", query: { to: "/admin/x?q=1" } },
-    ]);
+    expect(g.__testNavCalls).toEqual([{ path: "/login", query: { to: "/admin/x?q=1" } }]);
     expect(g.__testFetchCalls).toEqual(["/api/auth/verify"]);
   });
 
   test("admin + client + $fetch 抛错 → 兜底 navigateTo", async () => {
     setClient();
-    g.__testFetchImpl = async () => { throw new Error("network"); };
+    g.__testFetchImpl = async () => {
+      throw new Error("network");
+    };
     await auth({ path: "/admin/x", fullPath: "/admin/x" });
-    expect(g.__testNavCalls).toEqual([
-      { path: "/login", query: { to: "/admin/x" } },
-    ]);
+    expect(g.__testNavCalls).toEqual([{ path: "/login", query: { to: "/admin/x" } }]);
   });
 
   test("关键不变式:回跳 query.to = to.fullPath(保留 query/hash),不是 to.path", async () => {

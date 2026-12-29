@@ -3,7 +3,7 @@ import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
 import { metaContentPaths } from "#server/utils/content-urls";
-import { CSRF_HEADER, CATEGORY_CACHE_ROUTES  } from "#shared/constants";
+import { CSRF_HEADER, CATEGORY_CACHE_ROUTES } from "#shared/constants";
 import { logAdminAudit } from "#server/utils/audit";
 
 export default defineEventHandler(async event => {
@@ -140,22 +140,22 @@ export default defineEventHandler(async event => {
     });
 
     // 分类变更 → 立即失效首页/分类/内容/归档 ISR 缓存（best-effort）
-    void invalidateContentCaches({ routes: CATEGORY_CACHE_ROUTES, contentPaths: contentPaths ?? [] }).catch(err => console.error("[cache] 分类删除失效缓存失败", err));
+    void invalidateContentCaches({ routes: CATEGORY_CACHE_ROUTES, contentPaths: contentPaths ?? [] }).catch(err =>
+      console.error("[cache] 分类删除失效缓存失败", err),
+    );
 
     await logAdminAudit({
-
       actor: { uid: user.uid, name: user.name },
 
       action: "category.delete",
 
       target: { type: "category", id: categoryId },
-
     });
 
     return { success: true };
   } catch (error) {
     // 如果是我们抛出的错误，直接传递
-    if (error instanceof Error && 'statusCode' in error) {
+    if (error instanceof Error && "statusCode" in error) {
       throw error;
     }
     // Prisma 删除/更新单条不存在记录 → P2025，映射为 404（预检与 delete 间存在并发窗口）

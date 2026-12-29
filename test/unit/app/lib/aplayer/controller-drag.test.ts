@@ -41,9 +41,7 @@ afterEach(() => {
 function makePlayer() {
   const opts = resolveOptions({
     container: libEl(win.document.createElement("div")),
-    audio: [
-      { name: "n", artist: "a", url: "https://x/a.mp3", cover: "https://x/a.jpg" },
-    ],
+    audio: [{ name: "n", artist: "a", url: "https://x/a.mp3", cover: "https://x/a.jpg" }],
   });
   const template = new Template({ container: opts.container, options: opts, randomOrder: [0] });
   const player = {
@@ -153,7 +151,9 @@ describe("Controller initPlayBar:进度条拖拽 + pointercancel/blur 兜底", (
     // 老 handler 不会再触发(已被移),disableTimeupdate 已经被新 handler 重新置 true。
     // 再触发一次正常 mouseup → 应该调用 seek(老 handler 不会 seek,因为已被销毁移除)
     let seekCalls = 0;
-    player.seek = () => { seekCalls++; };
+    player.seek = () => {
+      seekCalls++;
+    };
     document.dispatchEvent(new win.MouseEvent("mouseup", { clientX: 50, bubbles: true }) as unknown as MouseEvent);
     expect(seekCalls).toBe(1); // 只有新 handler seek
   });
@@ -161,11 +161,14 @@ describe("Controller initPlayBar:进度条拖拽 + pointercancel/blur 兜底", (
   test("dragEnd(mouseup)→ 调用 player.seek + disableTimeupdate=false(正常完成分支)", () => {
     let seekCalls = 0;
     const player = makePlayer();
-    player.seek = () => { seekCalls++; };
+    player.seek = () => {
+      seekCalls++;
+    };
     new Controller(player as never);
 
     // 模拟 barWrap.getBoundingClientRect 返 [0..200]
-    player.template.barWrap.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 10, width: 200, height: 10, x: 0, y: 0 } as DOMRect);
+    player.template.barWrap.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 200, bottom: 10, width: 200, height: 10, x: 0, y: 0 }) as DOMRect;
     Object.defineProperty(player.template.barWrap, "clientWidth", { value: 200, configurable: true });
 
     player.template.barWrap.dispatchEvent(new win.MouseEvent("mousedown", { clientX: 100, bubbles: true }) as unknown as MouseEvent);

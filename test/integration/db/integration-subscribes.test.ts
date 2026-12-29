@@ -73,13 +73,17 @@ if (skipIfNoDb()) {
       });
       await db.subscribeposts.create({
         data: {
-          subscribeId: sub.id, title: "old", link: "https://blog.com/old",
+          subscribeId: sub.id,
+          title: "old",
+          link: "https://blog.com/old",
           pubDate: new Date("2024-01-01"),
         },
       });
       await db.subscribeposts.create({
         data: {
-          subscribeId: sub.id, title: "new", link: "https://blog.com/new",
+          subscribeId: sub.id,
+          title: "new",
+          link: "https://blog.com/new",
           pubDate: new Date("2026-01-01"),
         },
       });

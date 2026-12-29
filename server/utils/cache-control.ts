@@ -15,11 +15,7 @@ const SEARCH_S_MAXAGE = siteConfig.build.searchCacheSeconds;
 
 /** 页面的边缘缓存头：列表页短 TTL、搜索页中档、内容页长 TTL */
 export function pageCacheControl(path: string): string {
-  const sMaxage = isListPageRoute(path)
-    ? LIST_S_MAXAGE
-    : isSearchPageRoute(path)
-      ? SEARCH_S_MAXAGE
-      : PAGE_S_MAXAGE;
+  const sMaxage = isListPageRoute(path) ? LIST_S_MAXAGE : isSearchPageRoute(path) ? SEARCH_S_MAXAGE : PAGE_S_MAXAGE;
   return `public, max-age=0, s-maxage=${sMaxage}`;
 }
 

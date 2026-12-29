@@ -49,18 +49,29 @@ async function setupComments(records: Array<{ coid: number; cid: number; status:
     }
     if (data.status !== undefined) r.status = data.status;
     return {
-      coid: r.coid, cid: r.cid, name: "x", mail: null, link: null, content: "c",
-      create_time: new Date(), status: r.status, parent_id: null,
+      coid: r.coid,
+      cid: r.cid,
+      name: "x",
+      mail: null,
+      link: null,
+      content: "c",
+      create_time: new Date(),
+      status: r.status,
+      parent_id: null,
       content_ref: { cid: r.cid, title: "t", slug: "s" },
     };
   });
   // updateMany 乐观锁:where status = oldStatus 才改 row(否则 count=0)
-  sharedFake.on("comments", "updateMany", async ({ where, data }: { where: { coid: number; status?: number }; data: { status?: number } }) => {
-    const r = map.get(where.coid);
-    if (!r || where.status === undefined || r.status !== where.status) return { count: 0 };
-    if (data.status !== undefined) r.status = data.status;
-    return { count: 1 };
-  });
+  sharedFake.on(
+    "comments",
+    "updateMany",
+    async ({ where, data }: { where: { coid: number; status?: number }; data: { status?: number } }) => {
+      const r = map.get(where.coid);
+      if (!r || where.status === undefined || r.status !== where.status) return { count: 0 };
+      if (data.status !== undefined) r.status = data.status;
+      return { count: 1 };
+    },
+  );
   return map;
 }
 
@@ -69,11 +80,15 @@ describe("admin/comments/[id].patch status 变更时 comment_num 累计方向", 
     await setupComments([{ coid: 1, cid: 10, status: 0 }]);
     let incs = 0;
     let decs = 0;
-    sharedFake.on("contents", "update", async (args: { data?: { comment_num?: { increment?: number; decrement?: number } } } = { data: {} }) => {
-      if (args?.data?.comment_num?.increment) incs++;
-      if (args?.data?.comment_num?.decrement) decs++;
-      return {};
-    });
+    sharedFake.on(
+      "contents",
+      "update",
+      async (args: { data?: { comment_num?: { increment?: number; decrement?: number } } } = { data: {} }) => {
+        if (args?.data?.comment_num?.increment) incs++;
+        if (args?.data?.comment_num?.decrement) decs++;
+        return {};
+      },
+    );
     await callPatch("1", { status: 1 });
     expect(incs).toBe(1);
     expect(decs).toBe(0);
@@ -86,7 +101,10 @@ describe("admin/comments/[id].patch status 变更时 comment_num 累计方向", 
   test("0→1→1→1(同 cid)→ 后续两次都不应再触发计数", async () => {
     await setupComments([{ coid: 1, cid: 10, status: 0 }]);
     let incs = 0;
-    sharedFake.on("contents", "update", async () => { incs++; return {}; });
+    sharedFake.on("contents", "update", async () => {
+      incs++;
+      return {};
+    });
     await callPatch("1", { status: 1 });
     expect(incs).toBe(1);
     // 再次 PATCH,status 不变(已是 1),不应再调用 contents.update
@@ -99,10 +117,14 @@ describe("admin/comments/[id].patch status 变更时 comment_num 累计方向", 
   test("1→2(spam)→ decrement 1(从已发布迁到非已发布状态算减 1)", async () => {
     await setupComments([{ coid: 1, cid: 10, status: 1 }]);
     let decs = 0;
-    sharedFake.on("contents", "update", async (args: { data?: { comment_num?: { increment?: number; decrement?: number } } } = { data: {} }) => {
-      if (args?.data?.comment_num?.decrement) decs++;
-      return {};
-    });
+    sharedFake.on(
+      "contents",
+      "update",
+      async (args: { data?: { comment_num?: { increment?: number; decrement?: number } } } = { data: {} }) => {
+        if (args?.data?.comment_num?.decrement) decs++;
+        return {};
+      },
+    );
     await callPatch("1", { status: 2 });
     expect(decs).toBe(1);
   });

@@ -1,9 +1,9 @@
-import {prisma, isPrismaNotFoundError} from "#server/utils/prisma";
-import {getUser} from "#server/lib/auth";
-import {validateLinkData} from "#server/utils/validation";
-import {validateCsrfToken} from "#server/utils/csrf";
-import {ensureUrlProtocol} from "#server/utils/urlGuard";
-import {invalidateContentCaches} from "#server/utils/content-cache";
+import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
+import { getUser } from "#server/lib/auth";
+import { validateLinkData } from "#server/utils/validation";
+import { validateCsrfToken } from "#server/utils/csrf";
+import { ensureUrlProtocol } from "#server/utils/urlGuard";
+import { invalidateContentCaches } from "#server/utils/content-cache";
 import { LINKS_CACHE_ROUTES } from "#shared/constants";
 
 export default defineEventHandler(async event => {
@@ -33,7 +33,7 @@ export default defineEventHandler(async event => {
   }
 
   const body = (await readBody(event)) ?? {};
-  const {csrfToken} = body;
+  const { csrfToken } = body;
   if (!validateCsrfToken(event, csrfToken)) {
     throw createError({
       statusCode: 403,
@@ -43,27 +43,27 @@ export default defineEventHandler(async event => {
 
   // 拦截 javascript:/data: 等非 http(s) 协议（存储型 XSS 后门，与公开接口一致）
   let link = body.link;
-  if (typeof link === 'string' && link.trim()) {
+  if (typeof link === "string" && link.trim()) {
     const raw = link.trim();
     if (!/^https?:\/\//i.test(raw) && /^[a-z][a-z0-9+.-]*:/i.test(raw)) {
       throw createError({ statusCode: 400, message: "仅支持 http/https 链接" });
     }
     link = /^https?:\/\//i.test(raw) ? raw : ensureUrlProtocol(raw);
   }
-  if (typeof body.enabled !== 'undefined' && typeof body.enabled !== 'boolean') {
+  if (typeof body.enabled !== "undefined" && typeof body.enabled !== "boolean") {
     throw createError({ statusCode: 400, message: "enabled 必须为布尔值" });
   }
   // 读入字段做 typeof 收窄：非字符串流进 Prisma String 字段会触发校验错误 500（与 post.ts 处理 desc/avatar 一致）
-  if (body.name !== undefined && body.name !== null && typeof body.name !== 'string') {
+  if (body.name !== undefined && body.name !== null && typeof body.name !== "string") {
     throw createError({ statusCode: 400, message: "name 必须为字符串" });
   }
-  if (body.link !== undefined && body.link !== null && typeof body.link !== 'string') {
+  if (body.link !== undefined && body.link !== null && typeof body.link !== "string") {
     throw createError({ statusCode: 400, message: "link 必须为字符串" });
   }
-  if (body.desc !== undefined && body.desc !== null && typeof body.desc !== 'string') {
+  if (body.desc !== undefined && body.desc !== null && typeof body.desc !== "string") {
     throw createError({ statusCode: 400, message: "desc 必须为字符串" });
   }
-  if (body.avatar !== undefined && body.avatar !== null && typeof body.avatar !== 'string') {
+  if (body.avatar !== undefined && body.avatar !== null && typeof body.avatar !== "string") {
     throw createError({ statusCode: 400, message: "avatar 必须为字符串" });
   }
 
@@ -90,7 +90,7 @@ export default defineEventHandler(async event => {
 
     // 更新链接（select 白名单：不裸返回整行内部审核字段）
     const updated = await prisma.links.update({
-      where: {id: linkId},
+      where: { id: linkId },
       data: {
         name: body.name,
         link,

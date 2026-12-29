@@ -69,12 +69,18 @@ const qrHandler = (await import("#server/api/qr.get")).default;
 describe("qr", () => {
   test("缺 text/空 text/超长/控制字符 → 400", async () => {
     for (const url of ["/api/qr", "/api/qr?text=%20%20", `/api/qr?text=${"x".repeat(1001)}`, "/api/qr?text=a%00b", "/api/qr?text=a%7Fb"]) {
-      await expect(qrHandler(makeAuthEvent({ method: "GET", peer: "10.10.3.1", url }).event as never)).rejects.toMatchObject({ statusCode: 400 });
+      await expect(qrHandler(makeAuthEvent({ method: "GET", peer: "10.10.3.1", url }).event as never)).rejects.toMatchObject({
+        statusCode: 400,
+      });
     }
   });
 
   test("合法 text → PNG buffer", async () => {
-    const { event, headers } = makeAuthEvent({ method: "GET", peer: "10.10.3.2", url: `/api/qr?text=${encodeURIComponent("https://imqi1.com")}` });
+    const { event, headers } = makeAuthEvent({
+      method: "GET",
+      peer: "10.10.3.2",
+      url: `/api/qr?text=${encodeURIComponent("https://imqi1.com")}`,
+    });
     const png = (await qrHandler(event as never)) as unknown as Buffer;
     expect(Buffer.isBuffer(png)).toBe(true);
     expect(png.subarray(0, 4)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
@@ -92,17 +98,23 @@ const qrcodeHandler = (await import("#server/api/qrcode.get")).default;
 
 describe("qrcode(小程序码)", () => {
   test("cid 非法 → 400;未配置凭据 → 404;上游异常 → 502", async () => {
-    await expect(qrcodeHandler(makeAuthEvent({ method: "GET", peer: "10.10.4.1", url: "/api/qrcode?cid=abc" }).event as never)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      qrcodeHandler(makeAuthEvent({ method: "GET", peer: "10.10.4.1", url: "/api/qrcode?cid=abc" }).event as never),
+    ).rejects.toMatchObject({ statusCode: 400 });
 
     miniCodeResult = async () => {
       throw new Error("未配置微信小程序凭据(WECHAT_MINI_APPID/SECRET)");
     };
-    await expect(qrcodeHandler(makeAuthEvent({ method: "GET", peer: "10.10.4.2", url: "/api/qrcode?cid=5" }).event as never)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      qrcodeHandler(makeAuthEvent({ method: "GET", peer: "10.10.4.2", url: "/api/qrcode?cid=5" }).event as never),
+    ).rejects.toMatchObject({ statusCode: 404 });
 
     miniCodeResult = async () => {
       throw new Error("wx api down");
     };
-    await expect(qrcodeHandler(makeAuthEvent({ method: "GET", peer: "10.10.4.3", url: "/api/qrcode?cid=5" }).event as never)).rejects.toMatchObject({ statusCode: 502 });
+    await expect(
+      qrcodeHandler(makeAuthEvent({ method: "GET", peer: "10.10.4.3", url: "/api/qrcode?cid=5" }).event as never),
+    ).rejects.toMatchObject({ statusCode: 502 });
   });
 
   test("成功 → JPEG 字节流 + 短缓存", async () => {
@@ -129,31 +141,43 @@ const checkLinkHandler = (await import("#server/api/check-link.get")).default;
 
 describe("check-link", () => {
   test("缺 url → 400", async () => {
-    await expect(checkLinkHandler(makeAuthEvent({ method: "GET", peer: "10.10.5.1", url: "/api/check-link" }).event as never)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      checkLinkHandler(makeAuthEvent({ method: "GET", peer: "10.10.5.1", url: "/api/check-link" }).event as never),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("200 → up;非 2xx → down 带状态码;连接失败 → down 通用文案", async () => {
-    const r1 = (await checkLinkHandler(makeAuthEvent({ method: "GET", peer: "10.10.5.2", url: "/api/check-link?url=https://a.com" }).event as never)) as unknown as { status: string; statusCode: number };
+    const r1 = (await checkLinkHandler(
+      makeAuthEvent({ method: "GET", peer: "10.10.5.2", url: "/api/check-link?url=https://a.com" }).event as never,
+    )) as unknown as { status: string; statusCode: number };
     expect(r1.status).toBe("up");
     expect(r1.statusCode).toBe(200);
 
     checkLinkResult = async (_u, cb) => cb({ ok: false, status: 503 });
-    const r2 = (await checkLinkHandler(makeAuthEvent({ method: "GET", peer: "10.10.5.3", url: "/api/check-link?url=https://a.com" }).event as never)) as unknown as { status: string; message: string };
+    const r2 = (await checkLinkHandler(
+      makeAuthEvent({ method: "GET", peer: "10.10.5.3", url: "/api/check-link?url=https://a.com" }).event as never,
+    )) as unknown as { status: string; message: string };
     expect(r2.status).toBe("down");
     expect(r2.message).toContain("503");
 
     checkLinkError = new Error("connect ECONNREFUSED");
-    const r3 = (await checkLinkHandler(makeAuthEvent({ method: "GET", peer: "10.10.5.4", url: "/api/check-link?url=https://a.com" }).event as never)) as unknown as { status: string; message: string };
+    const r3 = (await checkLinkHandler(
+      makeAuthEvent({ method: "GET", peer: "10.10.5.4", url: "/api/check-link?url=https://a.com" }).event as never,
+    )) as unknown as { status: string; message: string };
     expect(r3.status).toBe("down");
     expect(r3.message).toBe("链接不可访问");
   });
 
   test("SSRF 校验失败的 400 原样透传;超时 → down 请求超时", async () => {
     checkLinkError = Object.assign(new Error("private"), { statusCode: 400 });
-    await expect(checkLinkHandler(makeAuthEvent({ method: "GET", peer: "10.10.5.5", url: "/api/check-link?url=http://127.0.0.1" }).event as never)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      checkLinkHandler(makeAuthEvent({ method: "GET", peer: "10.10.5.5", url: "/api/check-link?url=http://127.0.0.1" }).event as never),
+    ).rejects.toMatchObject({ statusCode: 400 });
 
     checkLinkError = new DOMException("timeout", "AbortError");
-    const r = (await checkLinkHandler(makeAuthEvent({ method: "GET", peer: "10.10.5.6", url: "/api/check-link?url=https://a.com" }).event as never)) as unknown as { status: string; message: string };
+    const r = (await checkLinkHandler(
+      makeAuthEvent({ method: "GET", peer: "10.10.5.6", url: "/api/check-link?url=https://a.com" }).event as never,
+    )) as unknown as { status: string; message: string };
     expect(r).toEqual({ status: "down", message: "请求超时" });
     checkLinkError = null;
   });
@@ -198,7 +222,8 @@ let metingUrl = "http://m701.music.126.net/song.mp3";
 const metingHandler = (await import("#server/api/meting")).default;
 
 describe("meting", () => {
-  const call = (query: string, peer = "10.10.6.0") => metingHandler(makeAuthEvent({ method: "GET", peer, url: `/api/meting${query}` }).event as never) as Promise<unknown>;
+  const call = (query: string, peer = "10.10.6.0") =>
+    metingHandler(makeAuthEvent({ method: "GET", peer, url: `/api/meting${query}` }).event as never) as Promise<unknown>;
 
   test("缺 id/server / 非法 server / 非法 callback → 400", async () => {
     await expect(call("?server=netease")).rejects.toMatchObject({ statusCode: 400 });
@@ -236,7 +261,11 @@ describe("meting", () => {
   });
 
   test("lrc/name/artist:纯文本响应", async () => {
-    const { event: e1, headers: h1 } = makeAuthEvent({ method: "GET", peer: "10.10.6.1", url: "/api/meting?id=1&server=netease&type=lrc" });
+    const { event: e1, headers: h1 } = makeAuthEvent({
+      method: "GET",
+      peer: "10.10.6.1",
+      url: "/api/meting?id=1&server=netease&type=lrc",
+    });
     const lyric = (await metingHandler(e1 as never)) as unknown as string;
     expect(lyric).toBe("[00:00] 歌词行");
     expect(h1["content-type"]).toContain("text/plain");
@@ -244,7 +273,11 @@ describe("meting", () => {
     const names = (await call("?id=1&server=netease&type=name")) as unknown as string;
     expect(names).toBe("歌曲甲");
 
-    const { event: e2 } = makeAuthEvent({ method: "GET", peer: "10.10.6.2", url: "/api/meting?id=1&server=netease&type=artist" });
+    const { event: e2 } = makeAuthEvent({
+      method: "GET",
+      peer: "10.10.6.2",
+      url: "/api/meting?id=1&server=netease&type=artist",
+    });
     const artists = (await metingHandler(e2 as never)) as unknown as string;
     expect(artists).toBe("歌手甲/歌手乙");
   });

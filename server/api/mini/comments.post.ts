@@ -1,4 +1,4 @@
-import { MAX_COMMENT_LENGTH, COMMENT_CACHE_ROUTES  } from "#shared/constants";
+import { MAX_COMMENT_LENGTH, COMMENT_CACHE_ROUTES } from "#shared/constants";
 import type { MiniCommentBody, MiniCommentCreateResponse } from "#server/types/apis/mini";
 import { auditText, getAuditConfig, mapAuditResultToStatus } from "#server/utils/baidu-audit";
 import { getClientIp } from "#server/utils/client-ip";
@@ -32,10 +32,7 @@ export default defineEventHandler(async event => {
     // mail/link 仅在 string 且非空时收下，其余（数字/对象等）视为未填，避免非字符串进入 Prisma 字段。
     const mail = typeof body.mail === "string" && body.mail ? body.mail : null;
     const link = typeof body.link === "string" && body.link ? body.link : null;
-    const parentId =
-      typeof body.parent_id === "number" && Number.isInteger(body.parent_id) && body.parent_id > 0
-        ? body.parent_id
-        : null;
+    const parentId = typeof body.parent_id === "number" && Number.isInteger(body.parent_id) && body.parent_id > 0 ? body.parent_id : null;
 
     // 反垃圾：蜜罐。命中则静默"成功"，不暴露拦截逻辑给机器人。
     if (body.website) {
@@ -139,9 +136,7 @@ export default defineEventHandler(async event => {
 
     // 客户端标识：带 X-Client-Platform: mini 的请求视为小程序评论，
     // agent 统一记为 "Mini"（主站评论区据此展示小程序图标）；其余请求沿用原始 UA。
-    const userAgent = getHeader(event, "x-client-platform") === "mini"
-      ? "Mini"
-      : getHeader(event, "user-agent") || "unknown";
+    const userAgent = getHeader(event, "x-client-platform") === "mini" ? "Mini" : getHeader(event, "user-agent") || "unknown";
 
     // ========== 审核策略：完全跟随主站设置（百度审核 or 人工审核开关）==========
     const auditConfig = await getAuditConfig();
@@ -211,13 +206,13 @@ export default defineEventHandler(async event => {
       notifyAdminNewComment(cid, name, content, comment.coid);
     }
 
-    const message = commentStatus === 0
-      ? "评论提交成功，请等待审核"
-      : "评论提交成功";
+    const message = commentStatus === 0 ? "评论提交成功，请等待审核" : "评论提交成功";
 
     // 仅已发布评论改变公开数据/计数；待审核评论不对外可见，跳过可省刷新额度
     if (commentStatus === 1) {
-      void invalidateContentCaches({ routes: COMMENT_CACHE_ROUTES, contentCids: [cid], countOnly: true }).catch(err => console.error("[cache] 迷你端评论失效缓存失败", err));
+      void invalidateContentCaches({ routes: COMMENT_CACHE_ROUTES, contentCids: [cid], countOnly: true }).catch(err =>
+        console.error("[cache] 迷你端评论失效缓存失败", err),
+      );
     }
 
     return {

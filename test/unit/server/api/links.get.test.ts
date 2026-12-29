@@ -11,7 +11,9 @@ sharedFake.on("links", "findMany", () => [
   { id: 2, name: "友链乙", desc: null, link: "https://b.com", avatar: null },
 ]);
 
-const handler = (await import("#server/api/links.get")).default as unknown as (e: unknown) => Promise<{ code: number; message: string; data: Array<Record<string, unknown>> }>;
+const handler = (await import("#server/api/links.get")).default as unknown as (
+  e: unknown,
+) => Promise<{ code: number; message: string; data: Array<Record<string, unknown>> }>;
 
 describe("links.get(白名单范式)", () => {
   test("code 200 且 data 数量不因洗牌丢失", async () => {

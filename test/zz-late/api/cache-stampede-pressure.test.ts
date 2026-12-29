@@ -24,7 +24,9 @@ const mockRedis = {
   off() {},
   disconnect() {},
   get: () => redisState.getImpl(),
-  setex: async () => { redisState.setexCalls++; },
+  setex: async () => {
+    redisState.setexCalls++;
+  },
   scan: async () => ["0", []],
   del: async () => {},
   unlink: async () => {},
@@ -41,7 +43,9 @@ const searchHandler = (await import("#server/api/search.get")).default;
 
 function event(url = "/api/search?q=hot") {
   return {
-    method: "GET", context: {}, path: url,
+    method: "GET",
+    context: {},
+    path: url,
     node: {
       req: { method: "GET", url, headers: {} },
       res: { setHeader() {}, getHeader: () => undefined, getHeaders: () => ({}) },
@@ -49,7 +53,18 @@ function event(url = "/api/search?q=hot") {
   };
 }
 
-function enableCacheAndContents(queryBuilder: (q: string) => { cid: number; title: string; slug: string; desc: null; content: string; create_time: Date; contentrelations: never[]; status: 1 }[]) {
+function enableCacheAndContents(
+  queryBuilder: (q: string) => {
+    cid: number;
+    title: string;
+    slug: string;
+    desc: null;
+    content: string;
+    create_time: Date;
+    contentrelations: never[];
+    status: 1;
+  }[],
+) {
   sharedFake.on("subscribes", "findMany", async () => []);
   sharedFake.on("links", "findMany", async () => []);
   sharedFake.on("subscribeposts", "findMany", async () => []);
@@ -70,7 +85,19 @@ describe("大压力 + 缓存击穿", () => {
     let dbCallCount = 0;
     enableCacheAndContents(() => {
       dbCallCount++;
-      return [{ cid: 1, title: "x", slug: "x", desc: null, content: "x", create_time: new Date(0), _count: { likes: 0 }, contentrelations: [], status: 1 }];
+      return [
+        {
+          cid: 1,
+          title: "x",
+          slug: "x",
+          desc: null,
+          content: "x",
+          create_time: new Date(0),
+          _count: { likes: 0 },
+          contentrelations: [],
+          status: 1,
+        },
+      ];
     });
     const CONCURRENT = 50;
     const results = await Promise.all(Array.from({ length: CONCURRENT }, () => searchHandler(event() as never)));
@@ -88,14 +115,40 @@ describe("大压力 + 缓存击穿", () => {
   test("缓存 hit 后并发 50:DB 只调一次", async () => {
     redisState.setexCalls = 0;
     const cached = JSON.stringify({
-      results: [{ type: "content", cid: 1, title: "cached", slug: "c", desc: null, createTime: "", categoryName: null, categorySlug: null, highlight: "" }],
-      total: 1, query: "hot", type: "content",
+      results: [
+        {
+          type: "content",
+          cid: 1,
+          title: "cached",
+          slug: "c",
+          desc: null,
+          createTime: "",
+          categoryName: null,
+          categorySlug: null,
+          highlight: "",
+        },
+      ],
+      total: 1,
+      query: "hot",
+      type: "content",
     });
     redisState.getImpl = async () => cached;
     let dbCallCount = 0;
     enableCacheAndContents(() => {
       dbCallCount++;
-      return [{ cid: 1, title: "x", slug: "x", desc: null, content: "x", create_time: new Date(0), _count: { likes: 0 }, contentrelations: [], status: 1 }];
+      return [
+        {
+          cid: 1,
+          title: "x",
+          slug: "x",
+          desc: null,
+          content: "x",
+          create_time: new Date(0),
+          _count: { likes: 0 },
+          contentrelations: [],
+          status: 1,
+        },
+      ];
     });
     const CONCURRENT = 50;
     const start = performance.now();
@@ -112,9 +165,23 @@ describe("大压力 + 缓存击穿", () => {
     redisState.setexCalls = 0;
     redisState.getImpl = async () => null;
     const callQueries: string[] = [];
-    enableCacheAndContents((q) => {
+    enableCacheAndContents(q => {
       callQueries.push(q);
-      return q ? [{ cid: 1, title: q, slug: q, desc: null, content: "x", create_time: new Date(0), _count: { likes: 0 }, contentrelations: [], status: 1 }] : [];
+      return q
+        ? [
+            {
+              cid: 1,
+              title: q,
+              slug: q,
+              desc: null,
+              content: "x",
+              create_time: new Date(0),
+              _count: { likes: 0 },
+              contentrelations: [],
+              status: 1,
+            },
+          ]
+        : [];
     });
     const CONCURRENT = 50;
     const queries = Array.from({ length: CONCURRENT }, (_, i) => `q-${i}`);

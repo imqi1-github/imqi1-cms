@@ -99,14 +99,19 @@ export default defineEventHandler(async event => {
       });
 
       // 取消某文章的附件关联 → 影响该文章详情 /content/** 渲染
-      void invalidateContentCaches({ scopes: ["article"], contentCids: [unlinkCid] }).catch(err => console.error("[cache] 附件取消关联失效缓存失败", err));
+      void invalidateContentCaches({ scopes: ["article"], contentCids: [unlinkCid] }).catch(err =>
+        console.error("[cache] 附件取消关联失效缓存失败", err),
+      );
 
       return {
         success: true,
         message: "取消关联成功",
         detached: true,
       };
-    } else if (attachment.contentattachments.length > 0 && !attachment.contentattachments.some(relation => relation.content.uid === user.uid)) {
+    } else if (
+      attachment.contentattachments.length > 0 &&
+      !attachment.contentattachments.some(relation => relation.content.uid === user.uid)
+    ) {
       // 验证附件所有权：只有关联文章作者才能全局删除附件；无关联附件允许已登录管理员删除
       throw createError({
         statusCode: 403,

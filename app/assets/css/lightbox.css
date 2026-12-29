@@ -240,7 +240,9 @@ html .lb-dialog img {
 
 /* 工具栏/双击/键盘触发的缩放与旋转走过渡；滚轮与拖拽不加类，保持瞬时跟手 */
 .lb-media-box.is-animating {
-  transition: transform 0.3s ease, opacity 0.2s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.2s ease;
 }
 
 .lb-error {
@@ -525,7 +527,9 @@ html .lb-dialog img {
 
 /* 悬浮变蓝的过渡要显式带上 background-color */
 .lb-arrow {
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 /* ---------- 说明文字 ---------- */
@@ -575,7 +579,13 @@ html .lb-dialog img {
   justify-content: center;
   justify-content: safe center;
   /* 两端羽化只在确实溢出的一侧亮起（组件同步 data-at-*，同表格横向滚动的做法） */
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--lb-fade-left), #000 calc(100% - var(--lb-fade-right)), transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--lb-fade-left),
+    #000 calc(100% - var(--lb-fade-right)),
+    transparent 100%
+  );
   mask-image: linear-gradient(to right, transparent 0, #000 var(--lb-fade-left), #000 calc(100% - var(--lb-fade-right)), transparent 100%);
   -ms-overflow-style: none;
   overflow-x: auto;

@@ -7,11 +7,11 @@ let lazyObserver: IntersectionObserver | null = null;
 <script setup lang="ts">
 // 模块级单例 lazyObserver 在上方 <script> 块，导入被 import/first 视为越序（SFC 双 script 块的已知误报），保持单例不动。
 /* eslint-disable import/first */
-import {type CSSProperties, onMounted, ref, useAttrs} from "vue";
-import {useMediaQuery} from "@vueuse/core";
+import { type CSSProperties, onMounted, ref, useAttrs } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 
-import {useLivePhoto} from "~/composables/useLivePhoto";
-import type {LivePhotoElement, LivePhotoProps} from "~/types/components/live-photo";
+import { useLivePhoto } from "~/composables/useLivePhoto";
+import type { LivePhotoElement, LivePhotoProps } from "~/types/components/live-photo";
 import { isOwnImageSrc } from "~/utils/asset";
 
 // 禁用自动属性继承，手动控制属性传递
@@ -19,14 +19,11 @@ defineOptions({
   inheritAttrs: false,
 });
 
-const props = withDefaults(
-  defineProps<LivePhotoProps>(),
-  {
-    hoverPlay: true,
-    lazy: true,
-    showPlaceholder: true,
-  },
-);
+const props = withDefaults(defineProps<LivePhotoProps>(), {
+  hoverPlay: true,
+  lazy: true,
+  showPlaceholder: true,
+});
 
 const attrs = useAttrs();
 
@@ -127,7 +124,7 @@ const onImageError = (e: Event) => {
 
 // 实际加载的 src：懒加载时只有在可见后才设置
 const actualSrc = computed(() => {
-  if (!shouldLoad.value) return '';
+  if (!shouldLoad.value) return "";
   return isLive.value ? cleanSrc.value : props.src;
 });
 
@@ -143,7 +140,7 @@ const stillSrc = computed(() => peekLivePhotoImageUrl(cleanSrc.value) ?? cleanSr
 const initLazyLoading = (el: LivePhotoElement) => {
   if (!props.lazy) return;
 
-  if (!('IntersectionObserver' in window)) {
+  if (!("IntersectionObserver" in window)) {
     // 浏览器不支持，直接加载
     shouldLoad.value = true;
     return;
@@ -151,19 +148,22 @@ const initLazyLoading = (el: LivePhotoElement) => {
 
   if (!lazyObserver) {
     // 创建全局共享的 observer，提前 300px 开始加载
-    lazyObserver = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          // 进入视口，开始加载
-          const img = entry.target as LivePhotoElement;
-          lazyObserver!.unobserve(img);
-          img.__livePhotoLoadCallback?.();
+    lazyObserver = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            // 进入视口，开始加载
+            const img = entry.target as LivePhotoElement;
+            lazyObserver!.unobserve(img);
+            img.__livePhotoLoadCallback?.();
+          }
         }
-      }
-    }, {
-      rootMargin: '300px 0px', // 提前 300px 开始加载，用户滚动到的时候已经加载好
-      threshold: 0.01,
-    });
+      },
+      {
+        rootMargin: "300px 0px", // 提前 300px 开始加载，用户滚动到的时候已经加载好
+        threshold: 0.01,
+      },
+    );
   }
 
   // 存储加载回调，observer 触发时调用
@@ -288,30 +288,34 @@ onMounted(async () => {
 
 // 懒加载下等进入视口（shouldLoad 为真）再提取。同一 src 已被别的实例提过时（文章页 / 灯箱上一张）
 // 命中 useLivePhoto 的缓存，这里只是一次 microtask。
-watch([shouldLoad, cleanSrc], async ([ready, src]) => {
-  if (!import.meta.client || !ready || !isLive.value || isUnmounted) return;
+watch(
+  [shouldLoad, cleanSrc],
+  async ([ready, src]) => {
+    if (!import.meta.client || !ready || !isLive.value || isUnmounted) return;
 
-  // 不清空 videoBlobUrl：新值到手再替换，<video> 的 v-if 全程为真、只换 src 属性，
-  // 避免「先卸载 → 再挂载」的黑帧。
-  clearLiveLoadingTipTimer();
-  isLiveMediaLoading.value = true;
-  showLiveLoadingTip.value = false;
-  liveLoadingTipTimer = window.setTimeout(() => {
-    if (isLiveMediaLoading.value && !isUnmounted) {
-      showLiveLoadingTip.value = true;
-    }
-  }, 300);
+    // 不清空 videoBlobUrl：新值到手再替换，<video> 的 v-if 全程为真、只换 src 属性，
+    // 避免「先卸载 → 再挂载」的黑帧。
+    clearLiveLoadingTipTimer();
+    isLiveMediaLoading.value = true;
+    showLiveLoadingTip.value = false;
+    liveLoadingTipTimer = window.setTimeout(() => {
+      if (isLiveMediaLoading.value && !isUnmounted) {
+        showLiveLoadingTip.value = true;
+      }
+    }, 300);
 
-  const media = await extractLivePhotoMedia(src);
+    const media = await extractLivePhotoMedia(src);
 
-  // 切走了就丢弃结果；请求不取消——跑完会入缓存，下次轮到这张直接命中。
-  if (isUnmounted || cleanSrc.value !== src) return;
+    // 切走了就丢弃结果；请求不取消——跑完会入缓存，下次轮到这张直接命中。
+    if (isUnmounted || cleanSrc.value !== src) return;
 
-  stopLiveMediaLoading();
+    stopLiveMediaLoading();
 
-  // 不 revoke 旧值：Blob URL 归 useLivePhoto 的缓存持有，组件只是引用方
-  videoBlobUrl.value = media.videoUrl;
-}, { immediate: true });
+    // 不 revoke 旧值：Blob URL 归 useLivePhoto 的缓存持有，组件只是引用方
+    videoBlobUrl.value = media.videoUrl;
+  },
+  { immediate: true },
+);
 
 // 存储定时器 ID，用于清除
 let resetTimer: number | null = null;
@@ -574,7 +578,8 @@ onBeforeUnmount(() => videoRef.value?.pause());
     :style="wrapperStyle"
     v-bind="triggerAttrs"
     @mouseenter="handleMouseEnter"
-    @mouseleave="handleMouseLeave">
+    @mouseleave="handleMouseLeave"
+  >
     <!-- 视频层：提取完成即常驻挂载并预载解码，置于图片层之下（模板在前 + img 的 relative
          压在其上）。非交互时被不透明图片完整盖住，未解码首帧层即使被浏览器合成成
          白色矩形也不可见（规避旧方案 opacity:0 视频层在 GPU 路径下盖白屏的坑）。
@@ -592,7 +597,8 @@ onBeforeUnmount(() => videoRef.value?.pause());
       class="live-photo-video absolute w-full h-full inset-0 max-h-[inherit] rounded-[inherit] pointer-events-none object-cover"
       :style="mediaStyle"
       @ended="onVideoEnded"
-      @error="onVideoError" />
+      @error="onVideoError"
+    />
 
     <!-- 原始图片：悬浮/点击播放时淡出（opacity 100->0）把下层已就绪的视频"露"出来 -->
     <img
@@ -608,11 +614,13 @@ onBeforeUnmount(() => videoRef.value?.pause());
         opacity: imgOpacity / 100,
         ...mediaStyle,
       }"
-      @load="onLiveImageLoaded" >
+      @load="onLiveImageLoaded"
+    />
 
     <div
       v-if="showLiveLoadingTip"
-      class="absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-xs text-white backdrop-blur-sm pointer-events-none font-serif">
+      class="absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-xs text-white backdrop-blur-sm pointer-events-none font-serif"
+    >
       <Icon name="ri:loader-4-line" class="size-3.5 animate-spin" mode="svg" />
       <span>加载中</span>
     </div>
@@ -620,7 +628,8 @@ onBeforeUnmount(() => videoRef.value?.pause());
     <!-- 实况照片标识 -->
     <div
       v-if="videoBlobUrl && !isPlaying"
-      class="live-photo-tip absolute top-3 left-3 text-white text-sm flex items-center gap-1 z-10 pointer-events-none font-serif">
+      class="live-photo-tip absolute top-3 left-3 text-white text-sm flex items-center gap-1 z-10 pointer-events-none font-serif"
+    >
       <Icon name="i-lucide:aperture" class="size-3.5" mode="svg" />
       <span>实况</span>
     </div>
@@ -633,7 +642,8 @@ onBeforeUnmount(() => videoRef.value?.pause());
       type="button"
       :aria-label="isPlaying ? '暂停实况照片' : '播放实况照片'"
       :aria-pressed="isPlaying"
-      @click.stop.prevent="handlePlayClick">
+      @click.stop.prevent="handlePlayClick"
+    >
       <Icon v-if="!isPlaying" name="ri:play-fill" class="size-6 text-white drop-shadow-lg" />
       <Icon v-else name="ri:pause-fill" class="size-6 text-white drop-shadow-lg" />
     </button>
@@ -647,8 +657,9 @@ onBeforeUnmount(() => videoRef.value?.pause());
     v-bind="triggerAttrs"
     :style="{
       // 有元数据时始终使用真实比例；没有元数据时才在加载完成前用占位比例
-      aspectRatio: mediaAspectRatio ?? (loaded ? 'unset' : (showPlaceholder ? '3/4' : undefined)),
-    }">
+      aspectRatio: mediaAspectRatio ?? (loaded ? 'unset' : showPlaceholder ? '3/4' : undefined),
+    }"
+  >
     <img
       v-if="shouldLoad"
       ref="imgRef"
@@ -658,11 +669,12 @@ onBeforeUnmount(() => videoRef.value?.pause());
       v-bind="imageAttrs"
       :loading="lazy ? 'lazy' : 'eager'"
       decoding="async"
-      class="block w-full h-full object-cover transition-opacity duration-300 opacity-0"      @load="onImageLoaded" @error="onImageError" >
+      class="block w-full h-full object-cover transition-opacity duration-300 opacity-0"
+      @load="onImageLoaded"
+      @error="onImageError"
+    />
     <!-- 占位骨架屏（图片未解码完成前持续显示，避免空白占位） -->
-    <div
-      v-if="showPlaceholder && !loaded"
-      class="absolute inset-0 bg-slate-100 dark:bg-slate-800 animate-pulse"/>
+    <div v-if="showPlaceholder && !loaded" class="absolute inset-0 bg-slate-100 dark:bg-slate-800 animate-pulse" />
   </div>
 </template>
 

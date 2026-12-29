@@ -102,11 +102,7 @@ export async function assertPublicHttpUrl(rawUrl: string): Promise<URL> {
   // - 末尾去点(防 localhost. / Localhost.)
   // - 后缀 .localhost / .localdomain(防子域名 localhost.x.com / x.localdomain)
   const normalizedHost = hostname.toLowerCase().replace(/\.+$/, "");
-  if (
-    normalizedHost === "localhost"
-    || normalizedHost.endsWith(".localhost")
-    || normalizedHost.endsWith(".localdomain")
-  ) {
+  if (normalizedHost === "localhost" || normalizedHost.endsWith(".localhost") || normalizedHost.endsWith(".localdomain")) {
     throw createError({ statusCode: 400, message: "禁止访问内网地址" });
   }
 

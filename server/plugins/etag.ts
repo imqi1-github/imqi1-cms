@@ -32,7 +32,7 @@ function deleteHeader(headers: unknown, name: string): void {
   Reflect.deleteProperty(h, name.toLowerCase());
 }
 
-export default defineNitroPlugin((nitroApp) => {
+export default defineNitroPlugin(nitroApp => {
   nitroApp.hooks.hook("render:response", (response, { event }) => {
     const body = response.body;
     if (typeof body !== "string" || !body) return;

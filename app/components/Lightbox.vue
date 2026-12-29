@@ -208,8 +208,7 @@ const setThumbRef = (el: Element | null, i: number) => {
 };
 
 /** 缩略图宽度按自身比例推导（高度由 CSS 固定），竖图就不会两侧留白；未知尺寸时退回 94/76 */
-const thumbRatio = (slide: LightboxSlide) =>
-  slide.width && slide.height ? `${slide.width} / ${slide.height}` : "94 / 76";
+const thumbRatio = (slide: LightboxSlide) => (slide.width && slide.height ? `${slide.width} / ${slide.height}` : "94 / 76");
 
 /** 预加载相邻两张，切图不等白（实况照片同样受益：#live 片段不参与请求） */
 const preload = computed(() => {
@@ -232,15 +231,19 @@ const preload = computed(() => {
  * 提前跑掉，切过去只是一次缓存命中。extractLivePhotoMedia 本身是 async（fetch + blob +
  * 扫描），不阻塞当前帧；用 setTimeout(0) 而非 requestIdleCallback，确保切图前缓存已就绪。
  */
-watch(preload, list => {
-  if (!import.meta.client || !list.length) return;
-  const warm = () => {
-    for (const s of list) {
-      if (s.isLive) extractLivePhotoMedia(s.cleanSrc);
-    }
-  };
-  window.setTimeout(warm, 0);
-}, { immediate: true });
+watch(
+  preload,
+  list => {
+    if (!import.meta.client || !list.length) return;
+    const warm = () => {
+      for (const s of list) {
+        if (s.isLive) extractLivePhotoMedia(s.cleanSrc);
+      }
+    };
+    window.setTimeout(warm, 0);
+  },
+  { immediate: true },
+);
 
 /** 舞台顶部为工具栏让出的内边距（CSS 里的 --lb-toolbar-h） */
 const stagePadTop = (el: HTMLElement) => Number.parseFloat(getComputedStyle(el).paddingTop) || 0;
@@ -355,8 +358,7 @@ const pointerDistance = () => {
  * 按钮里的图标是 SVGElement（instanceof HTMLElement 为 false），
  * 漏判会让指针落到舞台上并触发指针捕获，click 被重定向到舞台 → 误关灯箱。
  */
-const isInteractiveTarget = (target: EventTarget | null) =>
-  target instanceof Element && !!target.closest("button, a, video");
+const isInteractiveTarget = (target: EventTarget | null) => target instanceof Element && !!target.closest("button, a, video");
 
 /** 清空手势状态：关闭灯箱/组件卸载时调用，避免失效的 pointerId 残留到下一次会话 */
 const resetGesture = () => {
@@ -482,7 +484,12 @@ const dragPeek = computed(() => {
   const cached = dimensionCache.get(slide.cleanSrc);
   const w = slide.width ?? cached?.w ?? 16;
   const h = slide.height ?? cached?.h ?? 9;
-  return { step, dx, box: contain({ w, h }, stageBox.value), src: peekLivePhotoImageUrl(slide.cleanSrc) ?? slide.cleanSrc };
+  return {
+    step,
+    dx,
+    box: contain({ w, h }, stageBox.value),
+    src: peekLivePhotoImageUrl(slide.cleanSrc) ?? slide.cleanSrc,
+  };
 });
 
 const dragPeekStyle = computed(() => {
@@ -524,9 +531,8 @@ const rectFromFit = (fit: { w: number; h: number } | null) => {
  * 导致放大动画起始尺寸偏大/偏小并在收尾时跳一下。
  */
 const contentRect = (box: DOMRect, aspect: { w: number; h: number }, fit: "contain" | "cover") => {
-  const k = fit === "contain"
-    ? Math.min(box.width / aspect.w, box.height / aspect.h)
-    : Math.max(box.width / aspect.w, box.height / aspect.h);
+  const k =
+    fit === "contain" ? Math.min(box.width / aspect.w, box.height / aspect.h) : Math.max(box.width / aspect.w, box.height / aspect.h);
   return { cx: box.left + box.width / 2, cy: box.top + box.height / 2, w: aspect.w * k, h: aspect.h * k };
 };
 
@@ -940,9 +946,7 @@ watch(
       }
       scrollThumbIntoView();
     }
-    lastRendered = current.value
-      ? { cleanSrc: current.value.cleanSrc, aspect: { ...intrinsic.value }, index: index.value }
-      : null;
+    lastRendered = current.value ? { cleanSrc: current.value.cleanSrc, aspect: { ...intrinsic.value }, index: index.value } : null;
   },
   { flush: "post" },
 );
@@ -1049,12 +1053,7 @@ watch(stageRef, el => {
 </script>
 
 <template>
-  <dialog
-    ref="dialog"
-    class="lb-dialog"
-    :aria-label="LABELS.dialog"
-    @cancel.prevent="onDialogCancel"
-    @close="onDialogClosed">
+  <dialog ref="dialog" class="lb-dialog" :aria-label="LABELS.dialog" @cancel.prevent="onDialogCancel" @close="onDialogClosed">
     <div v-if="visible" class="lb-root" :class="{ 'is-closing': closing }" :style="switchVars">
       <div class="lb-backdrop" @click="close" />
 
@@ -1098,7 +1097,8 @@ watch(stageRef, el => {
             :class="{ 'is-active': thumbsVisible }"
             :aria-label="LABELS.thumbs"
             :aria-pressed="thumbsVisible"
-            @click="thumbsPreference = !thumbsVisible">
+            @click="thumbsPreference = !thumbsVisible"
+          >
             <Icon name="lucide:layout-grid" mode="svg" />
           </button>
           <button type="button" class="lb-btn" :aria-label="LABELS.close" @click="close">
@@ -1118,7 +1118,8 @@ watch(stageRef, el => {
         @wheel.prevent="onWheel"
         @click="onStageClick"
         @dragstart.prevent
-        @dblclick="onDoubleClick">
+        @dblclick="onDoubleClick"
+      >
         <!-- 滑片轨道：只当位移载体，好让箭头、预加载图不跟着图片一起走。
              pointer-events: none 把空白处的点击放回舞台（点空白关闭照旧生效）。 -->
         <div class="lb-slide-track" :class="[switchClass, { 'is-alt': switchAlt }]">
@@ -1135,7 +1136,8 @@ watch(stageRef, el => {
                 :alt="current.caption"
                 :hover-play="false"
                 :lazy="false"
-                class="size-full" />
+                class="size-full"
+              />
               <img
                 v-else
                 :key="`img:${current.src}`"
@@ -1144,7 +1146,8 @@ watch(stageRef, el => {
                 class="lb-image size-full"
                 decoding="async"
                 @load="onMediaLoaded"
-                @error="onMediaError" >
+                @error="onMediaError"
+              />
             </div>
 
             <div v-if="loadError" class="lb-error" role="alert">
@@ -1160,16 +1163,24 @@ watch(stageRef, el => {
           v-if="transition && outgoingBox"
           class="lb-outgoing"
           :class="[switchClass, { 'is-alt': switchAlt }]"
-          :style="{ width: `${outgoingBox.w}px`, height: `${outgoingBox.h}px` }">
-          <img v-if="outgoingSrc" :src="outgoingSrc" alt="" >
+          :style="{ width: `${outgoingBox.w}px`, height: `${outgoingBox.h}px` }"
+        >
+          <img v-if="outgoingSrc" :src="outgoingSrc" alt="" />
         </div>
 
         <!-- 拖动跟手预览：相邻那张跟着手指一起进来，松手切图时正好由入场层接住 -->
         <div v-if="dragPeek" class="lb-drag-peek" :style="dragPeekStyle">
-          <img :src="dragPeek.src" alt="" >
+          <img :src="dragPeek.src" alt="" />
         </div>
 
-        <img v-for="item in preload" :key="item.src" :src="item.src" alt="" class="lb-preload" @load="onPreloadLoad($event, item.cleanSrc)" >
+        <img
+          v-for="item in preload"
+          :key="item.src"
+          :src="item.src"
+          alt=""
+          class="lb-preload"
+          @load="onPreloadLoad($event, item.cleanSrc)"
+        />
 
         <!-- 箭头放在舞台内：top 的 100% 才对得上图片区（放在 .lb-root 会按整屏居中，偏低） -->
         <button v-if="hasMultiple" type="button" class="lb-arrow is-prev" :aria-label="LABELS.prev" @click="goPrev">
@@ -1192,17 +1203,12 @@ watch(stageRef, el => {
         class="lb-outgoing-caption"
         :class="[switchClass, { 'is-alt': switchAlt }]"
         :style="{ bottom: `${transition!.captionBottom}px` }"
-        aria-hidden="true">
+        aria-hidden="true"
+      >
         {{ outgoingCaption }}
       </div>
 
-      <div
-        v-if="hasMultiple"
-        v-show="thumbsVisible"
-        ref="strip"
-        class="lb-thumbs"
-        :data-at-left="stripAtStart"
-        :data-at-right="stripAtEnd">
+      <div v-if="hasMultiple" v-show="thumbsVisible" ref="strip" class="lb-thumbs" :data-at-left="stripAtStart" :data-at-right="stripAtEnd">
         <button
           v-for="(item, i) in slides"
           :key="i"
@@ -1214,9 +1220,10 @@ watch(stageRef, el => {
           :tabindex="i === index ? 0 : -1"
           :aria-label="item.caption || item.alt"
           :aria-current="i === index"
-          @click="goToIndex(i)">
+          @click="goToIndex(i)"
+        >
           <!-- caption 即图片标题（data-caption 优先，缺失则回落到 alt）；都没写就让 alt 空着，不写「第 N 张」占位 -->
-          <img :src="item.cleanSrc" :alt="item.caption" loading="lazy" >
+          <img :src="item.cleanSrc" :alt="item.caption" loading="lazy" />
         </button>
       </div>
 

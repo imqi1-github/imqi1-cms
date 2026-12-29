@@ -37,12 +37,7 @@ export default defineEventHandler(async event => {
 
   // 严格校验每个元素为正整数：Number(true)=1、Number(null)/''=0、负数都会误删非目标记录；
   // 只有 Number.isSafeInteger(n) && n>0 才放行
-  const cidList = Array.from(
-    new Set(
-      ids
-        .filter((id): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0),
-    ),
-  );
+  const cidList = Array.from(new Set(ids.filter((id): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0)));
   if (cidList.length === 0) {
     throw createError({
       statusCode: 400,
@@ -60,32 +55,35 @@ export default defineEventHandler(async event => {
     const affectedAttachmentIds = affectedAttachments.map(attachment => attachment.aid);
 
     // 删除后 cid 已查不到，URL 必须删除前算好，避免退回目录刷新
-    const contentsToDelete = (await prisma.contents.findMany({
-      where: { cid: { in: cidList } },
-      select: {
-        cid: true,
-        slug: true,
-        type: true,
-        contentrelations: { select: { metas: { select: { mid: true, slug: true, type: true } } } },
-      },
-    })) ?? [];
+    const contentsToDelete =
+      (await prisma.contents.findMany({
+        where: { cid: { in: cidList } },
+        select: {
+          cid: true,
+          slug: true,
+          type: true,
+          contentrelations: { select: { metas: { select: { mid: true, slug: true, type: true } } } },
+        },
+      })) ?? [];
     // 删除前反查相关文章页（删完就查不到引用关系了）。
     // 反查是逐篇模拟排序，批量删除量大时跳过（列表目录已整组刷新，相关卡片靠边缘 TTL 收敛）
-    const relatedPages = contentsToDelete.length > RELATED_REFRESH_BATCH_CAP
-      ? []
-      : (await Promise.all(
-        contentsToDelete.map((row) => {
-          const tagMids = (row.contentrelations ?? [])
-            .filter(relation => relation.metas.type === "tag")
-            .map(relation => relation.metas.mid);
-          return relatedContentPagePaths(row.cid, tagMids).catch(() => []);
-        }),
-      )).flat();
+    const relatedPages =
+      contentsToDelete.length > RELATED_REFRESH_BATCH_CAP
+        ? []
+        : (
+            await Promise.all(
+              contentsToDelete.map(row => {
+                const tagMids = (row.contentrelations ?? [])
+                  .filter(relation => relation.metas.type === "tag")
+                  .map(relation => relation.metas.mid);
+                return relatedContentPagePaths(row.cid, tagMids).catch(() => []);
+              }),
+            )
+          ).flat();
 
-    const contentPaths = contentsToDelete.flatMap(row => [
-      ...contentUrlPaths(row),
-      `/api/related-contents/${row.cid}`,
-    ]).concat(relatedPages);
+    const contentPaths = contentsToDelete
+      .flatMap(row => [...contentUrlPaths(row), `/api/related-contents/${row.cid}`])
+      .concat(relatedPages);
 
     // 四个 deleteMany 包进事务：任一步失败整体回滚，避免「关系/评论/附件已删而文章还在」的脏状态
     await prisma.$transaction([
@@ -122,13 +120,11 @@ export default defineEventHandler(async event => {
     }).catch(err => console.error("[cache] 文章批量删除失效缓存失败", err));
 
     await logAdminAudit({
-
       actor: { uid: user.uid, name: user.name },
 
       action: "content.delete",
 
       target: { type: "content-batch" },
-
     });
 
     return {

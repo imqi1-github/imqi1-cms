@@ -10,11 +10,7 @@
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { NodeViewWrapper, nodeViewProps } from "@tiptap/vue-3";
 
-import {
-  CONTAINER_META,
-  UNKNOWN_CONTAINER_META,
-  deriveCalloutVariant,
-} from "./containerMeta";
+import { CONTAINER_META, UNKNOWN_CONTAINER_META, deriveCalloutVariant } from "./containerMeta";
 
 import { deriveContainerType } from "~/utils/markdownSplit";
 import { parseImageLine } from "~/utils/markdownWidgets";
@@ -37,7 +33,10 @@ const meta = computed<ContainerMeta>(() => {
 // —— 通用文本切分：首行 `:::type params` 的参数串 + 中间正文（去掉首行与末行 `:::`）——
 const firstLine = computed(() => raw.value.split("\n")[0] ?? "");
 const params = computed(() =>
-  firstLine.value.replace(/^:::\w+\s*/, "").replace(/\s*:::\s*$/, "").trim(),
+  firstLine.value
+    .replace(/^:::\w+\s*/, "")
+    .replace(/\s*:::\s*$/, "")
+    .trim(),
 );
 const innerBody = computed(() => raw.value.split("\n").slice(1, -1).join("\n").trim());
 
@@ -50,35 +49,44 @@ function buildRaw(type: string, paramsText: string, body: string): string {
 const calloutVariant = computed<CalloutVariant | null>(() => deriveCalloutVariant(raw.value));
 const calloutPreviewClass = computed(() => {
   switch (calloutVariant.value) {
-    case "success": return "bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-900 dark:text-green-100";
-    case "warning": return "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800 text-yellow-900 dark:text-yellow-100";
-    case "error": return "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-900 dark:text-red-100";
-    case "info": return "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-100";
-    default: return "bg-muted/40 border-border text-foreground";
+    case "success":
+      return "bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-900 dark:text-green-100";
+    case "warning":
+      return "bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800 text-yellow-900 dark:text-yellow-100";
+    case "error":
+      return "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-900 dark:text-red-100";
+    case "info":
+      return "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-100";
+    default:
+      return "bg-muted/40 border-border text-foreground";
   }
 });
 const calloutIcon = computed(() => {
   switch (calloutVariant.value) {
-    case "success": return "lucide:circle-check";
-    case "warning": return "lucide:triangle-alert";
-    case "error": return "lucide:circle-x";
-    default: return "lucide:info";
+    case "success":
+      return "lucide:circle-check";
+    case "warning":
+      return "lucide:triangle-alert";
+    case "error":
+      return "lucide:circle-x";
+    default:
+      return "lucide:info";
   }
 });
 
 // 折叠框：标题 + 正文内联可编辑（富文本模式直接改，不暴露 ::: 源码）
 const detailsSummary = computed<string>({
   get: () => params.value,
-  set: (val) => props.updateAttributes({ raw: buildRaw("details", val.trim(), innerBody.value) }),
+  set: val => props.updateAttributes({ raw: buildRaw("details", val.trim(), innerBody.value) }),
 });
 const detailsContent = computed<string>({
   get: () => innerBody.value,
-  set: (val) => props.updateAttributes({ raw: buildRaw("details", detailsSummary.value, val) }),
+  set: val => props.updateAttributes({ raw: buildRaw("details", detailsSummary.value, val) }),
 });
 // 提示框：正文内联可编辑，变体（success/warning/...）由「编辑源码」改
 const calloutContent = computed<string>({
   get: () => innerBody.value,
-  set: (val) => props.updateAttributes({ raw: buildRaw("callout", calloutVariant.value ?? "info", val) }),
+  set: val => props.updateAttributes({ raw: buildRaw("callout", calloutVariant.value ?? "info", val) }),
 });
 const isInlineEditable = computed(() => containerType.value === "details" || containerType.value === "callout");
 
@@ -90,10 +98,18 @@ const cardParts = computed(() => params.value.split("|").map(p => p.trim()));
 const simpleCardParts = computed(() => params.value.split("|").map(p => p.trim()));
 
 const swiperSlides = computed(() =>
-  raw.value.split("\n").slice(1, -1).map(l => parseImageLine(l)).filter(s => s.src),
+  raw.value
+    .split("\n")
+    .slice(1, -1)
+    .map(l => parseImageLine(l))
+    .filter(s => s.src),
 );
 const waterfallImages = computed(() =>
-  raw.value.split("\n").slice(1, -1).map(l => parseImageLine(l)).filter(s => s.src),
+  raw.value
+    .split("\n")
+    .slice(1, -1)
+    .map(l => parseImageLine(l))
+    .filter(s => s.src),
 );
 
 const repoUrl = computed(() => params.value);
@@ -159,7 +175,7 @@ function openEditor() {
   dialogOpen.value = true;
 }
 
-watch(dialogOpen, (open) => {
+watch(dialogOpen, open => {
   if (open) return;
   requestAnimationFrame(() => {
     const el = editorScrollEl();
@@ -187,7 +203,8 @@ function saveEdit() {
             placeholder="折叠标题"
             class="w-full bg-transparent text-base font-medium text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100"
             @mousedown.stop
-            @keydown.stop>
+            @keydown.stop
+          />
         </div>
         <textarea
           ref="detailsContentRef"
@@ -197,7 +214,8 @@ function saveEdit() {
           class="w-full resize-none overflow-hidden border-t border-slate-200 bg-white px-3 pt-2 pb-1 text-base leading-[1.8] text-slate-600 outline-none placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
           @input="onTextareaInput"
           @mousedown.stop
-          @keydown.stop />
+          @keydown.stop
+        />
       </div>
 
       <!-- 提示框：正文内联可编辑，变体由颜色/图标体现 -->
@@ -211,13 +229,15 @@ function saveEdit() {
           class="w-full resize-none overflow-hidden bg-transparent text-base leading-[1.8] outline-none placeholder:opacity-50"
           @input="onTextareaInput"
           @mousedown.stop
-          @keydown.stop />
+          @keydown.stop
+        />
       </div>
 
       <!-- 视频 -->
       <div
         v-else-if="containerType === 'video'"
-        class="mx-auto flex aspect-video max-w-md flex-col items-center justify-center gap-2 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+        class="mx-auto flex aspect-video max-w-md flex-col items-center justify-center gap-2 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800"
+      >
         <Icon name="lucide:play" class="size-8 text-slate-400" />
         <span class="max-w-[90%] truncate text-sm text-slate-500 dark:text-slate-400">{{ videoUrl || "视频" }}</span>
       </div>
@@ -233,43 +253,77 @@ function saveEdit() {
             loading="lazy"
             referrerpolicy="no-referrer"
             class="cc-fill-img relative size-full object-contain"
-            @error="hideImg">
+            @error="hideImg"
+          />
         </div>
-        <div v-if="livePhoto.caption" class="border-t border-slate-200 px-3 py-1.5 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+        <div
+          v-if="livePhoto.caption"
+          class="border-t border-slate-200 px-3 py-1.5 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400"
+        >
           {{ livePhoto.caption }}
         </div>
       </div>
 
       <!-- 链接卡片 -->
-      <div v-else-if="containerType === 'card'" class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+      <div
+        v-else-if="containerType === 'card'"
+        class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
+      >
         <div class="flex min-w-0">
           <div v-if="cardParts[3]" class="w-24 shrink-0 self-stretch overflow-hidden bg-slate-100 dark:bg-slate-900">
-            <img :src="cardParts[3]" loading="lazy" referrerpolicy="no-referrer" class="cc-fill-img size-full object-cover" alt="" @error="hideImg">
+            <img
+              :src="cardParts[3]"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              class="cc-fill-img size-full object-cover"
+              alt=""
+              @error="hideImg"
+            />
           </div>
           <div class="flex min-w-0 flex-1 flex-col justify-center p-4">
-            <div class="line-clamp-2 text-base font-bold text-slate-900 dark:text-slate-100">{{ cardParts[1] || "标题" }}</div>
-            <p v-if="cardParts[2]" class="mt-1 line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{{ cardParts[2] }}</p>
+            <div class="line-clamp-2 text-base font-bold text-slate-900 dark:text-slate-100">
+              {{ cardParts[1] || "标题" }}
+            </div>
+            <p v-if="cardParts[2]" class="mt-1 line-clamp-2 text-sm text-slate-600 dark:text-slate-400">
+              {{ cardParts[2] }}
+            </p>
             <div class="mt-2 truncate text-xs text-slate-500 dark:text-slate-500">{{ cardParts[0] || "" }}</div>
           </div>
         </div>
       </div>
 
       <!-- 外链卡片 -->
-      <div v-else-if="containerType === 'simple-card'" class="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+      <div
+        v-else-if="containerType === 'simple-card'"
+        class="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
+      >
         <div class="flex items-center justify-between gap-3 px-4 py-2.5">
-          <span class="min-w-0 flex-1 truncate text-base font-semibold text-slate-900 dark:text-slate-100">{{ simpleCardParts[1] || "链接标题" }}</span>
+          <span class="min-w-0 flex-1 truncate text-base font-semibold text-slate-900 dark:text-slate-100">{{
+            simpleCardParts[1] || "链接标题"
+          }}</span>
           <span class="min-w-0 flex-1 truncate text-right text-sm text-slate-400 dark:text-slate-500">{{ simpleCardParts[0] || "" }}</span>
         </div>
       </div>
 
       <!-- 轮播图 -->
-      <div v-else-if="containerType === 'swiper'" class="overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+      <div
+        v-else-if="containerType === 'swiper'"
+        class="overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
+      >
         <div class="flex gap-2 overflow-x-auto p-2">
           <div
             v-for="(slide, i) in swiperSlides.slice(0, 6)"
             :key="i"
-            class="h-40 w-72 shrink-0 overflow-hidden rounded bg-slate-200 dark:bg-slate-700">
-            <img :src="slide.src" loading="lazy" referrerpolicy="no-referrer" class="cc-fill-img size-full object-cover" alt="" @error="hideImg">
+            class="h-40 w-72 shrink-0 overflow-hidden rounded bg-slate-200 dark:bg-slate-700"
+          >
+            <img
+              :src="slide.src"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              class="cc-fill-img size-full object-cover"
+              alt=""
+              @error="hideImg"
+            />
           </div>
         </div>
       </div>
@@ -280,14 +334,18 @@ function saveEdit() {
           <div
             v-for="(img, i) in waterfallImages.slice(0, 6)"
             :key="i"
-            class="mb-1.5 break-inside-avoid overflow-hidden rounded bg-slate-200 dark:bg-slate-700">
-            <img :src="img.src" loading="lazy" referrerpolicy="no-referrer" class="block h-auto w-full" alt="" @error="hideImg">
+            class="mb-1.5 break-inside-avoid overflow-hidden rounded bg-slate-200 dark:bg-slate-700"
+          >
+            <img :src="img.src" loading="lazy" referrerpolicy="no-referrer" class="block h-auto w-full" alt="" @error="hideImg" />
           </div>
         </div>
       </div>
 
       <!-- 仓库卡片 -->
-      <div v-else-if="containerType === 'repo'" class="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+      <div
+        v-else-if="containerType === 'repo'"
+        class="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"
+      >
         <div class="flex items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-900/50">
           <svg
             v-if="!repoIsGitee"
@@ -296,8 +354,11 @@ function saveEdit() {
             height="16"
             viewBox="0 0 24 24"
             fill="currentColor"
-            class="size-4 text-slate-600 dark:text-slate-400">
-            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+            class="size-4 text-slate-600 dark:text-slate-400"
+          >
+            <path
+              d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"
+            />
           </svg>
           <svg
             v-else
@@ -306,8 +367,11 @@ function saveEdit() {
             height="16"
             viewBox="0 0 24 24"
             fill="currentColor"
-            class="size-4 text-red-600 dark:text-red-400">
-            <path d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.037a.594.594 0 0 1-.592-.593v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z" />
+            class="size-4 text-red-600 dark:text-red-400"
+          >
+            <path
+              d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.037a.594.594 0 0 1-.592-.593v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z"
+            />
           </svg>
           <span class="text-sm font-medium text-slate-600 dark:text-slate-400">{{ repoIsGitee ? "Gitee" : "GitHub" }}</span>
         </div>
@@ -315,7 +379,10 @@ function saveEdit() {
       </div>
 
       <!-- 音乐播放器 -->
-      <div v-else-if="containerType === 'music'" class="flex items-center gap-3 overflow-hidden rounded-lg border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+      <div
+        v-else-if="containerType === 'music'"
+        class="flex items-center gap-3 overflow-hidden rounded-lg border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800"
+      >
         <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-700">
           <Icon name="lucide:disc-3" class="size-5 text-slate-500 dark:text-slate-400" />
         </div>
@@ -331,14 +398,10 @@ function saveEdit() {
       </div>
 
       <!-- hover 操作浮层：编辑源码（URL/参数类与改 callout 变体）+ 删除 -->
-      <div class="container-actions pointer-events-none absolute right-1.5 top-1.5 flex gap-0.5 rounded-md bg-background/90 p-0.5 shadow-sm opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100">
-        <Button
-          v-if="!isInlineEditable"
-          variant="ghost"
-          size="icon"
-          class="size-6"
-          title="编辑源码"
-          @click.stop="openEditor">
+      <div
+        class="container-actions pointer-events-none absolute right-1.5 top-1.5 flex gap-0.5 rounded-md bg-background/90 p-0.5 shadow-sm opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
+      >
+        <Button v-if="!isInlineEditable" variant="ghost" size="icon" class="size-6" title="编辑源码" @click.stop="openEditor">
           <Icon name="lucide:pencil" class="size-3" />
         </Button>
         <Button variant="ghost" size="icon" class="size-6" title="删除" @click.stop="deleteNode">
@@ -355,16 +418,10 @@ function saveEdit() {
             <Icon :name="meta.icon" class="size-4" />
             <span>编辑 {{ meta.label }} 源码</span>
           </DialogTitle>
-          <DialogDescription>
-            直接修改原始 <code class="font-mono">:::</code> 容器语法，保存后原样写入文章。
-          </DialogDescription>
+          <DialogDescription> 直接修改原始 <code class="font-mono">:::</code> 容器语法，保存后原样写入文章。 </DialogDescription>
         </DialogHeader>
 
-        <Textarea
-          v-model="editingRaw"
-          class="min-h-45 font-mono text-xs"
-          spellcheck="false"
-        />
+        <Textarea v-model="editingRaw" class="min-h-45 font-mono text-xs" spellcheck="false" />
 
         <DialogFooter>
           <Button variant="outline" @click="dialogOpen = false">取消</Button>
@@ -382,7 +439,11 @@ function saveEdit() {
    （shadcn Textarea 组件自带 scope，故此处用全局选择器才能命中 teleport 后的对话框 textarea。） */
 [role="dialog"] textarea {
   font-variant-ligatures: none !important;
-  font-feature-settings: "liga" 0, "calt" 0, "clig" 0, "dlig" 0 !important;
+  font-feature-settings:
+    "liga" 0,
+    "calt" 0,
+    "clig" 0,
+    "dlig" 0 !important;
 }
 </style>
 

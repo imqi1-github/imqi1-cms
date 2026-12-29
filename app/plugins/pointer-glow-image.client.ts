@@ -67,7 +67,7 @@ export default defineNuxtPlugin(() => {
     event => {
       // 指针移出当前 glow 元素（或离开文档）后清空；仍在同一元素内移动时不处理
       const current = hovered;
-      if (!current || event.relatedTarget instanceof Node && current.contains(event.relatedTarget)) return;
+      if (!current || (event.relatedTarget instanceof Node && current.contains(event.relatedTarget))) return;
       hovered = null;
     },
     { passive: true },

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import {computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch} from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 
-import {siteConfig} from "~~/site.config";
-import type {TocItem} from "~/types/apis/toc";
+import { siteConfig } from "~~/site.config";
+import type { TocItem } from "~/types/apis/toc";
 
 // 获取路由
 const route = useRoute();
@@ -228,7 +228,7 @@ onUnmounted(() => {
   <div class="max-w-275 mx-auto">
     <!-- 加载状态 -->
     <div v-if="pending" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"/>
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
       <p class="ml-3 text-muted-foreground">加载中...</p>
     </div>
 
@@ -236,7 +236,8 @@ onUnmounted(() => {
     <div
       v-else-if="isNotFound"
       v-scroll-reveal="{ threshold: 0.01, rootMargin: '0px', translateY: 20 }"
-      class="text-center flex items-center justify-center flex-col place-self-center justify-self-center size-full">
+      class="text-center flex items-center justify-center flex-col place-self-center justify-self-center size-full"
+    >
       <h1 class="text-[3em] font-bold mb-6 flex items-center justify-center gap-3 text-gray-900 dark:text-gray-100">
         <Icon name="ri:close-large-fill" class="text-red-500" />
         <span>页面未找到</span>
@@ -255,7 +256,8 @@ onUnmounted(() => {
       <button
         type="button"
         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 cursor-pointer"
-        @click="refresh()">
+        @click="refresh()"
+      >
         <Icon name="lucide:refresh-cw" class="size-4" />
         重试
       </button>
@@ -290,7 +292,8 @@ onUnmounted(() => {
                       : 'text-slate-600 dark:text-slate-400',
                   ]"
                   :style="{ paddingLeft: `${(item.level - 1) * 0.75 + 0.25}rem` }"
-                  @click="handleTocClick(item.id)">
+                  @click="handleTocClick(item.id)"
+                >
                   {{ item.text }}
                 </button>
               </li>
@@ -375,7 +378,6 @@ onUnmounted(() => {
 .dark .toc-nav::-webkit-scrollbar-thumb {
   background: rgb(71 85 105);
 }
-
 
 /* 响应式 */
 @media (max-width: 768px) {

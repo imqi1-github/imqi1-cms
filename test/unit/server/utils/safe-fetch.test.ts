@@ -2,7 +2,6 @@ import "#test/helpers/nitro-globals";
 
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
-
 // DNS 与 undici 都用可控替身:本文件专测 SSRF 防护逻辑,不打真实网络
 let dnsResult: Array<{ address: string; family: number }> = [{ address: "93.184.216.34", family: 4 }];
 let dnsThrows = false;
@@ -21,14 +20,27 @@ const fetchedUrls: string[] = [];
 
 mock.module("undici", () => ({
   Agent: class {
-    constructor(public opts: { connect?: { lookup?: (h: string, o: { all?: boolean }, cb: (e: unknown, a?: unknown, f?: number) => void) => void } }) {}
+    constructor(
+      public opts: {
+        connect?: {
+          lookup?: (h: string, o: { all?: boolean }, cb: (e: unknown, a?: unknown, f?: number) => void) => void;
+        };
+      },
+    ) {}
     async close() {}
   },
   fetch: async (url: string, init: Record<string, unknown>) => {
     fetchedUrls.push(url);
     // 触发钉定 lookup,验证返回的是已校验 IP
-    const lookup = (init.dispatcher as { opts?: { connect?: { lookup?: (h: string, o: { all?: boolean }, cb: (e: unknown, a?: unknown, f?: number) => void) => void } } })
-      ?.opts?.connect?.lookup;
+    const lookup = (
+      init.dispatcher as {
+        opts?: {
+          connect?: {
+            lookup?: (h: string, o: { all?: boolean }, cb: (e: unknown, a?: unknown, f?: number) => void) => void;
+          };
+        };
+      }
+    )?.opts?.connect?.lookup;
     if (lookup) {
       lookup(new URL(url).hostname, { all: false }, () => {});
       agentLookupCalls.push({ hostname: new URL(url).hostname });

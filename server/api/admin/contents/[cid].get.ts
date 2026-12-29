@@ -12,7 +12,7 @@ export default defineEventHandler(async event => {
     });
   }
 
-  const cid = Number(getRouterParam(event, 'cid'));
+  const cid = Number(getRouterParam(event, "cid"));
 
   if (!Number.isInteger(cid) || cid <= 0) {
     throw createError({

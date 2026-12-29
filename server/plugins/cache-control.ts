@@ -15,8 +15,8 @@ import { getRequestPath, getResponseHeader, getResponseStatus, setResponseHeader
 import { apiCacheControl, pageCacheControl } from "#server/utils/cache-control";
 import { isBrowserRevalidateApi, isCdnCachedPage } from "#shared/cache-routes";
 
-export default defineNitroPlugin((nitroApp) => {
-  nitroApp.hooks.hook("beforeResponse", (event) => {
+export default defineNitroPlugin(nitroApp => {
+  nitroApp.hooks.hook("beforeResponse", event => {
     // 开发环境不下发边缘缓存头（与 routeRules 的 isProduction 门控一致）
     if (process.env.NODE_ENV !== "production") return;
 

@@ -11,8 +11,7 @@ describe("escapeXml", () => {
   test("转义全部 5 个 XML 特殊字符", () => {
     const AMP = chr(38);
     const input = [chr(38), chr(60), chr(62), chr(34), chr(39)].join("");
-    const expected =
-      AMP + "amp;" + AMP + "lt;" + AMP + "gt;" + AMP + "quot;" + AMP + "apos;";
+    const expected = AMP + "amp;" + AMP + "lt;" + AMP + "gt;" + AMP + "quot;" + AMP + "apos;";
     expect(escapeXml(input)).toBe(expected);
   });
 

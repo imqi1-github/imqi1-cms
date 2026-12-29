@@ -27,9 +27,7 @@ function truncateWithEllipsis(text: string | undefined, maxLength: number): stri
 }
 
 // fetchSubscribePosts 的判别联合返回类型：让调用方能按 success 字面量收窄（否则 success 扩成 boolean 无法收窄 count/error）
-type FetchPostsResult =
-  | { success: true; count: number; latestTitle: string | null }
-  | { success: false; error: string };
+type FetchPostsResult = { success: true; count: number; latestTitle: string | null } | { success: false; error: string };
 
 // 获取单个订阅源的文章
 async function fetchSubscribePosts(subscribeId: number, url: string): Promise<FetchPostsResult> {
@@ -196,11 +194,7 @@ async function fetchSubscribePosts(subscribeId: number, url: string): Promise<Fe
 const FETCH_CONCURRENCY = 5;
 
 // 以固定并发上限运行 worker；完成顺序不定，仅保证每个任务都会执行（用于并行抓取订阅源）。
-async function runWithConcurrency<T>(
-  items: T[],
-  limit: number,
-  worker: (item: T) => Promise<void>,
-): Promise<void> {
+async function runWithConcurrency<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (true) {

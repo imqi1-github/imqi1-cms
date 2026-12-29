@@ -37,16 +37,16 @@ export default defineEventHandler(async event => {
   }
 
   // 类型 + 空值校验：非字符串（如 name:123）会让 name.trim() 抛 TypeError→500
-  if (typeof name !== 'string' || !name.trim()) {
+  if (typeof name !== "string" || !name.trim()) {
     throw createError({
       statusCode: 400,
       message: "名称不能为空",
     });
   }
-  if (desc !== undefined && desc !== null && typeof desc !== 'string') {
+  if (desc !== undefined && desc !== null && typeof desc !== "string") {
     throw createError({ statusCode: 400, message: "简介格式错误" });
   }
-  if (cover !== undefined && cover !== null && typeof cover !== 'string') {
+  if (cover !== undefined && cover !== null && typeof cover !== "string") {
     throw createError({ statusCode: 400, message: "封面格式错误" });
   }
 
@@ -91,10 +91,12 @@ export default defineEventHandler(async event => {
     }
 
     // 旧关联文章：改名/改关联后旧文章页也要失效（文章页渲染了地点名）
-    const oldCids = ((await prisma.contenttravels.findMany({
-      where: { travel_id: id },
-      select: { cid: true },
-    })) ?? []).map(row => row.cid);
+    const oldCids = (
+      (await prisma.contenttravels.findMany({
+        where: { travel_id: id },
+        select: { cid: true },
+      })) ?? []
+    ).map(row => row.cid);
 
     // 更新地点基础字段 + 关联全量同步需原子：任一步失败整体回滚，避免「主信息已改、关联未同步」
     await prisma.$transaction(async tx => {
@@ -104,8 +106,8 @@ export default defineEventHandler(async event => {
           name: name.trim(),
           // 部分更新：desc/cover/enabled 仅当请求显式携带时才写，避免只想改 name 时把已有简介/封面清空、
           // 或把已停用的地点意外翻回启用（创建走 create，此接口是 update）
-          ...(desc !== undefined ? { desc: typeof desc === 'string' ? desc.trim() : null } : {}),
-          ...(cover !== undefined ? { cover: typeof cover === 'string' ? cover.trim() : null } : {}),
+          ...(desc !== undefined ? { desc: typeof desc === "string" ? desc.trim() : null } : {}),
+          ...(cover !== undefined ? { cover: typeof cover === "string" ? cover.trim() : null } : {}),
           longitude: lng,
           latitude: lat,
           sort: sortValue,
@@ -133,7 +135,9 @@ export default defineEventHandler(async event => {
     // 关联文章页渲染了地点名/关联列表 → 一并失效（旧关联也要）
     void invalidateContentCaches({
       routes: TRAVEL_CACHE_ROUTES,
-      contentCids: Array.from(new Set([...oldCids, ...(Array.isArray(cids) ? cids.map(Number).filter(n => Number.isInteger(n) && n > 0) : [])])),
+      contentCids: Array.from(
+        new Set([...oldCids, ...(Array.isArray(cids) ? cids.map(Number).filter(n => Number.isInteger(n) && n > 0) : [])]),
+      ),
     }).catch(err => console.error("[cache] 旅行更新失效缓存失败", err));
 
     return { success: true };

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type {Notification} from "~/types/components/notification";
+import type { Notification } from "~/types/components/notification";
 
 const notifications = ref<Notification[]>([]);
 // 自动移除的 setTimeout 句柄 —— 卸载时全部取消，避免写已卸载组件的 ref
@@ -75,23 +75,18 @@ const iconColors = {
 <template>
   <Teleport to="body">
     <div class="fixed font-serif bottom-5 left-5 z-10001 flex flex-col gap-2 pointer-events-none">
-      <TransitionGroup
-        name="notification"
-        tag="div"
-        class="flex flex-col gap-2">
+      <TransitionGroup name="notification" tag="div" class="flex flex-col gap-2">
         <div
           v-for="notification in notifications"
           :key="notification.id"
           :class="[
             'pointer-events-auto min-w-75 max-w-md p-4 rounded-lg border shadow-lg flex items-start gap-3',
-            colors[notification.type]
+            colors[notification.type],
           ]"
         >
           <Icon :name="icons[notification.type]" :class="['size-5 shrink-0 mt-0.5', iconColors[notification.type]]" />
           <p class="text-sm font-medium flex-1">{{ notification.message }}</p>
-          <button
-            class="shrink-0 opacity-60 hover:opacity-100 transition-opacity"
-            @click="remove(notification.id)">
+          <button class="shrink-0 opacity-60 hover:opacity-100 transition-opacity" @click="remove(notification.id)">
             <Icon name="ri:close-line" class="size-4" />
           </button>
         </div>

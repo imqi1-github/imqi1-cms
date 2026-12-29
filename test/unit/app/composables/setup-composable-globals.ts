@@ -8,7 +8,10 @@ const stateMap = new Map<string, { value: unknown }>();
 
 function useState<T>(key: string, init?: () => T): { value: T } {
   let entry = stateMap.get(key);
-  if (!entry) { entry = { value: init ? init() : null } as { value: T }; stateMap.set(key, entry); }
+  if (!entry) {
+    entry = { value: init ? init() : null } as { value: T };
+    stateMap.set(key, entry);
+  }
   return entry as { value: T };
 }
 
@@ -20,14 +23,30 @@ function useRoute(): { fullPath: string; path: string; params: Record<string, st
   return { fullPath: "/test", path: "/test", params: {}, query: {} };
 }
 
-function navigateTo(): Promise<void> { return Promise.resolve(); }
-function $fetch<T = unknown>(): Promise<T> { return Promise.resolve(undefined as T); }
+function navigateTo(): Promise<void> {
+  return Promise.resolve();
+}
+function $fetch<T = unknown>(): Promise<T> {
+  return Promise.resolve(undefined as T);
+}
 
 const globals: Record<string, unknown> = {
-  useState, useNuxtApp, useRoute, navigateTo, $fetch,
-  ref, computed, watch, reactive, readonly, shallowRef,
-  onMounted, onUnmounted, onBeforeUnmount,
-  inject: () => undefined, provide: () => {},
+  useState,
+  useNuxtApp,
+  useRoute,
+  navigateTo,
+  $fetch,
+  ref,
+  computed,
+  watch,
+  reactive,
+  readonly,
+  shallowRef,
+  onMounted,
+  onUnmounted,
+  onBeforeUnmount,
+  inject: () => undefined,
+  provide: () => {},
 };
 
 for (const [k, v] of Object.entries(globals)) {
@@ -40,18 +59,33 @@ const _storage = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
   value: {
     getItem: (k: string) => _storage.get(k) ?? null,
-    setItem: (k: string, v: string) => { _storage.set(k, v); },
-    removeItem: (k: string) => { _storage.delete(k); },
+    setItem: (k: string, v: string) => {
+      _storage.set(k, v);
+    },
+    removeItem: (k: string) => {
+      _storage.delete(k);
+    },
     clear: () => _storage.clear(),
     key: (i: number) => [..._storage.keys()][i] ?? null,
-    get length() { return _storage.size; },
+    get length() {
+      return _storage.size;
+    },
   },
-  writable: true, configurable: true,
+  writable: true,
+  configurable: true,
 });
-Object.defineProperty(globalThis, "CSS", { value: { escape: (s: string) => s.replace(/["\\]/g, "\\$&") }, writable: true, configurable: true });
+Object.defineProperty(globalThis, "CSS", {
+  value: { escape: (s: string) => s.replace(/["\\]/g, "\\$&") },
+  writable: true,
+  configurable: true,
+});
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- 仅为 instanceof HTMLElement 占位,任何对象 instanceof 都为 false
 class HTMLElementStub {}
 Object.defineProperty(globalThis, "HTMLElement", { value: HTMLElementStub, writable: true, configurable: true });
 
-export function __resetNuxtState(): void { stateMap.clear(); }
-export function __resetLocalStorage(): void { _storage.clear(); }
+export function __resetNuxtState(): void {
+  stateMap.clear();
+}
+export function __resetLocalStorage(): void {
+  _storage.clear();
+}

@@ -2,8 +2,7 @@ import { siteConfig } from "~~/site.config";
 
 // CSP 中使用的 CDN 源：未配置有效 http(s) 前缀时回退为空字符串，
 // 避免拼出字面量 "undefined" 使对应指令失效
-const cdnSrc =
-  siteConfig.site.cdnUrl && siteConfig.site.cdnUrl.startsWith("http") ? siteConfig.site.cdnUrl : "";
+const cdnSrc = siteConfig.site.cdnUrl && siteConfig.site.cdnUrl.startsWith("http") ? siteConfig.site.cdnUrl : "";
 
 /** 把指令名与一组来源拼成单条指令，过滤掉空来源（CDN 未配置时） */
 function dir(name: string, ...sources: string[]): string {
@@ -45,15 +44,7 @@ export function buildCsp(): string {
     dir("font-src", "'self'", "data:", cdnSrc),
     dir("manifest-src", "'self'", cdnSrc),
     dir("media-src", "'self'", "https:", "data:", "blob:"),
-    dir(
-      "connect-src",
-      "'self'",
-      cdnSrc,
-      "https://api.github.com",
-      "https://gitee.com",
-      "https://*.amap.com",
-      "blob:",
-    ),
+    dir("connect-src", "'self'", cdnSrc, "https://api.github.com", "https://gitee.com", "https://*.amap.com", "blob:"),
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,

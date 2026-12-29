@@ -36,7 +36,7 @@ async function callApprove(opts: { id?: string; body?: Record<string, unknown>; 
     method: "PATCH",
     params,
     body: { csrfToken: CSRF_TOKEN, action: "approve", ...(opts.body ?? {}) },
-    cookie: opts.cookie ?? await cookie(),
+    cookie: opts.cookie ?? (await cookie()),
   });
 }
 
@@ -47,12 +47,14 @@ describe("admin/links/[id]/approve-modification 守卫", () => {
 
   test("CSRF 缺失 → 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "PATCH",
-      params: { id: "1" },
-      body: { action: "approve" },
-      cookie: session,
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "PATCH",
+        params: { id: "1" },
+        body: { action: "approve" },
+        cookie: session,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("id 缺省 → 400", async () => {
@@ -66,12 +68,31 @@ describe("admin/links/[id]/approve-modification 守卫", () => {
   });
 
   test("action 缺省 → 400", async () => {
-    sharedFake.on("links", "findUnique", async () => ({ id: 1, name: "x", link: "https://x", desc: null, avatar: null, originalLinkId: 5, isModification: true }));
-    await expect(callApprove({ id: "1", body: { action: undefined } })).rejects.toMatchObject({ statusCode: 400, message: "无效的操作" });
+    sharedFake.on("links", "findUnique", async () => ({
+      id: 1,
+      name: "x",
+      link: "https://x",
+      desc: null,
+      avatar: null,
+      originalLinkId: 5,
+      isModification: true,
+    }));
+    await expect(callApprove({ id: "1", body: { action: undefined } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "无效的操作",
+    });
   });
 
   test("action 非法值(其它字符串/数字)→ 400", async () => {
-    sharedFake.on("links", "findUnique", async () => ({ id: 1, name: "x", link: "https://x", desc: null, avatar: null, originalLinkId: 5, isModification: true }));
+    sharedFake.on("links", "findUnique", async () => ({
+      id: 1,
+      name: "x",
+      link: "https://x",
+      desc: null,
+      avatar: null,
+      originalLinkId: 5,
+      isModification: true,
+    }));
     for (const bad of ["approve ", "Approve", "delete", 123, true, null]) {
       await expect(callApprove({ id: "1", body: { action: bad } })).rejects.toMatchObject({ statusCode: 400 });
     }
@@ -85,17 +106,41 @@ describe("admin/links/[id]/approve-modification 业务逻辑", () => {
   });
 
   test("找到的友链 isModification=false → 400(不是修改请求)", async () => {
-    sharedFake.on("links", "findUnique", async () => ({ id: 1, name: "x", link: "https://x", desc: null, avatar: null, originalLinkId: 5, isModification: false }));
+    sharedFake.on("links", "findUnique", async () => ({
+      id: 1,
+      name: "x",
+      link: "https://x",
+      desc: null,
+      avatar: null,
+      originalLinkId: 5,
+      isModification: false,
+    }));
     await expect(callApprove({ id: "1" })).rejects.toMatchObject({ statusCode: 400, message: "这不是一个修改请求" });
   });
 
   test("isModification=true 但 originalLinkId=null → 400 缺少原友链ID", async () => {
-    sharedFake.on("links", "findUnique", async () => ({ id: 1, name: "x", link: "https://x", desc: null, avatar: null, originalLinkId: null, isModification: true }));
+    sharedFake.on("links", "findUnique", async () => ({
+      id: 1,
+      name: "x",
+      link: "https://x",
+      desc: null,
+      avatar: null,
+      originalLinkId: null,
+      isModification: true,
+    }));
     await expect(callApprove({ id: "1" })).rejects.toMatchObject({ statusCode: 400, message: "缺少原友链ID" });
   });
 
   test("approve → 事务内更新原友链 + 删除修改请求", async () => {
-    sharedFake.on("links", "findUnique", async () => ({ id: 1, name: "新名", link: "https://new", desc: "新 desc", avatar: null, originalLinkId: 5, isModification: true }));
+    sharedFake.on("links", "findUnique", async () => ({
+      id: 1,
+      name: "新名",
+      link: "https://new",
+      desc: "新 desc",
+      avatar: null,
+      originalLinkId: 5,
+      isModification: true,
+    }));
     const updates: Array<{ where: { id: number }; data: Record<string, unknown> }> = [];
     sharedFake.on("links", "update", async ({ where, data }: { where: { id: number }; data: Record<string, unknown> }) => {
       updates.push({ where, data });
@@ -106,7 +151,7 @@ describe("admin/links/[id]/approve-modification 业务逻辑", () => {
       deletes.push(where.id);
       return {};
     });
-    const r = await callApprove({ id: "1", body: { action: "approve" } }) as { success: boolean; message: string };
+    const r = (await callApprove({ id: "1", body: { action: "approve" } })) as { success: boolean; message: string };
     expect(r.success).toBe(true);
     expect(r.message).toContain("已批准");
     expect(updates).toHaveLength(1);
@@ -115,7 +160,15 @@ describe("admin/links/[id]/approve-modification 业务逻辑", () => {
   });
 
   test("reject → 仅删除修改请求,不更新原友链", async () => {
-    sharedFake.on("links", "findUnique", async () => ({ id: 1, name: "新名", link: "https://new", desc: "新 desc", avatar: null, originalLinkId: 5, isModification: true }));
+    sharedFake.on("links", "findUnique", async () => ({
+      id: 1,
+      name: "新名",
+      link: "https://new",
+      desc: "新 desc",
+      avatar: null,
+      originalLinkId: 5,
+      isModification: true,
+    }));
     const updates: unknown[] = [];
     sharedFake.on("links", "update", async () => {
       updates.push({});
@@ -126,7 +179,7 @@ describe("admin/links/[id]/approve-modification 业务逻辑", () => {
       deletes.push(where.id);
       return {};
     });
-    const r = await callApprove({ id: "1", body: { action: "reject" } }) as { success: boolean; message: string };
+    const r = (await callApprove({ id: "1", body: { action: "reject" } })) as { success: boolean; message: string };
     expect(r.success).toBe(true);
     expect(r.message).toContain("已拒绝");
     expect(updates).toHaveLength(0); // 不调用 update
@@ -136,7 +189,15 @@ describe("admin/links/[id]/approve-modification 业务逻辑", () => {
 
 describe("admin/links/[id]/approve-modification:并发兜底", () => {
   test("原友链已被删(P2025)→ 404 而非 500", async () => {
-    sharedFake.on("links", "findUnique", async () => ({ id: 1, name: "新名", link: "https://new", desc: null, avatar: null, originalLinkId: 5, isModification: true }));
+    sharedFake.on("links", "findUnique", async () => ({
+      id: 1,
+      name: "新名",
+      link: "https://new",
+      desc: null,
+      avatar: null,
+      originalLinkId: 5,
+      isModification: true,
+    }));
     sharedFake.on("links", "update", async () => {
       throw Object.assign(new Error("not found"), { code: "P2025" });
     });
@@ -146,8 +207,19 @@ describe("admin/links/[id]/approve-modification:并发兜底", () => {
 
 describe("admin/links/[id]/approve-modification:响应 shape", () => {
   test("approve → 含 success + message(不泄漏 id/原友链)", async () => {
-    sharedFake.on("links", "findUnique", async () => ({ id: 1, name: "x", link: "https://x", desc: null, avatar: null, originalLinkId: 5, isModification: true }));
-    sharedFake.on("links", "update", async ({ where, data }: { where: { id: number }; data: Record<string, unknown> }) => ({ id: where.id, ...data }));
+    sharedFake.on("links", "findUnique", async () => ({
+      id: 1,
+      name: "x",
+      link: "https://x",
+      desc: null,
+      avatar: null,
+      originalLinkId: 5,
+      isModification: true,
+    }));
+    sharedFake.on("links", "update", async ({ where, data }: { where: { id: number }; data: Record<string, unknown> }) => ({
+      id: where.id,
+      ...data,
+    }));
     sharedFake.on("links", "delete", async () => ({}));
     const r = (await callApprove({ id: "1", body: { action: "approve" } })) as Record<string, unknown>;
     expect(Object.keys(r).sort()).toEqual(["message", "success"]);

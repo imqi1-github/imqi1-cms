@@ -1,12 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  CITY_COORDS,
-  FOREIGN_COORDS,
-  PROVINCES,
-  matchForeignCoord,
-  type Coord,
-} from "#shared/city-coords";
+import { CITY_COORDS, FOREIGN_COORDS, PROVINCES, matchForeignCoord, type Coord } from "#shared/city-coords";
 
 describe("PROVINCES(省/直辖市/自治区/特别行政区 简称集)", () => {
   test("含全部省级行政区(4 直辖市 + 23 省 + 5 自治区 + 港澳台 ≥ 30)", () => {
@@ -36,9 +30,29 @@ describe("PROVINCES(省/直辖市/自治区/特别行政区 简称集)", () => {
 
   test("23 个省在集中", () => {
     const expected = [
-      "河北", "山西", "辽宁", "吉林", "黑龙江", "江苏", "浙江", "安徽", "福建", "江西",
-      "山东", "河南", "湖北", "湖南", "广东", "海南", "四川", "贵州", "云南", "陕西",
-      "甘肃", "青海", "台湾",
+      "河北",
+      "山西",
+      "辽宁",
+      "吉林",
+      "黑龙江",
+      "江苏",
+      "浙江",
+      "安徽",
+      "福建",
+      "江西",
+      "山东",
+      "河南",
+      "湖北",
+      "湖南",
+      "广东",
+      "海南",
+      "四川",
+      "贵州",
+      "云南",
+      "陕西",
+      "甘肃",
+      "青海",
+      "台湾",
     ];
     for (const p of expected) {
       expect(PROVINCES.has(p)).toBe(true);

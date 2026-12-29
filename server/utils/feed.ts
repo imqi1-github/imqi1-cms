@@ -114,18 +114,7 @@ export interface ContentRssItemInput {
 }
 
 export function buildContentRssItem(input: ContentRssItemInput, baseUrl: string): string {
-  const {
-    cid,
-    title,
-    slug,
-    desc,
-    content,
-    create_time,
-    covers: coversJson,
-    authorNickname,
-    authorName,
-    categorySlug,
-  } = input;
+  const { cid, title, slug, desc, content, create_time, covers: coversJson, authorNickname, authorName, categorySlug } = input;
 
   // 无分类时 fallback 用 "default"（与 sitemap/main feed 的历史约定一致）
   const resolvedCategorySlug = categorySlug || "default";
@@ -146,9 +135,10 @@ export function buildContentRssItem(input: ContentRssItemInput, baseUrl: string)
   // width/height 强转数字再入属性：covers JSON 由站主维护，字符串值（含引号）会破坏 XML 结构
   const w = Number(cover?.width);
   const h = Number(cover?.height);
-  const mediaContent = cover && !isVideoCover
-    ? `<media:content url="${escapeXml(coverUrl)}" type="${imageMimeType(coverUrl)}" medium="image" isDefault="true"${Number.isFinite(w) && w > 0 ? ` width="${Math.round(w)}"` : ""}${Number.isFinite(h) && h > 0 ? ` height="${Math.round(h)}"` : ""}${coverTitle ? ` title="${escapeXml(coverTitle)}"` : ""} />`
-    : "";
+  const mediaContent =
+    cover && !isVideoCover
+      ? `<media:content url="${escapeXml(coverUrl)}" type="${imageMimeType(coverUrl)}" medium="image" isDefault="true"${Number.isFinite(w) && w > 0 ? ` width="${Math.round(w)}"` : ""}${Number.isFinite(h) && h > 0 ? ` height="${Math.round(h)}"` : ""}${coverTitle ? ` title="${escapeXml(coverTitle)}"` : ""} />`
+      : "";
 
   return `
     <item>

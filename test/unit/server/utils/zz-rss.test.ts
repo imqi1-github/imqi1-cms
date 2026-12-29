@@ -23,8 +23,6 @@ const subscribeUpdates: number[] = [];
 let subscribeRows: Array<{ id: number; name: string; url: string; avatar: string | null; lastUpdated?: Date }> = [];
 let subscribePostRows: Array<Record<string, unknown>> = [];
 
-
-
 const { updateAllSubscribes, getSubscribePosts, getSubscriptionStats, getSourceStatus, sanitizeExternalUrl } =
   await import("#server/utils/rss");
 
@@ -37,7 +35,15 @@ function registerFakes(): void {
   subscribePostRows = [];
   sharedFake.on("subscribes", "findMany", async (args?: { include?: unknown }) => {
     if (args?.include) {
-      return [{ id: 1, name: "订阅甲", avatar: "/a.png", lastUpdated: new Date(), subscribeposts: subscribePostRows.map(r => ({ ...r })) }];
+      return [
+        {
+          id: 1,
+          name: "订阅甲",
+          avatar: "/a.png",
+          lastUpdated: new Date(),
+          subscribeposts: subscribePostRows.map(r => ({ ...r })),
+        },
+      ];
     }
     return subscribeRows.map(r => ({ ...r }));
   });
@@ -64,7 +70,12 @@ beforeEach(() => {
 describe("updateAllSubscribes(RSS 解析与入库)", () => {
   test("RSS 频道:items 入库、截 10 篇、更新 lastUpdated、状态与统计可见", async () => {
     const items = Array.from({ length: 12 }, (_, i) =>
-      itemXml({ title: `文${i}`, link: `https://a.com/${i}`, extra: `<pubDate>Thu, 0${(i % 9) + 1} Jul 2026 00:00:00 GMT</pubDate>` })).join("");
+      itemXml({
+        title: `文${i}`,
+        link: `https://a.com/${i}`,
+        extra: `<pubDate>Thu, 0${(i % 9) + 1} Jul 2026 00:00:00 GMT</pubDate>`,
+      }),
+    ).join("");
     feedXml["https://feed-a.com/rss"] = rssXml(items);
     subscribeRows = [{ id: 1, name: "源甲", url: "https://feed-a.com/rss", avatar: null }];
 

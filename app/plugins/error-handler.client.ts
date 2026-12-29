@@ -29,7 +29,7 @@ export default defineNuxtPlugin(nuxtApp => {
   // 浏览器 promise rejection
   window.addEventListener("unhandledrejection", e => {
     const reason = e.reason;
-    const message = reason instanceof Error ? reason.message : safeString(reason, 200) ?? "(unhandled rejection)";
+    const message = reason instanceof Error ? reason.message : (safeString(reason, 200) ?? "(unhandled rejection)");
     console.error("[client unhandledrejection]", message, reason instanceof Error ? reason.stack : "");
   });
 

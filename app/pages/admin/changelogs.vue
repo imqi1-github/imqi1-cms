@@ -247,13 +247,14 @@ onMounted(() => {
           <p class="text-sm text-muted-foreground mt-1">管理站点更新日志内容</p>
         </div>
         <div class="flex items-center gap-2">
-          <input ref="fileInput" type="file" accept=".json,application/json" class="hidden" @change="onImportFile" >
+          <input ref="fileInput" type="file" accept=".json,application/json" class="hidden" @change="onImportFile" />
           <Button
             v-tooltip.bottom="'JSON 格式：条目数组 [{ type, value }, ...]，一个文件 = 一条记录；多条记录可用 [{ entries: [...] }, ...]'"
             variant="outline"
             size="sm"
             :disabled="importing"
-            @click="triggerImport">
+            @click="triggerImport"
+          >
             <Icon :name="importing ? 'lucide:loader-2' : 'lucide:upload'" class="mr-1 size-4" :class="importing ? 'animate-spin' : ''" />
             {{ importing ? "导入中..." : "导入 JSON" }}
           </Button>
@@ -304,7 +305,8 @@ onMounted(() => {
                   size="icon"
                   class="max-xs:ml-auto mt-6 size-8 shrink-0 max-xs:mt-0"
                   :disabled="editForm.entries.length <= 1"
-                  @click="removeEntry(index)">
+                  @click="removeEntry(index)"
+                >
                   <Icon name="lucide:x" class="size-4" />
                 </Button>
               </div>
@@ -367,7 +369,12 @@ onMounted(() => {
           </Button>
         </div>
 
-        <Card v-for="log in logs" :key="log.id" class="p-3" :class="{ 'ring-2 ring-primary': editingId === log.id, 'bg-muted/50': selectedIds.includes(log.id) }">
+        <Card
+          v-for="log in logs"
+          :key="log.id"
+          class="p-3"
+          :class="{ 'ring-2 ring-primary': editingId === log.id, 'bg-muted/50': selectedIds.includes(log.id) }"
+        >
           <!-- 编辑模式 -->
           <form v-if="editingId === log.id" class="space-y-3" @submit.prevent="save">
             <div class="space-y-2">
@@ -396,7 +403,8 @@ onMounted(() => {
                     size="icon"
                     class="max-xs:ml-auto mt-6 size-8 shrink-0 max-xs:mt-0"
                     :disabled="editForm.entries.length <= 1"
-                    @click="removeEntry(index)">
+                    @click="removeEntry(index)"
+                  >
                     <Icon name="lucide:x" class="size-4" />
                   </Button>
                 </div>
@@ -433,15 +441,24 @@ onMounted(() => {
               </div>
             </div>
             <div class="space-y-2">
-              <div v-for="(entry, i) in log.content" :key="i" class="flex flex-col-reverse items-start gap-1 sm:flex-row sm:items-baseline sm:gap-2">
+              <div
+                v-for="(entry, i) in log.content"
+                :key="i"
+                class="flex flex-col-reverse items-start gap-1 sm:flex-row sm:items-baseline sm:gap-2"
+              >
                 <span
-                  :class="['shrink-0 px-2 py-0.5 rounded text-xs font-medium inline-flex items-center gap-1', getChangelogMeta(entry.type).color]">
+                  :class="[
+                    'shrink-0 px-2 py-0.5 rounded text-xs font-medium inline-flex items-center gap-1',
+                    getChangelogMeta(entry.type).color,
+                  ]"
+                >
                   <Icon :name="getChangelogMeta(entry.type).icon" class="size-3" />
                   {{ getChangelogMeta(entry.type).label }}
                 </span>
                 <div
                   class="prose prose-slate dark:prose-invert max-w-none prose-p:text-xs markdown-content w-full min-w-0 sm:flex-1"
-                  v-html="entry.html" />
+                  v-html="entry.html"
+                />
               </div>
             </div>
           </div>

@@ -10,11 +10,9 @@ import { callAdmin, loginSessionCookie } from "#test/helpers/admin";
 import { sharedFake } from "#test/helpers/fake-prisma";
 
 const countsHandler = (await import("#server/api/admin/likes/counts.get")).default as unknown as (
-  e: never
+  e: never,
 ) => Promise<{ success: boolean; data: Record<string, number> }>;
-const detailHandler = (await import("#server/api/admin/likes/[cid].get")).default as unknown as (
-  e: never
-) => Promise<{
+const detailHandler = (await import("#server/api/admin/likes/[cid].get")).default as unknown as (e: never) => Promise<{
   success: boolean;
   data: { article: { cid: number; title: string }; items: unknown[]; pagination: { total: number } };
 }>;

@@ -9,17 +9,7 @@ export const OWNER_STATE_LABELS: Record<OwnerState, string> = {
   invisible: "隐身",
   offline: "离线",
 };
-export const OWNER_ACTIVITY_PRESETS = [
-  "Coding",
-  "Writing",
-  "Editing",
-  "Musicing",
-  "Chatting",
-  "Browsing",
-  "Watching",
-  "Gaming",
-  "Resting",
-];
+export const OWNER_ACTIVITY_PRESETS = ["Coding", "Writing", "Editing", "Musicing", "Chatting", "Browsing", "Watching", "Gaming", "Resting"];
 
 export interface PublicOwnerStatus {
   online: boolean;

@@ -45,13 +45,17 @@ const pagination = computed(() => data.value?.data?.pagination);
 // 页码越界钳制：?page=999 等越界直链会把 page 归位到最后一页，避免渲染「第999/4页 + 暂无文章」矛盾空态。
 // immediate：SSR payload 已把 pagination 解析为 page=999/totalPages=4，水合时不会再有「变化」，须立即求值才会钳制。
 // 仅客户端：SSR 不触发 router.replace。
-watch(pagination, pg => {
-  if (!import.meta.client || !pg || pg.totalPages < 1) return;
-  if (page.value > pg.totalPages) {
-    page.value = pg.totalPages;
-    router.replace({ path: `/tag/${slug.value}`, query: { page: pg.totalPages.toString() } });
-  }
-}, { immediate: true });
+watch(
+  pagination,
+  pg => {
+    if (!import.meta.client || !pg || pg.totalPages < 1) return;
+    if (page.value > pg.totalPages) {
+      page.value = pg.totalPages;
+      router.replace({ path: `/tag/${slug.value}`, query: { page: pg.totalPages.toString() } });
+    }
+  },
+  { immediate: true },
+);
 
 // 判断是否为404 —— 仅当真实 404 才当作「标签不存在」；瞬时 500/超时等走 isError 呈现重试态，避免把有效标签烘焙成 404
 const isNotFound = computed(() => !pending.value && !tag.value && (error.value?.statusCode === 404 || error.value?.status === 404));
@@ -171,16 +175,18 @@ watch(pending, (newVal, oldVal) => {
     }
 
     // 强制触发渐入动画 - 给足够时间让DOM渲染完成
-    trackFadeTimer(setTimeout(() => {
-      if (isUnmounted) return;
-      const includeEntryFade = !hasPlayedEntryFade.value;
-      hideFadeElements(includeEntryFade);
-      // 需要下一帧再触发动画，否则浏览器会合并DOM更新导致动画不播放
-      requestAnimationFrame(() => {
-        triggerFadeIn(includeEntryFade);
-        hasPlayedEntryFade.value = true;
-      });
-    }, 150));
+    trackFadeTimer(
+      setTimeout(() => {
+        if (isUnmounted) return;
+        const includeEntryFade = !hasPlayedEntryFade.value;
+        hideFadeElements(includeEntryFade);
+        // 需要下一帧再触发动画，否则浏览器会合并DOM更新导致动画不播放
+        requestAnimationFrame(() => {
+          triggerFadeIn(includeEntryFade);
+          hasPlayedEntryFade.value = true;
+        });
+      }, 150),
+    );
   }
 
   // 开始加载新数据时，确保正文列表隐藏，标题和分页只在首次进入时渐入
@@ -207,10 +213,12 @@ watch(
       hideFadeElements();
 
       // 等待数据加载完成后触发正文列表动画
-      trackFadeTimer(setTimeout(() => {
-        if (isUnmounted) return;
-        triggerFadeIn();
-      }, 300));
+      trackFadeTimer(
+        setTimeout(() => {
+          if (isUnmounted) return;
+          triggerFadeIn();
+        }, 300),
+      );
     }
   },
 );
@@ -246,10 +254,12 @@ usePageSeo({
 // 初始化渐入动画
 onMounted(() => {
   // 延迟触发，确保 DOM 完全渲染
-  trackFadeTimer(setTimeout(() => {
-    if (isUnmounted) return;
-    triggerEntryFadeIn();
-  }, 100));
+  trackFadeTimer(
+    setTimeout(() => {
+      if (isUnmounted) return;
+      triggerEntryFadeIn();
+    }, 100),
+  );
 });
 
 onBeforeUnmount(() => {
@@ -289,7 +299,8 @@ useHead({
         <button
           type="button"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 cursor-pointer"
-          @click="refresh()">
+          @click="refresh()"
+        >
           <Icon name="lucide:refresh-cw" class="size-4" />
           重试
         </button>
@@ -309,14 +320,16 @@ useHead({
         <!-- 文章列表 -->
         <div
           v-if="contents.length > 0 && !showSkeleton"
-          class="grid grid-cols-1 md:grid-cols-2 w-full gap-5 fade-in-element opacity-0 translate-y-8 duration-600 ease-out">
+          class="grid grid-cols-1 md:grid-cols-2 w-full gap-5 fade-in-element opacity-0 translate-y-8 duration-600 ease-out"
+        >
           <ArticleCard
             v-for="content in contents"
             :key="content.cid"
             :content="content"
             :link-slug="content.categorySlug || 'uncategorized'"
             :likes-count="content.like_num"
-            meta-mode="category" />
+            meta-mode="category"
+          />
         </div>
 
         <!-- 骨架屏 -->
@@ -324,13 +337,15 @@ useHead({
           <div
             v-for="i in skeletonCount"
             :key="`skeleton-${i}`"
-            class="relative flex flex-col h-70 max-md:h-65 overflow-hidden rounded-[15px] bg-slate-100 dark:bg-gray-800 animate-pulse shadow-sm"/>
+            class="relative flex flex-col h-70 max-md:h-65 overflow-hidden rounded-[15px] bg-slate-100 dark:bg-gray-800 animate-pulse shadow-sm"
+          />
         </div>
 
         <!-- 空状态 -->
         <div
           v-else-if="contents.length === 0 && !pending"
-          class="text-center py-20 text-slate-500 fade-in-element opacity-0 translate-y-8 duration-600 ease-out">
+          class="text-center py-20 text-slate-500 fade-in-element opacity-0 translate-y-8 duration-600 ease-out"
+        >
           暂无文章
         </div>
       </template>
@@ -341,7 +356,8 @@ useHead({
         aria-label="标签分页"
         :page="pagination?.page ?? 1"
         :total-pages="pagination?.totalPages ?? 0"
-        @change="goToPage" />
+        @change="goToPage"
+      />
     </div>
   </ClientOnly>
 </template>

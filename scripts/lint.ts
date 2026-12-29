@@ -7,12 +7,7 @@
 // ignore mini 子项目(它有自己的 eslint 配置 `mini/eslint.config.mjs` 与 `mini/.eslintignore`)
 // 注意:monorepo 风格应改成 `turbo lint`/`nx run-many -t lint`;目前单包维持 bun 透传
 const args = process.argv.slice(2);
-const cmd = [
-  "bunx",
-  "eslint",
-  ".",
-  "--max-warnings=0",
-];
+const cmd = ["bunx", "eslint", ".", "--max-warnings=0"];
 if (args.length > 0) cmd.push(...args);
 const proc = Bun.spawn({
   cmd,

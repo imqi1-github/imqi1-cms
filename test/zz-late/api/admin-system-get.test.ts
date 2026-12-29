@@ -30,25 +30,46 @@ sharedFake.on("contents", "groupBy", async () => [
   { type: 0, status: 0, _count: { _all: 1 } },
   { type: 1, status: 1, _count: { _all: 2 } },
 ]);
-sharedFake.on("contents", "findMany", async ({ where, take, orderBy }: { where?: Record<string, unknown>; take?: number; orderBy?: { create_time?: string } } = {}) => {
-  let rows = [
-    { cid: 1, title: "文A", slug: "a", status: 1, type: 0, create_time: new Date(), comment_num: 10 },
-    { cid: 2, title: "文B", slug: "b", status: 0, type: 0, create_time: new Date(Date.now() - 86400000), comment_num: 0 },
-    { cid: 3, title: "文C", slug: "c", status: 1, type: 0, create_time: new Date(Date.now() - 2 * 86400000), comment_num: 5 },
-  ];
-  if (where) {
-    if (where.type !== undefined) rows = rows.filter(r => r.type === where.type);
-    if (where.status !== undefined) rows = rows.filter(r => r.status === where.status);
-  }
-  if (orderBy?.create_time === "desc") rows.sort((a, b) => b.create_time.getTime() - a.create_time.getTime());
-  if (take !== undefined) rows = rows.slice(0, take);
-  return rows;
-});
+sharedFake.on(
+  "contents",
+  "findMany",
+  async ({ where, take, orderBy }: { where?: Record<string, unknown>; take?: number; orderBy?: { create_time?: string } } = {}) => {
+    let rows = [
+      { cid: 1, title: "文A", slug: "a", status: 1, type: 0, create_time: new Date(), comment_num: 10 },
+      {
+        cid: 2,
+        title: "文B",
+        slug: "b",
+        status: 0,
+        type: 0,
+        create_time: new Date(Date.now() - 86400000),
+        comment_num: 0,
+      },
+      {
+        cid: 3,
+        title: "文C",
+        slug: "c",
+        status: 1,
+        type: 0,
+        create_time: new Date(Date.now() - 2 * 86400000),
+        comment_num: 5,
+      },
+    ];
+    if (where) {
+      if (where.type !== undefined) rows = rows.filter(r => r.type === where.type);
+      if (where.status !== undefined) rows = rows.filter(r => r.status === where.status);
+    }
+    if (orderBy?.create_time === "desc") rows.sort((a, b) => b.create_time.getTime() - a.create_time.getTime());
+    if (take !== undefined) rows = rows.slice(0, take);
+    return rows;
+  },
+);
 sharedFake.on("metas", "findMany", async ({ where }: { where?: Record<string, unknown> } = {}) => {
-  if (where?.type === "category") return [
-    { mid: 1, name: "笔记", _count: { contentrelations: 3 } },
-    { mid: 2, name: "生活", _count: { contentrelations: 2 } },
-  ];
+  if (where?.type === "category")
+    return [
+      { mid: 1, name: "笔记", _count: { contentrelations: 3 } },
+      { mid: 2, name: "生活", _count: { contentrelations: 2 } },
+    ];
   return [];
 });
 sharedFake.on("metas", "count", async () => 2);
@@ -68,10 +89,15 @@ describe("admin/system-info.get", () => {
 
   test("已登录 → 返回 node/平台/数据库版本", async () => {
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(systemInfoHandler, {
+    const r = (await callAdmin(systemInfoHandler, {
       method: "GET",
       cookie,
-    }) as { nodeVersion: string, platform: string, database: { version: string }, attachments: { count: number, totalSize: number } };
+    })) as {
+      nodeVersion: string;
+      platform: string;
+      database: { version: string };
+      attachments: { count: number; totalSize: number };
+    };
     expect(typeof r.nodeVersion).toBe("string");
     expect(typeof r.platform).toBe("string");
     expect(typeof r.database.version).toBe("string");

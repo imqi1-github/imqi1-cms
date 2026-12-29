@@ -43,7 +43,9 @@ const countContents = (where: { type?: number; status?: number; create_time?: un
   if (where.type === 1) return 2;
   return 5;
 };
-sharedFake.on("contents", "count", async ({ where }: { where: Record<string, unknown> } = { where: {} }) => countContents(where as { type?: number; status?: number }));
+sharedFake.on("contents", "count", async ({ where }: { where: Record<string, unknown> } = { where: {} }) =>
+  countContents(where as { type?: number; status?: number }),
+);
 sharedFake.on("comments", "count", async ({ where }: { where?: { status?: number; create_time?: unknown } } = {}) => {
   if (where?.create_time) return 3;
   if (where?.status === 0) return 2;
@@ -68,7 +70,8 @@ let modRow: Record<string, unknown> | null = null;
 const linkUpdates: Array<Record<string, unknown>> = [];
 const linkDeletes: number[] = [];
 sharedFake.on("links", "findUnique", async ({ where }: { where: { id: number } }) =>
-  modRow && modRow.id === where.id ? structuredClone(modRow) : null);
+  modRow && modRow.id === where.id ? structuredClone(modRow) : null,
+);
 sharedFake.on("links", "update", async ({ where, data }: { where: { id: number }; data: Record<string, unknown> }) => {
   linkUpdates.push({ id: where.id, ...data });
   return { id: where.id, ...data };
@@ -96,7 +99,11 @@ async function cookie() {
 
 beforeEach(() => {
   changelogRows = [
-    { id: 2, content: JSON.stringify([{ type: "修复", value: "**修复甲**" }]), create_time: new Date(Date.UTC(2026, 2, 1)) },
+    {
+      id: 2,
+      content: JSON.stringify([{ type: "修复", value: "**修复甲**" }]),
+      create_time: new Date(Date.UTC(2026, 2, 1)),
+    },
   ];
   changelogCreates.length = 0;
   batchCommentRows = [
@@ -108,16 +115,41 @@ beforeEach(() => {
   deletedComments.length = 0;
   commentCounterUpdates.length = 0;
   pageRows = [
-    { cid: 50, title: "关于", slug: "about", desc: null, status: 1, create_time: new Date(), update_time: new Date(), user: { uid: 1, name: "admin", nickname: "阿棋" } },
+    {
+      cid: 50,
+      title: "关于",
+      slug: "about",
+      desc: null,
+      status: 1,
+      create_time: new Date(),
+      update_time: new Date(),
+      user: { uid: 1, name: "admin", nickname: "阿棋" },
+    },
   ];
   pageRelations = [{ cid: 50, mid: 2, metas: { mid: 2, name: "笔记", slug: "note" } }];
   adminTravelRows = [
     {
-      id: 1, name: "西湖", desc: null, cover: null, longitude: 120, latitude: 30, sort: 1, enabled: true, create_time: new Date(),
+      id: 1,
+      name: "西湖",
+      desc: null,
+      cover: null,
+      longitude: 120,
+      latitude: 30,
+      sort: 1,
+      enabled: true,
+      create_time: new Date(),
       contenttravels: [{ content: { cid: 1, title: "甲" } }, { content: { cid: 2, title: "乙" } }],
     },
   ];
-  modRow = { id: 9, name: "新名", link: "https://new.com", desc: null, avatar: null, originalLinkId: 5, isModification: true };
+  modRow = {
+    id: 9,
+    name: "新名",
+    link: "https://new.com",
+    desc: null,
+    avatar: null,
+    originalLinkId: 5,
+    isModification: true,
+  };
   linkUpdates.length = 0;
   linkDeletes.length = 0;
   seenPageArgs.length = 0;
@@ -126,7 +158,11 @@ beforeEach(() => {
 describe("admin/changelogs.get", () => {
   test("未登录 401;列表渲染 markdown", async () => {
     await expect(callAdmin(adminChangelogsHandler, { method: "GET" })).rejects.toMatchObject({ statusCode: 401 });
-    const r = (await callAdmin(adminChangelogsHandler, { method: "GET", cookie: await cookie() })) as unknown as Array<{ id: number; content: Array<{ html: string }>; createTime: Date }>;
+    const r = (await callAdmin(adminChangelogsHandler, { method: "GET", cookie: await cookie() })) as unknown as Array<{
+      id: number;
+      content: Array<{ html: string }>;
+      createTime: Date;
+    }>;
     expect(r[0]!.content[0]!.html).toContain("<strong>修复甲</strong>");
     expect(r[0]!.createTime).toBeTruthy();
   });
@@ -153,15 +189,15 @@ describe("admin/changelogs/import.post", () => {
 
   test("单条记录导入;多条记录带 createTime 逐条入库", async () => {
     const c = await cookie();
-    const r1 = (await run(JSON.stringify([{ type: "功能", value: "新功能" }]), { cookie: c })) as unknown as { success: boolean; imported: number };
+    const r1 = (await run(JSON.stringify([{ type: "功能", value: "新功能" }]), { cookie: c })) as unknown as {
+      success: boolean;
+      imported: number;
+    };
     expect(r1.imported).toBe(1);
     expect(changelogCreates[0]!.content).toContain("新功能");
 
     changelogCreates.length = 0;
-    const multi = [
-      { entries: [{ type: "功能", value: "A" }], createTime: "2026-06-22" },
-      { entries: [{ type: "修复", value: "B" }] },
-    ];
+    const multi = [{ entries: [{ type: "功能", value: "A" }], createTime: "2026-06-22" }, { entries: [{ type: "修复", value: "B" }] }];
     const r2 = (await run(JSON.stringify(multi), { cookie: c })) as unknown as { imported: number };
     expect(r2.imported).toBe(2);
     expect(changelogCreates[0]!.create_time).toBeInstanceOf(Date);
@@ -172,10 +208,16 @@ describe("admin/changelogs/import.post", () => {
 
 describe("admin/comments/batch-delete.post", () => {
   const call = (body: Record<string, unknown>, c?: string) =>
-    callAdmin(commentBatchDeleteHandler, { method: "POST", cookie: c ?? (undefined as unknown as string), body: { csrfToken: CSRF_TOKEN, ...body } });
+    callAdmin(commentBatchDeleteHandler, {
+      method: "POST",
+      cookie: c ?? (undefined as unknown as string),
+      body: { csrfToken: CSRF_TOKEN, ...body },
+    });
 
   test("未登录 401;CSRF 403;ids 缺失/非数组/空/非法元素 → 400", async () => {
-    await expect(callAdmin(commentBatchDeleteHandler, { method: "POST", body: { csrfToken: CSRF_TOKEN, ids: [1] } })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(callAdmin(commentBatchDeleteHandler, { method: "POST", body: { csrfToken: CSRF_TOKEN, ids: [1] } })).rejects.toMatchObject(
+      { statusCode: 401 },
+    );
     const c = await cookie();
     await expect(call({}, c)).rejects.toMatchObject({ statusCode: 400 });
     await expect(call({ ids: "x" }, c)).rejects.toMatchObject({ statusCode: 400 });
@@ -222,7 +264,11 @@ describe("admin/stats.get 与 detailed-stats.get", () => {
 describe("admin/pages.get", () => {
   test("未登录 401;列表带关系与分页;status 筛选进 where", async () => {
     await expect(callAdmin(pagesHandler, { method: "GET" })).rejects.toMatchObject({ statusCode: 401 });
-    const r = (await callAdmin(pagesHandler, { method: "GET", cookie: await cookie(), url: "/api/admin/pages?status=1" })) as unknown as {
+    const r = (await callAdmin(pagesHandler, {
+      method: "GET",
+      cookie: await cookie(),
+      url: "/api/admin/pages?status=1",
+    })) as unknown as {
       data: Array<{ cid: number; relations: Array<{ mid: number }> }>;
       pagination: { page: number; pageSize: number; total: number };
     };
@@ -234,7 +280,11 @@ describe("admin/pages.get", () => {
   });
 
   test("分页钳制:负页码回 1;pageSize 下限 1", async () => {
-    await callAdmin(pagesHandler, { method: "GET", cookie: await cookie(), url: "/api/admin/pages?page=-3&pageSize=0" });
+    await callAdmin(pagesHandler, {
+      method: "GET",
+      cookie: await cookie(),
+      url: "/api/admin/pages?page=-3&pageSize=0",
+    });
     const args = seenPageArgs.at(-1) as unknown as { skip: number; take: number };
     expect(args).toMatchObject({ skip: 0, take: 1 });
   });
@@ -243,7 +293,9 @@ describe("admin/pages.get", () => {
 describe("admin/recent-contents.get 与 admin/travels.get", () => {
   test("最新文章:take 上限 + 白名单字段", async () => {
     await expect(callAdmin(recentContentsHandler, { method: "GET" })).rejects.toMatchObject({ statusCode: 401 });
-    const r = (await callAdmin(recentContentsHandler, { method: "GET", cookie: await cookie() })) as unknown as Array<Record<string, unknown>>;
+    const r = (await callAdmin(recentContentsHandler, { method: "GET", cookie: await cookie() })) as unknown as Array<
+      Record<string, unknown>
+    >;
     const args = seenPageArgs.at(-1) as unknown as { take: number };
     expect(args.take).toBe(5);
     expect(Array.isArray(r)).toBe(true);
@@ -251,7 +303,11 @@ describe("admin/recent-contents.get 与 admin/travels.get", () => {
 
   test("地点:cids 展平;未登录 401", async () => {
     await expect(callAdmin(adminTravelsHandler, { method: "GET" })).rejects.toMatchObject({ statusCode: 401 });
-    const r = (await callAdmin(adminTravelsHandler, { method: "GET", cookie: await cookie() })) as unknown as Array<{ id: number; cids: number[]; contents: Array<{ title: string }> }>;
+    const r = (await callAdmin(adminTravelsHandler, { method: "GET", cookie: await cookie() })) as unknown as Array<{
+      id: number;
+      cids: number[];
+      contents: Array<{ title: string }>;
+    }>;
     expect(r[0]!.cids).toEqual([1, 2]);
     expect(r[0]!.contents.map(c => c.title)).toEqual(["甲", "乙"]);
     expect(r[0]).toHaveProperty("enabled", true);
@@ -260,14 +316,27 @@ describe("admin/recent-contents.get 与 admin/travels.get", () => {
 
 describe("admin/links/[id]/approve-modification.patch", () => {
   const call = (id: string, body: Record<string, unknown>, c?: string) =>
-    callAdmin(approveModHandler, { method: "PATCH", params: { id }, cookie: c ?? (undefined as unknown as string), body: { csrfToken: CSRF_TOKEN, ...body } });
+    callAdmin(approveModHandler, {
+      method: "PATCH",
+      params: { id },
+      cookie: c ?? (undefined as unknown as string),
+      body: { csrfToken: CSRF_TOKEN, ...body },
+    });
 
   test("未登录 401;缺 id/非法 id 400;CSRF 403;非法 action 400", async () => {
-    await expect(callAdmin(approveModHandler, { method: "PATCH", params: { id: "9" }, body: { csrfToken: CSRF_TOKEN, action: "approve" } })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(approveModHandler, {
+        method: "PATCH",
+        params: { id: "9" },
+        body: { csrfToken: CSRF_TOKEN, action: "approve" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
     const c = await cookie();
     await expect(call("", { action: "approve" }, c)).rejects.toMatchObject({ statusCode: 400 });
     await expect(call("abc", { action: "approve" }, c)).rejects.toMatchObject({ statusCode: 400 });
-    await expect(callAdmin(approveModHandler, { method: "PATCH", params: { id: "9" }, cookie: c, body: { action: "approve" } })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(approveModHandler, { method: "PATCH", params: { id: "9" }, cookie: c, body: { action: "approve" } }),
+    ).rejects.toMatchObject({ statusCode: 403 });
     await expect(call("9", { action: "hmm" }, c)).rejects.toMatchObject({ statusCode: 400 });
   });
 
@@ -276,7 +345,10 @@ describe("admin/links/[id]/approve-modification.patch", () => {
     modRow = null;
     await expect(call("9", { action: "approve" }, c)).rejects.toMatchObject({ statusCode: 404 });
     modRow = { id: 9, name: "普通友链", isModification: false };
-    await expect(call("9", { action: "approve" }, c)).rejects.toMatchObject({ statusCode: 400, message: "这不是一个修改请求" });
+    await expect(call("9", { action: "approve" }, c)).rejects.toMatchObject({
+      statusCode: 400,
+      message: "这不是一个修改请求",
+    });
   });
 
   test("approve:更新原友链 + 删除修改行;reject:仅删除修改行", async () => {
@@ -301,14 +373,24 @@ describe("admin 收尾域 分支补测", () => {
     await expect(callAdmin(statsHandler, { method: "GET" })).rejects.toMatchObject({ statusCode: 401 });
 
     const ck = await cookie();
-    sharedFake.on("changelogs", "findMany", async () => { throw new Error("db down"); });
-    await expect(callAdmin(adminChangelogsHandler, { method: "GET", cookie: ck })).rejects.toMatchObject({ statusCode: 500 });
+    sharedFake.on("changelogs", "findMany", async () => {
+      throw new Error("db down");
+    });
+    await expect(callAdmin(adminChangelogsHandler, { method: "GET", cookie: ck })).rejects.toMatchObject({
+      statusCode: 500,
+    });
     sharedFake.on("changelogs", "findMany", async () => changelogRows.map(r => structuredClone(r)));
 
-    sharedFake.on("contents", "findMany", async () => { throw new Error("db down"); });
-    await expect(callAdmin(recentContentsHandler, { method: "GET", cookie: ck })).rejects.toMatchObject({ statusCode: 500 });
+    sharedFake.on("contents", "findMany", async () => {
+      throw new Error("db down");
+    });
+    await expect(callAdmin(recentContentsHandler, { method: "GET", cookie: ck })).rejects.toMatchObject({
+      statusCode: 500,
+    });
 
-    sharedFake.on("users", "count", async () => { throw new Error("db down"); });
+    sharedFake.on("users", "count", async () => {
+      throw new Error("db down");
+    });
     await expect(callAdmin(statsHandler, { method: "GET", cookie: ck })).rejects.toMatchObject({ statusCode: 500 });
   });
 });
@@ -316,12 +398,18 @@ describe("admin 收尾域 分支补测", () => {
 describe("admin 只读端点 500 / 列表筛选", () => {
   test("tags.get / travels.get:DB 异常 → 500", async () => {
     const ck = await cookie();
-    sharedFake.on("metas", "findMany", async () => { throw new Error("db down"); });
+    sharedFake.on("metas", "findMany", async () => {
+      throw new Error("db down");
+    });
     await expect(callAdmin(tagsHandler, { method: "GET", cookie: ck })).rejects.toMatchObject({ statusCode: 500 });
     sharedFake.on("metas", "findMany", async () => metas.map(m => ({ ...m, _count: { contentrelations: 3 } })));
 
-    sharedFake.on("travels", "findMany", async () => { throw new Error("db down"); });
-    await expect(callAdmin(adminTravelsHandler, { method: "GET", cookie: ck })).rejects.toMatchObject({ statusCode: 500 });
+    sharedFake.on("travels", "findMany", async () => {
+      throw new Error("db down");
+    });
+    await expect(callAdmin(adminTravelsHandler, { method: "GET", cookie: ck })).rejects.toMatchObject({
+      statusCode: 500,
+    });
   });
 
   test("contents.get:分类/标签/status 筛选进 where", async () => {
@@ -334,7 +422,11 @@ describe("admin 只读端点 500 / 列表筛选", () => {
     sharedFake.on("contentrelations", "findMany", async () => []);
     sharedFake.on("contents", "count", async () => 0);
 
-    await callAdmin(contentsListHandler, { method: "GET", cookie: ck, url: "/api/admin/contents?status=1&category=2&tag=3" });
+    await callAdmin(contentsListHandler, {
+      method: "GET",
+      cookie: ck,
+      url: "/api/admin/contents?status=1&category=2&tag=3",
+    });
     expect(JSON.stringify(seen[0])).toContain("contentrelations");
     expect(seen[0]!.status).toBe(1);
   });

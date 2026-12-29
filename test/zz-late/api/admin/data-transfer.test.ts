@@ -51,7 +51,17 @@ async function sessionCookie() {
 
 beforeEach(() => {
   for (const k of Object.keys(exportRows)) exportRows[k] = [];
-  exportRows.contents = [{ cid: 1, title: "文一", slug: "a", type: 0, status: 1, create_time: "2026-01-01T00:00:00.000Z", update_time: "2026-01-02T00:00:00.000Z" }];
+  exportRows.contents = [
+    {
+      cid: 1,
+      title: "文一",
+      slug: "a",
+      type: 0,
+      status: 1,
+      create_time: "2026-01-01T00:00:00.000Z",
+      update_time: "2026-01-02T00:00:00.000Z",
+    },
+  ];
   exportRows.informations = [
     { id: 1, key: "siteName", value: "测试站" },
     { id: 2, key: "smtpPass", value: "mail-secret" },
@@ -69,7 +79,9 @@ describe("admin/data/export(流式导出)", () => {
   });
 
   test("JSON 分块流:version/表齐全/行保留/下载头", async () => {
-    const event = adminEvent({ method: "GET", cookie: await sessionCookie() }) as unknown as { node: { res: { _data?: Readable } } };
+    const event = adminEvent({ method: "GET", cookie: await sessionCookie() }) as unknown as {
+      node: { res: { _data?: Readable } };
+    };
     await exportHandler(event as never);
     const stream = event.node.res._data!;
     expect(stream).toBeTruthy();
@@ -98,17 +110,24 @@ describe("admin/data/import(整站还原)", () => {
   };
 
   test("CSRF 优先于登录校验:无 token 403;token 有效未登录 401", async () => {
-    await expect(importHandler(adminEvent({ method: "POST", body: { source: "x" } }) as never)).rejects.toMatchObject({ statusCode: 403 });
-    await expect(importHandler(adminEvent({ method: "POST", cookie: CSRF_COOKIE, body: { csrfToken: CSRF_TOKEN, source: "x" } }) as never)).rejects.toMatchObject({ statusCode: 401 });
+    await expect(importHandler(adminEvent({ method: "POST", body: { source: "x" } }) as never)).rejects.toMatchObject({
+      statusCode: 403,
+    });
+    await expect(
+      importHandler(adminEvent({ method: "POST", cookie: CSRF_COOKIE, body: { csrfToken: CSRF_TOKEN, source: "x" } }) as never),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("空内容/坏 JSON/结构缺失/版本不符/缺表 → 400", async () => {
     const cookie = `${await sessionCookie()}; ${CSRF_COOKIE}`;
-    const call = (body: Record<string, unknown>) => importHandler(adminEvent({ method: "POST", cookie, body: { csrfToken: CSRF_TOKEN, ...body } }) as never);
+    const call = (body: Record<string, unknown>) =>
+      importHandler(adminEvent({ method: "POST", cookie, body: { csrfToken: CSRF_TOKEN, ...body } }) as never);
     await expect(call({ source: "  " })).rejects.toMatchObject({ statusCode: 400 });
     await expect(call({ source: "{not-json" })).rejects.toMatchObject({ statusCode: 400 });
     await expect(call({ source: JSON.stringify([1, 2]) })).rejects.toMatchObject({ statusCode: 400 });
-    await expect(call({ source: JSON.stringify({ version: 999, tables: {} }) })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(call({ source: JSON.stringify({ version: 999, tables: {} }) })).rejects.toMatchObject({
+      statusCode: 400,
+    });
     const missingTable = JSON.parse(buildSource()) as { tables: Record<string, unknown> };
     delete missingTable.tables.comments;
     await expect(call({ source: JSON.stringify(missingTable) })).rejects.toMatchObject({ statusCode: 400 });
@@ -116,7 +135,9 @@ describe("admin/data/import(整站还原)", () => {
 
   test("整站还原:TRUNCATE + 逐表 createMany + 序列重置 + sessionStoreType 保留本机值", async () => {
     const cookie = `${await sessionCookie()}; ${CSRF_COOKIE}`;
-    const r = (await importHandler(adminEvent({ method: "POST", cookie, body: { csrfToken: CSRF_TOKEN, source: buildSource() } }) as never)) as unknown as {
+    const r = (await importHandler(
+      adminEvent({ method: "POST", cookie, body: { csrfToken: CSRF_TOKEN, source: buildSource() } }) as never,
+    )) as unknown as {
       success: boolean;
       total: number;
       tables: Record<string, number>;
@@ -142,7 +163,9 @@ describe("admin/data/import(整站还原)", () => {
   test("中途失败 → 500 已回滚文案", async () => {
     informationsCreateFails = true;
     const cookie = `${await sessionCookie()}; ${CSRF_COOKIE}`;
-    await expect(importHandler(adminEvent({ method: "POST", cookie, body: { csrfToken: CSRF_TOKEN, source: buildSource() } }) as never)).rejects.toMatchObject({
+    await expect(
+      importHandler(adminEvent({ method: "POST", cookie, body: { csrfToken: CSRF_TOKEN, source: buildSource() } }) as never),
+    ).rejects.toMatchObject({
       statusCode: 500,
       message: expect.stringContaining("已回滚"),
     });

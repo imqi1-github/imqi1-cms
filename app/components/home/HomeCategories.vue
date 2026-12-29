@@ -37,7 +37,7 @@ const invalidate = () => {
 
 const computeActive = (scrollY: number, viewportHeight: number) => {
   if (!offsets) {
-    offsets = props.blocks.map((block) => {
+    offsets = props.blocks.map(block => {
       const el = document.getElementById(`cat-${block.category.slug}`);
       if (!el) return Number.POSITIVE_INFINITY;
       return el.getBoundingClientRect().top + scrollY;
@@ -63,8 +63,7 @@ if (import.meta.client) {
   useEventListener(window, "resize", useDebounceFn(invalidate, 150), { passive: true });
 }
 
-const linkOf = (block: HomeCategoryBlock, content: HomeContent) =>
-  `/content/${block.category.slug}/${content.slug || content.cid}`;
+const linkOf = (block: HomeCategoryBlock, content: HomeContent) => `/content/${block.category.slug}/${content.slug || content.cid}`;
 </script>
 
 <template>
@@ -72,30 +71,33 @@ const linkOf = (block: HomeCategoryBlock, content: HomeContent) =>
     <!-- 左侧目录：sticky 定位不受 transform 影响，故只用不位移的淡入 -->
     <aside v-scroll-reveal.no-transform class="hidden lg:block">
       <div class="sticky top-28">
-        <div class="text-[0.68rem] font-medium uppercase tracking-[0.28em] text-slate-400 dark:text-slate-600">
-          分类漫游
-        </div>
+        <div class="text-[0.68rem] font-medium uppercase tracking-[0.28em] text-slate-400 dark:text-slate-600">分类漫游</div>
         <ul class="mt-5 space-y-1">
           <li v-for="(block, index) in blocks" :key="block.category.slug">
             <button
               type="button"
               class="group flex w-full items-baseline gap-3 rounded-lg border px-3 py-2 text-left transition-colors duration-300"
-              :class="activeIndex === index
-                ? 'border-blue-500 bg-slate-50 dark:border-blue-500 dark:bg-gray-800'
-                : 'border-transparent'"
-              @click="scrollToBlock(block.category.slug)">
+              :class="activeIndex === index ? 'border-blue-500 bg-slate-50 dark:border-blue-500 dark:bg-gray-800' : 'border-transparent'"
+              @click="scrollToBlock(block.category.slug)"
+            >
               <span
                 class="font-mono text-[0.7rem] transition-colors"
-                :class="activeIndex === index
-                  ? 'text-blue-600 dark:text-blue-400'
-                  : 'text-slate-400 group-hover:text-blue-600 dark:text-slate-600 dark:group-hover:text-blue-400'">
+                :class="
+                  activeIndex === index
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : 'text-slate-400 group-hover:text-blue-600 dark:text-slate-600 dark:group-hover:text-blue-400'
+                "
+              >
                 {{ String(index + 1).padStart(2, "0") }}
               </span>
               <span
                 class="text-sm font-medium transition-colors"
-                :class="activeIndex === index
-                  ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-600 group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-blue-400'">
+                :class="
+                  activeIndex === index
+                    ? 'text-slate-900 dark:text-white'
+                    : 'text-slate-600 group-hover:text-blue-600 dark:text-slate-400 dark:group-hover:text-blue-400'
+                "
+              >
                 {{ block.category.name }}
               </span>
             </button>
@@ -106,11 +108,7 @@ const linkOf = (block: HomeCategoryBlock, content: HomeContent) =>
 
     <!-- 右侧分类块 -->
     <div class="space-y-16">
-      <section
-        v-for="block in blocks"
-        :id="`cat-${block.category.slug}`"
-        :key="block.category.slug"
-        v-scroll-reveal>
+      <section v-for="block in blocks" :id="`cat-${block.category.slug}`" :key="block.category.slug" v-scroll-reveal>
         <div class="mb-6 flex flex-wrap items-baseline justify-between gap-3">
           <div class="flex items-baseline gap-3">
             <h3 class="text-xl font-black text-slate-900 dark:text-white">{{ block.category.name }}</h3>
@@ -118,7 +116,8 @@ const linkOf = (block: HomeCategoryBlock, content: HomeContent) =>
           </div>
           <NuxtLink
             :to="`/category/${block.category.slug}`"
-            class="inline-flex items-center gap-1 text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400">
+            class="inline-flex items-center gap-1 text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
+          >
             阅读更多
             <Icon name="ri:arrow-right-line" class="size-4" />
           </NuxtLink>
@@ -129,13 +128,9 @@ const linkOf = (block: HomeCategoryBlock, content: HomeContent) =>
           <div
             v-for="(content, contentIndex) in block.contents"
             :key="content.cid"
-            :class="contentIndex >= 3 ? 'hidden md:block xl:hidden' : ''">
-            <HomeContentCard
-              :content="content"
-              :link="linkOf(block, content)"
-              :show-category="false"
-              :show-tags="true"
-              compact />
+            :class="contentIndex >= 3 ? 'hidden md:block xl:hidden' : ''"
+          >
+            <HomeContentCard :content="content" :link="linkOf(block, content)" :show-category="false" :show-tags="true" compact />
           </div>
         </div>
       </section>

@@ -28,22 +28,34 @@ describe("百度机审结论严重度序", () => {
 
 describe("pickWorstConclusion（按严重度而非数值取最差）", () => {
   test("审核失败(4) 与不合规(2) 并存 → 取不合规（曾按 max 取到 4，导致违规目标漏判）", () => {
-    const blocks = [{ conclusionType: 4, tag: "fail" }, { conclusionType: 2, tag: "bad" }];
+    const blocks = [
+      { conclusionType: 4, tag: "fail" },
+      { conclusionType: 2, tag: "bad" },
+    ];
     expect(pickWorstConclusion(blocks)?.tag).toBe("bad");
   });
 
   test("审核失败(4) 在前、不合规(2) 在后 → 同样取不合规", () => {
-    const blocks = [{ conclusionType: 2, tag: "bad" }, { conclusionType: 4, tag: "fail" }];
+    const blocks = [
+      { conclusionType: 2, tag: "bad" },
+      { conclusionType: 4, tag: "fail" },
+    ];
     expect(pickWorstConclusion(blocks)?.tag).toBe("bad");
   });
 
   test("疑似(3) 与审核失败(4) 并存 → 取疑似", () => {
-    const blocks = [{ conclusionType: 4, tag: "fail" }, { conclusionType: 3, tag: "maybe" }];
+    const blocks = [
+      { conclusionType: 4, tag: "fail" },
+      { conclusionType: 3, tag: "maybe" },
+    ];
     expect(pickWorstConclusion(blocks)?.tag).toBe("maybe");
   });
 
   test("合规(1) 与审核失败(4) 并存 → 取审核失败（结论未定，不能当合规）", () => {
-    const blocks = [{ conclusionType: 1, tag: "ok" }, { conclusionType: 4, tag: "fail" }];
+    const blocks = [
+      { conclusionType: 1, tag: "ok" },
+      { conclusionType: 4, tag: "fail" },
+    ];
     expect(pickWorstConclusion(blocks)?.tag).toBe("fail");
   });
 

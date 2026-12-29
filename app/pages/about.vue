@@ -11,54 +11,33 @@
     <div
       class="fixed right-0 bottom-0 z-0 h-[min(60vh,520px)] w-[min(60vw,520px)] mask-[radial-gradient(ellipse_at_bottom_right,black_40%,transparent_78%)]"
     >
-      <InteractiveGridPattern
-        class="h-full w-full border-none"
-        :squares="[20, 20]"
-      />
+      <InteractiveGridPattern class="h-full w-full border-none" :squares="[20, 20]" />
     </div>
 
-    <div
-      class="p-10 md:p-6 max-sm:p-4 relative z-10 pointer-events-none about-pass-through"
-    >
+    <div class="p-10 md:p-6 max-sm:p-4 relative z-10 pointer-events-none about-pass-through">
       <!-- 头部区域 -->
-      <div
-        class="ready grid grid-cols-1 md:grid-cols-2 gap-16 items-end mb-32 max-md:gap-32"
-      >
+      <div class="ready grid grid-cols-1 md:grid-cols-2 gap-16 items-end mb-32 max-md:gap-32">
         <div class="pl-8">
           <div
             class="w-48 h-48 rounded-full border-6 border-slate-100 dark:border-slate-700 shadow-lg overflow-hidden mb-8 transition-colors duration-300"
           >
-            <img
-              :src="publicAsset(siteConfig.site.avatarPath)"
-              :alt="siteConfig.site.ownerName"
-              class="w-full h-full object-cover"
-            >
+            <img :src="publicAsset(siteConfig.site.avatarPath)" :alt="siteConfig.site.ownerName" class="w-full h-full object-cover" />
           </div>
           <div
             class="text-slate-900 dark:text-slate-100 text-[clamp(3rem,8vw,6rem)] font-black tracking-tight leading-[.9] mb-4 transition-colors duration-300"
           >
             {{ siteConfig.site.ownerName }}
           </div>
-          <p
-            class="text-slate-600 dark:text-slate-400 text-lg leading-relaxed max-w-xs transition-colors duration-300"
-          >
+          <p class="text-slate-600 dark:text-slate-400 text-lg leading-relaxed max-w-xs transition-colors duration-300">
             {{ siteConfig.pages.links.profile.siteDescription }}
           </p>
         </div>
         <div class="pb-8 text-right max-md:text-left">
-          <div
-            class="text-blue-600 dark:text-blue-400 text-xs tracking-widest mb-4 uppercase transition-colors duration-300"
-          >
-            ABOUT ME
-          </div>
-          <div
-            class="text-slate-800 dark:text-slate-200 text-2xl font-medium leading-relaxed mb-8 transition-colors duration-300"
-          >
+          <div class="text-blue-600 dark:text-blue-400 text-xs tracking-widest mb-4 uppercase transition-colors duration-300">ABOUT ME</div>
+          <div class="text-slate-800 dark:text-slate-200 text-2xl font-medium leading-relaxed mb-8 transition-colors duration-300">
             我热爱编程，喜欢记录生活，分享有趣的事情。这是我的个人博客，记录着技术、生活和思考。
           </div>
-          <div
-            class="pointer-events-auto flex justify-end max-md:justify-start"
-          >
+          <div class="pointer-events-auto flex justify-end max-md:justify-start">
             <div
               class="profile-tag-carousel relative min-h-10 min-w-36 overflow-hidden rounded-full border border-slate-200 bg-slate-100 px-4 py-2 dark:border-slate-700 dark:bg-slate-800 transition-colors duration-300"
               @mouseenter="stopProfileTagCarousel"
@@ -82,11 +61,7 @@
 
       <!-- 游山玩水 -->
       <div class="ready ml-[5%] mb-24 max-md:ml-0">
-        <div
-          class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300"
-        >
-          01
-        </div>
+        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">01</div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
@@ -94,27 +69,15 @@
         </h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="aspect-video rounded-2xl overflow-hidden relative">
-            <img
-              class="w-full h-full object-cover transition-transform duration-300"
-              :src="publicAsset('/imgs/jixi.webp')"
-              alt="鸡西"
-            >
-            <div
-              class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6"
-            >
+            <img class="w-full h-full object-cover transition-transform duration-300" :src="publicAsset('/imgs/jixi.webp')" alt="鸡西" />
+            <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
               <div class="text-xs mb-1 opacity-80">来自</div>
               <div class="text-lg font-semibold">黑龙江省鸡西市</div>
             </div>
           </div>
           <div class="aspect-video rounded-2xl overflow-hidden relative">
-            <img
-              class="w-full h-full object-cover transition-transform duration-300"
-              :src="publicAsset('/imgs/ysu.webp')"
-              alt="燕山大学"
-            >
-            <div
-              class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6"
-            >
+            <img class="w-full h-full object-cover transition-transform duration-300" :src="publicAsset('/imgs/ysu.webp')" alt="燕山大学" />
+            <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
               <div class="text-xs mb-1 opacity-80">毕业于</div>
               <div class="text-lg font-semibold">燕山大学</div>
             </div>
@@ -124,29 +87,19 @@
               class="w-full h-full object-cover transition-transform duration-300"
               :src="publicAsset('/imgs/shenyang.webp')"
               alt="沈阳"
-            >
-            <div
-              class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6"
-            >
+            />
+            <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
               <div class="text-xs mb-1 opacity-80">现居</div>
               <div class="text-lg font-semibold">辽宁省沈阳市</div>
             </div>
           </div>
         </div>
-        <MapEntryLinks
-          :views="['travels']"
-          title="看看我都去过哪里"
-          class="mt-4"
-        />
+        <MapEntryLinks :views="['travels']" title="看看我都去过哪里" class="mt-4" />
       </div>
 
       <!-- 技多不压身 -->
       <div class="ready ml-[32%] mb-24 max-md:ml-0">
-        <div
-          class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300"
-        >
-          02
-        </div>
+        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">02</div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
@@ -161,20 +114,12 @@
           @focusout="startSkillCarousel"
         >
           <div class="pointer-events-none absolute inset-0 opacity-70">
-            <div
-              class="absolute -right-20 -top-24 size-64 rounded-full bg-blue-500/10 blur-3xl"
-            />
+            <div class="absolute -right-20 -top-24 size-64 rounded-full bg-blue-500/10 blur-3xl" />
           </div>
-          <div
-            class="pointer-events-none absolute right-6 top-6 z-10 hidden md:block"
-          >
+          <div class="pointer-events-none absolute right-6 top-6 z-10 hidden md:block">
             <div class="relative flex size-20 items-center justify-center">
-              <div
-                class="skill-orbit absolute inset-0 rounded-full border border-blue-500/20 dark:border-blue-400/20"
-              />
-              <span
-                class="relative text-slate-300 dark:text-slate-700 text-4xl font-black leading-none transition-colors duration-300"
-              >
+              <div class="skill-orbit absolute inset-0 rounded-full border border-blue-500/20 dark:border-blue-400/20" />
+              <span class="relative text-slate-300 dark:text-slate-700 text-4xl font-black leading-none transition-colors duration-300">
                 {{ String(activeSkillIndex + 1).padStart(2, "0") }}
               </span>
             </div>
@@ -203,14 +148,10 @@
                     {{ activeSkillGroup.role }}
                   </span>
                 </div>
-                <p
-                  class="mb-6 max-w-xl text-base leading-7 text-slate-600 dark:text-slate-300 transition-colors duration-300"
-                >
+                <p class="mb-6 max-w-xl text-base leading-7 text-slate-600 dark:text-slate-300 transition-colors duration-300">
                   {{ activeSkillGroup.summary }}
                 </p>
-                <div
-                  class="grid min-h-48 grid-cols-1 sm:grid-cols-2 gap-3 lg:min-h-31 lg:grid-cols-3"
-                >
+                <div class="grid min-h-48 grid-cols-1 sm:grid-cols-2 gap-3 lg:min-h-31 lg:grid-cols-3">
                   <div
                     v-for="stack in activeSkillGroup.stacks"
                     :key="stack.label"
@@ -222,16 +163,14 @@
                       :src="publicAsset(stack.icon)"
                       :alt="stack.label"
                       class="no-img-loading size-6 shrink-0 object-contain transition-transform duration-300 group-hover:scale-110"
-                    >
+                    />
                     <span
                       v-else
                       class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-[0.68rem] font-black uppercase tracking-tight text-white dark:bg-blue-500"
                     >
                       {{ stack.mark }}
                     </span>
-                    <span class="text-sm font-semibold leading-tight">{{
-                      stack.label
-                    }}</span>
+                    <span class="text-sm font-semibold leading-tight">{{ stack.label }}</span>
                   </div>
                 </div>
               </div>
@@ -255,9 +194,7 @@
                 :aria-pressed="activeSkillIndex === index"
                 @click="selectSkillGroup(index)"
               >
-                <span class="block text-sm font-bold">{{
-                  group.tabTitle
-                }}</span>
+                <span class="block text-sm font-bold">{{ group.tabTitle }}</span>
               </button>
             </div>
             <div class="flex items-center justify-end gap-2 md:pl-2">
@@ -284,11 +221,7 @@
 
       <!-- 兴趣广泛 -->
       <div class="ready ml-[5%] mb-24 max-md:ml-0">
-        <div
-          class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300"
-        >
-          03
-        </div>
+        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">03</div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
@@ -296,9 +229,7 @@
         </h2>
         <div class="flex flex-wrap gap-4 pt-3">
           <div class="interest-card h-32 w-20 perspective-midrange">
-            <div
-              class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d"
-            >
+            <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
               >
@@ -308,21 +239,13 @@
                   >编程</span
                 >
               </div>
-              <div
-                class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]"
-              >
-                <img
-                  :src="publicAsset('/imgs/program.webp')"
-                  alt="编程"
-                  class="no-img-loading size-full object-cover"
-                >
+              <div class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]">
+                <img :src="publicAsset('/imgs/program.webp')" alt="编程" class="no-img-loading size-full object-cover" />
               </div>
             </div>
           </div>
           <div class="interest-card h-32 w-20 perspective-midrange">
-            <div
-              class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d"
-            >
+            <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
               >
@@ -332,21 +255,13 @@
                   >游戏</span
                 >
               </div>
-              <div
-                class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]"
-              >
-                <img
-                  :src="publicAsset('/imgs/game.webp')"
-                  alt="游戏"
-                  class="no-img-loading size-full object-cover"
-                >
+              <div class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]">
+                <img :src="publicAsset('/imgs/game.webp')" alt="游戏" class="no-img-loading size-full object-cover" />
               </div>
             </div>
           </div>
           <div class="interest-card h-32 w-20 perspective-midrange">
-            <div
-              class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d"
-            >
+            <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
               >
@@ -356,21 +271,13 @@
                   >音乐</span
                 >
               </div>
-              <div
-                class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]"
-              >
-                <img
-                  :src="publicAsset('/imgs/music.webp')"
-                  alt="音乐"
-                  class="no-img-loading size-full object-cover"
-                >
+              <div class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]">
+                <img :src="publicAsset('/imgs/music.webp')" alt="音乐" class="no-img-loading size-full object-cover" />
               </div>
             </div>
           </div>
           <div class="interest-card h-32 w-20 perspective-midrange">
-            <div
-              class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d"
-            >
+            <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
               >
@@ -380,21 +287,13 @@
                   >摄影</span
                 >
               </div>
-              <div
-                class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]"
-              >
-                <img
-                  :src="publicAsset('/imgs/photo.webp')"
-                  alt="摄影"
-                  class="no-img-loading size-full object-cover"
-                >
+              <div class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]">
+                <img :src="publicAsset('/imgs/photo.webp')" alt="摄影" class="no-img-loading size-full object-cover" />
               </div>
             </div>
           </div>
           <div class="interest-card h-32 w-20 perspective-midrange">
-            <div
-              class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d"
-            >
+            <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
               >
@@ -404,21 +303,13 @@
                   >阅读</span
                 >
               </div>
-              <div
-                class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]"
-              >
-                <img
-                  :src="publicAsset('/imgs/reading.webp')"
-                  alt="阅读"
-                  class="no-img-loading size-full object-cover"
-                >
+              <div class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]">
+                <img :src="publicAsset('/imgs/reading.webp')" alt="阅读" class="no-img-loading size-full object-cover" />
               </div>
             </div>
           </div>
           <div class="interest-card h-32 w-20 perspective-midrange">
-            <div
-              class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d"
-            >
+            <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
               >
@@ -428,14 +319,8 @@
                   >旅行</span
                 >
               </div>
-              <div
-                class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]"
-              >
-                <img
-                  :src="publicAsset('/imgs/travel.webp')"
-                  alt="旅行"
-                  class="no-img-loading size-full object-cover"
-                >
+              <div class="absolute inset-0 overflow-hidden rounded-lg backface-hidden transform-[rotateY(180deg)]">
+                <img :src="publicAsset('/imgs/travel.webp')" alt="旅行" class="no-img-loading size-full object-cover" />
               </div>
             </div>
           </div>
@@ -444,39 +329,20 @@
 
       <!-- 16 Personality -->
       <div class="ready ml-[40%] mb-24 max-md:ml-0">
-        <div
-          class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300"
-        >
-          04
-        </div>
+        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">04</div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
           16 Personality
         </h2>
-        <div
-          data-glow
-          class="pointer-events-auto bg-slate-100 dark:bg-slate-800 rounded-2xl p-8 transition-colors duration-300"
-        >
+        <div data-glow class="pointer-events-auto bg-slate-100 dark:bg-slate-800 rounded-2xl p-8 transition-colors duration-300">
           <div class="flex items-center gap-8 mb-8">
             <div class="shrink-0 max-sm:hidden">
-              <img
-                :src="publicAsset('/imgs/enfj.svg')"
-                alt="ENFJ"
-                class="w-32 h-32 object-contain"
-              >
+              <img :src="publicAsset('/imgs/enfj.svg')" alt="ENFJ" class="w-32 h-32 object-contain" />
             </div>
             <div class="flex-1">
-              <div
-                class="text-slate-900 dark:text-slate-100 text-xl font-bold mb-2 transition-colors duration-300"
-              >
-                主人公 · ENFJ-A
-              </div>
-              <div
-                class="text-slate-600 dark:text-slate-400 mb-4 transition-colors duration-300"
-              >
-                外向 · 直觉 · 情感 · 判断
-              </div>
+              <div class="text-slate-900 dark:text-slate-100 text-xl font-bold mb-2 transition-colors duration-300">主人公 · ENFJ-A</div>
+              <div class="text-slate-600 dark:text-slate-400 mb-4 transition-colors duration-300">外向 · 直觉 · 情感 · 判断</div>
               <div class="flex flex-wrap gap-2">
                 <span
                   class="bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-sm px-3 py-1 transition-colors duration-300"
@@ -499,10 +365,7 @@
           </div>
           <div class="stats-mbti-bars grid gap-6">
             <div v-for="trait in mbtiTraits" :key="trait.key" class="px-0.5">
-              <div
-                class="relative h-2 rounded"
-                :style="{ backgroundColor: trait.color }"
-              >
+              <div class="relative h-2 rounded" :style="{ backgroundColor: trait.color }">
                 <div
                   class="absolute top-1/2 -translate-y-1/2 size-3.5 rounded-full border-[2.5px] border-white shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-all duration-1000 dark:border-slate-800"
                   :style="{
@@ -510,25 +373,15 @@
                     backgroundColor: trait.color,
                   }"
                 >
-                  <div
-                    class="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap text-[11px] font-bold"
-                  >
-                    <span :style="{ color: trait.color }"
-                      >{{ animatedMbtiData[trait.key] }}%&nbsp;</span
-                    >
-                    <span class="text-slate-700 dark:text-slate-200">{{
-                      trait.label
-                    }}</span>
+                  <div class="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap text-[11px] font-bold">
+                    <span :style="{ color: trait.color }">{{ animatedMbtiData[trait.key] }}%&nbsp;</span>
+                    <span class="text-slate-700 dark:text-slate-200">{{ trait.label }}</span>
                   </div>
                 </div>
               </div>
-              <div
-                class="mt-1 flex justify-between text-xs text-slate-400 dark:text-slate-500"
-              >
+              <div class="mt-1 flex justify-between text-xs text-slate-400 dark:text-slate-500">
                 <span>{{ trait.opposite }}</span>
-                <span class="font-bold text-slate-800 dark:text-slate-100">{{
-                  trait.label
-                }}</span>
+                <span class="font-bold text-slate-800 dark:text-slate-100">{{ trait.label }}</span>
               </div>
             </div>
           </div>
@@ -544,66 +397,36 @@
 
       <!-- 站点统计 -->
       <div class="ready ml-[5%] mb-24 max-md:ml-0">
-        <div
-          class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300"
-        >
-          05
-        </div>
+        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">05</div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
           站点统计
         </h2>
-        <div
-          class="stats-grid grid grid-cols-1 md:grid-cols-4 gap-4 max-md:grid-cols-2"
-        >
+        <div class="stats-grid grid grid-cols-1 md:grid-cols-4 gap-4 max-md:grid-cols-2">
           <div class="text-center">
-            <div
-              class="text-blue-600 dark:text-blue-400 text-3xl font-black leading-none mb-2 transition-colors duration-300"
-            >
+            <div class="text-blue-600 dark:text-blue-400 text-3xl font-black leading-none mb-2 transition-colors duration-300">
               {{ animatedStats.publishedContentsNum }}
             </div>
-            <div
-              class="text-slate-600 dark:text-slate-400 text-xs tracking-widest uppercase transition-colors duration-300"
-            >
-              文章
-            </div>
+            <div class="text-slate-600 dark:text-slate-400 text-xs tracking-widest uppercase transition-colors duration-300">文章</div>
           </div>
           <div class="text-center">
-            <div
-              class="text-blue-600 dark:text-blue-400 text-3xl font-black leading-none mb-2 transition-colors duration-300"
-            >
+            <div class="text-blue-600 dark:text-blue-400 text-3xl font-black leading-none mb-2 transition-colors duration-300">
               {{ animatedStats.publishedCommentsNum }}
             </div>
-            <div
-              class="text-slate-600 dark:text-slate-400 text-xs tracking-widest uppercase transition-colors duration-300"
-            >
-              评论
-            </div>
+            <div class="text-slate-600 dark:text-slate-400 text-xs tracking-widest uppercase transition-colors duration-300">评论</div>
           </div>
           <div class="text-center">
-            <div
-              class="text-blue-600 dark:text-blue-400 text-3xl font-black leading-none mb-2 transition-colors duration-300"
-            >
+            <div class="text-blue-600 dark:text-blue-400 text-3xl font-black leading-none mb-2 transition-colors duration-300">
               {{ animatedStats.categoriesNum }}
             </div>
-            <div
-              class="text-slate-600 dark:text-slate-400 text-xs tracking-widest uppercase transition-colors duration-300"
-            >
-              分类
-            </div>
+            <div class="text-slate-600 dark:text-slate-400 text-xs tracking-widest uppercase transition-colors duration-300">分类</div>
           </div>
           <div class="text-center">
-            <div
-              class="text-blue-600 dark:text-blue-400 text-3xl font-black leading-none mb-2 transition-colors duration-300"
-            >
+            <div class="text-blue-600 dark:text-blue-400 text-3xl font-black leading-none mb-2 transition-colors duration-300">
               {{ animatedStats.tagsNum }}
             </div>
-            <div
-              class="text-slate-600 dark:text-slate-400 text-xs tracking-widest uppercase transition-colors duration-300"
-            >
-              标签
-            </div>
+            <div class="text-slate-600 dark:text-slate-400 text-xs tracking-widest uppercase transition-colors duration-300">标签</div>
           </div>
         </div>
         <SiteActivityHeatmap />
@@ -611,21 +434,13 @@
 
       <!-- 交个朋友 -->
       <div class="ready ml-[50%] mb-24 max-md:ml-0">
-        <div
-          class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300"
-        >
-          06
-        </div>
+        <div class="text-blue-600 dark:text-blue-400 text-xs font-bold mb-2 transition-colors duration-300">06</div>
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight leading-none mb-8 transition-colors duration-300"
         >
           交个朋友
         </h2>
-        <p
-          class="text-slate-600 dark:text-slate-400 text-lg mb-6 transition-colors duration-300"
-        >
-          欢迎与我交流技术和生活
-        </p>
+        <p class="text-slate-600 dark:text-slate-400 text-lg mb-6 transition-colors duration-300">欢迎与我交流技术和生活</p>
         <div class="flex flex-wrap gap-4">
           <a
             data-glow="pill"
@@ -641,11 +456,7 @@
             target="_blank"
             class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200"
           >
-            <Icon
-              name="ri:home-line"
-              class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400"
-              mode="svg"
-            />
+            <Icon name="ri:home-line" class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400" mode="svg" />
             主页
           </a>
           <a
@@ -654,11 +465,7 @@
             target="_blank"
             class="pointer-events-auto flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-800 dark:text-slate-200 font-semibold gap-3 px-8 py-4 transition-all duration-200"
           >
-            <Icon
-              name="ri:github-line"
-              class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400"
-              mode="svg"
-            />
+            <Icon name="ri:github-line" class="transition-all duration-200 size-4 text-slate-600 dark:text-slate-400" mode="svg" />
             GitHub
           </a>
         </div>
@@ -674,11 +481,9 @@
           >
             "
           </div>
-          山海寻梦，不觉其远<br >前路迢迢，阔步而行
+          山海寻梦，不觉其远<br />前路迢迢，阔步而行
         </div>
-        <div
-          class="text-slate-600 dark:text-slate-400 mt-6 pl-12 relative transition-colors duration-300"
-        >
+        <div class="text-slate-600 dark:text-slate-400 mt-6 pl-12 relative transition-colors duration-300">
           —— 习近平 · 二〇二六年新年贺词
         </div>
       </div>
@@ -701,11 +506,7 @@
             >
               文章归档
             </div>
-            <div
-              class="text-slate-600 dark:text-slate-400 text-sm transition-colors duration-300"
-            >
-              浏览所有文章
-            </div>
+            <div class="text-slate-600 dark:text-slate-400 text-sm transition-colors duration-300">浏览所有文章</div>
           </NuxtLink>
           <NuxtLink
             data-glow
@@ -722,11 +523,7 @@
             >
               站点地图
             </div>
-            <div
-              class="text-slate-600 dark:text-slate-400 text-sm transition-colors duration-300"
-            >
-              探索本站结构
-            </div>
+            <div class="text-slate-600 dark:text-slate-400 text-sm transition-colors duration-300">探索本站结构</div>
           </NuxtLink>
           <NuxtLink
             data-glow
@@ -743,11 +540,7 @@
             >
               更新日志
             </div>
-            <div
-              class="text-slate-600 dark:text-slate-400 text-sm transition-colors duration-300"
-            >
-              不断优化主题
-            </div>
+            <div class="text-slate-600 dark:text-slate-400 text-sm transition-colors duration-300">不断优化主题</div>
           </NuxtLink>
         </div>
       </div>
@@ -759,46 +552,30 @@
         >
           十年之约
         </h2>
-        <p
-          class="text-slate-600 dark:text-slate-400 text-lg mb-8 transition-colors duration-300"
-        >
+        <p class="text-slate-600 dark:text-slate-400 text-lg mb-8 transition-colors duration-300">
           承诺让这个博客持续生长十年，不弃更、不关站
         </p>
         <div class="pledge-card">
           <div class="flex items-end justify-between mb-3">
             <div>
-              <div
-                class="text-blue-600 dark:text-blue-400 text-4xl font-black leading-none transition-colors duration-300"
-              >
-                {{ animatedPledge.days
-                }}<span
-                  class="text-base font-medium text-slate-500 dark:text-slate-400 ml-1"
-                  >天</span
-                >
+              <div class="text-blue-600 dark:text-blue-400 text-4xl font-black leading-none transition-colors duration-300">
+                {{ animatedPledge.days }}<span class="text-base font-medium text-slate-500 dark:text-slate-400 ml-1">天</span>
               </div>
-              <div
-                class="text-slate-500 dark:text-slate-400 text-xs tracking-widest uppercase mt-2 transition-colors duration-300"
-              >
+              <div class="text-slate-500 dark:text-slate-400 text-xs tracking-widest uppercase mt-2 transition-colors duration-300">
                 已履约 / 目标 {{ pledgeTotalDays }} 天
               </div>
             </div>
             <div class="text-right">
-              <div
-                class="text-slate-900 dark:text-slate-100 text-2xl font-bold transition-colors duration-300"
-              >
+              <div class="text-slate-900 dark:text-slate-100 text-2xl font-bold transition-colors duration-300">
                 {{ animatedPledge.percent }}%
               </div>
-              <div
-                class="text-slate-500 dark:text-slate-400 text-xs mt-2 transition-colors duration-300"
-              >
+              <div class="text-slate-500 dark:text-slate-400 text-xs mt-2 transition-colors duration-300">
                 {{ pledgeFormattedDate(pledgeStartDate) }} →
                 {{ pledgeFormattedDate(pledgeEndDate) }}
               </div>
             </div>
           </div>
-          <div
-            class="bg-slate-200 dark:bg-slate-700 rounded-full h-3 overflow-hidden transition-colors duration-300"
-          >
+          <div class="bg-slate-200 dark:bg-slate-700 rounded-full h-3 overflow-hidden transition-colors duration-300">
             <div
               class="bg-blue-600 dark:bg-blue-400 h-full rounded-full transition-all duration-1800 ease-out"
               :style="{ width: pledgeBarWidth + '%' }"
@@ -817,67 +594,36 @@
       </div>
 
       <!-- 更多故事 -->
-      <div
-        class="ready border-t-2 border-slate-200 dark:border-slate-700 mt-32 pt-12 transition-colors duration-300"
-      >
+      <div class="ready border-t-2 border-slate-200 dark:border-slate-700 mt-32 pt-12 transition-colors duration-300">
         <h2
           class="text-slate-900 dark:text-slate-100 text-[clamp(2.5rem,6vw,4rem)] font-black tracking-tight leading-none mb-12 transition-colors duration-300"
         >
           更多故事
         </h2>
-        <div
-          class="text-slate-800 dark:text-slate-200 text-lg leading-relaxed max-w-2xl space-y-8 transition-colors duration-300"
-        >
+        <div class="text-slate-800 dark:text-slate-200 text-lg leading-relaxed max-w-2xl space-y-8 transition-colors duration-300">
           <!-- 第一节：关于本站 -->
           <div>
-            <h3
-              class="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4 transition-colors duration-300"
-            >
-              关于本站
-            </h3>
-            <p
-              class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300"
-            >
+            <h3 class="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4 transition-colors duration-300">关于本站</h3>
+            <p class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300">
               这个网站是我庞大信息世界中的一个藏身之所，我喜欢在这里记录我觉得有趣的东西。
             </p>
-            <p
-              class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300"
-            >
+            <p class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300">
               包括但不限于生活中有趣的事情、好看的景色、游戏，有时还比较关心时事。
             </p>
-            <p
-              class="text-slate-700 dark:text-slate-300 transition-colors duration-300"
-            >
-              本人热爱代码，所以偶尔也会写点技术文章。
-            </p>
+            <p class="text-slate-700 dark:text-slate-300 transition-colors duration-300">本人热爱代码，所以偶尔也会写点技术文章。</p>
           </div>
           <!-- 第二节：框架？主题？ -->
           <div>
-            <h3
-              class="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4 transition-colors duration-300"
-            >
-              框架？主题？
-            </h3>
-            <p
-              class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300"
-            >
-              你所看到的这一版网站是我制作的第二款主题，第一款框架，整体采用
-              Nuxt 4 编写，我给这个 CMS 取名为 ImQi1-CMS。
+            <h3 class="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4 transition-colors duration-300">框架？主题？</h3>
+            <p class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300">
+              你所看到的这一版网站是我制作的第二款主题，第一款框架，整体采用 Nuxt 4 编写，我给这个 CMS 取名为 ImQi1-CMS。
             </p>
-            <p
-              class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300"
-            />
-            <p
-              class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300"
-            >
-              这款主题从 2026 年 4 月 1 日开始制作，保留了之前 Typecho
-              版本的绝大多数功能，可以让我在更改技术栈的同时，继续使用之前的功能。
+            <p class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300" />
+            <p class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300">
+              这款主题从 2026 年 4 月 1 日开始制作，保留了之前 Typecho 版本的绝大多数功能，可以让我在更改技术栈的同时，继续使用之前的功能。
             </p>
-            <p
-              class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300"
-            >
-              现在这套 CMS（Web 主站）与其配套的小程序端都已开源于 GitHub，欢迎
-              Star、Fork 或到仓库里交流。
+            <p class="mb-4 text-slate-700 dark:text-slate-300 transition-colors duration-300">
+              现在这套 CMS（Web 主站）与其配套的小程序端都已开源于 GitHub，欢迎 Star、Fork 或到仓库里交流。
             </p>
             <div class="space-y-4">
               <MarkdownRepo url="https://github.com/imqi1-github/imqi1-cms" />
@@ -891,10 +637,7 @@
     <div class="my-24 mx-4 w-px" />
 
     <!-- 构建哈希（走 /api/site 下发，非 public） -->
-    <div
-      v-if="buildHash"
-      class="pb-6 text-center text-xs text-slate-400 dark:text-slate-500"
-    >
+    <div v-if="buildHash" class="pb-6 text-center text-xs text-slate-400 dark:text-slate-500">
       构建哈希：<code class="font-mono">{{ buildHash }}</code>
     </div>
   </div>
@@ -908,15 +651,11 @@ import { siteConfig } from "~~/site.config";
 
 // 使用全局站点设置
 const { siteSettings, buildHash, siteUrl } = useSiteSettings();
-const siteName = computed(
-  () => siteSettings.value?.siteName || siteConfig.site.name,
-);
+const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.name);
 
 // 十年之约入口链接（取自 site.config.ts 的 blogOrganizations，避免硬编码）
 const tenYearPledgeUrl = computed(
-  () =>
-    siteConfig.pages.links.blogOrganizations.find((o) => o.name === "十年之约")
-      ?.url || "https://www.foreverblog.cn/",
+  () => siteConfig.pages.links.blogOrganizations.find(o => o.name === "十年之约")?.url || "https://www.foreverblog.cn/",
 );
 
 // 装饰性品牌文字（站点域名大写形式），跟随后台设置的站点地址，未配置时回落 site.config.ts
@@ -939,9 +678,7 @@ const profileTags: ProfileTag[] = [
 ];
 
 const activeProfileTagIndex = ref(0);
-const activeProfileTag = computed<ProfileTag>(
-  () => profileTags[activeProfileTagIndex.value] ?? profileTags[0]!,
-);
+const activeProfileTag = computed<ProfileTag>(() => profileTags[activeProfileTagIndex.value] ?? profileTags[0]!);
 const profileTagCarouselDelay = 2400;
 let profileTagCarouselTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -955,8 +692,7 @@ const stopProfileTagCarousel = () => {
 };
 
 const showNextProfileTag = () => {
-  activeProfileTagIndex.value =
-    (activeProfileTagIndex.value + 1) % profileTags.length;
+  activeProfileTagIndex.value = (activeProfileTagIndex.value + 1) % profileTags.length;
 };
 
 const startProfileTagCarousel = () => {
@@ -965,10 +701,7 @@ const startProfileTagCarousel = () => {
   }
 
   stopProfileTagCarousel();
-  profileTagCarouselTimer = setInterval(
-    showNextProfileTag,
-    profileTagCarouselDelay,
-  );
+  profileTagCarouselTimer = setInterval(showNextProfileTag, profileTagCarouselDelay);
 };
 
 const skillGroups: SkillGroup[] = [
@@ -979,8 +712,7 @@ const skillGroups: SkillGroup[] = [
     tabTitle: "Agent 开发",
     role: "智能体工程",
     eyebrow: "agent engineering",
-    summary:
-      "用 LangChain 与 LangGraph 把任务拆解、工具调用、RAG 检索与记忆反馈编排成工作流，配合 MCP 构建可观测的智能体应用。",
+    summary: "用 LangChain 与 LangGraph 把任务拆解、工具调用、RAG 检索与记忆反馈编排成工作流，配合 MCP 构建可观测的智能体应用。",
     stacks: [
       { label: "LangChain", icon: "/skills/langchain.svg" },
       { label: "LangGraph", icon: "/skills/langgraph.svg" },
@@ -997,8 +729,7 @@ const skillGroups: SkillGroup[] = [
     tabTitle: "Python 开发",
     role: "服务与脚本",
     eyebrow: "backend toolkit",
-    summary:
-      "以 Python 为核心把服务、脚本与数据处理管线快速落成，用 FastAPI / Django / Flask 对外提供接口，把 AI 能力接进真实业务。",
+    summary: "以 Python 为核心把服务、脚本与数据处理管线快速落成，用 FastAPI / Django / Flask 对外提供接口，把 AI 能力接进真实业务。",
     stacks: [
       { label: "FastAPI", icon: "/skills/fastapi.svg" },
       { label: "Pydantic", icon: "/skills/pydantic.svg" },
@@ -1033,8 +764,7 @@ const skillGroups: SkillGroup[] = [
     tabTitle: "其他技能",
     role: "工程基建",
     eyebrow: "infra & tooling",
-    summary:
-      "工程化与日常工具箱：微信小程序、CI/CD 与 Docker 容器化部署，配合 Git 版本管理与 Linux 运维，以及 Nginx 等周边基础设施。",
+    summary: "工程化与日常工具箱：微信小程序、CI/CD 与 Docker 容器化部署，配合 Git 版本管理与 Linux 运维，以及 Nginx 等周边基础设施。",
     stacks: [
       { label: "微信小程序", icon: "/skills/wechat.svg" },
       { label: "CI/CD", icon: "/skills/cicd.svg" },
@@ -1048,12 +778,8 @@ const skillGroups: SkillGroup[] = [
 
 const activeSkillIndex = ref(0);
 const skillSlideDirection = ref<"next" | "prev">("next");
-const skillSlideTransitionName = computed(
-  () => `skill-slide-${skillSlideDirection.value}`,
-);
-const activeSkillGroup = computed<SkillGroup>(
-  () => skillGroups[activeSkillIndex.value] ?? skillGroups[0]!,
-);
+const skillSlideTransitionName = computed(() => `skill-slide-${skillSlideDirection.value}`);
+const activeSkillGroup = computed<SkillGroup>(() => skillGroups[activeSkillIndex.value] ?? skillGroups[0]!);
 const skillCarouselDelay = 5000;
 let skillCarouselTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -1082,8 +808,7 @@ const showNextSkillGroup = () => {
 
 const showPrevSkillGroup = () => {
   skillSlideDirection.value = "prev";
-  activeSkillIndex.value =
-    (activeSkillIndex.value - 1 + skillGroups.length) % skillGroups.length;
+  activeSkillIndex.value = (activeSkillIndex.value - 1 + skillGroups.length) % skillGroups.length;
 };
 
 const selectSkillGroup = (index: number) => {
@@ -1180,39 +905,19 @@ const animatedMbtiData = ref({
 // 用本地时间构造，与下方 pledgeEndDate / pledgeFormattedDate 的本地 getFullYear/Month/Date 口径一致；
 // 若用 new Date("2024-07-21") 会按 UTC 解析，负时区下格式化会偏移一天
 const pledgeStartDate = new Date(2024, 6, 21);
-const pledgeEndDate = new Date(
-  pledgeStartDate.getFullYear() + 10,
-  pledgeStartDate.getMonth(),
-  pledgeStartDate.getDate(),
-);
-const pledgeTotalDays = Math.max(
-  1,
-  Math.round((pledgeEndDate.getTime() - pledgeStartDate.getTime()) / 86400000),
-);
+const pledgeEndDate = new Date(pledgeStartDate.getFullYear() + 10, pledgeStartDate.getMonth(), pledgeStartDate.getDate());
+const pledgeTotalDays = Math.max(1, Math.round((pledgeEndDate.getTime() - pledgeStartDate.getTime()) / 86400000));
 const pledgeElapsedDays = computed(() =>
-  Math.max(
-    0,
-    Math.min(
-      pledgeTotalDays,
-      Math.floor((Date.now() - pledgeStartDate.getTime()) / 86400000),
-    ),
-  ),
+  Math.max(0, Math.min(pledgeTotalDays, Math.floor((Date.now() - pledgeStartDate.getTime()) / 86400000))),
 );
-const pledgePercent = computed(() =>
-  Math.round((pledgeElapsedDays.value / pledgeTotalDays) * 100),
-);
+const pledgePercent = computed(() => Math.round((pledgeElapsedDays.value / pledgeTotalDays) * 100));
 const pledgeFormattedDate = (d: Date) =>
   `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 const animatedPledge = ref({ days: 0, percent: 0 });
 const pledgeBarWidth = ref(0);
 
 // 数字动画函数
-const animateNumber = (
-  from: number,
-  to: number,
-  duration: number,
-  callback: (value: number) => void,
-) => {
+const animateNumber = (from: number, to: number, duration: number, callback: (value: number) => void) => {
   const start = performance.now();
   let current = from;
   const range = to - from;
@@ -1248,16 +953,14 @@ onMounted(() => {
   // 立即检查首屏元素
   const checkInitialElements = () => {
     const elements = document.querySelectorAll(".ready");
-    elements.forEach((el) => {
+    elements.forEach(el => {
       const rect = el.getBoundingClientRect();
       // 检查元素是否在视口内
       const isInViewport =
         rect.top >= 0 &&
         rect.left >= 0 &&
-        rect.bottom <=
-          (window.innerHeight || document.documentElement.clientHeight) &&
-        rect.right <=
-          (window.innerWidth || document.documentElement.clientWidth);
+        rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+        rect.right <= (window.innerWidth || document.documentElement.clientWidth);
 
       if (isInViewport) {
         el.classList.add("fadeIn");
@@ -1268,16 +971,16 @@ onMounted(() => {
 
         // 站点统计数字动画
         if (el.querySelector(".stats-grid")) {
-          animateNumber(0, stats.value.publishedContentsNum, 2000, (value) => {
+          animateNumber(0, stats.value.publishedContentsNum, 2000, value => {
             animatedStats.value.publishedContentsNum = value;
           });
-          animateNumber(0, stats.value.publishedCommentsNum, 2000, (value) => {
+          animateNumber(0, stats.value.publishedCommentsNum, 2000, value => {
             animatedStats.value.publishedCommentsNum = value;
           });
-          animateNumber(0, stats.value.categoriesNum, 2000, (value) => {
+          animateNumber(0, stats.value.categoriesNum, 2000, value => {
             animatedStats.value.categoriesNum = value;
           });
-          animateNumber(0, stats.value.tagsNum, 2000, (value) => {
+          animateNumber(0, stats.value.tagsNum, 2000, value => {
             animatedStats.value.tagsNum = value;
           });
         }
@@ -1291,10 +994,10 @@ onMounted(() => {
 
         // 十年之约履约进度动画
         if (el.querySelector(".pledge-card")) {
-          animateNumber(0, pledgeElapsedDays.value, 2000, (value) => {
+          animateNumber(0, pledgeElapsedDays.value, 2000, value => {
             animatedPledge.value.days = value;
           });
-          animateNumber(0, pledgePercent.value, 2000, (value) => {
+          animateNumber(0, pledgePercent.value, 2000, value => {
             animatedPledge.value.percent = value;
           });
           setTimeout(() => {
@@ -1317,12 +1020,9 @@ onMounted(() => {
 
       // 继续使用IntersectionObserver监听滚动
       scrollObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (
-              entry.isIntersecting &&
-              entry.target.classList.contains("ready")
-            ) {
+        entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting && entry.target.classList.contains("ready")) {
               entry.target.classList.add("fadeIn");
 
               // 监听动画完成事件，移除ready类
@@ -1336,26 +1036,16 @@ onMounted(() => {
 
               // 站点统计数字动画
               if (entry.target.querySelector(".stats-grid")) {
-                animateNumber(
-                  0,
-                  stats.value.publishedContentsNum,
-                  2000,
-                  (value) => {
-                    animatedStats.value.publishedContentsNum = value;
-                  },
-                );
-                animateNumber(
-                  0,
-                  stats.value.publishedCommentsNum,
-                  2000,
-                  (value) => {
-                    animatedStats.value.publishedCommentsNum = value;
-                  },
-                );
-                animateNumber(0, stats.value.categoriesNum, 2000, (value) => {
+                animateNumber(0, stats.value.publishedContentsNum, 2000, value => {
+                  animatedStats.value.publishedContentsNum = value;
+                });
+                animateNumber(0, stats.value.publishedCommentsNum, 2000, value => {
+                  animatedStats.value.publishedCommentsNum = value;
+                });
+                animateNumber(0, stats.value.categoriesNum, 2000, value => {
                   animatedStats.value.categoriesNum = value;
                 });
-                animateNumber(0, stats.value.tagsNum, 2000, (value) => {
+                animateNumber(0, stats.value.tagsNum, 2000, value => {
                   animatedStats.value.tagsNum = value;
                 });
               }
@@ -1369,10 +1059,10 @@ onMounted(() => {
 
               // 十年之约履约进度动画
               if (entry.target.querySelector(".pledge-card")) {
-                animateNumber(0, pledgeElapsedDays.value, 2000, (value) => {
+                animateNumber(0, pledgeElapsedDays.value, 2000, value => {
                   animatedPledge.value.days = value;
                 });
-                animateNumber(0, pledgePercent.value, 2000, (value) => {
+                animateNumber(0, pledgePercent.value, 2000, value => {
                   animatedPledge.value.percent = value;
                 });
                 setTimeout(() => {
@@ -1387,7 +1077,7 @@ onMounted(() => {
         },
       );
 
-      document.querySelectorAll(".ready").forEach((el) => {
+      document.querySelectorAll(".ready").forEach(el => {
         scrollObserver?.observe(el);
       });
     }

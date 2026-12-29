@@ -112,7 +112,12 @@ if (skipIfNoDb()) {
     test("contents.comment_num 默认 0 → update 可累加/减", async () => {
       const c = await db.contents.create({
         data: {
-          title: "counter", slug: "counter", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "counter",
+          slug: "counter",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       expect(c.comment_num).toBe(0);

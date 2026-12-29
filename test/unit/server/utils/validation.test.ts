@@ -57,9 +57,7 @@ describe("validateMaxLength", () => {
 
 describe("validateCommentData", () => {
   test("各字段在上限内不抛", () => {
-    expect(() =>
-      validateCommentData({ name: "n".repeat(255), mail: "m".repeat(255), link: "l".repeat(500) }),
-    ).not.toThrow();
+    expect(() => validateCommentData({ name: "n".repeat(255), mail: "m".repeat(255), link: "l".repeat(500) })).not.toThrow();
   });
 
   test("link 超 500 抛 400(列长 VarChar(500))", () => {
@@ -121,9 +119,7 @@ describe("validateSettingsData", () => {
   });
 
   test("全部合法不抛", () => {
-    expect(() =>
-      validateSettingsData({ siteName: "s".repeat(100), homeCustomText: "t".repeat(191) }),
-    ).not.toThrow();
+    expect(() => validateSettingsData({ siteName: "s".repeat(100), homeCustomText: "t".repeat(191) })).not.toThrow();
   });
 
   test("null 值跳过", () => {

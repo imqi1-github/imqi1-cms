@@ -20,7 +20,10 @@ mock.module("#server/utils/mini", () => ({ ...realMini, getPhotoCategoryMid: asy
 
 const travels = [
   {
-    id: 1, name: "北京", desc: null, cover: "/imgs/bj.jpg",
+    id: 1,
+    name: "北京",
+    desc: null,
+    cover: "/imgs/bj.jpg",
     contenttravels: [
       { content: { cid: 1, title: "游记", contentrelations: [{ mid: 5 }] } },
       { content: { cid: 2, title: "普通文", contentrelations: [] } },
@@ -30,20 +33,34 @@ const travels = [
 ];
 // 模拟 Prisma 的嵌套过滤:文章按 type/status 过滤;内层 contentrelations 按相册分类 mid 过滤
 // (photo 标记取过滤后的结果长度,故未配置相册分类时 mid:-1 命中不到 → false)
-sharedFake.on("travels", "findMany", async () => travels.map(t => ({
-  ...t,
-  contenttravels: t.contenttravels.map(ct => ({
-    content: {
-      ...ct.content,
-      contentrelations: ct.content.contentrelations.filter(r => r.mid === photoMid),
-    },
+sharedFake.on("travels", "findMany", async () =>
+  travels.map(t => ({
+    ...t,
+    contenttravels: t.contenttravels.map(ct => ({
+      content: {
+        ...ct.content,
+        contentrelations: ct.content.contentrelations.filter(r => r.mid === photoMid),
+      },
+    })),
   })),
-})));
+);
 
 const changelogs = [
-  { id: 1, content: JSON.stringify([{ type: "修复", value: "修了 bug" }]), create_time: new Date("2026-03-15T00:00:00Z") },
-  { id: 2, content: JSON.stringify([{ type: "功能", value: "新功能" }]), create_time: new Date("2026-03-02T00:00:00Z") },
-  { id: 3, content: JSON.stringify([{ type: "优化", value: "上月优化" }]), create_time: new Date("2026-02-20T00:00:00Z") },
+  {
+    id: 1,
+    content: JSON.stringify([{ type: "修复", value: "修了 bug" }]),
+    create_time: new Date("2026-03-15T00:00:00Z"),
+  },
+  {
+    id: 2,
+    content: JSON.stringify([{ type: "功能", value: "新功能" }]),
+    create_time: new Date("2026-03-02T00:00:00Z"),
+  },
+  {
+    id: 3,
+    content: JSON.stringify([{ type: "优化", value: "上月优化" }]),
+    create_time: new Date("2026-02-20T00:00:00Z"),
+  },
 ];
 sharedFake.on("changelogs", "findMany", async () => changelogs.map(c => ({ ...c })));
 
@@ -77,7 +94,9 @@ describe("mini/travels", () => {
 
   test("未配置相册分类时 photo 恒 false", async () => {
     photoMid = undefined;
-    const r = (await travelsHandler(ev("10.9.9.2"))) as unknown as { data: Array<{ contents: Array<{ photo: boolean }> }> };
+    const r = (await travelsHandler(ev("10.9.9.2"))) as unknown as {
+      data: Array<{ contents: Array<{ photo: boolean }> }>;
+    };
     expect(r.data[0]!.contents.every(c => !c.photo)).toBe(true);
   });
 

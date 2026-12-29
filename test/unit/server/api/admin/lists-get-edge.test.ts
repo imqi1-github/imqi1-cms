@@ -78,7 +78,9 @@ describe("admin/tags.get", () => {
 
 describe("admin/subscribes.get", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(subscribesHandler, { method: "GET", cookie: "" })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(callAdmin(subscribesHandler, { method: "GET", cookie: "" })).rejects.toMatchObject({
+      statusCode: 401,
+    });
   });
 
   test("已登录 → 返回订阅数组,含 lastUpdateStatus(内存态,无则为 null)", async () => {
@@ -89,7 +91,14 @@ describe("admin/subscribes.get", () => {
     const r = (await callAdmin(subscribesHandler, {
       method: "GET",
       cookie: await cookie(),
-    })) as Array<{ id: number; url: string; name: string; avatar: unknown; lastUpdated: unknown; lastUpdateStatus: unknown }>;
+    })) as Array<{
+      id: number;
+      url: string;
+      name: string;
+      avatar: unknown;
+      lastUpdated: unknown;
+      lastUpdateStatus: unknown;
+    }>;
     expect(Array.isArray(r)).toBe(true);
     expect(r).toHaveLength(2);
     expect(r[0]!.lastUpdateStatus).toBeNull(); // 内存无记录

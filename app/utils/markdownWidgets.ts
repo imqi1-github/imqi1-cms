@@ -3,12 +3,7 @@
 
 /** HTML 属性值转义（& " < > '）。 */
 export function escapeHtmlAttr(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/'/g, "&#39;");
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;");
 }
 
 /** 解码百分号编码，非法时回退到原始串（bad % 不抛错拖垮页面）。 */

@@ -41,10 +41,7 @@ export function getPublicDir(): string {
     // 顶层占位（file:///_entry.js），忽略，走 cwd 兜底
   }
 
-  candidates.push(
-    path.join(process.cwd(), ".output", "public"),
-    path.join(process.cwd(), "public"),
-  );
+  candidates.push(path.join(process.cwd(), ".output", "public"), path.join(process.cwd(), "public"));
 
   for (const candidate of candidates) {
     if (existsSync(candidate)) return candidate;

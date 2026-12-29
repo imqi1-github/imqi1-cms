@@ -13,8 +13,11 @@ const contentrelationDeletes: Array<Record<string, unknown>> = [];
 contentRows.push({ cid: 1 });
 contentRows.push({ cid: 2 });
 
-fakePrisma.sharedFake.on("contents", "findUnique", async ({ where }: { where: { cid: number } }) =>
-  contentRows.find(c => c.cid === where.cid) ?? null);
+fakePrisma.sharedFake.on(
+  "contents",
+  "findUnique",
+  async ({ where }: { where: { cid: number } }) => contentRows.find(c => c.cid === where.cid) ?? null,
+);
 
 // metas type=tag 用于校验
 const metaTagRows: Array<{ mid: number; type: string }> = [
@@ -58,78 +61,90 @@ beforeEach(() => {
 
 describe("content-tags/[id].put(文章标签关联)", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(contentTagsPutHandler, {
-      method: "PUT",
-      params: { id: "1" },
-      cookie: CSRF_COOKIE,
-      body: { tagIds: [], csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(contentTagsPutHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        cookie: CSRF_COOKIE,
+        body: { tagIds: [], csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("CSRF 缺失 → 403", async () => {
-    await expect(callAdmin(contentTagsPutHandler, {
-      method: "PUT",
-      params: { id: "1" },
-      body: { tagIds: [] },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(contentTagsPutHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { tagIds: [] },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("非法 cid → 400", async () => {
-    await expect(callAdmin(contentTagsPutHandler, {
-      method: "PUT",
-      params: { id: "abc" },
-      body: { tagIds: [], csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(contentTagsPutHandler, {
+        method: "PUT",
+        params: { id: "abc" },
+        body: { tagIds: [], csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("文章不存在 → 404", async () => {
-    await expect(callAdmin(contentTagsPutHandler, {
-      method: "PUT",
-      params: { id: "999" },
-      body: { tagIds: [], csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(contentTagsPutHandler, {
+        method: "PUT",
+        params: { id: "999" },
+        body: { tagIds: [], csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("tagIds 非数组 → 400", async () => {
-    await expect(callAdmin(contentTagsPutHandler, {
-      method: "PUT",
-      params: { id: "1" },
-      body: { tagIds: "string", csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toThrow(/tagIds/);
+    await expect(
+      callAdmin(contentTagsPutHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { tagIds: "string", csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toThrow(/tagIds/);
   });
 
   test("tag 中含分类 mid → 400(预检 type=tag)", async () => {
-    await expect(callAdmin(contentTagsPutHandler, {
-      method: "PUT",
-      params: { id: "1" },
-      body: { tagIds: [100, 200], csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toThrow(/无效的标签/);
+    await expect(
+      callAdmin(contentTagsPutHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { tagIds: [100, 200], csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toThrow(/无效的标签/);
   });
 
   test("成功:空 tagIds 数组 → 仅清空原有关联", async () => {
-    const r = await callAdmin(contentTagsPutHandler, {
+    const r = (await callAdmin(contentTagsPutHandler, {
       method: "PUT",
       params: { id: "1" },
       body: { tagIds: [], csrfToken: CSRF_TOKEN },
       cookie: await cookie(),
-    }) as { success: boolean };
+    })) as { success: boolean };
     expect(r.success).toBe(true);
     expect(contentrelationDeletes).toHaveLength(1);
     expect(contentrelationCreates).toHaveLength(0);
   });
 
   test("成功:多 tagIds 写入 contentrelations", async () => {
-    const r = await callAdmin(contentTagsPutHandler, {
+    const r = (await callAdmin(contentTagsPutHandler, {
       method: "PUT",
       params: { id: "1" },
       body: { tagIds: [100, 101], csrfToken: CSRF_TOKEN },
       cookie: await cookie(),
-    }) as { success: boolean };
+    })) as { success: boolean };
     expect(r.success).toBe(true);
     expect(contentrelationCreates).toHaveLength(2);
   });
@@ -150,39 +165,45 @@ describe("content-tags/[id].put(文章标签关联)", () => {
 
 describe("content-categories/[id].put(文章分类关联)", () => {
   test("非法 cid → 400", async () => {
-    await expect(callAdmin(contentCategoriesPutHandler, {
-      method: "PUT",
-      params: { id: "abc" },
-      body: { categoryIds: [], csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(contentCategoriesPutHandler, {
+        method: "PUT",
+        params: { id: "abc" },
+        body: { categoryIds: [], csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("categoryIds 非数组 → 400", async () => {
-    await expect(callAdmin(contentCategoriesPutHandler, {
-      method: "PUT",
-      params: { id: "1" },
-      body: { categoryIds: 123, csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toThrow(/categoryIds/);
+    await expect(
+      callAdmin(contentCategoriesPutHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { categoryIds: 123, csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toThrow(/categoryIds/);
   });
 
   test("文章不存在 → 404", async () => {
-    await expect(callAdmin(contentCategoriesPutHandler, {
-      method: "PUT",
-      params: { id: "999" },
-      body: { categoryIds: [], csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toThrow();
+    await expect(
+      callAdmin(contentCategoriesPutHandler, {
+        method: "PUT",
+        params: { id: "999" },
+        body: { categoryIds: [], csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toThrow();
   });
 
   test("成功:空数组 → 清空", async () => {
-    const r = await callAdmin(contentCategoriesPutHandler, {
+    const r = (await callAdmin(contentCategoriesPutHandler, {
       method: "PUT",
       params: { id: "1" },
       body: { categoryIds: [], csrfToken: CSRF_TOKEN },
       cookie: await cookie(),
-    }) as { success: boolean };
+    })) as { success: boolean };
     expect(r.success).toBe(true);
   });
 });

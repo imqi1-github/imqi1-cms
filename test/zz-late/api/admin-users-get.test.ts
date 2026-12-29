@@ -19,18 +19,25 @@ describe("admin/users/[id].get(查看用户资料)", () => {
 
   test("id 非正整数 → 400", async () => {
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, { method: "GET", cookie, params: { id: "abc" } })).rejects.toMatchObject({ statusCode: 400 });
-    await expect(callAdmin(handler, { method: "GET", cookie, params: { id: "0" } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(handler, { method: "GET", cookie, params: { id: "abc" } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    await expect(callAdmin(handler, { method: "GET", cookie, params: { id: "0" } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("IDOR 防御:会话用户 ≠ url.id → 403", async () => {
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, { method: "GET", cookie, params: { id: "2" } })).rejects.toMatchObject({ statusCode: 403, message: "无权查看该账户" });
+    await expect(callAdmin(handler, { method: "GET", cookie, params: { id: "2" } })).rejects.toMatchObject({
+      statusCode: 403,
+      message: "无权查看该账户",
+    });
   });
 
   test("成功 → 返回白名单字段(不含 password/auth_code/totp_secret)", async () => {
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(handler, { method: "GET", cookie, params: { id: "1" } }) as Record<string, unknown>;
+    const r = (await callAdmin(handler, { method: "GET", cookie, params: { id: "1" } })) as Record<string, unknown>;
     expect(r.uid).toBe(1);
     expect(r.name).toBe("admin");
     expect(r).not.toHaveProperty("password");

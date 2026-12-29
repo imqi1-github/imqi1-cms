@@ -75,7 +75,10 @@ describe("useSiteSettings.fetchSiteSettings", () => {
   test("SSR 已有 useState 值(插件预取):不发 /api/site 请求,直接返回", async () => {
     useState<SiteSettings | null>("site:settings", () => null).value = SAMPLE;
     let called = 0;
-    stubFetch(async () => { called++; return { success: true, data: SAMPLE }; });
+    stubFetch(async () => {
+      called++;
+      return { success: true, data: SAMPLE };
+    });
 
     const r = useSiteSettings();
     const result = await r.fetchSiteSettings();
@@ -84,7 +87,7 @@ describe("useSiteSettings.fetchSiteSettings", () => {
   });
 
   test("客户端空缓存:发 /api/site,成功后写入 useState + buildHash + miniQrEnabled", async () => {
-    stubFetch(async (url) => {
+    stubFetch(async url => {
       if (url !== "/api/site") throw new Error(`unexpected url ${url}`);
       return {
         success: true,
@@ -141,7 +144,9 @@ describe("useSiteSettings.fetchSiteSettings", () => {
   });
 
   test("fetch 抛错(网络/500):errorSettings 记录,异常向上抛", async () => {
-    stubFetch(async () => { throw new Error("network down"); });
+    stubFetch(async () => {
+      throw new Error("network down");
+    });
     const r = useSiteSettings();
     await expect(r.fetchSiteSettings()).rejects.toThrow("network down");
     expect(r.errorSettings.value).toBe("network down");
@@ -149,7 +154,9 @@ describe("useSiteSettings.fetchSiteSettings", () => {
   });
 
   test("非 Error 类型抛出(字符串/对象)统一归到「获取站点设置失败」", async () => {
-    stubFetch(async () => { throw "raw string"; });
+    stubFetch(async () => {
+      throw "raw string";
+    });
     const r = useSiteSettings();
     await expect(r.fetchSiteSettings()).rejects.toBe("raw string");
     expect(r.errorSettings.value).toBe("获取站点设置失败");

@@ -51,10 +51,12 @@ describe("cache-reset 插件", () => {
     flushImpl = async () => {
       throw new Error("redis down");
     };
-    await expect((async () => {
-      plugin();
-      await tick();
-    })()).resolves.toBeUndefined();
+    await expect(
+      (async () => {
+        plugin();
+        await tick();
+      })(),
+    ).resolves.toBeUndefined();
     flushImpl = async () => {
       flushCalls++;
     };

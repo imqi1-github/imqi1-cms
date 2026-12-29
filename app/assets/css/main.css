@@ -34,7 +34,8 @@ span.iconify {
 
 @theme {
   --font-serif: "Noto Serif SC", serif;
-  --font-mono: "JetBrainsMono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --font-mono:
+    "JetBrainsMono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 
   --breakpoint-xs: 21.875rem;
 }
@@ -419,7 +420,8 @@ html.theme-tooltip-suppress .v-popper__popper {
 
 /* 脉冲呼吸动画（骨架背景） */
 @keyframes img-skeleton-pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {

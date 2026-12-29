@@ -19,23 +19,38 @@ sharedFake.on("metas", "findMany", async ({ where, take }: { where: { type: stri
   if (take !== undefined) seenTakes.push(take);
   return metas
     .filter(m => m.type === where.type)
-    .map(m => ({ mid: m.mid, name: m.name, slug: m.slug, desc: m.desc ?? null, _count: { contentrelations: m.cnt ?? 0 } }));
+    .map(m => ({
+      mid: m.mid,
+      name: m.name,
+      slug: m.slug,
+      desc: m.desc ?? null,
+      _count: { contentrelations: m.cnt ?? 0 },
+    }));
 });
 sharedFake.on("contentrelations", "groupBy", async () => [{ mid: 5, _count: { _all: 2 } }]);
 
 const contents = [
   {
-    cid: 1, title: "三月文", slug: "mar", create_time: new Date(Date.UTC(2026, 2, 15)),
+    cid: 1,
+    title: "三月文",
+    slug: "mar",
+    create_time: new Date(Date.UTC(2026, 2, 15)),
     _count: { likes: 0 },
     contentrelations: [{ metas: { slug: "note" } }],
   },
   {
-    cid: 2, title: "无分类文", slug: "noclass", create_time: new Date(Date.UTC(2026, 2, 2)),
+    cid: 2,
+    title: "无分类文",
+    slug: "noclass",
+    create_time: new Date(Date.UTC(2026, 2, 2)),
     _count: { likes: 0 },
     contentrelations: [],
   },
   {
-    cid: 3, title: "一月文", slug: "jan", create_time: new Date(Date.UTC(2026, 0, 9)),
+    cid: 3,
+    title: "一月文",
+    slug: "jan",
+    create_time: new Date(Date.UTC(2026, 0, 9)),
     _count: { likes: 0 },
     contentrelations: [{ metas: { slug: "note" } }],
   },
@@ -78,7 +93,10 @@ describe("公开 categories.get", () => {
 
 describe("公开 tags.get", () => {
   test("返回 name/slug/count(mid 不外泄)", async () => {
-    const r = (await tagsHandler(ev("10.10.2.4").event)) as unknown as { success: boolean; data: Array<Record<string, unknown>> };
+    const r = (await tagsHandler(ev("10.10.2.4").event)) as unknown as {
+      success: boolean;
+      data: Array<Record<string, unknown>>;
+    };
     expect(r.data).toEqual([{ name: "标签甲", slug: "tag-a", count: 2 }]);
     expect(JSON.stringify(r)).not.toContain('"mid"');
   });

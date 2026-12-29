@@ -16,9 +16,14 @@ mockSharedPrisma();
 
 const statsHandler = (await import("#server/api/stats.get")).default;
 
-function makeCountHandlers(overrides: Partial<{
-  contents: number; comments: number; metasCategory: number; metasTag: number;
-}> = {}) {
+function makeCountHandlers(
+  overrides: Partial<{
+    contents: number;
+    comments: number;
+    metasCategory: number;
+    metasTag: number;
+  }> = {},
+) {
   const counts = {
     contents: 0,
     comments: 0,
@@ -29,7 +34,8 @@ function makeCountHandlers(overrides: Partial<{
   sharedFake.on("contents", "count", async () => counts.contents);
   sharedFake.on("comments", "count", async () => counts.comments);
   sharedFake.on("metas", "count", async ({ where }: { where: { type: string } }) =>
-    where.type === "category" ? counts.metasCategory : counts.metasTag);
+    where.type === "category" ? counts.metasCategory : counts.metasTag,
+  );
 }
 
 describe("stats.get(站点统计)", () => {
@@ -62,18 +68,24 @@ describe("stats.get(站点统计)", () => {
   });
 
   test("contents.count 抛错 → 500(泛化文案,不泄漏 Prisma 细节)", async () => {
-    sharedFake.on("contents", "count", async () => { throw new Error("db pool exhausted"); });
+    sharedFake.on("contents", "count", async () => {
+      throw new Error("db pool exhausted");
+    });
     sharedFake.on("comments", "count", async () => 1);
     sharedFake.on("metas", "count", async () => 1);
-    await expect(callAdmin(statsHandler, { method: "GET", url: "/api/stats" }))
-      .rejects.toMatchObject({ statusCode: 500 });
+    await expect(callAdmin(statsHandler, { method: "GET", url: "/api/stats" })).rejects.toMatchObject({
+      statusCode: 500,
+    });
   });
 
   test("metas.count 抛错 → 500", async () => {
     sharedFake.on("contents", "count", async () => 1);
     sharedFake.on("comments", "count", async () => 1);
-    sharedFake.on("metas", "count", async () => { throw new Error("relation timeout"); });
-    await expect(callAdmin(statsHandler, { method: "GET", url: "/api/stats" }))
-      .rejects.toMatchObject({ statusCode: 500 });
+    sharedFake.on("metas", "count", async () => {
+      throw new Error("relation timeout");
+    });
+    await expect(callAdmin(statsHandler, { method: "GET", url: "/api/stats" })).rejects.toMatchObject({
+      statusCode: 500,
+    });
   });
 });

@@ -1,6 +1,6 @@
 export interface IpLocationInfo {
-  country: string;   // 国家或地区
-  area: string;      // 运营商或具体位置
+  country: string; // 国家或地区
+  area: string; // 运营商或具体位置
 }
 
 export interface IpDetail extends IpLocationInfo {

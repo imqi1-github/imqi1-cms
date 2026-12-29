@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 
-import { COMMENT_LOAD_ALL_PAGE_SIZE, DEFAULT_COMMENT_PAGE_SIZE, DEFAULT_COMMENT_MAX_LEVEL, DEFAULT_COMMENT_INTERVAL } from "#shared/constants";
+import {
+  COMMENT_LOAD_ALL_PAGE_SIZE,
+  DEFAULT_COMMENT_PAGE_SIZE,
+  DEFAULT_COMMENT_MAX_LEVEL,
+  DEFAULT_COMMENT_INTERVAL,
+} from "#shared/constants";
 import type { CommentsApiResponse } from "~/types/apis/comments";
 import type { Comment, CommentFormData, ReplyState } from "~/types/components/comment";
 
@@ -81,7 +86,9 @@ const fetchComments = async (isRefresh = false, page = 1, silent = false) => {
   error.value = "";
 
   try {
-    const response = await fetch(`/api/comments?cid=${props.contentId}&page=${page}&pageSize=${props.loadAllComments ? COMMENT_LOAD_ALL_PAGE_SIZE : pageSize.value}`);
+    const response = await fetch(
+      `/api/comments?cid=${props.contentId}&page=${page}&pageSize=${props.loadAllComments ? COMMENT_LOAD_ALL_PAGE_SIZE : pageSize.value}`,
+    );
     const data: CommentsApiResponse = await response.json();
 
     if (seq !== fetchSeq) return;
@@ -119,7 +126,7 @@ const loadMore = () => {
 // 监听站点设置变化，更新评论配置
 watch(
   () => siteSettings.value,
-  (settings) => {
+  settings => {
     if (settings) {
       if (settings.commentPageSize) {
         pageSize.value = Number(settings.commentPageSize);
@@ -138,7 +145,7 @@ watch(
       }
     }
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 onMounted(async () => {
@@ -205,7 +212,7 @@ function handleCommentSubmitted() {
   <div class="mt-5 min-h-50">
     <!-- 加载状态（首次加载） -->
     <div v-if="loading" class="py-8 text-center">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"/>
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
       <p class="mt-2 text-slate-500">加载评论中...</p>
     </div>
 
@@ -213,14 +220,16 @@ function handleCommentSubmitted() {
     <div v-else-if="error" class="py-8 text-center">
       <Icon name="lucide:alert-circle" class="size-8 text-red-500 mx-auto mb-2" />
       <p class="text-red-500">{{ error }}</p>
-      <button class="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors" @click="() => fetchComments()">重试</button>
+      <button class="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors" @click="() => fetchComments()">
+        重试
+      </button>
     </div>
 
     <!-- 评论框（加载完成后显示） -->
     <template v-else>
       <!-- 刷新指示器 -->
       <div v-if="refreshing" class="py-2 text-center">
-        <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mx-auto"/>
+        <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mx-auto" />
       </div>
 
       <!-- 默认评论框 -->
@@ -231,7 +240,8 @@ function handleCommentSubmitted() {
           :comment-interval="commentInterval"
           :require-mail="requireMail"
           :require-link="requireLink"
-          @comment-submitted="handleCommentSubmitted" />
+          @comment-submitted="handleCommentSubmitted"
+        />
       </div>
 
       <!-- 评论统计 -->
@@ -244,7 +254,8 @@ function handleCommentSubmitted() {
             :href="`/admin/comments?cid=${props.contentId}`"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline">
+            class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+          >
             <Icon name="lucide:settings" class="size-3" />
             管理此文章评论
           </a>
@@ -276,7 +287,8 @@ function handleCommentSubmitted() {
               :form-data="formData"
               @start-reply="startReply"
               @cancel-reply="cancelReply"
-              @comment-submitted="handleCommentSubmitted" />
+              @comment-submitted="handleCommentSubmitted"
+            />
           </ol>
 
           <!-- 加载更多 -->
@@ -285,9 +297,10 @@ function handleCommentSubmitted() {
               :disabled="loadingMore"
               data-glow="pill"
               class="px-6 py-2 text-sm text-blue-600 dark:text-blue-400 border border-blue-600 dark:border-blue-400 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              @click="loadMore">
+              @click="loadMore"
+            >
               <div v-if="loadingMore" class="flex items-center gap-2">
-                <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"/>
+                <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600" />
                 加载中...
               </div>
               <span v-else>加载更多评论</span>

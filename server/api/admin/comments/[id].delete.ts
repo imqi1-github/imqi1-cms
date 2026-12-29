@@ -2,7 +2,7 @@ import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
-import { CSRF_HEADER, COMMENT_CACHE_ROUTES  } from "#shared/constants";
+import { CSRF_HEADER, COMMENT_CACHE_ROUTES } from "#shared/constants";
 import { logAdminAudit } from "#server/utils/audit";
 
 export default defineEventHandler(async event => {
@@ -75,21 +75,21 @@ export default defineEventHandler(async event => {
     });
 
     // 评论（含数）变更 → 立即失效首页/分类/标签/详情/归档 ISR 缓存（best-effort）
-    void invalidateContentCaches({ routes: COMMENT_CACHE_ROUTES, contentCids: [deletedCid], countOnly: true }).catch(err => console.error("[cache] 评论删除失效缓存失败", err));
+    void invalidateContentCaches({ routes: COMMENT_CACHE_ROUTES, contentCids: [deletedCid], countOnly: true }).catch(err =>
+      console.error("[cache] 评论删除失效缓存失败", err),
+    );
 
     await logAdminAudit({
-
       actor: { uid: user.uid, name: user.name },
 
       action: "comment.delete",
 
       target: { type: "comment", id: coid },
-
     });
 
     return { success: true };
   } catch (error) {
-    if (error instanceof Error && 'statusCode' in error) throw error;
+    if (error instanceof Error && "statusCode" in error) throw error;
     console.error(error);
     // 计数 update 时文章已被删 → P2025 → 404（评论已回滚，语义上视同不存在）
     if (isPrismaNotFoundError(error)) {

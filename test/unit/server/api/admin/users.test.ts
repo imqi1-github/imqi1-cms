@@ -2,12 +2,7 @@ import "#test/helpers/nitro-globals";
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import {
-  TEST_PASSWORD,
-  loginSessionCookie,
-  registerAuthFakes,
-  resetUsers, makeAuthEvent, getUserRow
-} from "#test/helpers/auth-fakes";
+import { TEST_PASSWORD, loginSessionCookie, registerAuthFakes, resetUsers, makeAuthEvent, getUserRow } from "#test/helpers/auth-fakes";
 import { CSRF_COOKIE, CSRF_TOKEN, callAdmin } from "#test/helpers/admin";
 import { mockSharedPrisma, sharedFake } from "#test/helpers/fake-prisma";
 
@@ -16,10 +11,8 @@ mockSharedPrisma();
 // users 假件统一在 auth-fakes 注册;这里只复位
 beforeEach(() => resetUsers());
 
-const getUserHandler = (await import("#server/api/admin/users/[id].get"))
-  .default;
-const putUserHandler = (await import("#server/api/admin/users/[id].put"))
-  .default;
+const getUserHandler = (await import("#server/api/admin/users/[id].get")).default;
+const putUserHandler = (await import("#server/api/admin/users/[id].put")).default;
 
 async function cookie(): Promise<string> {
   return `${await loginSessionCookie()}; ${CSRF_COOKIE}`;
@@ -216,7 +209,10 @@ describe("admin/users/[id].put(IDOR + 唯一性)", () => {
 });
 
 describe("admin/users 分支补测", () => {
-  afterEach(() => { registerAuthFakes(); resetUsers(); });
+  afterEach(() => {
+    registerAuthFakes();
+    resetUsers();
+  });
 
   test("GET:404 目标不存在;500 DB 异常", async () => {
     const session = await loginSessionCookie();
@@ -230,7 +226,9 @@ describe("admin/users 分支补测", () => {
       }
       return null; // handler 层:目标不存在
     });
-    await expect(callAdmin(getUserHandler, { method: "GET", params: { id: "1" }, cookie: session })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(callAdmin(getUserHandler, { method: "GET", params: { id: "1" }, cookie: session })).rejects.toMatchObject({
+      statusCode: 404,
+    });
 
     registerAuthFakes();
     sharedFake.on("users", "findUnique", async ({ select }: { select?: Record<string, unknown> }) => {
@@ -242,22 +240,64 @@ describe("admin/users 分支补测", () => {
       }
       throw new Error("db down");
     });
-    await expect(callAdmin(getUserHandler, { method: "GET", params: { id: "1" }, cookie: session })).rejects.toMatchObject({ statusCode: 500 });
+    await expect(callAdmin(getUserHandler, { method: "GET", params: { id: "1" }, cookie: session })).rejects.toMatchObject({
+      statusCode: 500,
+    });
   });
 
   test("PUT:401/400 前置;缺 id / 非法 id / 无 csrf", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(putUserHandler, { method: "PUT", params: { id: "1" }, body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(putUserHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
     const c = `${session}; ${CSRF_COOKIE}`;
-    await expect(callAdmin(putUserHandler, { method: "PUT", params: { id: "" }, cookie: c, body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 400 });
-    await expect(callAdmin(putUserHandler, { method: "PUT", params: { id: "abc" }, cookie: c, body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 400 });
-    await expect(callAdmin(putUserHandler, { method: "PUT", params: { id: "1" }, cookie: session, body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 403 });
-    await expect(callAdmin(putUserHandler, { method: "PUT", params: { id: "2" }, cookie: c, body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(putUserHandler, {
+        method: "PUT",
+        params: { id: "" },
+        cookie: c,
+        body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(putUserHandler, {
+        method: "PUT",
+        params: { id: "abc" },
+        cookie: c,
+        body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(putUserHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        cookie: session,
+        body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(putUserHandler, {
+        method: "PUT",
+        params: { id: "2" },
+        cookie: c,
+        body: { name: "x", mail: "a@b.c", csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("PUT:字段类型校验 → 400(nickname/avatar/password 非字符串)", async () => {
     const c = await cookie();
-    const put = (body: Record<string, unknown>) => callAdmin(putUserHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c", ...body } });
+    const put = (body: Record<string, unknown>) =>
+      callAdmin(putUserHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        cookie: c,
+        body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c", ...body },
+      });
     await expect(put({ nickname: 5 })).rejects.toMatchObject({ statusCode: 400, message: "昵称格式错误" });
     await expect(put({ avatar: [] })).rejects.toMatchObject({ statusCode: 400, message: "头像格式错误" });
     await expect(put({ password: 123 })).rejects.toMatchObject({ statusCode: 400, message: "密码格式错误" });
@@ -266,24 +306,48 @@ describe("admin/users 分支补测", () => {
 
   test("PUT:邮箱/用户名被他人占用 → 400", async () => {
     const c = await cookie();
-    sharedFake.on("users", "findUnique", async ({ where, select }: { where: { uid?: number; name?: string; mail?: string }; select?: Record<string, unknown> }) => {
-      if (select && "auth_code" in select) {
-        const row = getUserRow(1)!;
-        const out: Record<string, unknown> = {};
-        for (const k of Object.keys(select)) out[k] = (row as unknown as Record<string, unknown>)[k];
-        return out;
-      }
-      if (where.mail === "taken@x.com") return { uid: 2, name: "别人", mail: "taken@x.com" };
-      if (where.name === "taken") return { uid: 2, name: "taken", mail: "o@x.com" };
-      return { uid: 1, name: "admin", nickname: "阿棋", mail: "a@b.c", avatar: null };
-    });
-    await expect(callAdmin(putUserHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "taken@x.com" } })).rejects.toMatchObject({ statusCode: 400, message: "邮箱已被其他用户使用" });
-    await expect(callAdmin(putUserHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { csrfToken: CSRF_TOKEN, name: "taken", mail: "a@b.c" } })).rejects.toMatchObject({ statusCode: 400, message: "用户名已被其他用户使用" });
+    sharedFake.on(
+      "users",
+      "findUnique",
+      async ({ where, select }: { where: { uid?: number; name?: string; mail?: string }; select?: Record<string, unknown> }) => {
+        if (select && "auth_code" in select) {
+          const row = getUserRow(1)!;
+          const out: Record<string, unknown> = {};
+          for (const k of Object.keys(select)) out[k] = (row as unknown as Record<string, unknown>)[k];
+          return out;
+        }
+        if (where.mail === "taken@x.com") return { uid: 2, name: "别人", mail: "taken@x.com" };
+        if (where.name === "taken") return { uid: 2, name: "taken", mail: "o@x.com" };
+        return { uid: 1, name: "admin", nickname: "阿棋", mail: "a@b.c", avatar: null };
+      },
+    );
+    await expect(
+      callAdmin(putUserHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        cookie: c,
+        body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "taken@x.com" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "邮箱已被其他用户使用" });
+    await expect(
+      callAdmin(putUserHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        cookie: c,
+        body: { csrfToken: CSRF_TOKEN, name: "taken", mail: "a@b.c" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "用户名已被其他用户使用" });
   });
 
   test("PUT:404 / P2002 → 400 / P2025 → 404 / 未知 → 500", async () => {
     const c = await cookie();
-    const put = () => callAdmin(putUserHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c" } });
+    const put = () =>
+      callAdmin(putUserHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        cookie: c,
+        body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c" },
+      });
 
     sharedFake.on("users", "findUnique", async ({ select }: { select?: Record<string, unknown> }) => {
       if (select && "auth_code" in select) {
@@ -297,15 +361,21 @@ describe("admin/users 分支补测", () => {
     await expect(put()).rejects.toMatchObject({ statusCode: 404 });
 
     registerAuthFakes();
-    sharedFake.on("users", "update", async () => { throw Object.assign(new Error("P2002"), { code: "P2002" }); });
+    sharedFake.on("users", "update", async () => {
+      throw Object.assign(new Error("P2002"), { code: "P2002" });
+    });
     await expect(put()).rejects.toMatchObject({ statusCode: 400, message: "用户名或邮箱已被使用" });
 
     registerAuthFakes();
-    sharedFake.on("users", "update", async () => { throw Object.assign(new Error("P2025"), { code: "P2025" }); });
+    sharedFake.on("users", "update", async () => {
+      throw Object.assign(new Error("P2025"), { code: "P2025" });
+    });
     await expect(put()).rejects.toMatchObject({ statusCode: 404 });
 
     registerAuthFakes();
-    sharedFake.on("users", "update", async () => { throw new Error("db down"); });
+    sharedFake.on("users", "update", async () => {
+      throw new Error("db down");
+    });
     await expect(put()).rejects.toMatchObject({ statusCode: 500 });
   });
 
@@ -321,7 +391,12 @@ describe("admin/users 分支补测", () => {
       for (const k of Object.keys(select)) out[k] = (row as Record<string, unknown>)[k];
       return out;
     });
-    const r = (await callAdmin(putUserHandler, { method: "PUT", params: { id: "1" }, cookie: cookieStr, body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c", nickname: null, avatar: null, password: "" } })) as { success: boolean };
+    const r = (await callAdmin(putUserHandler, {
+      method: "PUT",
+      params: { id: "1" },
+      cookie: cookieStr,
+      body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c", nickname: null, avatar: null, password: "" },
+    })) as { success: boolean };
     expect(r.success).toBe(true);
     expect(updated[0]!.nickname).toBeNull();
     expect(updated[0]!.avatar).toBeNull();

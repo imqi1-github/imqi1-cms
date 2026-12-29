@@ -31,9 +31,15 @@ describe("captcha/image.get(图形验证码)", () => {
   test("Content-Type = image/png", async () => {
     const headers = headersOf();
     const captured = {
-      setHeader(name: string, value: unknown) { headers[name.toLowerCase()] = String(value); },
-      getHeader() { return undefined; },
-      getHeaders() { return headers; },
+      setHeader(name: string, value: unknown) {
+        headers[name.toLowerCase()] = String(value);
+      },
+      getHeader() {
+        return undefined;
+      },
+      getHeaders() {
+        return headers;
+      },
     };
     const event = {
       node: {
@@ -48,9 +54,15 @@ describe("captcha/image.get(图形验证码)", () => {
   test("Cache-Control = no-store, no-cache, must-revalidate", async () => {
     const headers = headersOf();
     const captured = {
-      setHeader(name: string, value: unknown) { headers[name.toLowerCase()] = String(value); },
-      getHeader() { return undefined; },
-      getHeaders() { return headers; },
+      setHeader(name: string, value: unknown) {
+        headers[name.toLowerCase()] = String(value);
+      },
+      getHeader() {
+        return undefined;
+      },
+      getHeaders() {
+        return headers;
+      },
     };
     const event = { node: { res: captured, req: { headers: {} } } } as never;
     await captchaHandler(event);

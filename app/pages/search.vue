@@ -27,9 +27,7 @@ const SEARCH_TYPE_CONFIG: SearchTypeConfig[] = [
 ];
 
 const initialType = (route.query.type as SearchType) || "content";
-const searchType = ref<SearchType>(
-  SEARCH_TYPE_CONFIG.some(t => t.value === initialType) ? initialType : "content",
-);
+const searchType = ref<SearchType>(SEARCH_TYPE_CONFIG.some(t => t.value === initialType) ? initialType : "content");
 
 // app.vue 的页面渐出依赖「新页顶层 await 挂起 Suspense 期间、旧页 DOM 保持挂载」：
 // page:start 把 mainOpacity 置 0，只要 setup 的 await 不 resolve，旧页就不会被替换、淡出看得到。
@@ -114,14 +112,18 @@ const pagedResults = computed(() => {
 // 关键词/类别/page 变化时重挂载卡片，重新播放 v-scroll-reveal 渐入
 const resultsRenderKey = computed(() => `${searchType.value}|${currentPage.value}|${sanitizedKeyword.value}`);
 
-watch([totalPages, currentPage, pending], ([total, page, isLoading]) => {
-  // 路由切换中 / 新结果加载中，totalPages 仍是旧查询的，先不钳制
-  if (applyingRoute || isLoading) return;
-  if (page > total) {
-    currentPage.value = total;
-    if (import.meta.client) nextTick(() => syncSearchUrl("replace"));
-  }
-}, { immediate: true });
+watch(
+  [totalPages, currentPage, pending],
+  ([total, page, isLoading]) => {
+    // 路由切换中 / 新结果加载中，totalPages 仍是旧查询的，先不钳制
+    if (applyingRoute || isLoading) return;
+    if (page > total) {
+      currentPage.value = total;
+      if (import.meta.client) nextTick(() => syncSearchUrl("replace"));
+    }
+  },
+  { immediate: true },
+);
 
 function goToPage(target: number) {
   const next = Math.min(totalPages.value, Math.max(1, target));
@@ -358,7 +360,10 @@ function renderCommentContent(content: string, keyword: string) {
     const found = getEmojiByKey(key);
     if (!found) return match; // 不识别的保留原文
     const placeholder = `__EMOJI_${counter}__`;
-    emojiMap.set(placeholder, `<img src="${escapeAttribute(publicAsset(found.path))}" alt="${escapeAttribute(found.name)}" class="inline-emoji" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;margin:0 2px;" />`);
+    emojiMap.set(
+      placeholder,
+      `<img src="${escapeAttribute(publicAsset(found.path))}" alt="${escapeAttribute(found.name)}" class="inline-emoji" style="width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;margin:0 2px;" />`,
+    );
     counter++;
     return placeholder;
   });
@@ -464,7 +469,8 @@ const emptyNoun = computed(() => {
           :aria-label="searchAriaLabel"
           :hover-border="false"
           class="block rounded-lg pr-12"
-          @keydown="handleKeydown">
+          @keydown="handleKeydown"
+        >
           <template #trailing>
             <Button
               v-if="searchKeyword"
@@ -474,7 +480,8 @@ const emptyNoun = computed(() => {
               @click="
                 searchKeyword = '';
                 handleSearch();
-              ">
+              "
+            >
               <Icon name="ri:close-line" aria-hidden="true" class="size-4" />
             </Button>
           </template>
@@ -498,7 +505,8 @@ const emptyNoun = computed(() => {
               ? 'bg-blue-600 text-white shadow-sm'
               : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
           ]"
-          @click="searchType = t.value">
+          @click="searchType = t.value"
+        >
           <Icon :name="t.icon" class="size-4" aria-hidden="true" />
           {{ t.label }}
         </button>
@@ -509,10 +517,7 @@ const emptyNoun = computed(() => {
     <div v-if="searchKeyword" v-scroll-reveal role="status" aria-live="polite" aria-atomic="true">
       <!-- 加载状态（含防抖待发窗口：关键词已变但 refresh 尚未触发） -->
       <div v-if="pending || isDebouncing" class="space-y-3" aria-hidden="true">
-        <div
-          v-for="i in 6"
-          :key="`skel-${i}`"
-          class="group border rounded-lg p-5">
+        <div v-for="i in 6" :key="`skel-${i}`" class="group border rounded-lg p-5">
           <!-- 标题骨架 -->
           <div class="h-5 bg-muted rounded w-3/4 animate-pulse mb-3" />
           <!-- 摘要骨架 -->
@@ -559,13 +564,15 @@ const emptyNoun = computed(() => {
                 v-if="item.type === 'content'"
                 v-scroll-reveal="{ delay: index * 70 }"
                 data-glow
-                class="group relative flex flex-col h-80 overflow-hidden rounded-[15px] border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-900 transition-all duration-300">
+                class="group relative flex flex-col h-80 overflow-hidden rounded-[15px] border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-900 transition-all duration-300"
+              >
                 <!-- 整卡点击层（无有效链接时不渲染） -->
                 <NuxtLink
                   v-if="resolveLink(item)"
                   :to="resolveLink(item)!"
                   class="absolute inset-0 z-10"
-                  :aria-label="`查看文章：${item.title}`" />
+                  :aria-label="`查看文章：${item.title}`"
+                />
 
                 <!-- 封面区：占满信息区以上的剩余空间，有无封面布局一致 -->
                 <div class="relative min-h-0 flex-1 overflow-hidden">
@@ -574,15 +581,20 @@ const emptyNoun = computed(() => {
                     :src="item.covers[0]?.url"
                     :alt="item.title"
                     loading="lazy"
-                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" >
-                  <div v-else class="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900">
+                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                  />
+                  <div
+                    v-else
+                    class="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900"
+                  >
                     <span class="text-6xl font-bold text-slate-300 dark:text-slate-600">{{ item.title.charAt(0) }}</span>
                   </div>
 
                   <!-- 多封面角标 -->
                   <div
                     v-if="item.many_covers && (item.covers?.length ?? 0) > 1"
-                    class="absolute top-3 right-3 z-5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                    class="absolute top-3 right-3 z-5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm"
+                  >
                     <Icon name="ri-gallery-line" class="size-3.5" aria-hidden="true" />
                     <span>+{{ (item.covers?.length ?? 1) - 1 }}</span>
                   </div>
@@ -590,7 +602,8 @@ const emptyNoun = computed(() => {
                   <div
                     v-if="(item.travelCount ?? 0) > 0"
                     :class="item.many_covers && (item.covers?.length ?? 0) > 1 ? 'top-11' : 'top-3'"
-                    class="absolute right-3 z-5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                    class="absolute right-3 z-5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm"
+                  >
                     <Icon name="ri:map-pin-line" class="size-3.5" aria-hidden="true" />
                     <span>{{ item.travelCount }}</span>
                   </div>
@@ -600,11 +613,13 @@ const emptyNoun = computed(() => {
                 <div class="relative z-5 flex flex-col px-5 pb-3 pt-3">
                   <h3
                     class="text-[1.25em] font-extrabold leading-snug line-clamp-2 text-slate-900 dark:text-slate-100 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400"
-                    v-html="highlightKeyword(item.title, sanitizedKeyword)" />
+                    v-html="highlightKeyword(item.title, sanitizedKeyword)"
+                  />
                   <p
                     v-if="item.highlight"
                     class="mt-1.5 text-[0.8em] leading-relaxed text-slate-600 dark:text-slate-400 line-clamp-2"
-                    v-html="item.highlight" />
+                    v-html="item.highlight"
+                  />
                   <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.75em] text-slate-500 dark:text-slate-400">
                     <span v-tooltip="'更新时间'" class="flex items-center gap-1">
                       <Icon name="ri-time-line" class="size-3.5" aria-hidden="true" />
@@ -635,40 +650,52 @@ const emptyNoun = computed(() => {
                 v-if="item.type === 'subscribe'"
                 v-scroll-reveal="{ delay: index * 70 }"
                 data-glow
-                class="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-gray-700/70 bg-white dark:bg-slate-800/60 transition-all duration-300">
+                class="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-gray-700/70 bg-white dark:bg-slate-800/60 transition-all duration-300"
+              >
                 <!-- 整卡点击层：订阅源进站内文章页，友链直达外站 -->
                 <NuxtLink
                   v-if="item.kind === 'subscribe'"
                   :to="`/subscribes?source=${item.id}`"
                   class="absolute inset-0 z-10"
-                  :aria-label="`查看订阅源：${item.name}`" />
+                  :aria-label="`查看订阅源：${item.name}`"
+                />
                 <a
                   v-else
                   :href="item.url"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="absolute inset-0 z-10"
-                  :aria-label="`访问友链：${item.name}`" />
+                  :aria-label="`访问友链：${item.name}`"
+                />
 
                 <!-- 头部：头像 + 名称/描述；无描述时标题与头像垂直居中 -->
                 <div class="flex gap-3.5 p-4 pb-3" :class="item.desc ? 'items-start' : 'items-center'">
-                  <div class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-700 text-base font-bold text-slate-500 dark:text-slate-300">
+                  <div
+                    class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-700 text-base font-bold text-slate-500 dark:text-slate-300"
+                  >
                     <img
                       v-if="item.avatar"
                       :src="item.avatar"
                       :alt="item.name"
                       loading="lazy"
-                      class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" >
+                      class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
                     <span v-else>{{ item.name.charAt(0).toUpperCase() }}</span>
                   </div>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
                       <h3
                         class="min-w-0 flex-1 truncate text-[1em] font-semibold text-slate-900 dark:text-slate-100 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400"
-                        v-html="highlightKeyword(item.name, sanitizedKeyword)" />
+                        v-html="highlightKeyword(item.name, sanitizedKeyword)"
+                      />
                       <span
                         class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.68rem] font-medium"
-                        :class="item.kind === 'subscribe' ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700/60 dark:text-slate-300'">
+                        :class="
+                          item.kind === 'subscribe'
+                            ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300'
+                            : 'bg-slate-100 text-slate-500 dark:bg-slate-700/60 dark:text-slate-300'
+                        "
+                      >
                         <Icon :name="item.kind === 'subscribe' ? 'ri:rss-line' : 'ri:link'" class="size-3" aria-hidden="true" />
                         {{ item.kind === "subscribe" ? "订阅源" : "友链" }}
                       </span>
@@ -676,17 +703,24 @@ const emptyNoun = computed(() => {
                     <p
                       v-if="item.desc"
                       class="mt-1 text-[0.8em] text-slate-500 dark:text-slate-400 line-clamp-2"
-                      v-html="highlightKeyword(item.desc, sanitizedKeyword)" />
+                      v-html="highlightKeyword(item.desc, sanitizedKeyword)"
+                    />
                   </div>
                 </div>
 
                 <!-- 底部域名条 -->
-                <div class="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 dark:border-gray-700/60 px-4 py-2.5 text-[0.78em] text-slate-500 dark:text-slate-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                <div
+                  class="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 dark:border-gray-700/60 px-4 py-2.5 text-[0.78em] text-slate-500 dark:text-slate-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                >
                   <span class="flex min-w-0 items-center gap-1.5">
                     <Icon name="ri:global-line" class="size-3.5 shrink-0" aria-hidden="true" />
                     <span class="truncate">{{ formatUrl(item.url) }}</span>
                   </span>
-                  <Icon name="ri:arrow-right-up-line" class="size-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                  <Icon
+                    name="ri:arrow-right-up-line"
+                    class="size-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </div>
               </article>
             </template>
@@ -699,7 +733,8 @@ const emptyNoun = computed(() => {
                 v-if="item.type === 'comment'"
                 v-scroll-reveal="{ delay: index * 70 }"
                 data-glow
-                class="group relative rounded-2xl border border-slate-200 dark:border-gray-700/70 bg-white dark:bg-slate-800/50 p-4 sm:p-5 transition-all duration-300">
+                class="group relative rounded-2xl border border-slate-200 dark:border-gray-700/70 bg-white dark:bg-slate-800/50 p-4 sm:p-5 transition-all duration-300"
+              >
                 <div class="flex gap-3.5">
                   <Avatar class="size-10 shrink-0">
                     <AvatarImage v-if="item.avatar" :src="item.avatar" :alt="item.name" />
@@ -713,13 +748,15 @@ const emptyNoun = computed(() => {
                     <!-- 评论气泡 -->
                     <div
                       class="rounded-2xl rounded-tl-md bg-slate-50 px-3.5 py-2.5 text-sm leading-relaxed text-slate-700 wrap-break-word dark:bg-slate-800/80 dark:text-slate-300"
-                      v-html="renderCommentContent(item.content, sanitizedKeyword)" />
+                      v-html="renderCommentContent(item.content, sanitizedKeyword)"
+                    />
                     <div v-if="item.articleTitle" class="mt-3 flex min-w-0 items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                       <Icon name="ri:article-line" class="size-3.5 shrink-0" aria-hidden="true" />
                       <NuxtLink
                         v-if="item.articleUrl"
                         :to="item.articleUrl"
-                        class="truncate text-blue-600 transition-colors hover:underline dark:text-blue-400">
+                        class="truncate text-blue-600 transition-colors hover:underline dark:text-blue-400"
+                      >
                         {{ item.articleTitle }}
                       </NuxtLink>
                       <span v-else class="truncate">{{ item.articleTitle }}</span>
@@ -737,7 +774,8 @@ const emptyNoun = computed(() => {
                 v-if="item.type === 'subscribepost'"
                 v-scroll-reveal="{ delay: index * 70 }"
                 data-glow
-                class="group relative overflow-hidden rounded-xl border border-slate-200 dark:border-gray-700/70 bg-white dark:bg-slate-800/40 p-4 pl-5 sm:p-5 sm:pl-6 transition-all duration-300">
+                class="group relative overflow-hidden rounded-xl border border-slate-200 dark:border-gray-700/70 bg-white dark:bg-slate-800/40 p-4 pl-5 sm:p-5 sm:pl-6 transition-all duration-300"
+              >
                 <span class="absolute inset-y-0 left-0 w-0.75 bg-blue-500/60 dark:bg-blue-400/60" aria-hidden="true" />
                 <div class="mb-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <Avatar class="size-5 shrink-0">
@@ -753,40 +791,34 @@ const emptyNoun = computed(() => {
                     target="_blank"
                     rel="noopener noreferrer"
                     class="ml-auto inline-flex shrink-0 items-center gap-1 transition-colors hover:text-blue-600 dark:hover:text-blue-400"
-                    :title="item.title">
+                    :title="item.title"
+                  >
                     <Icon name="lucide:external-link" class="size-4" aria-hidden="true" />
                   </a>
                 </div>
-                <a
-                  v-if="item.link"
-                  :href="item.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="block">
+                <a v-if="item.link" :href="item.link" target="_blank" rel="noopener noreferrer" class="block">
                   <h3
                     class="text-[1.05em] font-semibold text-slate-900 dark:text-slate-100 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400 line-clamp-2"
-                    v-html="highlightKeyword(plainText(item.title), sanitizedKeyword)" />
+                    v-html="highlightKeyword(plainText(item.title), sanitizedKeyword)"
+                  />
                 </a>
                 <h3
                   v-else
                   class="text-[1.05em] font-semibold text-slate-900 dark:text-slate-100 line-clamp-2"
-                  v-html="highlightKeyword(plainText(item.title), sanitizedKeyword)" />
+                  v-html="highlightKeyword(plainText(item.title), sanitizedKeyword)"
+                />
                 <p
                   v-if="item.description"
                   class="mt-1.5 text-sm text-slate-600 dark:text-slate-400 line-clamp-2"
-                  v-html="highlightKeyword(plainText(item.description), sanitizedKeyword)" />
+                  v-html="highlightKeyword(plainText(item.description), sanitizedKeyword)"
+                />
               </article>
             </template>
           </div>
         </div>
 
         <!-- 分页 -->
-        <PaginationNav
-          class="mt-8"
-          aria-label="搜索结果分页"
-          :page="currentPage"
-          :total-pages="totalPages"
-          @change="goToPage" />
+        <PaginationNav class="mt-8" aria-label="搜索结果分页" :page="currentPage" :total-pages="totalPages" @change="goToPage" />
       </div>
     </div>
 

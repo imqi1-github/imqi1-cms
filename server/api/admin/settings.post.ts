@@ -1,5 +1,15 @@
 import { getUser } from "#server/lib/auth";
-import { DEFAULT_COMMENT_AVATAR_SERVICE, DEFAULT_COMMENT_PAGE_SIZE, DEFAULT_COMMENT_MAX_LEVEL, DEFAULT_COMMENT_INTERVAL, DEFAULT_FEED_CACHE_INTERVAL, CONTENT_PAGE_SIZE_DEFAULT, DEFAULT_SMTP_PORT, DEFAULT_UPLOAD_LOCATION, DEFAULT_SESSION_STORE_TYPE } from "#shared/constants";
+import {
+  DEFAULT_COMMENT_AVATAR_SERVICE,
+  DEFAULT_COMMENT_PAGE_SIZE,
+  DEFAULT_COMMENT_MAX_LEVEL,
+  DEFAULT_COMMENT_INTERVAL,
+  DEFAULT_FEED_CACHE_INTERVAL,
+  CONTENT_PAGE_SIZE_DEFAULT,
+  DEFAULT_SMTP_PORT,
+  DEFAULT_UPLOAD_LOCATION,
+  DEFAULT_SESSION_STORE_TYPE,
+} from "#shared/constants";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { prisma } from "#server/utils/prisma";
 import { validateSettingsData } from "#server/utils/validation";
@@ -112,13 +122,11 @@ export default defineEventHandler(async event => {
     void invalidateContentCaches().catch(err => console.error("[cache] 站点设置失效缓存失败", err));
 
     await logAdminAudit({
-
       actor: { uid: user.uid, name: user.name },
 
       action: "settings.update",
 
       target: { type: "settings" },
-
     });
 
     return { success: true };

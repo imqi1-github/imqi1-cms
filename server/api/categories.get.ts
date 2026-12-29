@@ -1,5 +1,5 @@
 import { prisma } from "#server/utils/prisma";
-import { PUBLIC_LIMIT_MAX, PUBLIC_CACHE_CONTROL  } from "#shared/constants";
+import { PUBLIC_LIMIT_MAX, PUBLIC_CACHE_CONTROL } from "#shared/constants";
 
 export default defineEventHandler(async event => {
   // 设置缓存头：浏览器每次验证，边缘缓存 60 秒（PUBLIC_CACHE_CONTROL）
@@ -10,13 +10,11 @@ export default defineEventHandler(async event => {
 
     // 公开分页参数：clamp 到正整 1..100，NaN/float/负/Infinity 不得直接传给 Prisma take
     const rawLimit = parseInt(String(query.limit ?? ""), 10);
-    const limit = Number.isFinite(rawLimit)
-      ? Math.min(PUBLIC_LIMIT_MAX, Math.max(1, Math.floor(rawLimit)))
-      : 4;
+    const limit = Number.isFinite(rawLimit) ? Math.min(PUBLIC_LIMIT_MAX, Math.max(1, Math.floor(rawLimit))) : 4;
 
     const categories = await prisma.metas.findMany({
       where: {
-        type: "category"
+        type: "category",
       },
       take: limit,
       // 公开接口字段白名单：只取消费者用到的列（mid/name/slug/desc）+ 关联数，勿读全部列

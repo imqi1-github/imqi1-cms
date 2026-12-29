@@ -62,9 +62,7 @@ export function loadConfig(): StoredConfig {
   try {
     if (!existsSync(configPath())) return base;
     const raw = JSON.parse(readFileSync(configPath(), "utf8")) as Partial<StoredConfig>;
-    const state = OWNER_STATES.includes(raw.manualState as OwnerState)
-      ? (raw.manualState as OwnerState)
-      : base.manualState;
+    const state = OWNER_STATES.includes(raw.manualState as OwnerState) ? (raw.manualState as OwnerState) : base.manualState;
     return {
       ...base,
       ...raw,

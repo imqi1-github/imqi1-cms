@@ -26,10 +26,18 @@ mockSharedPrisma();
 // informations 行假件: reportError → getSiteSettings / sendMail → getMailConfig 都从这里取
 sharedFake.on("informations", "findMany", async ({ where }: { where?: { key?: { in: string[] } } }) => {
   const rows: Record<string, string> = {
-    emailPushType: "smtp", smtpHost: "smtp.example.com", smtpPort: "465",
-    smtpSecureMode: "ssl", smtpUser: "bot@example.com", smtpPassword: "pw",
-    smtpFromName: "测试站", smtpAddress: "noreply@example.com",
-    adminEmail: "a@b.c", notifyAdmin: "true", notifyError: "true", siteName: "测试站",
+    emailPushType: "smtp",
+    smtpHost: "smtp.example.com",
+    smtpPort: "465",
+    smtpSecureMode: "ssl",
+    smtpUser: "bot@example.com",
+    smtpPassword: "pw",
+    smtpFromName: "测试站",
+    smtpAddress: "noreply@example.com",
+    adminEmail: "a@b.c",
+    notifyAdmin: "true",
+    notifyError: "true",
+    siteName: "测试站",
   };
   const keys = where?.key?.in ?? [];
   return keys.filter(k => rows[k] !== undefined).map(k => ({ key: k, value: rows[k] }));

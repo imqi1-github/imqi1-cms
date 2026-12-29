@@ -88,7 +88,7 @@ describe("textToEditableHtml", () => {
     const key = list[0]!.key;
     const html = textToEditableHtml(`:[${key}]`);
     expect(html).toContain(`data-emoji-key="${key}"`);
-    expect(html).toContain("contenteditable=\"false\"");
+    expect(html).toContain('contenteditable="false"');
   });
 
   test("未知 key 保留转义原文", () => {

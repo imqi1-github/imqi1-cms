@@ -49,7 +49,12 @@ describe("2fa/setup.post:鉴权", () => {
 describe("2fa/setup.post:成功路径", () => {
   test("返回 base32 密钥 + otpauth URL + dataURL + enabled:false", async () => {
     const { event } = await authedEvent();
-    const r = (await setupHandler(event)) as { enabled: boolean; secret: string; otpauthUrl: string; qrDataUrl: string };
+    const r = (await setupHandler(event)) as {
+      enabled: boolean;
+      secret: string;
+      otpauthUrl: string;
+      qrDataUrl: string;
+    };
 
     expect(r.enabled).toBe(false);
     expect(r.secret).toMatch(/^[A-Z2-7]{32}$/);
@@ -62,7 +67,10 @@ describe("2fa/setup.post:成功路径", () => {
   test("密钥已写入 users.totp_secret,totp_enabled 仍为 false", async () => {
     const { event } = await authedEvent();
     const r = (await setupHandler(event)) as { secret: string };
-    const db = await sharedFake.prisma.users.findUnique({ where: { uid: 1 }, select: { totp_secret: true, totp_enabled: true } });
+    const db = await sharedFake.prisma.users.findUnique({
+      where: { uid: 1 },
+      select: { totp_secret: true, totp_enabled: true },
+    });
     expect(db?.totp_secret).toBe(r.secret);
     expect(db?.totp_enabled).toBe(false);
   });
@@ -84,7 +92,9 @@ describe("2fa/setup.post:成功路径", () => {
     expect(r.enabled).toBe(false);
     const status = (await import("#server/api/auth/2fa/status.get")).default;
     const { event: statusEv } = makeAuthEvent({
-      method: "GET", peer: nextIp(), cookie: await loginSessionCookie(),
+      method: "GET",
+      peer: nextIp(),
+      cookie: await loginSessionCookie(),
     });
     expect(await status(statusEv)).toEqual({ enabled: false, pendingSetup: true });
   });

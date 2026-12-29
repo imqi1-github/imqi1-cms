@@ -13,19 +13,27 @@ const handler = (await import("#server/api/admin/pages.get")).default;
 
 const baseContents = [
   {
-    cid: 1, title: "关于", slug: "about", desc: "d", status: 1,
-    create_time: new Date(), update_time: new Date(),
+    cid: 1,
+    title: "关于",
+    slug: "about",
+    desc: "d",
+    status: 1,
+    create_time: new Date(),
+    update_time: new Date(),
     user: { uid: 1, name: "admin", nickname: "阿棋" },
   },
   {
-    cid: 2, title: "留言", slug: "messages", desc: null, status: 1,
-    create_time: new Date(), update_time: new Date(),
+    cid: 2,
+    title: "留言",
+    slug: "messages",
+    desc: null,
+    status: 1,
+    create_time: new Date(),
+    update_time: new Date(),
     user: { uid: 1, name: "admin", nickname: null },
   },
 ];
-const baseRelations = [
-  { cid: 1, mid: 9, metas: { mid: 9, name: "归档", slug: "archive" } },
-];
+const baseRelations = [{ cid: 1, mid: 9, metas: { mid: 9, name: "归档", slug: "archive" } }];
 
 beforeEach(() => {
   sharedFake.on("contents", "findMany", async () => baseContents.map(r => ({ ...r })));
@@ -45,9 +53,14 @@ describe("admin/pages.get(页面列表)", () => {
       return baseContents;
     });
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(handler, {
-      method: "GET", cookie, url: "/api/admin/pages?status=1",
-    }) as { data: Array<Record<string, unknown>>; pagination: { page: number; pageSize: number; total: number; totalPages: number; hasMore: boolean } };
+    const r = (await callAdmin(handler, {
+      method: "GET",
+      cookie,
+      url: "/api/admin/pages?status=1",
+    })) as {
+      data: Array<Record<string, unknown>>;
+      pagination: { page: number; pageSize: number; total: number; totalPages: number; hasMore: boolean };
+    };
     expect(r.data).toHaveLength(2);
     expect(capturedWhere).toMatchObject({ type: 1, status: 1 });
     expect(r.pagination).toMatchObject({ page: 1, pageSize: 10, total: 2, totalPages: 1, hasMore: false });
@@ -55,15 +68,19 @@ describe("admin/pages.get(页面列表)", () => {
 
   test("page/pageSize 钳到合法区间(page>=1, pageSize∈[1, 1000])", async () => {
     const cookie = await loginSessionCookie();
-    const r1 = await callAdmin(handler, {
-      method: "GET", cookie, url: "/api/admin/pages?page=-5&pageSize=9999",
-    }) as { pagination: { page: number; pageSize: number } };
+    const r1 = (await callAdmin(handler, {
+      method: "GET",
+      cookie,
+      url: "/api/admin/pages?page=-5&pageSize=9999",
+    })) as { pagination: { page: number; pageSize: number } };
     expect(r1.pagination.page).toBe(1);
     expect(r1.pagination.pageSize).toBeLessThanOrEqual(1000);
 
-    const r2 = await callAdmin(handler, {
-      method: "GET", cookie, url: "/api/admin/pages?page=abc&pageSize=0",
-    }) as { pagination: { page: number; pageSize: number } };
+    const r2 = (await callAdmin(handler, {
+      method: "GET",
+      cookie,
+      url: "/api/admin/pages?page=abc&pageSize=0",
+    })) as { pagination: { page: number; pageSize: number } };
     expect(r2.pagination.page).toBe(1);
     expect(r2.pagination.pageSize).toBeGreaterThanOrEqual(1);
   });
@@ -82,13 +99,17 @@ describe("admin/pages.get(页面列表)", () => {
 
   test("relations 命中按 cid 归组(无 relations 的页面 → [])", async () => {
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(handler, { method: "GET", cookie }) as { data: Array<{ cid: number; relations: unknown[] }> };
+    const r = (await callAdmin(handler, { method: "GET", cookie })) as {
+      data: Array<{ cid: number; relations: unknown[] }>;
+    };
     expect(r.data[0]!.relations).toHaveLength(1);
     expect(r.data[1]!.relations).toEqual([]);
   });
 
   test("DB 异常 → 500", async () => {
-    sharedFake.on("contents", "findMany", async () => { throw new Error("db down"); });
+    sharedFake.on("contents", "findMany", async () => {
+      throw new Error("db down");
+    });
     const cookie = await loginSessionCookie();
     await expect(callAdmin(handler, { method: "GET", cookie })).rejects.toMatchObject({ statusCode: 500 });
   });

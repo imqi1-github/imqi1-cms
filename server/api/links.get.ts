@@ -6,10 +6,7 @@ export default defineEventHandler(async () => {
       where: {
         enabled: true,
         // 排除未审核的修改请求
-        OR: [
-          { isModification: false },
-          { isModification: true, modificationStatus: "approved" }
-        ]
+        OR: [{ isModification: false }, { isModification: true, modificationStatus: "approved" }],
       },
       // 固定基础顺序：洗牌结果才可复现（否则同一天两次查询也可能不同）
       orderBy: { id: "asc" },
@@ -28,7 +25,7 @@ export default defineEventHandler(async () => {
     return {
       code: 200,
       message: "获取友链列表成功",
-      data: links
+      data: links,
     };
   } catch (error) {
     console.error(error);

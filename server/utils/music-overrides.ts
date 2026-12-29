@@ -30,10 +30,7 @@ function getCandidatePaths(): string[] {
     // import.meta.url 尚为占位符时忽略，走下方 cwd 回退
   }
 
-  paths.push(
-    join(process.cwd(), "server", "runtime-assets", OVERRIDES_FILE),
-    join(process.cwd(), "runtime-assets", OVERRIDES_FILE),
-  );
+  paths.push(join(process.cwd(), "server", "runtime-assets", OVERRIDES_FILE), join(process.cwd(), "runtime-assets", OVERRIDES_FILE));
   return paths;
 }
 
@@ -73,7 +70,11 @@ export function parseOverrides(raw: string): MusicOverrideMap {
     for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
       const entry = value as Partial<MusicSourceOverride> | null;
       if (!entry || typeof entry.server !== "string" || typeof entry.url_id !== "string") continue;
-      map[key] = { server: entry.server, url_id: entry.url_id, name: typeof entry.name === "string" ? entry.name : undefined };
+      map[key] = {
+        server: entry.server,
+        url_id: entry.url_id,
+        name: typeof entry.name === "string" ? entry.name : undefined,
+      };
     }
     return map;
   } catch {

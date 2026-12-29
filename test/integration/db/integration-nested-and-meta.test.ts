@@ -102,7 +102,12 @@ if (skipIfNoDb()) {
     test("contentattachments + contents 嵌套写入(显式 createMany)", async () => {
       const article = await db.contents.create({
         data: {
-          title: "x", slug: "x", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "x",
+          slug: "x",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       const att = await db.attachments.create({
@@ -125,7 +130,12 @@ if (skipIfNoDb()) {
       // 创建 50 条评论,count 应该返回数字
       const article = await db.contents.create({
         data: {
-          title: "x", slug: "x", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "x",
+          slug: "x",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       const data = Array.from({ length: 50 }, () => ({

@@ -37,22 +37,40 @@ describe("server/api/search.get 真实 DB", () => {
     await db.contents.createMany({
       data: [
         ...Array.from({ length: 10 }, (_, i) => ({
-          title: `TypeScript 教程 ${i}`, slug: `ts-${i}`,
-          content: `TypeScript 是 JavaScript 的超集 ${i}`, desc: null,
-          status: 1, type: 0, comment_num: 0, uid: 1,
-          update_time: now, create_time: now,
+          title: `TypeScript 教程 ${i}`,
+          slug: `ts-${i}`,
+          content: `TypeScript 是 JavaScript 的超集 ${i}`,
+          desc: null,
+          status: 1,
+          type: 0,
+          comment_num: 0,
+          uid: 1,
+          update_time: now,
+          create_time: now,
         })),
         ...Array.from({ length: 5 }, (_, i) => ({
-          title: `Rust 学习 ${i}`, slug: `rust-${i}`,
-          content: `Rust 系统编程 ${i}`, desc: null,
-          status: 1, type: 0, comment_num: 0, uid: 1,
-          update_time: now, create_time: now,
+          title: `Rust 学习 ${i}`,
+          slug: `rust-${i}`,
+          content: `Rust 系统编程 ${i}`,
+          desc: null,
+          status: 1,
+          type: 0,
+          comment_num: 0,
+          uid: 1,
+          update_time: now,
+          create_time: now,
         })),
         ...Array.from({ length: 3 }, (_, i) => ({
-          title: `Go 学习 ${i}`, slug: `go-${i}`,
-          content: `Go 语言 ${i}`, desc: null,
-          status: 1, type: 0, comment_num: 0, uid: 1,
-          update_time: now, create_time: now,
+          title: `Go 学习 ${i}`,
+          slug: `go-${i}`,
+          content: `Go 语言 ${i}`,
+          desc: null,
+          status: 1,
+          type: 0,
+          comment_num: 0,
+          uid: 1,
+          update_time: now,
+          create_time: now,
         })),
       ],
     });
@@ -103,10 +121,16 @@ describe("server/api/search.get 真实 DB", () => {
     const now = new Date();
     await db.contents.createMany({
       data: Array.from({ length: 60 }, (_, i) => ({
-        title: `LimitTest ${i}`, slug: `limit-${i}-${Date.now()}`,
-        content: "LimitTest content", desc: null,
-        status: 1, type: 0, comment_num: 0, uid: 1,
-        update_time: now, create_time: now,
+        title: `LimitTest ${i}`,
+        slug: `limit-${i}-${Date.now()}`,
+        content: "LimitTest content",
+        desc: null,
+        status: 1,
+        type: 0,
+        comment_num: 0,
+        uid: 1,
+        update_time: now,
+        create_time: now,
       })),
     });
     const r = (await handler(event({ q: "LimitTest" }))) as { data: { results: unknown[]; total: number } };
@@ -117,7 +141,20 @@ describe("server/api/search.get 真实 DB", () => {
 
   test("草稿文章(status=0)不返", async () => {
     const db = await getDb();
-    await db.contents.create({ data: { title: "DraftSearch 标记", slug: `draft-${Date.now()}`, content: "DraftSearch 草稿", desc: null, status: 0, type: 0, comment_num: 0, uid: 1, update_time: new Date(), create_time: new Date() } });
+    await db.contents.create({
+      data: {
+        title: "DraftSearch 标记",
+        slug: `draft-${Date.now()}`,
+        content: "DraftSearch 草稿",
+        desc: null,
+        status: 0,
+        type: 0,
+        comment_num: 0,
+        uid: 1,
+        update_time: new Date(),
+        create_time: new Date(),
+      },
+    });
     const r = (await handler(event({ q: "DraftSearch" }))) as { data: { results: unknown[] } };
     expect(r.data.results.length).toBe(0);
   });

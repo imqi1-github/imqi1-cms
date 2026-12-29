@@ -50,11 +50,15 @@ const capturedTools: CapturedTool[] = [];
 mock.module("@modelcontextprotocol/server", () => {
   class FakeMcpServer {
     server = {};
-    registerTool(name: string, config: {
-      description?: string;
-      inputSchema?: { parse?: (input: unknown) => unknown };
-      annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean };
-    }, cb: (args: unknown) => Promise<unknown>) {
+    registerTool(
+      name: string,
+      config: {
+        description?: string;
+        inputSchema?: { parse?: (input: unknown) => unknown };
+        annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean };
+      },
+      cb: (args: unknown) => Promise<unknown>,
+    ) {
       capturedTools.push({
         name,
         description: config.description ?? "",
@@ -122,7 +126,7 @@ beforeEach(() => {
 afterEach(() => {
   delete process.env.MCP_OPS_TOKEN;
   // 显式清空 sharedFake 注册的 handler，避免跨测试污染
-  for (const key of [...(sharedFake as unknown as { state?: Map<string, unknown> }).state?.keys() ?? []]) {
+  for (const key of [...((sharedFake as unknown as { state?: Map<string, unknown> }).state?.keys() ?? [])]) {
     if (typeof key === "string") sharedFake.on(key, () => null as never);
   }
 });
@@ -254,7 +258,12 @@ describe("工具回调:get_recent_logs", () => {
   });
 
   test("默认读今天 app 类别，返回末尾 lines 行", async () => {
-    const { text } = await invoke("get_recent_logs", { token: TEST_OPS_TOKEN, category: "app", lines: 2, level: "all" });
+    const { text } = await invoke("get_recent_logs", {
+      token: TEST_OPS_TOKEN,
+      category: "app",
+      lines: 2,
+      level: "all",
+    });
     const parsed = JSON.parse(text) as { totalLines: number; returnedLines: number; lines: string[] };
     expect(parsed.totalLines).toBe(4);
     expect(parsed.returnedLines).toBe(2);
@@ -263,14 +272,25 @@ describe("工具回调:get_recent_logs", () => {
   });
 
   test("level=error 只留 ERROR 行", async () => {
-    const { text } = await invoke("get_recent_logs", { token: TEST_OPS_TOKEN, category: "app", lines: 50, level: "error" });
+    const { text } = await invoke("get_recent_logs", {
+      token: TEST_OPS_TOKEN,
+      category: "app",
+      lines: 50,
+      level: "error",
+    });
     const parsed = JSON.parse(text) as { totalLines: number; lines: string[] };
     expect(parsed.totalLines).toBe(1);
     expect(parsed.lines[0]).toContain("ECONNREFUSED");
   });
 
   test("keyword 子串过滤（在 level 过滤之后叠加）", async () => {
-    const { text } = await invoke("get_recent_logs", { token: TEST_OPS_TOKEN, category: "app", lines: 50, level: "all", keyword: "慢查询" });
+    const { text } = await invoke("get_recent_logs", {
+      token: TEST_OPS_TOKEN,
+      category: "app",
+      lines: 50,
+      level: "all",
+      keyword: "慢查询",
+    });
     const parsed = JSON.parse(text) as { totalLines: number; lines: string[]; keyword?: string };
     expect(parsed.keyword).toBe("慢查询");
     expect(parsed.totalLines).toBe(1);
@@ -286,7 +306,12 @@ describe("工具回调:get_recent_logs", () => {
   });
 
   test("该类别当日无文件 → 空列表 + note，不报错", async () => {
-    const { text } = await invoke("get_recent_logs", { token: TEST_OPS_TOKEN, category: "audit", lines: 10, level: "all" });
+    const { text } = await invoke("get_recent_logs", {
+      token: TEST_OPS_TOKEN,
+      category: "audit",
+      lines: 10,
+      level: "all",
+    });
     const parsed = JSON.parse(text) as { totalLines: number; lines: unknown[]; note?: string };
     expect(parsed.totalLines).toBe(0);
     expect(parsed.lines).toEqual([]);
@@ -308,18 +333,17 @@ describe("工具回调:get_content_stats", () => {
     ]);
     sharedFake.on("comments", "groupBy", async () => [{ status: 1, _count: { _all: 5 } }]);
     sharedFake.on("contents", "count", async () => 3);
-    sharedFake.on("links", "count", async ({ where }: { where?: { isModification?: boolean } }) =>
-      where?.isModification ? 1 : 9);
+    sharedFake.on("links", "count", async ({ where }: { where?: { isModification?: boolean } }) => (where?.isModification ? 1 : 9));
     sharedFake.on("attachments", "count", async () => 11);
     sharedFake.on("subscribes", "count", async () => 4);
     sharedFake.on("likes", "count", async () => 10);
     sharedFake.on("comments", "count", async () => 2);
     sharedFake.on("contents", "findFirst", async () => ({
-      cid: 1, title: "最新文章", create_time: new Date("2026-01-01T00:00:00Z"),
+      cid: 1,
+      title: "最新文章",
+      create_time: new Date("2026-01-01T00:00:00Z"),
     }));
-    sharedFake.on("contents", "findMany", async () => [
-      { cid: 2, title: "定时稿", scheduled_at: new Date("2026-02-01T00:00:00Z") },
-    ]);
+    sharedFake.on("contents", "findMany", async () => [{ cid: 2, title: "定时稿", scheduled_at: new Date("2026-02-01T00:00:00Z") }]);
 
     const { text } = await invoke("get_content_stats", { token: TEST_OPS_TOKEN });
     const parsed = JSON.parse(text) as {
@@ -360,7 +384,8 @@ describe("工具回调:get_cache_info", () => {
     redisHandlers.set("info", async (section?: string) =>
       section === "stats"
         ? "# Stats\r\nkeyspace_hits:750\r\nkeyspace_misses:250\r\n"
-        : "# Memory\r\nused_memory_human:1.50M\r\nused_memory_peak_human:2.00M\r\n");
+        : "# Memory\r\nused_memory_human:1.50M\r\nused_memory_peak_human:2.00M\r\n",
+    );
 
     const { text } = await invoke("get_cache_info", { token: TEST_OPS_TOKEN });
     const parsed = JSON.parse(text) as {
@@ -379,8 +404,8 @@ describe("工具回调:get_cache_info", () => {
     expect(parsed.keyspace).toEqual({ hits: 750, misses: 250, hitRatePercent: 75 });
     expect(parsed.keyCounts).toEqual({
       "nitro:routes": 3,
-      "search": 1,
-      "custom": 0,
+      search: 1,
+      custom: 0,
       "error:notify": 0,
       "rl:mcp:post": 0,
     });
@@ -410,7 +435,8 @@ describe("工具回调:clear_cache", () => {
 
   test("target=rl 清限流计数键并附说明", async () => {
     redisHandlers.set("scan", async (_cursor: string, _m: string, pattern: string) =>
-      pattern === "rl:*" ? ["0", ["rl:likes:post:1.2.3.4", "rl:mcp:post:5.6.7.8"]] : ["0", [] as string[]]);
+      pattern === "rl:*" ? ["0", ["rl:likes:post:1.2.3.4", "rl:mcp:post:5.6.7.8"]] : ["0", [] as string[]],
+    );
     const { text } = await invoke("clear_cache", { token: TEST_OPS_TOKEN, target: "rl", confirm: true });
     const parsed = JSON.parse(text) as { target: string; cleared: number; note?: string };
     expect(parsed).toMatchObject({ target: "rl", cleared: 2 });
@@ -503,9 +529,7 @@ describe("工具回调:get_random_content", () => {
 
 describe("工具回调:list_friend_links", () => {
   test("仅下发 name/desc/link/avatar 四个前台展示字段", async () => {
-    sharedFake.on("links", "findMany", async () => [
-      { name: "友站 A", desc: "desc A", link: "https://a.example", avatar: null },
-    ]);
+    sharedFake.on("links", "findMany", async () => [{ name: "友站 A", desc: "desc A", link: "https://a.example", avatar: null }]);
     const { text } = await invoke("list_friend_links", {});
     const parsed = JSON.parse(text) as {
       count: number;
@@ -533,9 +557,7 @@ describe("工具回调:list_changelogs", () => {
   });
 
   test("content 非法 JSON → entries 兜底空数组", async () => {
-    sharedFake.on("changelogs", "findMany", async () => [
-      { id: 1, content: "not json", create_time: new Date() },
-    ]);
+    sharedFake.on("changelogs", "findMany", async () => [{ id: 1, content: "not json", create_time: new Date() }]);
     const { text } = await invoke("list_changelogs", {});
     const parsed = JSON.parse(text) as { items: Array<{ entries: unknown[] }> };
     expect(parsed.items[0]?.entries).toEqual([]);
@@ -579,11 +601,17 @@ describe("工具回调:get_recent_comments", () => {
   test("过滤掉没有分类关系的评论(避免 404 链接)", async () => {
     sharedFake.on("comments", "findMany", async () => [
       {
-        coid: 1, content: "valid", name: "a", create_time: new Date("2026-01-01"),
+        coid: 1,
+        content: "valid",
+        name: "a",
+        create_time: new Date("2026-01-01"),
         content_ref: { cid: 10, title: "T", slug: "t", contentrelations: [{ metas: { slug: "tech" } }] },
       },
       {
-        coid: 2, content: "no-category", name: "b", create_time: new Date("2026-01-02"),
+        coid: 2,
+        content: "no-category",
+        name: "b",
+        create_time: new Date("2026-01-02"),
         content_ref: { cid: 11, title: "U", slug: "u", contentrelations: [] },
       },
     ]);
@@ -618,12 +646,18 @@ describe("工具回调:get_related_contents", () => {
     ]);
     sharedFake.on("contents", "findMany", async () => [
       {
-        cid: 2, title: "两标签", slug: "t2", create_time: new Date("2026-01-01"),
+        cid: 2,
+        title: "两标签",
+        slug: "t2",
+        create_time: new Date("2026-01-01"),
         contentrelations: [{ metas: { slug: "tech" } }],
         _count: { contentrelations: 2 },
       },
       {
-        cid: 3, title: "一标签", slug: "t3", create_time: new Date("2026-01-02"),
+        cid: 3,
+        title: "一标签",
+        slug: "t3",
+        create_time: new Date("2026-01-02"),
         contentrelations: [{ metas: { slug: "tech" } }],
         _count: { contentrelations: 1 },
       },
@@ -639,11 +673,17 @@ describe("内容工具增强(第二轮)", () => {
     let capturedWhere: Record<string, unknown> | undefined;
     sharedFake.on("contents", "findMany", async ({ where }: { where?: Record<string, unknown> }) => {
       capturedWhere = where;
-      return [{
-        cid: 1, title: "命中", desc: "d", slug: "hit", create_time: new Date("2026-01-01"),
-        _count: { comments: 3, likes: 9 },
-        contentrelations: [{ metas: { slug: "tech" } }],
-      }];
+      return [
+        {
+          cid: 1,
+          title: "命中",
+          desc: "d",
+          slug: "hit",
+          create_time: new Date("2026-01-01"),
+          _count: { comments: 3, likes: 9 },
+          contentrelations: [{ metas: { slug: "tech" } }],
+        },
+      ];
     });
     const { text } = await invoke("search_content", { q: "vue", categorySlug: "tech", tagSlug: "vue", days: 30 });
     const parsed = JSON.parse(text) as { items: Array<{ comment_num: number; like_num: number }> };
@@ -656,16 +696,24 @@ describe("内容工具增强(第二轮)", () => {
 
   test("get_content:raw=true 返回原始 Markdown,字段名切到 markdown", async () => {
     sharedFake.on("contents", "findFirst", async () => ({
-      cid: 1, title: "T", desc: "d", slug: "t", content: "# 标题\n\n**粗体**",
-      create_time: new Date("2026-01-01"), update_time: new Date("2026-01-02"),
+      cid: 1,
+      title: "T",
+      desc: "d",
+      slug: "t",
+      content: "# 标题\n\n**粗体**",
+      create_time: new Date("2026-01-01"),
+      update_time: new Date("2026-01-02"),
       user: { nickname: "棋", name: "admin" },
-      contentrelations: [
-        { metas: { slug: "tech", type: "category" } },
-        { metas: { slug: "vue", type: "tag" } },
-      ],
+      contentrelations: [{ metas: { slug: "tech", type: "category" } }, { metas: { slug: "vue", type: "tag" } }],
     }));
     const { text } = await invoke("get_content", { cid: 1, raw: true });
-    const parsed = JSON.parse(text) as { markdown?: string; plain_text?: string; categories: string[]; tags: string[]; word_count: number };
+    const parsed = JSON.parse(text) as {
+      markdown?: string;
+      plain_text?: string;
+      categories: string[];
+      tags: string[];
+      word_count: number;
+    };
     expect(parsed.markdown).toContain("# 标题");
     expect(parsed.plain_text).toBeUndefined();
     expect(parsed.categories).toEqual(["tech"]);
@@ -692,7 +740,11 @@ describe("内容工具增强(第二轮)", () => {
   test("get_recent_comments:带父评论时下发 parent_author", async () => {
     sharedFake.on("comments", "findMany", async () => [
       {
-        coid: 2, content: "回复", name: "乙", create_time: new Date("2026-01-02"), parent_id: 1,
+        coid: 2,
+        content: "回复",
+        name: "乙",
+        create_time: new Date("2026-01-02"),
+        parent_id: 1,
         content_ref: { cid: 10, title: "T", slug: "t", contentrelations: [{ metas: { slug: "tech" } }] },
       },
     ]);
@@ -712,7 +764,11 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
     sharedFake.on("contents", "findMany", async ({ skip }: { skip?: number }) => {
       lastSkip = skip;
       return [1, 2, 3].map(cid => ({
-        cid, title: `t${cid}`, desc: "", slug: `s${cid}`, create_time: new Date("2026-01-01"),
+        cid,
+        title: `t${cid}`,
+        desc: "",
+        slug: `s${cid}`,
+        create_time: new Date("2026-01-01"),
         _count: { comments: 0, likes: 0 },
         contentrelations: [{ metas: { slug: "tech" } }],
       }));
@@ -730,13 +786,22 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
   test("get_content:maxChars 截断带 next_offset,续读偏移拼接还原全文", async () => {
     const body = "0123456789".repeat(10);
     sharedFake.on("contents", "findFirst", async ({ where }: { where: { cid: number } }) => ({
-      cid: where.cid, title: "T", desc: "d", slug: "t", content: body,
-      create_time: new Date("2026-01-01"), update_time: new Date("2026-01-02"),
+      cid: where.cid,
+      title: "T",
+      desc: "d",
+      slug: "t",
+      content: body,
+      create_time: new Date("2026-01-01"),
+      update_time: new Date("2026-01-02"),
       user: { nickname: "棋", name: "admin" },
       contentrelations: [{ metas: { slug: "tech", type: "category" } }],
     }));
     const first = JSON.parse((await invoke("get_content", { cid: 1, maxChars: 30 })).text) as {
-      plain_text: string; has_more: boolean; next_offset: number; returned_chars: number; word_count: number;
+      plain_text: string;
+      has_more: boolean;
+      next_offset: number;
+      returned_chars: number;
+      word_count: number;
     };
     expect(first.returned_chars).toBe(30);
     expect(first.has_more).toBe(true);
@@ -745,13 +810,17 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
     expect(first.plain_text).toContain("用 offset=30 续读");
 
     const second = JSON.parse((await invoke("get_content", { cid: 1, offset: 30, maxChars: 30 })).text) as {
-      plain_text: string; has_more: boolean; next_offset?: number;
+      plain_text: string;
+      has_more: boolean;
+      next_offset?: number;
     };
     expect(second.plain_text.startsWith(body.slice(30, 60))).toBe(true);
     expect(second.has_more).toBe(true);
 
     const tail = JSON.parse((await invoke("get_content", { cid: 1, offset: 90, maxChars: 30 })).text) as {
-      plain_text: string; has_more: boolean; next_offset?: number;
+      plain_text: string;
+      has_more: boolean;
+      next_offset?: number;
     };
     expect(tail.has_more).toBe(false);
     expect(tail.next_offset).toBeUndefined();
@@ -760,8 +829,13 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
 
   test("get_content:offset 超出正文长度 → 空正文 + note,不报错", async () => {
     sharedFake.on("contents", "findFirst", async () => ({
-      cid: 1, title: "T", desc: "d", slug: "t", content: "短文",
-      create_time: new Date("2026-01-01"), update_time: new Date("2026-01-02"),
+      cid: 1,
+      title: "T",
+      desc: "d",
+      slug: "t",
+      content: "短文",
+      create_time: new Date("2026-01-01"),
+      update_time: new Date("2026-01-02"),
       user: { nickname: "棋", name: "admin" },
       contentrelations: [{ metas: { slug: "tech", type: "category" } }],
     }));
@@ -778,9 +852,27 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
     sharedFake.on("contents", "findMany", async ({ where }: { where?: Record<string, unknown> }) => {
       capturedWhere = where;
       return [
-        { cid: 1, title: "二月", slug: "a", create_time: new Date("2026-02-01T00:00:00Z"), contentrelations: [{ metas: { slug: "tech" } }] },
-        { cid: 2, title: "一月晚", slug: "b", create_time: new Date("2026-01-15T00:00:00Z"), contentrelations: [{ metas: { slug: "tech" } }] },
-        { cid: 3, title: "一月早", slug: "c", create_time: new Date("2026-01-02T00:00:00Z"), contentrelations: [{ metas: { slug: "life" } }] },
+        {
+          cid: 1,
+          title: "二月",
+          slug: "a",
+          create_time: new Date("2026-02-01T00:00:00Z"),
+          contentrelations: [{ metas: { slug: "tech" } }],
+        },
+        {
+          cid: 2,
+          title: "一月晚",
+          slug: "b",
+          create_time: new Date("2026-01-15T00:00:00Z"),
+          contentrelations: [{ metas: { slug: "tech" } }],
+        },
+        {
+          cid: 3,
+          title: "一月早",
+          slug: "c",
+          create_time: new Date("2026-01-02T00:00:00Z"),
+          contentrelations: [{ metas: { slug: "life" } }],
+        },
         { cid: 4, title: "去年", slug: "d", create_time: new Date("2025-12-31T00:00:00Z"), contentrelations: [] },
       ];
     });
@@ -796,7 +888,7 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
     // 无分类的文章走 uncategorized 兜底,链接仍可拼
     expect(parsed.groups[1]!.items[1]!.url).toBe("/content/life/c");
     expect(parsed.groups[2]!.items[0]!.url).toBe("/content/uncategorized/d");
-    const bounds = (capturedWhere!.create_time as { gte: Date; lt: Date });
+    const bounds = capturedWhere!.create_time as { gte: Date; lt: Date };
     expect(bounds.gte.toISOString()).toBe("2026-01-01T00:00:00.000Z");
     expect(bounds.lt.toISOString()).toBe("2027-01-01T00:00:00.000Z");
   });
@@ -804,7 +896,12 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
   test("list_travels:地点映射 + 无分类/无 slug 的关联文章被过滤", async () => {
     sharedFake.on("travels", "findMany", async () => [
       {
-        id: 1, name: "杭州", desc: "西湖", cover: "/imgs/hz.jpg", longitude: 120.1, latitude: 30.2,
+        id: 1,
+        name: "杭州",
+        desc: "西湖",
+        cover: "/imgs/hz.jpg",
+        longitude: 120.1,
+        latitude: 30.2,
         contenttravels: [
           { content: { cid: 10, title: "游记A", slug: "a", contentrelations: [{ metas: { slug: "travel" } }] } },
           { content: { cid: 11, title: "无分类", slug: "b", contentrelations: [] } },
@@ -815,7 +912,12 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
     const { text } = await invoke("list_travels", {});
     const parsed = JSON.parse(text) as {
       count: number;
-      items: Array<{ id: number; name: string; longitude: number; articles: Array<{ cid: number; title: string; url: string }> }>;
+      items: Array<{
+        id: number;
+        name: string;
+        longitude: number;
+        articles: Array<{ cid: number; title: string; url: string }>;
+      }>;
     };
     expect(parsed.count).toBe(1);
     expect(parsed.items[0]).toMatchObject({ id: 1, name: "杭州", longitude: 120.1 });
@@ -827,12 +929,31 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
     sharedFake.on("contents", "findMany", async ({ where }: { where?: Record<string, unknown> }) => {
       capturedWhere = where;
       return [
-        { cid: 1, title: "最热", slug: "hot", comment_num: 2, create_time: new Date("2026-01-01"), _count: { likes: 9 }, contentrelations: [{ metas: { slug: "tech" } }] },
-        { cid: 2, title: "次热", slug: "warm", comment_num: 0, create_time: new Date("2026-01-02"), _count: { likes: 5 }, contentrelations: [] },
+        {
+          cid: 1,
+          title: "最热",
+          slug: "hot",
+          comment_num: 2,
+          create_time: new Date("2026-01-01"),
+          _count: { likes: 9 },
+          contentrelations: [{ metas: { slug: "tech" } }],
+        },
+        {
+          cid: 2,
+          title: "次热",
+          slug: "warm",
+          comment_num: 0,
+          create_time: new Date("2026-01-02"),
+          _count: { likes: 5 },
+          contentrelations: [],
+        },
       ];
     });
     const { text } = await invoke("get_popular_contents", { sort: "likes", limit: 5 });
-    const parsed = JSON.parse(text) as { sort: string; items: Array<{ cid: number; like_num: number; comment_num: number; url: string }> };
+    const parsed = JSON.parse(text) as {
+      sort: string;
+      items: Array<{ cid: number; like_num: number; comment_num: number; url: string }>;
+    };
     expect(parsed.sort).toBe("likes");
     expect(parsed.items.map(i => i.cid)).toEqual([1, 2]);
     expect(parsed.items[0]).toMatchObject({ like_num: 9, comment_num: 2 });
@@ -844,9 +965,7 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
   });
 
   test("site_url:从 informations.siteUrl 下发并剥尾斜杠", async () => {
-    sharedFake.on("informations", "findMany", async () => [
-      { key: "siteUrl", value: "https://blog.example/" },
-    ]);
+    sharedFake.on("informations", "findMany", async () => [{ key: "siteUrl", value: "https://blog.example/" }]);
     sharedFake.on("contents", "findMany", async () => []);
     const { text } = await invoke("list_recent_contents", {});
     const parsed = JSON.parse(text) as { site_url: string; count: number };
@@ -857,8 +976,13 @@ describe("内容工具增强(第三轮:分页/续读/新工具/site_url)", () =>
 
 describe("内容工具增强(第四轮:slug/独立页面/命中摘录/配图)", () => {
   const baseRow = (overrides: Record<string, unknown> = {}) => ({
-    cid: 1, title: "T", desc: "d", slug: "t", content: "body",
-    create_time: new Date("2026-01-01"), update_time: new Date("2026-01-02"),
+    cid: 1,
+    title: "T",
+    desc: "d",
+    slug: "t",
+    content: "body",
+    create_time: new Date("2026-01-01"),
+    update_time: new Date("2026-01-02"),
     user: { nickname: "棋", name: "admin" },
     contentrelations: [{ metas: { slug: "tech", type: "category" } }],
     ...overrides,
@@ -909,8 +1033,25 @@ describe("内容工具增强(第四轮:slug/独立页面/命中摘录/配图)", 
 
   test("search_content:正文命中给 match_excerpt，仅标题命中不给", async () => {
     sharedFake.on("contents", "findMany", async () => [
-      { cid: 1, title: "命中标题", desc: "", slug: "a", create_time: new Date("2026-01-01"), _count: { comments: 0, likes: 0 }, contentrelations: [{ metas: { slug: "tech" } }] },
-      { cid: 2, title: "别的", desc: "", slug: "b", content: `前缀${"x".repeat(50)}关键词后缀`, create_time: new Date("2026-01-02"), _count: { comments: 0, likes: 0 }, contentrelations: [{ metas: { slug: "tech" } }] },
+      {
+        cid: 1,
+        title: "命中标题",
+        desc: "",
+        slug: "a",
+        create_time: new Date("2026-01-01"),
+        _count: { comments: 0, likes: 0 },
+        contentrelations: [{ metas: { slug: "tech" } }],
+      },
+      {
+        cid: 2,
+        title: "别的",
+        desc: "",
+        slug: "b",
+        content: `前缀${"x".repeat(50)}关键词后缀`,
+        create_time: new Date("2026-01-02"),
+        _count: { comments: 0, likes: 0 },
+        contentrelations: [{ metas: { slug: "tech" } }],
+      },
     ]);
     const { text } = await invoke("search_content", { q: "关键词" });
     const parsed = JSON.parse(text) as { items: Array<{ cid: number; match_excerpt?: string }> };
@@ -920,13 +1061,18 @@ describe("内容工具增强(第四轮:slug/独立页面/命中摘录/配图)", 
 
   test("list_content_images:封面 + 图片附件合并，type 过滤进 where，未命中报错", async () => {
     let capturedAttWhere: Record<string, unknown> | undefined;
-    sharedFake.on("contents", "findFirst", async () => ({ covers: JSON.stringify([{ url: "/imgs/c1.jpg", title: "封面一" }]) }));
+    sharedFake.on("contents", "findFirst", async () => ({
+      covers: JSON.stringify([{ url: "/imgs/c1.jpg", title: "封面一" }]),
+    }));
     sharedFake.on("attachments", "findMany", async ({ where }: { where?: Record<string, unknown> }) => {
       capturedAttWhere = where;
       return [{ aid: 1, title: "图A", url: "/uploads/a.png", metadata: { width: 800, height: 600, format: "png" } }];
     });
     const { text } = await invoke("list_content_images", { cid: 1 });
-    const parsed = JSON.parse(text) as { count: number; items: Array<{ url: string; source: string; desc?: string; width?: number }> };
+    const parsed = JSON.parse(text) as {
+      count: number;
+      items: Array<{ url: string; source: string; desc?: string; width?: number }>;
+    };
     expect(parsed.count).toBe(2);
     expect(parsed.items[0]).toMatchObject({ url: "/imgs/c1.jpg", source: "cover", desc: "封面一" });
     expect(parsed.items[1]).toMatchObject({ url: "/uploads/a.png", source: "attachment", width: 800 });

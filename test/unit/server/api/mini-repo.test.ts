@@ -9,7 +9,10 @@ import "#test/helpers/nitro-globals";
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-interface FetchCall { url: string; opts: { headers?: Record<string, string>; redirect?: string } }
+interface FetchCall {
+  url: string;
+  opts: { headers?: Record<string, string>; redirect?: string };
+}
 const fetchCalls: FetchCall[] = [];
 
 beforeEach(() => {
@@ -76,17 +79,25 @@ describe("mini/repo:get 参数校验", () => {
     // 模拟重复参数:platform 是数组
     const event = {
       method: "GET",
-      node: { req: { method: "GET", url: "/x", headers: {} }, res: { setHeader() {}, getHeader: () => undefined, getHeaders: () => ({}) } },
+      node: {
+        req: { method: "GET", url: "/x", headers: {} },
+        res: { setHeader() {}, getHeader: () => undefined, getHeaders: () => ({}) },
+      },
       query: { platform: ["github", "gitee"], owner: "o", repo: "r" },
       context: { query: { platform: ["github", "gitee"], owner: "o", repo: "r" } },
     };
-    await expect((repoHandler as (e: never) => Promise<unknown>)(event as never)).rejects.toMatchObject({ statusCode: 400 });
+    await expect((repoHandler as (e: never) => Promise<unknown>)(event as never)).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });
 
 describe("mini/repo:get 代理与归一化", () => {
   test("platform=github → 调 api.github.com,带 User-Agent,redirect='error'(防 SSRF)", async () => {
-    const res = await callRepo({ platform: "github", owner: "facebook", repo: "react" }) as { success: boolean; data: { fullName: string; stars: number; forks: number; isPrivate: boolean; url: string } };
+    const res = (await callRepo({ platform: "github", owner: "facebook", repo: "react" })) as {
+      success: boolean;
+      data: { fullName: string; stars: number; forks: number; isPrivate: boolean; url: string };
+    };
     expect(res.success).toBe(true);
     expect(res.data.fullName).toBe("owner/repo");
     expect(res.data.stars).toBe(100);
@@ -101,7 +112,7 @@ describe("mini/repo:get 代理与归一化", () => {
   });
 
   test("platform=gitee → 调 gitee.com/api/v5", async () => {
-    const res = await callRepo({ platform: "gitee", owner: "owner", repo: "repo" }) as { data: { url: string } };
+    const res = (await callRepo({ platform: "gitee", owner: "owner", repo: "repo" })) as { data: { url: string } };
     expect(res.data.url).toBe("https://gitee.com/owner/repo");
     expect(fetchCalls[0]!.url).toBe("https://gitee.com/api/v5/repos/owner/repo");
   });
@@ -116,7 +127,16 @@ describe("mini/repo:get 代理与归一化", () => {
       forks_count: undefined,
       private: undefined,
     })) as unknown as typeof globalThis.$fetch;
-    const res = await callRepo({ platform: "github", owner: "o", repo: "r" }) as { data: { fullName: string; description: string; language: string; stars: number; forks: number; isPrivate: boolean } };
+    const res = (await callRepo({ platform: "github", owner: "o", repo: "r" })) as {
+      data: {
+        fullName: string;
+        description: string;
+        language: string;
+        stars: number;
+        forks: number;
+        isPrivate: boolean;
+      };
+    };
     expect(res.data.fullName).toBe("o/r");
     expect(res.data.description).toBe("");
     expect(res.data.language).toBe("");
@@ -133,7 +153,9 @@ describe("mini/repo:get 代理与归一化", () => {
 
 describe("mini/repo:get 上游错误", () => {
   test("上游 fetch 抛错 → 502 '获取仓库信息失败'", async () => {
-    globalThis.$fetch = (async () => { throw new Error("upstream 500"); }) as unknown as typeof globalThis.$fetch;
+    globalThis.$fetch = (async () => {
+      throw new Error("upstream 500");
+    }) as unknown as typeof globalThis.$fetch;
     const origErr = console.error;
     console.error = () => {};
     try {

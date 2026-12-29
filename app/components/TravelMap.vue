@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {loadAmap, resolveAmapClientConfig} from "~/utils/amap-loader";
+import { loadAmap, resolveAmapClientConfig } from "~/utils/amap-loader";
 import { parseEmojiContent } from "~/utils/emoji";
 import type {
   AMapClusterEvent,
@@ -11,7 +11,7 @@ import type {
   LngLatTuple,
   MapPoint,
   Place,
-  Reader
+  Reader,
 } from "~/types/components/map";
 
 const props = defineProps<{
@@ -107,7 +107,7 @@ function collectClusterLngLats(clusterData: unknown[]): LngLatTuple[] {
     const hasLnglat = point && typeof point === "object" && "lnglat" in point;
     let lnglatInput: LngLatInput | null | undefined = point as LngLatInput | null | undefined;
     if (hasLnglat) {
-      lnglatInput = (point as { lnglat?: LngLatInput }).lnglat ?? point as LngLatInput;
+      lnglatInput = (point as { lnglat?: LngLatInput }).lnglat ?? (point as LngLatInput);
     }
     const lnglat = normalizeLngLat(lnglatInput);
     if (lnglat) lnglats.push(lnglat);
@@ -136,7 +136,7 @@ function collectClusterPoints(clusterData: unknown[]): { id?: number; lnglat: Ln
     const hasLnglat = point && typeof point === "object" && "lnglat" in point;
     let lnglatInput: LngLatInput | null | undefined = point as LngLatInput | null | undefined;
     if (hasLnglat) {
-      lnglatInput = (point as { lnglat?: LngLatInput }).lnglat ?? point as LngLatInput;
+      lnglatInput = (point as { lnglat?: LngLatInput }).lnglat ?? (point as LngLatInput);
     }
     out.push({
       ...(Number.isFinite(id) ? { id } : {}),
@@ -277,7 +277,9 @@ function buildBlogCard(place: Place) {
     ? `<img src="${avatarSrc}" alt="" class="no-img-loading" style="width:44px;height:44px;border-radius:9999px;object-fit:cover;border:2px solid rgba(148,163,184,.45);flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><div style="width:44px;height:44px;border-radius:9999px;display:none;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:18px;flex-shrink:0;">${initial}</div>`
     : `<div style="width:44px;height:44px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:18px;flex-shrink:0;">${initial}</div>`;
   const meta = serverMetaText(place);
-  const metaHtml = meta ? `<span class="travel-info-desc" style="font-size:11px;font-weight:400;margin-left:6px;">${escapeHtml(meta)}</span>` : "";
+  const metaHtml = meta
+    ? `<span class="travel-info-desc" style="font-size:11px;font-weight:400;margin-left:6px;">${escapeHtml(meta)}</span>`
+    : "";
   return `<div class="travel-info" style="position:relative;min-width:240px;max-width:360px;border-radius:12px;overflow:visible;box-shadow:0 10px 30px rgba(0,0,0,.2)">
     <div style="padding:12px;padding-left:40px;display:flex;gap:10px;align-items:center;">
       ${avatar}
@@ -306,7 +308,9 @@ function blogEntryHtml(p: Place) {
     ? `<img src="${avatarSrc}" alt="" class="no-img-loading" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="${common}object-fit:cover;" /><span style="${common}display:none;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:11px;">${initial}</span>`
     : `<span style="${common}display:flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:11px;">${initial}</span>`;
   const meta = serverMetaText(p);
-  const metaHtml = meta ? `<span class="travel-info-desc" style="font-size:11px;font-weight:400;margin-left:4px;">${escapeHtml(meta)}</span>` : "";
+  const metaHtml = meta
+    ? `<span class="travel-info-desc" style="font-size:11px;font-weight:400;margin-left:4px;">${escapeHtml(meta)}</span>`
+    : "";
   return `<a href="${escapeHtml(href)}" class="travel-info-link" style="display:flex;align-items:center;gap:3px;font-size:13px;text-decoration:none;font-weight:500;padding:4px 0;">${avatar}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}${metaHtml}</span></a>`;
 }
 
@@ -589,7 +593,12 @@ function createCluster(points: MapPoint[]) {
       if (!hasReaders) {
         if (place0?.cover) {
           const markerElement = travelMarkerElement(place0);
-          applyMarkerElement(context.marker, markerElement.key, markerElement.element, new amap.Pixel(-TRAVEL_MARKER_SIZE / 2, -TRAVEL_MARKER_SIZE / 2));
+          applyMarkerElement(
+            context.marker,
+            markerElement.key,
+            markerElement.element,
+            new amap.Pixel(-TRAVEL_MARKER_SIZE / 2, -TRAVEL_MARKER_SIZE / 2),
+          );
         } else {
           applyMarker(context.marker, singleDotHtml(), new amap.Pixel(-SINGLE_DOT_SIZE / 2, -SINGLE_DOT_SIZE / 2));
         }
@@ -606,7 +615,12 @@ function createCluster(points: MapPoint[]) {
         // 这里复用同一个 DOM 元素，避免高德缩放重建 marker 实例时 setContent(string) 重新解析 <img>。
         const reader = place0?.readers?.[0] ?? null;
         const markerElement = readerMarkerElement(place0?.id ?? 0, reader);
-        applyMarkerElement(context.marker, markerElement.key, markerElement.element, new amap.Pixel(-VISITOR_AVATAR_SIZE / 2, -VISITOR_AVATAR_SIZE / 2));
+        applyMarkerElement(
+          context.marker,
+          markerElement.key,
+          markerElement.element,
+          new amap.Pixel(-VISITOR_AVATAR_SIZE / 2, -VISITOR_AVATAR_SIZE / 2),
+        );
       }
     },
   });
@@ -620,7 +634,7 @@ function createCluster(points: MapPoint[]) {
         const hasLnglat = d && typeof d === "object" && "lnglat" in d;
         let lnglatInput: LngLatInput | null | undefined = d as LngLatInput | null | undefined;
         if (hasLnglat) {
-          lnglatInput = (d as { lnglat?: LngLatInput }).lnglat ?? d as LngLatInput;
+          lnglatInput = (d as { lnglat?: LngLatInput }).lnglat ?? (d as LngLatInput);
         }
         const lnglat = normalizeLngLat(lnglatInput);
         const rawId = (d as { id?: unknown })?.id ?? (d as { place?: Place })?.place?.id;
@@ -883,7 +897,7 @@ onUnmounted(() => {
   <!-- 不再自绘居中遮罩：加载/失败状态经 loading-change / error-change 上报 map.vue，
        由右下角状态行小字展示。容器底色在瓦片渲染前可见，视觉无跳变。 -->
   <div class="relative h-full w-full">
-    <div id="travel-map" class="h-full w-full bg-gray-100 dark:bg-gray-900"/>
+    <div id="travel-map" class="h-full w-full bg-gray-100 dark:bg-gray-900" />
   </div>
 </template>
 

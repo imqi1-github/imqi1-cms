@@ -8,7 +8,7 @@ const fakePrisma = await import("#test/helpers/fake-prisma");
 // travels 表假件
 const travelRows: Array<Record<string, unknown>> = [];
 const travelCreates: Array<Record<string, unknown>> = [];
-const travelUpdates: Array<{ id: number, data: Record<string, unknown> }> = [];
+const travelUpdates: Array<{ id: number; data: Record<string, unknown> }> = [];
 const travelDeletes: number[] = [];
 const contentTravelCreates: Array<Record<string, unknown>> = [];
 
@@ -19,9 +19,12 @@ fakePrisma.sharedFake.on("travels", "create", async ({ data }: { data: Record<st
   travelRows.push(row);
   return { ...row };
 });
-fakePrisma.sharedFake.on("travels", "findUnique", async ({ where }: { where: { id: number } }) =>
-  travelRows.find(r => r.id === where.id) ?? null);
-fakePrisma.sharedFake.on("travels", "update", async ({ where, data }: { where: { id: number }, data: Record<string, unknown> }) => {
+fakePrisma.sharedFake.on(
+  "travels",
+  "findUnique",
+  async ({ where }: { where: { id: number } }) => travelRows.find(r => r.id === where.id) ?? null,
+);
+fakePrisma.sharedFake.on("travels", "update", async ({ where, data }: { where: { id: number }; data: Record<string, unknown> }) => {
   const row = travelRows.find(r => r.id === where.id);
   if (!row) throw Object.assign(new Error("P2025"), { code: "P2025" });
   travelUpdates.push({ id: where.id, data });
@@ -60,75 +63,91 @@ beforeEach(() => {
 
 describe("travels.post(创建地点)", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(createHandler, {
-      method: "POST",
-      cookie: CSRF_COOKIE,
-      body: { name: "x", longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(createHandler, {
+        method: "POST",
+        cookie: CSRF_COOKIE,
+        body: { name: "x", longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("CSRF 缺失 → 403", async () => {
-    await expect(callAdmin(createHandler, {
-      method: "POST",
-      body: { name: "x", longitude: 0, latitude: 0 },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(createHandler, {
+        method: "POST",
+        body: { name: "x", longitude: 0, latitude: 0 },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("name 空字符串 → 400", async () => {
-    await expect(callAdmin(createHandler, {
-      method: "POST",
-      body: { name: "", longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "名称不能为空" });
+    await expect(
+      callAdmin(createHandler, {
+        method: "POST",
+        body: { name: "", longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "名称不能为空" });
   });
 
   test("name 非字符串 → 400", async () => {
-    await expect(callAdmin(createHandler, {
-      method: "POST",
-      body: { name: 123, longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(createHandler, {
+        method: "POST",
+        body: { name: 123, longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("经纬度缺失 → 400", async () => {
-    await expect(callAdmin(createHandler, {
-      method: "POST",
-      body: { name: "x", csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toThrow(/经纬度/);
+    await expect(
+      callAdmin(createHandler, {
+        method: "POST",
+        body: { name: "x", csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toThrow(/经纬度/);
   });
 
   test("经纬度非数字 → 400", async () => {
-    await expect(callAdmin(createHandler, {
-      method: "POST",
-      body: { name: "x", longitude: "abc", latitude: 0, csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toThrow(/经纬度/);
+    await expect(
+      callAdmin(createHandler, {
+        method: "POST",
+        body: { name: "x", longitude: "abc", latitude: 0, csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toThrow(/经纬度/);
   });
 
   test("经纬度越界 → 400", async () => {
-    await expect(callAdmin(createHandler, {
-      method: "POST",
-      body: { name: "x", longitude: 200, latitude: 0, csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toThrow(/范围/);
+    await expect(
+      callAdmin(createHandler, {
+        method: "POST",
+        body: { name: "x", longitude: 200, latitude: 0, csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toThrow(/范围/);
   });
 
   test("sort 浮点 → 400(Int 字段)", async () => {
-    await expect(callAdmin(createHandler, {
-      method: "POST",
-      body: { name: "x", longitude: 0, latitude: 0, sort: 3.5, csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toThrow(/参数格式/);
+    await expect(
+      callAdmin(createHandler, {
+        method: "POST",
+        body: { name: "x", longitude: 0, latitude: 0, sort: 3.5, csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toThrow(/参数格式/);
   });
 
   test("成功:基础必填字段 → 返回 { success: true }", async () => {
-    const r = await callAdmin(createHandler, {
+    const r = (await callAdmin(createHandler, {
       method: "POST",
       body: { name: "新地点", longitude: 100, latitude: 30, csrfToken: CSRF_TOKEN },
       cookie: await cookie(),
-    }) as { success: boolean };
+    })) as { success: boolean };
     expect(r.success).toBe(true);
     expect(travelCreates).toHaveLength(1);
   });
@@ -159,31 +178,37 @@ describe("travels.post(创建地点)", () => {
     fakePrisma.sharedFake.on("contenttravels", "createMany", async () => {
       throw Object.assign(new Error("FK"), { code: "P2003" });
     });
-    await expect(callAdmin(createHandler, {
-      method: "POST",
-      body: { name: "x", longitude: 0, latitude: 0, cids: [999], csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(createHandler, {
+        method: "POST",
+        body: { name: "x", longitude: 0, latitude: 0, cids: [999], csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 });
 
 describe("travels/[id].put", () => {
   test("非法 id → 400", async () => {
-    await expect(callAdmin(putHandler, {
-      method: "PUT",
-      params: { id: "abc" },
-      body: { name: "x", longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(putHandler, {
+        method: "PUT",
+        params: { id: "abc" },
+        body: { name: "x", longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("id 不存在 → 404", async () => {
-    await expect(callAdmin(putHandler, {
-      method: "PUT",
-      params: { id: "999" },
-      body: { name: "x", longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(putHandler, {
+        method: "PUT",
+        params: { id: "999" },
+        body: { name: "x", longitude: 0, latitude: 0, csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("成功更新", async () => {
@@ -200,29 +225,33 @@ describe("travels/[id].put", () => {
 
 describe("travels/[id].delete", () => {
   test("CSRF header 缺失 → 403", async () => {
-    await expect(callAdmin(deleteHandler, {
-      method: "DELETE",
-      params: { id: "1" },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(deleteHandler, {
+        method: "DELETE",
+        params: { id: "1" },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("id 不存在 → 404", async () => {
-    await expect(callAdmin(deleteHandler, {
-      method: "DELETE",
-      params: { id: "999" },
-      cookie: await cookie(),
-      headers: { [CSRF_HEADER]: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(deleteHandler, {
+        method: "DELETE",
+        params: { id: "999" },
+        cookie: await cookie(),
+        headers: { [CSRF_HEADER]: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("成功删除", async () => {
-    const r = await callAdmin(deleteHandler, {
+    const r = (await callAdmin(deleteHandler, {
       method: "DELETE",
       params: { id: "1" },
       cookie: await cookie(),
       headers: { [CSRF_HEADER]: CSRF_TOKEN },
-    }) as { success: boolean };
+    })) as { success: boolean };
     expect(r.success).toBe(true);
     expect(travelDeletes).toEqual([1]);
   });

@@ -55,7 +55,10 @@ export function isPrivateIp(ip: string): boolean {
     const tail = groups[1] ? groups[1].split(":") : [];
     const missing = 8 - head.length - tail.length;
     if (missing < 0) return false;
-    const parts = head.concat(new Array(missing).fill("0")).concat(tail).map(x => parseInt(x || "0", 16));
+    const parts = head
+      .concat(new Array(missing).fill("0"))
+      .concat(tail)
+      .map(x => parseInt(x || "0", 16));
     if (parts.length !== 8) return false;
     const a = parts[0] ?? 0;
     const allZero = parts.every(x => x === 0);
@@ -137,7 +140,8 @@ export async function fetchText(
 ): Promise<FetchResult> {
   const timeoutMs = options.timeoutMs ?? 15000;
   const maxRedirects = options.maxRedirects ?? 5;
-  const userAgent = options.userAgent ?? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+  const userAgent =
+    options.userAgent ?? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
   let current = rawUrl;
 
   for (let hop = 0; hop <= maxRedirects; hop++) {
@@ -145,7 +149,14 @@ export async function fetchText(
     try {
       url = await assertPublicUrl(current);
     } catch (error) {
-      return { ok: false, status: 0, finalUrl: current, text: "", contentType: "", error: error instanceof Error ? error.message : String(error) };
+      return {
+        ok: false,
+        status: 0,
+        finalUrl: current,
+        text: "",
+        contentType: "",
+        error: error instanceof Error ? error.message : String(error),
+      };
     }
 
     const controller = new AbortController();
@@ -154,13 +165,24 @@ export async function fetchText(
       const response = await fetch(url.href, {
         redirect: "manual",
         signal: controller.signal,
-        headers: { "User-Agent": userAgent, Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "zh-CN,zh;q=0.9" },
+        headers: {
+          "User-Agent": userAgent,
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "zh-CN,zh;q=0.9",
+        },
       });
       const status = response.status;
       const location = response.headers.get("location");
       if (status >= 300 && status < 400 && location) {
         if (hop >= maxRedirects) {
-          return { ok: false, status, finalUrl: url.href, text: "", contentType: "", error: `重定向超过 ${maxRedirects} 跳` };
+          return {
+            ok: false,
+            status,
+            finalUrl: url.href,
+            text: "",
+            contentType: "",
+            error: `重定向超过 ${maxRedirects} 跳`,
+          };
         }
         let next: string;
         try {
@@ -176,8 +198,19 @@ export async function fetchText(
       }
       const contentType = response.headers.get("content-type") ?? "";
       const buf = new Uint8Array(await response.arrayBuffer());
-      const text = decodeBody(buf, contentType, buf.slice(0, 2048).reduce((s, b) => s + String.fromCharCode(b), ""));
-      return { ok: response.ok, status, finalUrl: url.href, text, contentType, error: response.ok ? null : `HTTP ${status}` };
+      const text = decodeBody(
+        buf,
+        contentType,
+        buf.slice(0, 2048).reduce((s, b) => s + String.fromCharCode(b), ""),
+      );
+      return {
+        ok: response.ok,
+        status,
+        finalUrl: url.href,
+        text,
+        contentType,
+        error: response.ok ? null : `HTTP ${status}`,
+      };
     } catch (error) {
       const message = error instanceof Error ? (error.name === "AbortError" ? "请求超时" : error.message) : String(error);
       return { ok: false, status: 0, finalUrl: current, text: "", contentType: "", error: message };
@@ -198,7 +231,7 @@ export function stripHtml(html: string): string {
     .replace(/&nbsp;/gi, " ")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, "\"")
+    .replace(/&quot;/gi, '"')
     .replace(/&#0?39;|&apos;/gi, "'")
     .replace(/&amp;/gi, "&")
     .replace(/&#(\d+);/g, (_m, code: string) => String.fromCodePoint(Number(code)))
@@ -276,7 +309,10 @@ const FRIEND_SECTION_RE = /友链|友情链接|推友|朋友圈|博客圈|友链
  *
  * 正则级 HTML 手术，边界不完美，但只影响送审文本、不影响站点本身。
  */
-export function maskThirdParty(html: string, baseUrl: string): { html: string; offsiteLinks: number; friendSections: number; commentBlocks: number } {
+export function maskThirdParty(
+  html: string,
+  baseUrl: string,
+): { html: string; offsiteLinks: number; friendSections: number; commentBlocks: number } {
   const baseDomain = domainOf(baseUrl);
   let offsiteLinks = 0;
   let friendSections = 0;
@@ -329,7 +365,6 @@ export function maskThirdParty(html: string, baseUrl: string): { html: string; o
 
   return { html: masked, offsiteLinks, friendSections, commentBlocks };
 }
-
 
 /** 抽取页面指向的站外域名（外链面：友链互导 / 导流落地页的入口）。 */
 export function extractOutboundDomains(html: string, baseUrl: string, limit: number): string[] {
@@ -401,11 +436,7 @@ export async function writeText(path: string, content: string): Promise<void> {
 }
 
 /** 并发执行任务，限制同时进行的数量。 */
-export async function mapWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  worker: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
+export async function mapWithConcurrency<T, R>(items: T[], limit: number, worker: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
   let cursor = 0;
   const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {

@@ -90,7 +90,12 @@ async function getCosDomain(existingConfig?: CosConfig | null): Promise<{ source
 
 // URL编码函数
 function urlEncode(str: string): string {
-  return encodeURIComponent(str).replace(/!/g, "%21").replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\*/g, "%2A");
+  return encodeURIComponent(str)
+    .replace(/!/g, "%21")
+    .replace(/'/g, "%27")
+    .replace(/\(/g, "%28")
+    .replace(/\)/g, "%29")
+    .replace(/\*/g, "%2A");
 }
 
 // 生成腾讯云COS签名（官方算法）
@@ -162,7 +167,12 @@ function generateSignature(method: string, path: string, headers: Record<string,
 }
 
 // 上传文件到COS
-export async function uploadToCOS(fileBuffer: Buffer, fileName: string, contentType: string, imageSuffix?: string): Promise<CosUploadResult> {
+export async function uploadToCOS(
+  fileBuffer: Buffer,
+  fileName: string,
+  contentType: string,
+  imageSuffix?: string,
+): Promise<CosUploadResult> {
   try {
     // 只读一次配置与域名：原 validateCosConfig→getCosConfig→getCosDomain 会在单次上传重复查库
     const config = await getCosConfig();

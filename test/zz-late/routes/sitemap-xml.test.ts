@@ -40,7 +40,19 @@ describe("routes/sitemap.xml.get:结构", () => {
     sharedFake.on("metas", "findMany", async () => []);
     const xml = (await sitemapHandler(ev())) as unknown as string;
     expect(xml).toMatch(/xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9"/);
-    for (const path of ["/", "/search", "/messages", "/links", "/map", "/about", "/agreement", "/changelogs", "/subscribes", "/feed", "/archiving"]) {
+    for (const path of [
+      "/",
+      "/search",
+      "/messages",
+      "/links",
+      "/map",
+      "/about",
+      "/agreement",
+      "/changelogs",
+      "/subscribes",
+      "/feed",
+      "/archiving",
+    ]) {
       expect(xml).toContain(`<loc>https://example.com${path}</loc>`);
     }
   });
@@ -49,27 +61,29 @@ describe("routes/sitemap.xml.get:结构", () => {
     seedSite("https://example.com");
     sharedFake.on("metas", "findMany", async () => []);
     sharedFake.on("contents", "findMany", async ({ where }: { where: { type?: number } }) => {
-      if (where.type === 0) return [
-        { slug: "with-cat", update_time: new Date("2026-04-01"), contentrelations: [{ metas: { slug: "note" } }] },
-        { slug: "no-cat", update_time: new Date("2026-04-02"), contentrelations: [] },
-        { slug: "", update_time: new Date(), contentrelations: [] }, // 跳过空 slug
-      ];
+      if (where.type === 0)
+        return [
+          { slug: "with-cat", update_time: new Date("2026-04-01"), contentrelations: [{ metas: { slug: "note" } }] },
+          { slug: "no-cat", update_time: new Date("2026-04-02"), contentrelations: [] },
+          { slug: "", update_time: new Date(), contentrelations: [] }, // 跳过空 slug
+        ];
       return [];
     });
     const xml = (await sitemapHandler(ev())) as unknown as string;
     expect(xml).toContain("<loc>https://example.com/content/note/with-cat</loc>");
     expect(xml).toContain("<loc>https://example.com/content/uncategorized/no-cat</loc>");
-    expect(xml).not.toContain("/content/uncategorized/\">"); // 空 slug 不应出现
+    expect(xml).not.toContain('/content/uncategorized/">'); // 空 slug 不应出现
   });
 
   test("页面 slug 与硬编码静态路由冲突 → 跳过(避免重复 <loc>)", async () => {
     seedSite("https://example.com");
     sharedFake.on("metas", "findMany", async () => []);
     sharedFake.on("contents", "findMany", async ({ where }: { where: { type?: number } }) => {
-      if (where.type === 1) return [
-        { slug: "messages", update_time: new Date() }, // 与硬编码冲突 → 跳
-        { slug: "my-page", update_time: new Date() }, // 不冲突 → 出
-      ];
+      if (where.type === 1)
+        return [
+          { slug: "messages", update_time: new Date() }, // 与硬编码冲突 → 跳
+          { slug: "my-page", update_time: new Date() }, // 不冲突 → 出
+        ];
       return [];
     });
     const xml = (await sitemapHandler(ev())) as unknown as string;
@@ -105,13 +119,17 @@ describe("routes/sitemap.xml.get:响应头与异常", () => {
 
   test("DB 异常 → 500", async () => {
     seedSite("https://example.com");
-    sharedFake.on("contents", "findMany", async () => { throw new Error("db down"); });
+    sharedFake.on("contents", "findMany", async () => {
+      throw new Error("db down");
+    });
     await expect(sitemapHandler(ev())).rejects.toMatchObject({ statusCode: 500 });
   });
 
   test("已带 statusCode 的错误原样上抛(非通用 500 盖掉)", async () => {
     // getSiteSettings 内置 try/catch 会吞错,这里改从 contents.findMany 抛,触发外层 catch
-    sharedFake.on("contents", "findMany", async () => { throw Object.assign(new Error("teapot"), { statusCode: 418 }); });
+    sharedFake.on("contents", "findMany", async () => {
+      throw Object.assign(new Error("teapot"), { statusCode: 418 });
+    });
     await expect(sitemapHandler(ev())).rejects.toMatchObject({ statusCode: 418 });
   });
 });

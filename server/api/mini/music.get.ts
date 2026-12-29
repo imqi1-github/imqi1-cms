@@ -45,7 +45,11 @@ const RESOLVE_BATCH = 5;
 
 // 解析单首歌曲的真实 url/pic/lrc；音频地址无效则返回 null（该首丢弃）。
 async function resolveSong(
-  api: { url: (id: string) => Promise<string>; pic: (id: string) => Promise<string>; lyric: (id: string) => Promise<string> },
+  api: {
+    url: (id: string) => Promise<string>;
+    pic: (id: string) => Promise<string>;
+    lyric: (id: string) => Promise<string>;
+  },
   song: MetingSong,
 ): Promise<MiniMusic | null> {
   const [urlRaw, picRaw, lrcRaw] = await Promise.all([

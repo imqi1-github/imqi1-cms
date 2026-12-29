@@ -31,7 +31,7 @@ async function foregroundAppWindows(): Promise<ForegroundApp> {
   const script = [
     // PowerShell 5.1 默认按系统 ANSI 输出中文，Node 按 UTF-8 解码会变乱码
     "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;",
-    "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; using System.Text; public class Fg { [DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); [DllImport(\"user32.dll\")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid); [DllImport(\"user32.dll\", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count); }';",
+    'Add-Type -TypeDefinition \'using System; using System.Runtime.InteropServices; using System.Text; public class Fg { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count); }\';',
     "$h = [Fg]::GetForegroundWindow(); $procId = 0; [void][Fg]::GetWindowThreadProcessId($h, [ref]$procId); $proc = $null; try { $proc = Get-Process -Id $procId } catch { }; $name = ''; $path = ''; if ($proc) { $name = $proc.ProcessName; try { $path = $proc.Path } catch { } }; $sb = New-Object System.Text.StringBuilder 512; [void][Fg]::GetWindowText($h, $sb, 512);",
     // 地址栏只在无障碍树里；限制深度并跳过页面 Document，避免遍历整个网页
     "$url = '';",

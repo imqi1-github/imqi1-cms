@@ -1,2 +1,10 @@
 [test]
 preload = ["./test/helpers/bun-preload.ts"]
+
+[fmt]
+printWidth = 140
+semi = true
+singleQuote = false
+arrowParens = "avoid"
+trailingComma = "all"
+ignorePatterns = ["**/*.md", "mini/**", "public/**", "test/.tmp/**"]

@@ -32,7 +32,17 @@ afterEach(() => {
   console.warn = origWarn;
 });
 
-function setLayout(el: HTMLElement, layout: { clientHeight: number; scrollHeight: number; clientWidth: number; scrollWidth: number; scrollTop?: number; scrollLeft?: number }) {
+function setLayout(
+  el: HTMLElement,
+  layout: {
+    clientHeight: number;
+    scrollHeight: number;
+    clientWidth: number;
+    scrollWidth: number;
+    scrollTop?: number;
+    scrollLeft?: number;
+  },
+) {
   Object.defineProperty(el, "clientHeight", { configurable: true, value: layout.clientHeight });
   Object.defineProperty(el, "scrollHeight", { configurable: true, value: layout.scrollHeight });
   Object.defineProperty(el, "clientWidth", { configurable: true, value: layout.clientWidth });
@@ -102,7 +112,13 @@ describe("useScrollFadeMask y 轴默认行为", () => {
 describe("useScrollFadeMask x 轴", () => {
   test("水平方向:scrollLeft=中间 → 走 x 轴", () => {
     const div = win.document.createElement("div");
-    setLayout(libEl(div), { clientHeight: 100, scrollHeight: 100, clientWidth: 100, scrollWidth: 500, scrollLeft: 200 });
+    setLayout(libEl(div), {
+      clientHeight: 100,
+      scrollHeight: 100,
+      clientWidth: 100,
+      scrollWidth: 500,
+      scrollLeft: 200,
+    });
     win.document.body.appendChild(div);
     const el = ref<HTMLElement | null>(libEl(div));
     const { atStart, atEnd } = useScrollFadeMask(el, "x");
@@ -122,7 +138,13 @@ describe("useScrollFadeMask x 轴", () => {
 
   test("水平方向:scrollLeft=最大 → atEnd=true", () => {
     const div = win.document.createElement("div");
-    setLayout(libEl(div), { clientHeight: 100, scrollHeight: 100, clientWidth: 100, scrollWidth: 500, scrollLeft: 400 });
+    setLayout(libEl(div), {
+      clientHeight: 100,
+      scrollHeight: 100,
+      clientWidth: 100,
+      scrollWidth: 500,
+      scrollLeft: 400,
+    });
     win.document.body.appendChild(div);
     const el = ref<HTMLElement | null>(libEl(div));
     const { atStart, atEnd } = useScrollFadeMask(el, "x");

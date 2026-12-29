@@ -77,9 +77,9 @@ export function useScrollbarTheme() {
   // 才能解析 system/auto 这类透传到 OS 系统色的偏好，并保持与全站其它消费方一致）。
   watch(
     () => colorMode.value,
-    (newValue) => {
+    newValue => {
       updateScrollbarColor(newValue === "dark");
     },
-    { immediate: true }
+    { immediate: true },
   );
 }

@@ -9,7 +9,8 @@ mockSharedPrisma();
 // getAuditConfig 的读库假件
 let auditSettings: Record<string, string> = {};
 sharedFake.on("informations", "findMany", async ({ where }: { where: { key: { in: string[] } } }) =>
-  where.key.in.filter(k => auditSettings[k] !== undefined).map(k => ({ key: k, value: auditSettings[k] })));
+  where.key.in.filter(k => auditSettings[k] !== undefined).map(k => ({ key: k, value: auditSettings[k] })),
+);
 
 // 全局 fetch 替身:按 URL 分流 token/审核端点
 const ORIGINAL_FETCH = globalThis.fetch;

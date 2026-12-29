@@ -1,5 +1,5 @@
-import {prisma} from "#server/utils/prisma";
-import {getUser} from "#server/lib/auth";
+import { prisma } from "#server/utils/prisma";
+import { getUser } from "#server/lib/auth";
 
 export default defineEventHandler(async event => {
   // 验证用户登录

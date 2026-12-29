@@ -45,36 +45,38 @@ export default defineEventHandler(async () => {
     // 按年月分组
     // 用 UTC 口径（getUTCFullYear/getUTCMonth），与前端 formatDate 的 getUTC* 对齐，
     // 避免服务端(UTC)分组与客户端(本地时区)显示跨月/跨日错位
-    const grouped = contents.reduce((acc, content) => {
-      const date = new Date(content.create_time);
-      const year = date.getUTCFullYear();
-      const month = date.getUTCMonth() + 1;
-      const key = `${year}-${String(month).padStart(2, "0")}`;
+    const grouped = contents.reduce(
+      (acc, content) => {
+        const date = new Date(content.create_time);
+        const year = date.getUTCFullYear();
+        const month = date.getUTCMonth() + 1;
+        const key = `${year}-${String(month).padStart(2, "0")}`;
 
-      if (!acc[key]) {
-        acc[key] = {
-          year,
-          month,
-          contents: [],
-        };
-      }
+        if (!acc[key]) {
+          acc[key] = {
+            year,
+            month,
+            contents: [],
+          };
+        }
 
-      // 获取第一个分类的 slug
-      const categorySlug = content.contentrelations && content.contentrelations.length > 0
-        ? content.contentrelations[0]?.metas?.slug ?? null
-        : null;
+        // 获取第一个分类的 slug
+        const categorySlug =
+          content.contentrelations && content.contentrelations.length > 0 ? (content.contentrelations[0]?.metas?.slug ?? null) : null;
 
-      acc[key].contents.push({
-        cid: content.cid,
-        title: content.title,
-        slug: content.slug,
-        categorySlug,
-        like_num: content._count.likes,
-        createTime: content.create_time.toISOString(),
-      });
+        acc[key].contents.push({
+          cid: content.cid,
+          title: content.title,
+          slug: content.slug,
+          categorySlug,
+          like_num: content._count.likes,
+          createTime: content.create_time.toISOString(),
+        });
 
-      return acc;
-    }, {} as Record<string, ArchiveGroup>);
+        return acc;
+      },
+      {} as Record<string, ArchiveGroup>,
+    );
 
     // 转换为数组并按日期排序
     const sortedGroups = Object.values(grouped).sort((a, b) => {

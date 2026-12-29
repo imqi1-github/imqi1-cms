@@ -9,15 +9,7 @@
  */
 
 /** 更新类别（顺序也是后台/侧栏的展示顺序） */
-export const CHANGELOG_TYPES = [
-  "功能",
-  "优化",
-  "修复",
-  "删除",
-  "设计",
-  "新增",
-  "其他",
-] as const;
+export const CHANGELOG_TYPES = ["功能", "优化", "修复", "删除", "设计", "新增", "其他"] as const;
 
 export type ChangelogType = (typeof CHANGELOG_TYPES)[number];
 
@@ -37,10 +29,7 @@ export function isChangelogType(value: unknown): value is ChangelogType {
  * - icon：lucide 图标名
  * - label：徽标上显示的文字
  */
-export const CHANGELOG_META: Record<
-  ChangelogType,
-  { color: string; icon: string; label: string }
-> = {
+export const CHANGELOG_META: Record<ChangelogType, { color: string; icon: string; label: string }> = {
   功能: {
     color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400",
     icon: "lucide:sparkles",

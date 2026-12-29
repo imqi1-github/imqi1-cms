@@ -36,7 +36,7 @@ const expandedMonths = ref<Set<string>>(new Set());
 // 初始化：在数据加载完成后，将第一个月份设置为展开
 watch(
   () => data.value?.data?.groups,
-  (groups) => {
+  groups => {
     if (groups && groups.length > 0 && expandedMonths.value.size === 0) {
       // 只在第一次且当前没有展开的月份时，展开第一个（最新的）月份
       const firstGroup = groups[0];
@@ -45,7 +45,7 @@ watch(
       }
     }
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 // 切换月份展开/折叠状态
@@ -75,7 +75,7 @@ function isMonthExpanded(year: number, month: number): boolean {
 
     <!-- 加载状态 -->
     <div v-if="pending" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"/>
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
       <p class="ml-3 text-muted-foreground">加载中...</p>
     </div>
 
@@ -94,33 +94,39 @@ function isMonthExpanded(year: number, month: number): boolean {
         v-scroll-reveal
         data-glow
         class="border rounded-lg overflow-hidden"
-        :style="{ animationDelay: `${index * 50}ms` }">
+        :style="{ animationDelay: `${index * 50}ms` }"
+      >
         <!-- 月份标题 - 可点击 -->
         <button
           class="w-full px-4 py-3 flex items-center justify-between hover:bg-muted/50 transition-colors cursor-pointer"
-          @click="toggleMonth(group.year, group.month)">
+          @click="toggleMonth(group.year, group.month)"
+        >
           <div class="flex items-center gap-2">
             <Icon
               :name="isMonthExpanded(group.year, group.month) ? 'lucide:chevron-down' : 'lucide:chevron-right'"
               class="size-5 text-primary transition-transform duration-200"
-              :class="{ 'rotate-0': isMonthExpanded(group.year, group.month), '-rotate-90': !isMonthExpanded(group.year, group.month) }" />
+              :class="{
+                'rotate-0': isMonthExpanded(group.year, group.month),
+                '-rotate-90': !isMonthExpanded(group.year, group.month),
+              }"
+            />
             <Icon name="lucide:calendar" class="size-5 text-primary" />
             <span class="text-xl font-bold">{{ group.year }}年{{ group.month }}月</span>
             <span class="text-sm font-normal text-muted-foreground">({{ group.contents.length }} 篇)</span>
           </div>
           <Icon
             :name="isMonthExpanded(group.year, group.month) ? 'lucide:chevron-up' : 'lucide:chevron-down'"
-            class="size-4 text-muted-foreground transition-transform duration-200" />
+            class="size-4 text-muted-foreground transition-transform duration-200"
+          />
         </button>
 
         <!-- 文章列表 - 根据展开状态显示/隐藏 -->
-        <div
-          v-show="isMonthExpanded(group.year, group.month)"
-          class="px-4 pb-3 space-y-2">
+        <div v-show="isMonthExpanded(group.year, group.month)" class="px-4 pb-3 space-y-2">
           <div
             v-for="content in group.contents"
             :key="content.cid"
-            class="group flex items-center gap-3 py-2.5 px-4 rounded-lg hover:bg-muted/50 transition-colors">
+            class="group flex items-center gap-3 py-2.5 px-4 rounded-lg hover:bg-muted/50 transition-colors"
+          >
             <!-- 日期 -->
             <div class="text-sm text-muted-foreground w-16 shrink-0">
               {{ formatDate(content.createTime) }}
@@ -130,12 +136,11 @@ function isMonthExpanded(year: number, month: number): boolean {
             <NuxtLink
               v-if="content.slug"
               :to="`/content/${content.categorySlug || 'uncategorized'}/${content.slug}`"
-              class="flex-1 font-medium hover:text-primary transition-colors line-clamp-1">
+              class="flex-1 font-medium hover:text-primary transition-colors line-clamp-1"
+            >
               {{ content.title }}
             </NuxtLink>
-            <span
-              v-else
-              class="flex-1 font-medium line-clamp-1 text-muted-foreground cursor-default">
+            <span v-else class="flex-1 font-medium line-clamp-1 text-muted-foreground cursor-default">
               {{ content.title }}
             </span>
 
@@ -143,7 +148,8 @@ function isMonthExpanded(year: number, month: number): boolean {
             <span
               v-if="content.like_num > 0"
               v-tooltip="'点赞数'"
-              class="inline-flex items-center gap-0.5 text-xs text-rose-500/80 shrink-0 tabular-nums">
+              class="inline-flex items-center gap-0.5 text-xs text-rose-500/80 shrink-0 tabular-nums"
+            >
               <Icon name="ri:heart-3-line" class="size-3.5" />
               {{ content.like_num }}
             </span>
@@ -153,7 +159,8 @@ function isMonthExpanded(year: number, month: number): boolean {
             <Icon
               v-if="content.slug"
               name="lucide:chevron-right"
-              class="size-4 text-muted-foreground group-hover:text-primary transition-colors opacity-0 group-hover:opacity-100" />
+              class="size-4 text-muted-foreground group-hover:text-primary transition-colors opacity-0 group-hover:opacity-100"
+            />
           </div>
         </div>
       </section>

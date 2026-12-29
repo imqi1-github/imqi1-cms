@@ -55,8 +55,8 @@ export default defineEventHandler(async event => {
       }),
 
       // 分类和标签统计
-      prisma.metas.count({ where: { type: 'category' } }),
-      prisma.metas.count({ where: { type: 'tag' } }),
+      prisma.metas.count({ where: { type: "category" } }),
+      prisma.metas.count({ where: { type: "tag" } }),
 
       // 用户统计
       prisma.users.count(),

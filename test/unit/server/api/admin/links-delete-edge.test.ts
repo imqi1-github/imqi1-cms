@@ -27,8 +27,8 @@ async function callDel(opts: { id?: string; cookie?: string; headers?: Record<st
     method: "DELETE",
     params,
     body: {},
-    cookie: opts.cookie ?? await sessionCookie(),
-    headers: { ...({ [CSRF_HEADER]: CSRF_TOKEN }), ...(opts.headers ?? {}) },
+    cookie: opts.cookie ?? (await sessionCookie()),
+    headers: { ...{ [CSRF_HEADER]: CSRF_TOKEN }, ...(opts.headers ?? {}) },
   });
 }
 

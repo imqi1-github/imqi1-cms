@@ -21,7 +21,13 @@ let origFetch: typeof globalThis.$fetch;
 let mediaHandlers: Record<string, () => void>;
 let mediaMetadata: { title?: string } | null;
 
-interface Song { name: string; url: string; artist: string; pic: string; lrc: string }
+interface Song {
+  name: string;
+  url: string;
+  artist: string;
+  pic: string;
+  lrc: string;
+}
 const fakeSongs: Song[] = [
   { name: "A", url: "https://x/a.mp3", artist: "x", pic: "https://x/a.jpg", lrc: "" },
   { name: "B", url: "https://x/b.mp3", artist: "x", pic: "https://x/b.jpg", lrc: "" },
@@ -142,9 +148,10 @@ describe("useAudioPlayer togglePlay / dispose (mfc=0 时跑)", () => {
 
   test("dispose during await($fetch 返回前 cleanup)→ 不写 state", async () => {
     let release!: (songs: Song[]) => void;
-    globalThis.$fetch = (async () => new Promise<Song[]>((r) => {
-      release = r;
-    })) as unknown as typeof globalThis.$fetch;
+    globalThis.$fetch = (async () =>
+      new Promise<Song[]>(r => {
+        release = r;
+      })) as unknown as typeof globalThis.$fetch;
     const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
     const player = useAudioPlayer();
     const p = player.initPlayer({ id: "p", server: "netease" });

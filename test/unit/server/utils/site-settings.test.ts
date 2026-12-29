@@ -49,7 +49,7 @@ describe("getSiteSettings(假 prisma → 类型转换)", () => {
     expect(s.feedCacheInterval).toBeGreaterThan(0);
   });
 
-  test("布尔字符串 \"true\"/\"false\" 正确解析", async () => {
+  test('布尔字符串 "true"/"false" 正确解析', async () => {
     const s = await getSiteSettings();
     expect(typeof s.commentEnabled).toBe("boolean");
     expect(typeof s.commentRequireMail).toBe("boolean");

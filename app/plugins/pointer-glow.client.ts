@@ -36,7 +36,7 @@ export default defineNuxtPlugin(() => {
 
   window.addEventListener(
     "pointermove",
-    (event) => {
+    event => {
       lastEvent = event;
       if (pending) return;
       pending = true;

@@ -14,7 +14,10 @@ import scrollRevealDirective from "~/directives/scrollReveal";
 // scrollRevealDirective 的 vue 类型是 FunctionDirective(无 getSSRProps/mounted/unmounted 字段),
 // 通过 unknown 桥接绕过 Function vs Object directive 类型窄化,真实方法存在运行时调用即可
 const dir = scrollRevealDirective as unknown as {
-  getSSRProps: (binding: { modifiers?: Record<string, boolean>; value?: { noTransform?: boolean; disabled?: boolean } }) => Record<string, string>;
+  getSSRProps: (binding: {
+    modifiers?: Record<string, boolean>;
+    value?: { noTransform?: boolean; disabled?: boolean };
+  }) => Record<string, string>;
   mounted: (el: HTMLElement, binding: { value?: Record<string, unknown>; modifiers?: Record<string, boolean> }) => void;
   unmounted: (el: HTMLElement) => void;
 };
@@ -142,7 +145,9 @@ describe("scrollReveal.mounted — DOM 属性 + CSS 变量", () => {
       const observed: Element[] = [];
       class TrackingObserver {
         observed: Element[] = [];
-        observe(t: Element) { observed.push(t); }
+        observe(t: Element) {
+          observed.push(t);
+        }
         unobserve() {}
         disconnect() {}
       }
@@ -193,7 +198,9 @@ describe("scrollReveal.mounted — DOM 属性 + CSS 变量", () => {
   test("重复 mount 不抛(observer cache 跨 test 累积是模块级设计,行为由 e2e 验证)", () => {
     class TrackingObserver {
       observed: Element[] = [];
-      observe(t: Element): void { this.observed.push(t); }
+      observe(t: Element): void {
+        this.observed.push(t);
+      }
       unobserve(_t: Element): void {}
       disconnect(): void {}
     }
@@ -216,7 +223,9 @@ describe("scrollReveal.unmounted — 清理", () => {
         this.cb = cb;
         this.opts = opts;
       }
-      observe(t: Element): void { this.observed.push(t); }
+      observe(t: Element): void {
+        this.observed.push(t);
+      }
       unobserve(_t: Element): void {}
       disconnect(): void {}
     }

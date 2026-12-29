@@ -22,11 +22,14 @@ mock.module("nodemailer", () => ({
 
 // 站点内容假件:文章 + 分类关系 + 留言板
 let contentRow: Record<string, unknown> | null = {
-  title: "文章标题", slug: "post-a", type: 0,
+  title: "文章标题",
+  slug: "post-a",
+  type: 0,
   contentrelations: [{ metas: { slug: "note" } }],
 };
 sharedFake.on("contents", "findUnique", async ({ where }: { where: { cid: number } }) =>
-  contentRow && where.cid === 10 ? { ...contentRow } : null);
+  contentRow && where.cid === 10 ? { ...contentRow } : null,
+);
 sharedFake.on("contents", "findFirst", async () => (contentRow ? { ...contentRow } : null));
 sharedFake.on("contentrelations", "findFirst", async () => ({ metas: { slug: "note" } }));
 sharedFake.on("contentrelations", "findMany", async () => []);
@@ -36,25 +39,30 @@ sharedFake.on("contentrelations", "findMany", async () => []);
 let mailSettingOverrides: Record<string, string> = {};
 sharedFake.on("informations", "findMany", async ({ where }: { where?: { key?: { in: string[] } } }) => {
   const defaults: Record<string, string> = {
-    emailPushType: "smtp", smtpHost: "smtp.example.com", smtpPort: "465",
-    smtpSecureMode: "ssl", smtpUser: "bot@example.com", smtpPassword: "pw",
-    smtpFromName: "测试站", smtpAddress: "noreply@example.com",
-    adminEmail: "admin@example.com", notifyAdmin: "true", emailLogEnabled: "false",
-    notifyComment: "true", notifyLinkApply: "true", notifyError: "true",
-    siteName: "测试站", siteUrl: "https://example.com",
+    emailPushType: "smtp",
+    smtpHost: "smtp.example.com",
+    smtpPort: "465",
+    smtpSecureMode: "ssl",
+    smtpUser: "bot@example.com",
+    smtpPassword: "pw",
+    smtpFromName: "测试站",
+    smtpAddress: "noreply@example.com",
+    adminEmail: "admin@example.com",
+    notifyAdmin: "true",
+    emailLogEnabled: "false",
+    notifyComment: "true",
+    notifyLinkApply: "true",
+    notifyError: "true",
+    siteName: "测试站",
+    siteUrl: "https://example.com",
   };
   Object.assign(defaults, mailSettingOverrides);
   const keys = where?.key?.in ?? [];
   return keys.filter(k => defaults[k] !== undefined).map(k => ({ key: k, value: defaults[k] }));
 });
 
-const {
-  notifyFriendLinkApplication,
-  notifyAdminNewComment,
-  notifyCommentReply,
-  notifyAdminPendingComment,
-  notifyFriendLinkModification,
-} = await import("#server/utils/mail");
+const { notifyFriendLinkApplication, notifyAdminNewComment, notifyCommentReply, notifyAdminPendingComment, notifyFriendLinkModification } =
+  await import("#server/utils/mail");
 
 beforeEach(() => {
   mailSettingOverrides = {};
@@ -70,7 +78,7 @@ afterAll(async () => {
 
 describe("notifyFriendLinkApplication", () => {
   test("申请通知:收件人是站长、主题带站点名、正文转义了网站名", async () => {
-    const ok = await notifyFriendLinkApplication('<script>x</script>的站', "https://evil.com", false);
+    const ok = await notifyFriendLinkApplication("<script>x</script>的站", "https://evil.com", false);
     expect(ok).toBe(true);
 
     const mail = sentMails[0]!;

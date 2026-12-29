@@ -75,9 +75,14 @@ export async function resetDb(): Promise<void> {
   await db.informations.create({ data: { key: "siteUrl", value: TEST_SITE_URL } });
 }
 
-export async function seedCategory(overrides: Partial<{
-  name: string; slug: string; desc: string | null; type: "category" | "tag";
-}> = {}) {
+export async function seedCategory(
+  overrides: Partial<{
+    name: string;
+    slug: string;
+    desc: string | null;
+    type: "category" | "tag";
+  }> = {},
+) {
   const db = await getDb();
   return db.metas.create({
     data: {
@@ -89,9 +94,16 @@ export async function seedCategory(overrides: Partial<{
   });
 }
 
-export async function seedContent(overrides: Partial<{
-  cid?: number; title?: string; slug?: string; status?: number; type?: number; uid?: number;
-}> = {}) {
+export async function seedContent(
+  overrides: Partial<{
+    cid?: number;
+    title?: string;
+    slug?: string;
+    status?: number;
+    type?: number;
+    uid?: number;
+  }> = {},
+) {
   const db = await getDb();
   const now = new Date();
   return db.contents.create({
@@ -176,14 +188,14 @@ export async function loginDbCookie(): Promise<string> {
   const { setSession } = await import("#server/lib/auth");
   const { event, setCookies } = makeDbEvent({ method: "POST", url: "/api/auth/x" });
   await setSession(event, { uid: 1, name: "admin", nickname: "站主", mail: "admin@local", avatar: null });
-  const sessionVal = setCookies.find(c => c.startsWith("session="))?.slice("session=".length).split(";")[0];
+  const sessionVal = setCookies
+    .find(c => c.startsWith("session="))
+    ?.slice("session=".length)
+    .split(";")[0];
   return `session=${sessionVal}; ${CSRF_COOKIE}`;
 }
 
-export async function callDbAdmin<T = unknown>(
-  handler: (e: never) => T,
-  opts: AdminEvent,
-): Promise<T> {
+export async function callDbAdmin<T = unknown>(handler: (e: never) => T, opts: AdminEvent): Promise<T> {
   return handler(makeDbEvent(opts).event as never) as T;
 }
 

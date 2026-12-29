@@ -44,7 +44,7 @@ describe("Events.on / trigger", () => {
   test("on 注册 + trigger 调用 handler", () => {
     const e = new Events();
     const calls: unknown[] = [];
-    e.on("play", (data) => calls.push(data));
+    e.on("play", data => calls.push(data));
     e.trigger("play", { id: 1 });
     expect(calls).toEqual([{ id: 1 }]);
   });
@@ -63,7 +63,9 @@ describe("Events.on / trigger", () => {
   test("未知事件名 on → 静默忽略(handler 不被注册)", () => {
     const e = new Events();
     let called = false;
-    e.on("bogus", () => { called = true; });
+    e.on("bogus", () => {
+      called = true;
+    });
     // type('bogus') 返回 null,on 应跳过
     // 不抛 + 后续 trigger bogus 也不会执行
     e.trigger("bogus");

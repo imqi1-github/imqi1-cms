@@ -3,11 +3,7 @@ import type { ComponentPublicInstance } from "vue";
 
 import { OWNER_STATE_LABELS } from "#shared/constants";
 import { formatVisitorText } from "#shared/realtime";
-import type {
-  StatusMarqueeMetric,
-  StatusSlide,
-  StatusSlideKey,
-} from "~/types/components/owner-status";
+import type { StatusMarqueeMetric, StatusSlide, StatusSlideKey } from "~/types/components/owner-status";
 
 const { owner: status, visitors } = useRealtimeStatus();
 
@@ -64,9 +60,7 @@ const detailText = computed(() => {
   return `站主${stateLabel.value} · ${segments.value.map(segment => segment.text).join(" + ")}`;
 });
 
-const visitorText = computed(() =>
-  visitors.value && visitors.value.total > 0 ? formatVisitorText(visitors.value) : "",
-);
+const visitorText = computed(() => (visitors.value && visitors.value.total > 0 ? formatVisitorText(visitors.value) : ""));
 
 /** 站主状态与在线访客交替展示，任一时刻只亮一张；未配令牌时只剩访客这一张 */
 const slides = computed<StatusSlide[]>(() => {
@@ -238,8 +232,8 @@ onMounted(() => {
   marqueeObserver = new ResizeObserver(entries => {
     const keys = new Set<StatusSlideKey>();
     for (const entry of entries) {
-      const key = (entry.target.parentElement?.dataset.slideKey
-        ?? (entry.target as HTMLElement).dataset.slideKey) as StatusSlideKey | undefined;
+      const key = (entry.target.parentElement?.dataset.slideKey ?? (entry.target as HTMLElement).dataset.slideKey) as
+        StatusSlideKey | undefined;
       if (key === "owner" || key === "visitors") keys.add(key);
     }
     keys.forEach(measureSlide);
@@ -270,7 +264,8 @@ onUnmounted(() => {
     :class="hasVisitorSlide ? 'w-40 max-md:w-36' : ''"
     :style="capsuleStyle"
     role="status"
-    :aria-label="activeDetail">
+    :aria-label="activeDetail"
+  >
     <span class="relative h-4 min-w-0 flex-1 font-medium text-gray-900 dark:text-gray-100">
       <!-- 站主状态 -->
       <span class="status-slide" :class="{ 'is-active': activeKey === 'owner' }" :aria-hidden="activeKey !== 'owner'">
@@ -278,18 +273,21 @@ onUnmounted(() => {
           v-if="online"
           :ref="el => setViewport('owner', el)"
           data-slide-key="owner"
-          class="relative h-4 min-w-0 flex-1 overflow-hidden">
+          class="relative h-4 min-w-0 flex-1 overflow-hidden"
+        >
           <span
             class="inline-block whitespace-nowrap leading-4"
             :class="{ 'status-marquee': marqueeActive('owner') }"
-            :style="marqueeStyle('owner')">
+            :style="marqueeStyle('owner')"
+          >
             <template v-for="(segment, index) in segments" :key="`${segment.text}-${index}`">
               <span v-if="index" class="mx-0.5 text-gray-400 dark:text-gray-500">+</span>
               <Icon
                 v-if="segment.icon"
                 :name="segment.icon"
                 class="relative -top-0.5 mr-0.5 inline-block size-3.5 align-middle"
-                aria-hidden="true" />
+                aria-hidden="true"
+              />
               <span>{{ segment.text }}</span>
             </template>
           </span>
@@ -298,7 +296,8 @@ onUnmounted(() => {
           v-else
           :ref="el => setViewport('owner', el)"
           data-slide-key="owner"
-          class="relative flex h-4 min-w-0 flex-1 items-center overflow-hidden">
+          class="relative flex h-4 min-w-0 flex-1 items-center overflow-hidden"
+        >
           <span class="inline-block whitespace-nowrap leading-4">
             <span>离线</span>
             <span v-if="lastSeenText" class="text-gray-400 dark:text-gray-500"> · {{ lastSeenText }}</span>
@@ -310,34 +309,28 @@ onUnmounted(() => {
         v-if="visitorText"
         class="status-slide"
         :class="{ 'is-active': activeKey === 'visitors' }"
-        :aria-hidden="activeKey !== 'visitors'">
-        <span
-          :ref="el => setViewport('visitors', el)"
-          data-slide-key="visitors"
-          class="relative h-4 min-w-0 flex-1 overflow-hidden">
+        :aria-hidden="activeKey !== 'visitors'"
+      >
+        <span :ref="el => setViewport('visitors', el)" data-slide-key="visitors" class="relative h-4 min-w-0 flex-1 overflow-hidden">
           <span
             class="inline-block whitespace-nowrap leading-4"
             :class="{ 'status-marquee': marqueeActive('visitors') }"
-            :style="marqueeStyle('visitors')">
-            <Icon
-              name="ri:map-pin-2-line"
-              class="relative -top-0.5 mr-0.5 inline-block size-3.5 align-middle"
-              aria-hidden="true" />
+            :style="marqueeStyle('visitors')"
+          >
+            <Icon name="ri:map-pin-2-line" class="relative -top-0.5 mr-0.5 inline-block size-3.5 align-middle" aria-hidden="true" />
             <span>{{ visitorText }}</span>
           </span>
         </span>
       </span>
     </span>
     <span class="relative flex size-2 shrink-0">
-      <span
-        v-if="dotOnline"
-        class="absolute inline-flex size-full animate-ping rounded-full opacity-60"
-        :class="dotPingClass" />
+      <span v-if="dotOnline" class="absolute inline-flex size-full animate-ping rounded-full opacity-60" :class="dotPingClass" />
       <span class="relative inline-flex size-2 rounded-full transition-colors duration-300" :class="dotClass" />
     </span>
     <!-- 悬浮覆盖层：说明这张幻灯片的用途，交互与音乐胶囊一致 -->
     <span
-      class="absolute inset-0 z-2 flex items-center justify-center bg-blue-600 text-xs text-white opacity-0 transition-opacity duration-150 ease-in-out group-hover:opacity-100">
+      class="absolute inset-0 z-2 flex items-center justify-center bg-blue-600 text-xs text-white opacity-0 transition-opacity duration-150 ease-in-out group-hover:opacity-100"
+    >
       {{ activeLabel }}
     </span>
   </div>

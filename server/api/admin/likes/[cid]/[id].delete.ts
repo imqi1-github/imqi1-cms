@@ -8,15 +8,16 @@ import { CSRF_HEADER, LIKES_CACHE_ROUTES } from "#shared/constants";
 
 /** 文章自身的站内路径（用于边缘刷新） */
 async function articlePathsOf(cid: number): Promise<string[]> {
-  const rows = (await prisma.contents.findMany({
-    where: { cid },
-    select: {
-      cid: true,
-      slug: true,
-      type: true,
-      contentrelations: { select: { metas: { select: { slug: true, type: true } } } },
-    },
-  })) ?? [];
+  const rows =
+    (await prisma.contents.findMany({
+      where: { cid },
+      select: {
+        cid: true,
+        slug: true,
+        type: true,
+        contentrelations: { select: { metas: { select: { slug: true, type: true } } } },
+      },
+    })) ?? [];
   return rows.flatMap(row => contentArticlePaths(row));
 }
 

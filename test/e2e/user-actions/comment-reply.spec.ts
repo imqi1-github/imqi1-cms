@@ -38,7 +38,11 @@ test("回复已有评论形成嵌套", async ({ page }) => {
     // 等列表刷新出父评论,点它的回复按钮(comment item 最外层容器含按钮与嵌套回复)
     const parentItem = page.locator("li, article").filter({ hasText: parentMarker }).first();
     await expect(parentItem).toBeVisible({ timeout: 10_000 });
-    await parentItem.locator("button").filter({ has: page.locator("[class*='reply-fill']") }).first().click();
+    await parentItem
+      .locator("button")
+      .filter({ has: page.locator("[class*='reply-fill']") })
+      .first()
+      .click();
 
     // 回复框与主评论框共存 → 取 last();Enter 不提交(仅 undo 快捷键),必须点按钮
     const replyBox = page.getByRole("textbox", { name: /评论内容|回复/ }).last();

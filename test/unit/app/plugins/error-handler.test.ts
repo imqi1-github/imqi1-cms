@@ -24,7 +24,12 @@ function mockConsoleError() {
   console.error = (...args: unknown[]) => {
     calls.push(args);
   };
-  return { calls, restore: () => { console.error = orig; } };
+  return {
+    calls,
+    restore: () => {
+      console.error = orig;
+    },
+  };
 }
 
 const fakeUseToast = () => ({
@@ -34,9 +39,7 @@ const fakeUseToast = () => ({
 });
 (globalThis as Record<string, unknown>).useToast = fakeUseToast;
 
-const { default: errorHandlerPlugin } = await import(
-  "~/plugins/error-handler"
-);
+const { default: errorHandlerPlugin } = await import("~/plugins/error-handler");
 
 interface ProvidedApi {
   markErrorHandled: <T extends object | null | undefined>(error: T) => T;
@@ -64,9 +67,7 @@ function loadPlugin(): {
       },
     },
   };
-  const result = errorHandlerPlugin(fakeNuxtApp as never) as
-    | { provide?: Record<string, unknown> }
-    | undefined;
+  const result = errorHandlerPlugin(fakeNuxtApp as never) as { provide?: Record<string, unknown> } | undefined;
   for (const [k, v] of Object.entries(result?.provide ?? {})) {
     provided[k] = v;
   }

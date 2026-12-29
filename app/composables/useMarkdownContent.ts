@@ -76,11 +76,15 @@ export function useMarkdownContent(opts: MarkdownContentOptions) {
         expandButton.className = "code-expand-button";
         expandButton.ariaLabel = "展开代码块";
         expandButton.textContent = "...";
-        expandButton.addEventListener("click", e => {
-          e.stopPropagation();
-          pre.classList.remove("code-collapsed");
-          expandButton?.remove();
-        }, { once: true });
+        expandButton.addEventListener(
+          "click",
+          e => {
+            e.stopPropagation();
+            pre.classList.remove("code-collapsed");
+            expandButton?.remove();
+          },
+          { once: true },
+        );
       }
 
       let fileLabel: HTMLSpanElement | null = null;

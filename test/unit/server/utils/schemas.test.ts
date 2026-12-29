@@ -79,112 +79,169 @@ describe("SearchResultItemSchema(文章结果)", () => {
 
 describe("SubscribeSearchItemSchema(订阅/友链结果)", () => {
   test("subscribe 类型 + kind=subscribe/link", () => {
-    expect(() => SubscribeSearchItemSchema.parse({
-      type: "subscribe",
-      kind: "subscribe",
-      id: 1,
-      name: "n",
-      url: "https://x.com",
-      desc: null,
-      avatar: null,
-    })).not.toThrow();
-    expect(() => SubscribeSearchItemSchema.parse({
-      type: "subscribe",
-      kind: "link",
-      id: 2,
-      name: "n",
-      url: "https://x.com",
-      desc: null,
-      avatar: null,
-    })).not.toThrow();
+    expect(() =>
+      SubscribeSearchItemSchema.parse({
+        type: "subscribe",
+        kind: "subscribe",
+        id: 1,
+        name: "n",
+        url: "https://x.com",
+        desc: null,
+        avatar: null,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      SubscribeSearchItemSchema.parse({
+        type: "subscribe",
+        kind: "link",
+        id: 2,
+        name: "n",
+        url: "https://x.com",
+        desc: null,
+        avatar: null,
+      }),
+    ).not.toThrow();
   });
 
   test("kind 非法 → 抛", () => {
-    expect(() => SubscribeSearchItemSchema.parse({
-      type: "subscribe",
-      kind: "blog",
-      id: 1,
-      name: "n",
-      url: "https://x.com",
-      desc: null,
-      avatar: null,
-    })).toThrow();
+    expect(() =>
+      SubscribeSearchItemSchema.parse({
+        type: "subscribe",
+        kind: "blog",
+        id: 1,
+        name: "n",
+        url: "https://x.com",
+        desc: null,
+        avatar: null,
+      }),
+    ).toThrow();
   });
 });
 
 describe("CommentSearchItemSchema", () => {
   test("合法 comment 搜索项", () => {
-    expect(() => CommentSearchItemSchema.parse({
-      type: "comment",
-      coid: 1,
-      name: "name",
-      content: "x",
-      avatar: "https://x.com/a.jpg",
-      createTime: new Date(),
-      articleTitle: null,
-      articleUrl: null,
-    })).not.toThrow();
+    expect(() =>
+      CommentSearchItemSchema.parse({
+        type: "comment",
+        coid: 1,
+        name: "name",
+        content: "x",
+        avatar: "https://x.com/a.jpg",
+        createTime: new Date(),
+        articleTitle: null,
+        articleUrl: null,
+      }),
+    ).not.toThrow();
   });
 
   test("avatar 必填(非空串,否则不符合搜索结果项契约)", () => {
     // avatar 字段 schema 是 z.string() 无 min,空串也接受(调用方约定白名单已生成)
-    expect(() => CommentSearchItemSchema.parse({
-      type: "comment",
-      coid: 1,
-      name: "n",
-      content: "x",
-      avatar: "",
-      createTime: new Date(),
-      articleTitle: null,
-      articleUrl: null,
-    })).not.toThrow();
+    expect(() =>
+      CommentSearchItemSchema.parse({
+        type: "comment",
+        coid: 1,
+        name: "n",
+        content: "x",
+        avatar: "",
+        createTime: new Date(),
+        articleTitle: null,
+        articleUrl: null,
+      }),
+    ).not.toThrow();
   });
 });
 
 describe("SubscribePostSearchItemSchema", () => {
   test("合法 subscribepost 项", () => {
-    expect(() => SubscribePostSearchItemSchema.parse({
-      type: "subscribepost",
-      id: 1,
-      subscribeId: 2,
-      subscribeName: "blog",
-      subscribeAvatar: null,
-      title: "T",
-      link: "https://x.com",
-      description: null,
-      author: null,
-      pubDate: null,
-    })).not.toThrow();
+    expect(() =>
+      SubscribePostSearchItemSchema.parse({
+        type: "subscribepost",
+        id: 1,
+        subscribeId: 2,
+        subscribeName: "blog",
+        subscribeAvatar: null,
+        title: "T",
+        link: "https://x.com",
+        description: null,
+        author: null,
+        pubDate: null,
+      }),
+    ).not.toThrow();
   });
 
   test("type 必须是 subscribepost", () => {
-    expect(() => SubscribePostSearchItemSchema.parse({
-      type: "subscribe",
-      id: 1, subscribeId: 2, subscribeName: "n", subscribeAvatar: null,
-      title: "T", link: "x", description: null, author: null, pubDate: null,
-    })).toThrow();
+    expect(() =>
+      SubscribePostSearchItemSchema.parse({
+        type: "subscribe",
+        id: 1,
+        subscribeId: 2,
+        subscribeName: "n",
+        subscribeAvatar: null,
+        title: "T",
+        link: "x",
+        description: null,
+        author: null,
+        pubDate: null,
+      }),
+    ).toThrow();
   });
 });
 
 describe("SearchResponseSchema", () => {
   test("空 results + 0 total 合法", () => {
-    expect(() => SearchResponseSchema.parse({
-      results: [], total: 0, query: "x", type: "content",
-    })).not.toThrow();
+    expect(() =>
+      SearchResponseSchema.parse({
+        results: [],
+        total: 0,
+        query: "x",
+        type: "content",
+      }),
+    ).not.toThrow();
   });
 
   test("混合 4 种 type results(union 解析)", () => {
-    expect(() => SearchResponseSchema.parse({
-      results: [
-        { type: "content", cid: 1, title: "T", slug: "s", desc: null, createTime: new Date(), categoryName: null, categorySlug: null },
-        { type: "subscribe", kind: "link", id: 2, name: "n", url: "u", desc: null, avatar: null },
-        { type: "comment", coid: 3, name: "n", content: "x", avatar: "a", createTime: new Date(), articleTitle: null, articleUrl: null },
-        { type: "subscribepost", id: 4, subscribeId: 5, subscribeName: "s", subscribeAvatar: null, title: "T", link: "u", description: null, author: null, pubDate: null },
-      ],
-      total: 4,
-      query: "x",
-      type: "content",
-    })).not.toThrow();
+    expect(() =>
+      SearchResponseSchema.parse({
+        results: [
+          {
+            type: "content",
+            cid: 1,
+            title: "T",
+            slug: "s",
+            desc: null,
+            createTime: new Date(),
+            categoryName: null,
+            categorySlug: null,
+          },
+          { type: "subscribe", kind: "link", id: 2, name: "n", url: "u", desc: null, avatar: null },
+          {
+            type: "comment",
+            coid: 3,
+            name: "n",
+            content: "x",
+            avatar: "a",
+            createTime: new Date(),
+            articleTitle: null,
+            articleUrl: null,
+          },
+          {
+            type: "subscribepost",
+            id: 4,
+            subscribeId: 5,
+            subscribeName: "s",
+            subscribeAvatar: null,
+            title: "T",
+            link: "u",
+            description: null,
+            author: null,
+            pubDate: null,
+          },
+        ],
+        total: 4,
+        query: "x",
+        type: "content",
+      }),
+    ).not.toThrow();
   });
 });
 

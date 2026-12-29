@@ -17,9 +17,7 @@ const toNullableNumber = (value: unknown) => {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 };
 
-export function parseCovers(
-  raw: string | null | undefined,
-): ParsedCover[] {
+export function parseCovers(raw: string | null | undefined): ParsedCover[] {
   if (!raw) return [];
 
   let parsed: unknown;

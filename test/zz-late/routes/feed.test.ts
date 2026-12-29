@@ -63,45 +63,63 @@ describe("routes/feed.get:结构与降级", () => {
 describe("routes/feed.get:文章渲染", () => {
   test("已发布文章 → item + media:content + author + pubDate + guid", async () => {
     seedMeta("测试站", "https://example.com", "desc");
-    sharedFake.on("contents", "findMany", async () => [{
-      cid: 1,
-      slug: "hello",
-      title: "你好",
-      desc: "摘要",
-      content: "正文 [图片：a](https://x.com/a.jpg)",
-      create_time: new Date("2026-03-15T10:00:00Z"),
-      covers: JSON.stringify([{ url: "https://x.com/cover.jpg", desc: "封面", width: 800, height: 600 }]),
-      user: { nickname: "阿棋", name: "admin" },
-      contentrelations: [{ metas: { slug: "note" } }],
-    }]);
+    sharedFake.on("contents", "findMany", async () => [
+      {
+        cid: 1,
+        slug: "hello",
+        title: "你好",
+        desc: "摘要",
+        content: "正文 [图片：a](https://x.com/a.jpg)",
+        create_time: new Date("2026-03-15T10:00:00Z"),
+        covers: JSON.stringify([{ url: "https://x.com/cover.jpg", desc: "封面", width: 800, height: 600 }]),
+        user: { nickname: "阿棋", name: "admin" },
+        contentrelations: [{ metas: { slug: "note" } }],
+      },
+    ]);
     const r = (await feedHandler(ev())) as unknown as string;
     expect(r).toContain("<title><![CDATA[你好]]></title>");
     expect(r).toContain("<link>https://example.com/content/note/hello</link>");
-    expect(r).toContain("<guid isPermaLink=\"true\">https://example.com/content/note/hello</guid>");
+    expect(r).toContain('<guid isPermaLink="true">https://example.com/content/note/hello</guid>');
     expect(r).toContain("<author><![CDATA[阿棋]]></author>");
     expect(r).toMatch(/<pubDate>[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4}/);
     expect(r).toContain("<media:content");
-    expect(r).toContain("medium=\"image\"");
+    expect(r).toContain('medium="image"');
   });
 
   test("无分类文章 → item URL 兜底 default", async () => {
     seedMeta("测试站", "https://example.com", "desc");
-    sharedFake.on("contents", "findMany", async () => [{
-      cid: 2, slug: "uncat", title: "无类文", desc: "", content: "x",
-      create_time: new Date("2026-04-01"), covers: "[]", user: { nickname: "n", name: "n" },
-      contentrelations: [],
-    }]);
+    sharedFake.on("contents", "findMany", async () => [
+      {
+        cid: 2,
+        slug: "uncat",
+        title: "无类文",
+        desc: "",
+        content: "x",
+        create_time: new Date("2026-04-01"),
+        covers: "[]",
+        user: { nickname: "n", name: "n" },
+        contentrelations: [],
+      },
+    ]);
     const r = (await feedHandler(ev())) as unknown as string;
     expect(r).toContain("/content/default/uncat");
   });
 
   test("视频封面不出 media:content(避免阅读器把视频当图)", async () => {
     seedMeta("测试站", "https://example.com", "desc");
-    sharedFake.on("contents", "findMany", async () => [{
-      cid: 3, slug: "vid", title: "视频封面", desc: "", content: "x",
-      create_time: new Date("2026-04-02"), covers: JSON.stringify([{ url: "https://x.com/cover.mp4" }]),
-      user: { nickname: "n", name: "n" }, contentrelations: [{ metas: { slug: "n" } }],
-    }]);
+    sharedFake.on("contents", "findMany", async () => [
+      {
+        cid: 3,
+        slug: "vid",
+        title: "视频封面",
+        desc: "",
+        content: "x",
+        create_time: new Date("2026-04-02"),
+        covers: JSON.stringify([{ url: "https://x.com/cover.mp4" }]),
+        user: { nickname: "n", name: "n" },
+        contentrelations: [{ metas: { slug: "n" } }],
+      },
+    ]);
     const r = (await feedHandler(ev())) as unknown as string;
     expect(r).not.toContain("media:content");
   });
@@ -119,7 +137,9 @@ describe("routes/feed.get:响应头与异常", () => {
 
   test("DB 异常 → 500", async () => {
     seedMeta("测试站", "https://example.com", "desc");
-    sharedFake.on("contents", "findMany", async () => { throw new Error("db down"); });
+    sharedFake.on("contents", "findMany", async () => {
+      throw new Error("db down");
+    });
     await expect(feedHandler(ev())).rejects.toMatchObject({ statusCode: 500 });
   });
 });

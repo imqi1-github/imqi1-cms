@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PublicAttachment, PublicAttachmentListResponse, PublicAttachmentUploadResponse } from "~/types/apis/attachments";
-import { MAX_LIVE_PHOTO_BYTES, MAX_ATTACHMENT_BYTES, CSRF_TOKEN_ENDPOINT, CSRF_HEADER  } from "#shared/constants";
+import { MAX_LIVE_PHOTO_BYTES, MAX_ATTACHMENT_BYTES, CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 import type { AttachmentUploadOptions } from "~/types/apis/attachments-upload";
 import type { ContentDetailResponse } from "~/types/apis/admin/pages";
 import type { ContentSaveResponse, CoversInput } from "~/types/apis/admin/contents";
@@ -17,11 +17,15 @@ const { confirm } = useConfirm();
 // 判断是新建还是编辑
 const isEdit = computed(() => !!route.query.cid);
 const pageId = ref<number | null>(null);
-watch(() => route.query.cid, (newCid) => {
-  // 对齐 contents/edit.vue：cid 必须为正整数，坏值置 null（否则 NaN 拼 URL / 骨架屏卡死）
-  const parsed = newCid ? Number(newCid) : NaN;
-  pageId.value = Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}, { immediate: true });
+watch(
+  () => route.query.cid,
+  newCid => {
+    // 对齐 contents/edit.vue：cid 必须为正整数，坏值置 null（否则 NaN 拼 URL / 骨架屏卡死）
+    const parsed = newCid ? Number(newCid) : NaN;
+    pageId.value = Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  },
+  { immediate: true },
+);
 
 const activeTab = ref("content");
 // 编辑页首帧即给骨架屏：isEdit 在 SSR 时即可由 route.query.cid 判定，loading 初始即 true，
@@ -168,7 +172,7 @@ const uploadFiles = async (files: File[], options: AttachmentUploadOptions = {})
 
       // CSRF token（统一用加载时取的 ref）
       if (csrfToken.value) {
-        formData.append('csrfToken', csrfToken.value);
+        formData.append("csrfToken", csrfToken.value);
       }
 
       try {
@@ -237,7 +241,7 @@ const deleteAttachment = async (attachment: PublicAttachment) => {
 // 复制链接
 const copyLink = async (url: string) => {
   // 判断是否已经是完整的 URL（云存储）
-  const isFullUrl = url.startsWith('http://') || url.startsWith('https://');
+  const isFullUrl = url.startsWith("http://") || url.startsWith("https://");
   const fullUrl = isFullUrl ? url : `${window.location.origin}${url}`;
 
   try {
@@ -267,7 +271,7 @@ const saveInitialContent = () => {
 };
 
 // 检查是否有未保存的更改
-const checkUnsavedChanges = () => (
+const checkUnsavedChanges = () =>
   title.value !== initialTitle.value ||
   slug.value !== initialSlug.value ||
   content.value !== initialContent.value ||
@@ -275,17 +279,10 @@ const checkUnsavedChanges = () => (
   showToc.value !== initialShowToc.value ||
   status.value !== initialStatus.value ||
   manyCovers.value !== initialManyCovers.value ||
-  coversInput.value !== initialCoversInput.value
-);
+  coversInput.value !== initialCoversInput.value;
 
 // —— Ctrl+S + 自动保存 + 会话/CSRF 过期防丢 ——
-const {
-  saveStatus,
-  lastSavedAt,
-  saveNow,
-  markChanged,
-  checkRecovery,
-} = useEditorAutosave({
+const { saveStatus, lastSavedAt, saveNow, markChanged, checkRecovery } = useEditorAutosave({
   kind: "page",
   recoveryKey: () => `imqi1-draft:page:${pageId.value ?? "new"}`,
   hasUnsaved: hasUnsavedChanges,
@@ -326,19 +323,14 @@ function formatSavedTime(ts: number | null): string {
 }
 
 // 监听所有字段变化
-watch([
-  title,
-  slug,
-  content,
-  desc,
-  showToc,
-  status,
-  manyCovers,
-  coversInput,
-], () => {
-  hasUnsavedChanges.value = checkUnsavedChanges();
-  if (hasUnsavedChanges.value) markChanged();
-}, { deep: true });
+watch(
+  [title, slug, content, desc, showToc, status, manyCovers, coversInput],
+  () => {
+    hasUnsavedChanges.value = checkUnsavedChanges();
+    if (hasUnsavedChanges.value) markChanged();
+  },
+  { deep: true },
+);
 
 // beforeunload 事件处理
 const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -366,8 +358,13 @@ const fetchPage = async () => {
       title.value = page.title || "";
       // slug 由 pageType+customSlug 推导：命中预设选类型，否则归为「自定义」并回填自由输入
       const ps = page.slug || "";
-      if (isSpecialPageSlug(ps)) { pageType.value = ps; customSlug.value = ""; }
-      else { pageType.value = "custom"; customSlug.value = ps; }
+      if (isSpecialPageSlug(ps)) {
+        pageType.value = ps;
+        customSlug.value = "";
+      } else {
+        pageType.value = "custom";
+        customSlug.value = ps;
+      }
       content.value = page.content || "";
       desc.value = page.desc || "";
       showToc.value = page.show_toc || false;
@@ -378,9 +375,7 @@ const fetchPage = async () => {
       if (page.covers) {
         try {
           const coversArray = JSON.parse(page.covers) as CoversInput[];
-          coversInput.value = coversArray
-            .map(c => `${c.url || c.cover}${c.title ? ` || ${c.title}` : ''}`)
-            .join('\n');
+          coversInput.value = coversArray.map(c => `${c.url || c.cover}${c.title ? ` || ${c.title}` : ""}`).join("\n");
         } catch {
           coversInput.value = "";
         }
@@ -438,15 +433,15 @@ async function savePage(source: "manual" | "autosave"): Promise<SaveResult> {
     // 处理封面数据：从输入框格式转为 JSON
     let coversValue = null;
     if (coversInput.value.trim()) {
-      const lines = coversInput.value.trim().split('\n');
+      const lines = coversInput.value.trim().split("\n");
       const coversArray = lines
         .map(line => line.trim())
         .filter(line => line.length > 0)
         .map(line => {
-          const [urlPart, ...titleParts] = line.split('||');
-          const url = (urlPart || '').trim();
+          const [urlPart, ...titleParts] = line.split("||");
+          const url = (urlPart || "").trim();
           if (!url) return null;
-          return { url, title: titleParts.join('||').trim() };
+          return { url, title: titleParts.join("||").trim() };
         })
         .filter(c => c !== null);
       if (coversArray.length > 0) {
@@ -535,7 +530,7 @@ onMounted(async () => {
     const csrfRes = await $fetch<CsrfResponse>(CSRF_TOKEN_ENDPOINT, { credentials: "include" });
     if (csrfRes?.data?.token) csrfToken.value = csrfRes.data.token;
   } catch (error) {
-    console.error('获取 CSRF token 失败:', error);
+    console.error("获取 CSRF token 失败:", error);
   }
 
   if (isEdit.value) {
@@ -700,8 +695,8 @@ onUnmounted(() => {
                   </div>
                   <p class="text-xs text-muted-foreground">
                     「留言板」对应 <code class="bg-muted px-1 py-0.5 rounded">/messages</code>，「协议」对应
-                    <code class="bg-muted px-1 py-0.5 rounded">/agreement</code>；「自定义」暂未实现，
-                    保存后前台访问会返回 404（等真正支持自定义页面后再启用）。
+                    <code class="bg-muted px-1 py-0.5 rounded">/agreement</code>；「自定义」暂未实现， 保存后前台访问会返回
+                    404（等真正支持自定义页面后再启用）。
                   </p>
                 </div>
               </CardContent>
@@ -733,9 +728,7 @@ onUnmounted(() => {
                     placeholder="每行一个封面，格式：&#10;封面图片地址 || 标题&#10;&#10;示例：&#10;/uploads/cover1.jpg || 页面封面1&#10;/uploads/cover2.jpg || 页面封面2"
                     class="font-mono text-sm"
                   />
-                  <p class="text-xs text-muted-foreground">
-                    一行一个封面，使用 || 分隔图片地址和标题。如只有图片地址则不显示标题。
-                  </p>
+                  <p class="text-xs text-muted-foreground">一行一个封面，使用 || 分隔图片地址和标题。如只有图片地址则不显示标题。</p>
                 </div>
               </CardContent>
             </Card>
@@ -744,8 +737,15 @@ onUnmounted(() => {
           <!-- 附件管理 Tab -->
           <TabsContent value="attachments" class="mt-6">
             <!-- 隐藏的文件输入 -->
-            <input ref="fileInputRef" type="file" class="hidden" accept="image/*,video/*" multiple @change="handleFileChange" >
-            <input ref="livePhotoInputRef" type="file" class="hidden" accept="image/jpeg,image/jpg" multiple @change="handleLivePhotoFileChange" >
+            <input ref="fileInputRef" type="file" class="hidden" accept="image/*,video/*" multiple @change="handleFileChange" />
+            <input
+              ref="livePhotoInputRef"
+              type="file"
+              class="hidden"
+              accept="image/jpeg,image/jpg"
+              multiple
+              @change="handleLivePhotoFileChange"
+            />
 
             <Card>
               <CardHeader>
@@ -756,11 +756,19 @@ onUnmounted(() => {
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
                     <Button :disabled="uploading" @click="handleLivePhotoSelect">
-                      <Icon :name="uploading ? 'lucide:loader-2' : 'lucide:aperture'" :class="{ 'animate-spin': uploading }" class="mr-2 size-4" />
+                      <Icon
+                        :name="uploading ? 'lucide:loader-2' : 'lucide:aperture'"
+                        :class="{ 'animate-spin': uploading }"
+                        class="mr-2 size-4"
+                      />
                       上传实况照片
                     </Button>
                     <Button :disabled="uploading" @click="handleFileSelect">
-                      <Icon :name="uploading ? 'lucide:loader-2' : 'lucide:upload'" :class="{ 'animate-spin': uploading }" class="mr-2 size-4" />
+                      <Icon
+                        :name="uploading ? 'lucide:loader-2' : 'lucide:upload'"
+                        :class="{ 'animate-spin': uploading }"
+                        class="mr-2 size-4"
+                      />
                       {{ uploading ? `上传中 ${uploadProgress}%` : "上传附件" }}
                     </Button>
                   </div>
@@ -775,11 +783,14 @@ onUnmounted(() => {
                   @dragover.prevent="dragOver = true"
                   @dragleave.prevent="dragOver = false"
                   @drop.prevent="handleDrop"
-                  @click="handleFileSelect">
+                  @click="handleFileSelect"
+                >
                   <Icon name="lucide:paperclip" class="size-16 text-muted-foreground/30 mx-auto mb-4" />
                   <p class="text-muted-foreground text-lg mb-2">拖拽文件到此处</p>
                   <p class="text-sm text-muted-foreground mb-4">或点击选择文件</p>
-                  <p class="text-xs text-muted-foreground">支持 JPG、PNG、GIF、WebP、MP4、WebM，最大 10MB；实况照片请点专用入口上传 JPEG，最大 50MB，保留原文件不转格式</p>
+                  <p class="text-xs text-muted-foreground">
+                    支持 JPG、PNG、GIF、WebP、MP4、WebM，最大 10MB；实况照片请点专用入口上传 JPEG，最大 50MB，保留原文件不转格式
+                  </p>
                 </div>
 
                 <!-- 附件列表 -->
@@ -791,7 +802,8 @@ onUnmounted(() => {
                     @dragover.prevent="dragOver = true"
                     @dragleave.prevent="dragOver = false"
                     @drop.prevent="handleDrop"
-                    @click="handleFileSelect">
+                    @click="handleFileSelect"
+                  >
                     <Icon name="lucide:plus" class="size-6 text-muted-foreground/30 mx-auto mb-2" />
                     <p class="text-sm text-muted-foreground">点击或拖拽上传更多附件</p>
                     <p class="text-xs text-muted-foreground mt-1">实况照片请使用上方专用入口，上传时不转格式</p>
@@ -802,14 +814,16 @@ onUnmounted(() => {
                     <div
                       v-for="item in attachments"
                       :key="item.id"
-                      class="group relative border rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+                      class="group relative border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
+                    >
                       <!-- 预览图 -->
                       <div class="aspect-square bg-muted flex items-center justify-center overflow-hidden">
                         <img
                           v-if="item.type === 'image'"
                           :src="item.url"
                           :alt="item.name"
-                          class="w-full h-full object-cover group-hover:scale-105 transition-transform" >
+                          class="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
                         <div v-else class="flex flex-col items-center text-muted-foreground">
                           <Icon name="lucide:film" class="size-12 mb-2" />
                           <span class="text-xs">视频预览</span>
@@ -818,11 +832,18 @@ onUnmounted(() => {
 
                       <!-- 操作遮罩 -->
                       <div
-                        class="absolute inset-0 top-[calc(100%-40px)] bg-linear-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center gap-1 sm:gap-2 pb-2">
+                        class="absolute inset-0 top-[calc(100%-40px)] bg-linear-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center gap-1 sm:gap-2 pb-2"
+                      >
                         <Button variant="secondary" size="sm" class="h-7 text-xs px-2" title="复制链接" @click.stop="copyLink(item.url)">
                           <Icon name="lucide:copy" class="size-3" />
                         </Button>
-                        <Button variant="destructive" size="sm" class="h-7 text-xs px-2" title="取消关联" @click.stop="deleteAttachment(item)">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          class="h-7 text-xs px-2"
+                          title="取消关联"
+                          @click.stop="deleteAttachment(item)"
+                        >
                           <Icon name="lucide:unlink" class="size-3" />
                         </Button>
                       </div>

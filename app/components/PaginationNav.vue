@@ -35,7 +35,8 @@ function go(target: number) {
       :disabled="page <= 1"
       data-glow="pill"
       class="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-slate-300 dark:hover:bg-slate-800"
-      @click="go(page - 1)">
+      @click="go(page - 1)"
+    >
       <Icon name="ri:arrow-left-s-line" class="size-4" aria-hidden="true" />
     </button>
     <button
@@ -50,7 +51,8 @@ function go(target: number) {
           ? 'bg-blue-600 font-semibold text-white'
           : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
       ]"
-      @click="go(p)">
+      @click="go(p)"
+    >
       {{ p }}
     </button>
     <button
@@ -59,11 +61,10 @@ function go(target: number) {
       :disabled="page >= totalPages"
       data-glow="pill"
       class="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-slate-300 dark:hover:bg-slate-800"
-      @click="go(page + 1)">
+      @click="go(page + 1)"
+    >
       <Icon name="ri:arrow-right-s-line" class="size-4" aria-hidden="true" />
     </button>
-    <span class="ml-1 hidden text-xs text-slate-500 dark:text-slate-400 sm:inline">
-      第 {{ page }} / {{ totalPages }} 页
-    </span>
+    <span class="ml-1 hidden text-xs text-slate-500 dark:text-slate-400 sm:inline"> 第 {{ page }} / {{ totalPages }} 页 </span>
   </nav>
 </template>

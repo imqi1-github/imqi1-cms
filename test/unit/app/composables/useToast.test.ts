@@ -25,8 +25,12 @@ mock.module("vue-sonner", () => {
           calls.push({ kind: "warning", msg, opts });
           return "id";
         },
-        promise: <T,>(promise: Promise<T>, opts: { loading: string; success: unknown; error: unknown }) => {
-          calls.push({ kind: "promise", msg: opts.loading, opts: opts as unknown as { description?: string; duration?: number } });
+        promise: <T>(promise: Promise<T>, opts: { loading: string; success: unknown; error: unknown }) => {
+          calls.push({
+            kind: "promise",
+            msg: opts.loading,
+            opts: opts as unknown as { description?: string; duration?: number },
+          });
           promise.catch(() => {});
           return promise;
         },
@@ -38,9 +42,13 @@ mock.module("vue-sonner", () => {
 
 const sonner = await import("vue-sonner");
 const { useToast } = await import("~/composables/useToast");
-const calls = (sonner as unknown as { __calls: Array<{ kind: string; msg: string; opts: { description?: string; duration?: number } }> }).__calls;
+const calls = (
+  sonner as unknown as {
+    __calls: Array<{ kind: string; msg: string; opts: { description?: string; duration?: number } }>;
+  }
+).__calls;
 
-beforeEach(() => calls.length = 0);
+beforeEach(() => (calls.length = 0));
 
 describe("useToast", () => {
   test("success / error / info / warning 四种调用透传 message + duration=4000", () => {

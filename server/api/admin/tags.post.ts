@@ -27,16 +27,16 @@ export default defineEventHandler(async event => {
   }
 
   // 类型 + 空值校验：非字符串 truthy（如 name:123）会让 name.trim() 抛 TypeError→500
-  if (typeof name !== 'string' || !name.trim()) {
+  if (typeof name !== "string" || !name.trim()) {
     throw createError({
       statusCode: 400,
       message: "标签名称不能为空",
     });
   }
-  if (slug !== undefined && slug !== null && typeof slug !== 'string') {
+  if (slug !== undefined && slug !== null && typeof slug !== "string") {
     throw createError({ statusCode: 400, message: "标签标识格式错误" });
   }
-  if (desc !== undefined && desc !== null && typeof desc !== 'string') {
+  if (desc !== undefined && desc !== null && typeof desc !== "string") {
     throw createError({ statusCode: 400, message: "标签描述格式错误" });
   }
 
@@ -47,18 +47,20 @@ export default defineEventHandler(async event => {
     const tag = await prisma.metas.create({
       data: {
         name: name.trim(),
-        slug: typeof slug === 'string' && slug.trim() !== '' ? slug.trim() : null,
-        desc: typeof desc === 'string' && desc.trim() !== '' ? desc.trim() : null,
+        slug: typeof slug === "string" && slug.trim() !== "" ? slug.trim() : null,
+        desc: typeof desc === "string" && desc.trim() !== "" ? desc.trim() : null,
         type: "tag",
       },
     });
     // 新建标签不影响已有文章页，只刷标签页本身，避免目录刷新
     const contentPaths = tag.slug ? [`/tag/${encodeURIComponent(tag.slug)}`] : [];
-    void invalidateContentCaches({ routes: TAG_CACHE_ROUTES, contentPaths }).catch(err => console.error("[cache] 标签创建失效缓存失败", err));
+    void invalidateContentCaches({ routes: TAG_CACHE_ROUTES, contentPaths }).catch(err =>
+      console.error("[cache] 标签创建失效缓存失败", err),
+    );
     return tag;
   } catch (error) {
     // P2002 重名是预期 4xx，不打印完整堆栈
-    if (error instanceof Error && 'code' in error && error.code === "P2002") {
+    if (error instanceof Error && "code" in error && error.code === "P2002") {
       // metas 表 name 与 slug 均 @unique，冲突可能是任一字段：给出通用文案
       throw createError({
         statusCode: 400,

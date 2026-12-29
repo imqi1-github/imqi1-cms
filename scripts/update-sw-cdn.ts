@@ -67,7 +67,11 @@ try {
     buildHash = nitroFile.match[1];
     buildHashDir = `static/${buildHash}`;
     mkdirSync(join(process.cwd(), ".output"), { recursive: true });
-    writeFileSync(join(process.cwd(), ".output", "build-hash.json"), JSON.stringify({ hash: buildHash, dir: buildHashDir }, null, 2), "utf-8");
+    writeFileSync(
+      join(process.cwd(), ".output", "build-hash.json"),
+      JSON.stringify({ hash: buildHash, dir: buildHashDir }, null, 2),
+      "utf-8",
+    );
     console.log(`✓ build-hash.json 生成 (${nitroFile.file}): ${buildHashDir}`);
   } else {
     console.error("✗ 未在 .output/server/chunks 下找到含 buildHash 的 nitro 产物，请确认 .output 已生成");
@@ -154,9 +158,7 @@ if (precacheMatches.length > 0) {
     // 其余（构建产物，位于 hash 目录）走 cdn/<hash>，避免「同源 URL → 301 → 跨域 CDN」
     // 触发 Workbox7 copyRedirectedCacheableResponsesPlugin 的 cross-origin-copy-response
     const isRootAsset =
-      resourcePath === "manifest.webmanifest" ||
-      resourcePath === "favicon.ico" ||
-      /^(imgs|icons|emojis|skills|fonts)\//.test(resourcePath);
+      resourcePath === "manifest.webmanifest" || resourcePath === "favicon.ico" || /^(imgs|icons|emojis|skills|fonts)\//.test(resourcePath);
     const cdnBase = isRootAsset ? cdnBaseURL : cdnURL;
     const cdnUrl = `${cdnBase}/${resourcePath}`;
     console.log(`  Replacing: ${resourcePath} -> ${cdnUrl}`);

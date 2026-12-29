@@ -23,7 +23,6 @@ afterAll(() => {
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
 const ORIGINAL_UPLOADS = process.env.UPLOADS_DIR;
 
-
 afterAll(() => {
   process.env.NODE_ENV = ORIGINAL_NODE_ENV;
   if (ORIGINAL_UPLOADS === undefined) delete process.env.UPLOADS_DIR;

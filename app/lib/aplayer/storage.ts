@@ -1,35 +1,35 @@
-import utils from './utils';
-import type APlayer from './player';
+import utils from "./utils";
+import type APlayer from "./player";
 
 class Storage {
-    storageName: string;
+  storageName: string;
 
-    data: Record<string, unknown>;
+  data: Record<string, unknown>;
 
-    constructor(player: APlayer) {
-        this.storageName = player.options.storageName;
+  constructor(player: APlayer) {
+    this.storageName = player.options.storageName;
 
-        let parsed: unknown;
-        try {
-            parsed = JSON.parse(utils.storage.get(this.storageName) ?? 'null');
-        } catch {
-            parsed = null;
-        }
-        // 仅接受可写对象;损坏/非对象值一律重置,避免构造器抛错
-        this.data = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-        if (typeof this.data.volume !== 'number') {
-            this.data.volume = player.options.volume;
-        }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(utils.storage.get(this.storageName) ?? "null");
+    } catch {
+      parsed = null;
     }
-
-    get(key: string) {
-        return this.data[key];
+    // 仅接受可写对象;损坏/非对象值一律重置,避免构造器抛错
+    this.data = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+    if (typeof this.data.volume !== "number") {
+      this.data.volume = player.options.volume;
     }
+  }
 
-    set(key: string, value: unknown) {
-        this.data[key] = value;
-        utils.storage.set(this.storageName, JSON.stringify(this.data));
-    }
+  get(key: string) {
+    return this.data[key];
+  }
+
+  set(key: string, value: unknown) {
+    this.data[key] = value;
+    utils.storage.set(this.storageName, JSON.stringify(this.data));
+  }
 }
 
 export default Storage;

@@ -26,7 +26,7 @@ function pathname(path: string): string {
  * 这样「具体路径」与「路由匹配串」两种入参走同一份清单，不会分叉成两套档位。
  */
 export function routeSamplePath(route: string): string {
-  return route.endsWith("/**") ? (route.slice(0, -3) || "/") : route;
+  return route.endsWith("/**") ? route.slice(0, -3) || "/" : route;
 }
 
 /** 路径是否命中 Nitro 风格的 `/**` 路由匹配串 */
@@ -129,7 +129,7 @@ export function canonicalSearch(path: string, query: Record<string, unknown>): s
 /** 响应可进边缘缓存、但浏览器必须每次回源验证的公开接口 */
 export function isBrowserRevalidateApi(path: string): boolean {
   return (
-    BROWSER_REVALIDATE_API_ROUTES.some(route => matchesRoutePattern(path, route))
-    || BROWSER_REVALIDATE_API_PREFIXES.some(prefix => pathname(path).startsWith(prefix))
+    BROWSER_REVALIDATE_API_ROUTES.some(route => matchesRoutePattern(path, route)) ||
+    BROWSER_REVALIDATE_API_PREFIXES.some(prefix => pathname(path).startsWith(prefix))
   );
 }

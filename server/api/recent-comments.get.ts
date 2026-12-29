@@ -6,9 +6,7 @@ export default defineEventHandler(async event => {
     const query = getQuery(event);
     // 数值参数取正整型并设上限（与评论区一致）：对负数/NaN/Infinity/重复参数回退默认，
     // 防止负数或超大值进入 take（take: limit*2）造成 SQL 报错或拖库。上限 100 为溢出保护。
-    const limit = Number.isFinite(Number(query.limit))
-      ? Math.min(PUBLIC_LIMIT_MAX, Math.max(1, Math.floor(Number(query.limit))))
-      : 20;
+    const limit = Number.isFinite(Number(query.limit)) ? Math.min(PUBLIC_LIMIT_MAX, Math.max(1, Math.floor(Number(query.limit)))) : 20;
 
     // 解析留言板关联文章 cid：留言板是独立 /messages 路由（page 型，无分类关系），
     // 其评论在下面的过滤里要单独放行、并改走 /messages 链接（解析逻辑同 /api/messages/config）。

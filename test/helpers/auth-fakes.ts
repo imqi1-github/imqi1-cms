@@ -66,21 +66,25 @@ export function registerAuthFakes(): void {
     return null;
   });
 
-  sharedFake.on("users", "findUnique", (args: { where: { uid?: number; name?: string; mail?: string }; select?: Record<string, unknown> }) => {
-    const { uid, name, mail } = args.where;
-    let row: UserRow | undefined;
-    if (typeof uid === "number") row = users.get(uid);
-    else if (typeof name === "string") row = [...users.values()].find(u => u.name === name);
-    else if (typeof mail === "string") row = [...users.values()].find(u => u.mail === mail);
-    if (!row) return null;
-    // 模拟 Prisma select 投影:handler 声明了 select 时只回这些键(白名单语义由 select 保证)
-    if (args.select) {
-      const out: Record<string, unknown> = {};
-      for (const key of Object.keys(args.select)) out[key] = (row as unknown as Record<string, unknown>)[key];
-      return out;
-    }
-    return { ...row };
-  });
+  sharedFake.on(
+    "users",
+    "findUnique",
+    (args: { where: { uid?: number; name?: string; mail?: string }; select?: Record<string, unknown> }) => {
+      const { uid, name, mail } = args.where;
+      let row: UserRow | undefined;
+      if (typeof uid === "number") row = users.get(uid);
+      else if (typeof name === "string") row = [...users.values()].find(u => u.name === name);
+      else if (typeof mail === "string") row = [...users.values()].find(u => u.mail === mail);
+      if (!row) return null;
+      // 模拟 Prisma select 投影:handler 声明了 select 时只回这些键(白名单语义由 select 保证)
+      if (args.select) {
+        const out: Record<string, unknown> = {};
+        for (const key of Object.keys(args.select)) out[key] = (row as unknown as Record<string, unknown>)[key];
+        return out;
+      }
+      return { ...row };
+    },
+  );
 
   sharedFake.on("users", "count", () => users.size);
 
@@ -119,42 +123,71 @@ export function resetTrustedDevices(seed: TrustedDeviceRow[] = []): void {
 /** 默认种子:一条有效 + 一条过期(均为 uid 1) */
 export function defaultTrustedDeviceSeed(): TrustedDeviceRow[] {
   return [
-    { id: 1, deviceId: "dev-live", userId: 1, name: "手机", ip: "1.2.3.4", expiresAt: new Date(Date.now() + 86_400_000), lastUsedAt: new Date(), create_time: new Date() },
-    { id: 2, deviceId: "dev-expired", userId: 1, name: null, ip: null, expiresAt: new Date(Date.now() - 1000), lastUsedAt: new Date(), create_time: new Date() },
+    {
+      id: 1,
+      deviceId: "dev-live",
+      userId: 1,
+      name: "手机",
+      ip: "1.2.3.4",
+      expiresAt: new Date(Date.now() + 86_400_000),
+      lastUsedAt: new Date(),
+      create_time: new Date(),
+    },
+    {
+      id: 2,
+      deviceId: "dev-expired",
+      userId: 1,
+      name: null,
+      ip: null,
+      expiresAt: new Date(Date.now() - 1000),
+      lastUsedAt: new Date(),
+      create_time: new Date(),
+    },
   ];
 }
 resetTrustedDevices(defaultTrustedDeviceSeed());
 
 function registerTrustedDeviceFakes(): void {
-  sharedFake.on("trusted_devices", "upsert", async ({ where, create }: { where: { deviceId: string }; create: Partial<TrustedDeviceRow> }) => {
-    const exist = trustedDevices.find(r => r.deviceId === where.deviceId);
-    if (exist) return { ...exist };
-    const row = { ...create, id: trustedDevices.length + 10 } as TrustedDeviceRow;
-    trustedDevices.push(row);
-    return { ...row };
-  });
+  sharedFake.on(
+    "trusted_devices",
+    "upsert",
+    async ({ where, create }: { where: { deviceId: string }; create: Partial<TrustedDeviceRow> }) => {
+      const exist = trustedDevices.find(r => r.deviceId === where.deviceId);
+      if (exist) return { ...exist };
+      const row = { ...create, id: trustedDevices.length + 10 } as TrustedDeviceRow;
+      trustedDevices.push(row);
+      return { ...row };
+    },
+  );
   sharedFake.on("trusted_devices", "findUnique", async ({ where }: { where: { deviceId: string } }) => {
     const row = trustedDevices.find(r => r.deviceId === where.deviceId);
     return row ? { ...row } : null;
   });
-  sharedFake.on("trusted_devices", "update", async ({ where }: { where: { deviceId: string } }) => ({ ...trustedDevices.find(r => r.deviceId === where.deviceId)! }));
+  sharedFake.on("trusted_devices", "update", async ({ where }: { where: { deviceId: string } }) => ({
+    ...trustedDevices.find(r => r.deviceId === where.deviceId)!,
+  }));
   sharedFake.on("trusted_devices", "findMany", async ({ where }: { where: { userId: number } }) =>
-    trustedDevices.filter(r => r.userId === where.userId).map(r => ({ ...r })));
+    trustedDevices.filter(r => r.userId === where.userId).map(r => ({ ...r })),
+  );
   sharedFake.on("trusted_devices", "deleteMany", async ({ where }: { where: { id: number; userId: number } }) => {
     const before = trustedDevices.length;
     trustedDevices = trustedDevices.filter(r => !(r.id === where.id && r.userId === where.userId));
     return { count: before - trustedDevices.length };
   });
-  sharedFake.on("trusted_devices", "updateMany", async ({ where, data }: { where: { id: number; userId: number }; data: { name: string | null } }) => {
-    let count = 0;
-    for (const r of trustedDevices) {
-      if (r.id === where.id && r.userId === where.userId) {
-        r.name = data.name ?? null;
-        count++;
+  sharedFake.on(
+    "trusted_devices",
+    "updateMany",
+    async ({ where, data }: { where: { id: number; userId: number }; data: { name: string | null } }) => {
+      let count = 0;
+      for (const r of trustedDevices) {
+        if (r.id === where.id && r.userId === where.userId) {
+          r.name = data.name ?? null;
+          count++;
+        }
       }
-    }
-    return { count };
-  });
+      return { count };
+    },
+  );
 }
 registerTrustedDeviceFakes();
 
@@ -290,9 +323,6 @@ export function currentTotpCode(secret: string, atMs: number = Date.now()): stri
   const hmac = createHmac("sha1", base32DecodeForTest(secret)).update(msg).digest();
   const offset = (hmac[hmac.length - 1] ?? 0) & 0x0f;
   const code =
-    (((hmac[offset] ?? 0) & 0x7f) << 24) |
-    ((hmac[offset + 1] ?? 0) << 16) |
-    ((hmac[offset + 2] ?? 0) << 8) |
-    ((hmac[offset + 3] ?? 0));
+    (((hmac[offset] ?? 0) & 0x7f) << 24) | ((hmac[offset + 1] ?? 0) << 16) | ((hmac[offset + 2] ?? 0) << 8) | (hmac[offset + 3] ?? 0);
   return (code % 1_000_000).toString().padStart(6, "0");
 }

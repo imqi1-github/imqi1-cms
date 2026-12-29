@@ -11,7 +11,14 @@ import { afterEach, describe, expect, test } from "bun:test";
 
 const SECRET = "test-secret-for-mini-auth";
 
-function makeHeaders(opts: { method?: string; url?: string; timestamp?: number | string; nonce?: string; sign?: string; rawHeaders?: Record<string, string> }) {
+function makeHeaders(opts: {
+  method?: string;
+  url?: string;
+  timestamp?: number | string;
+  nonce?: string;
+  sign?: string;
+  rawHeaders?: Record<string, string>;
+}) {
   const ts = String(opts.timestamp ?? Math.floor(Date.now() / 1000));
   const nonce = opts.nonce ?? "nonce-" + Math.random().toString(36).slice(2);
   const method = (opts.method ?? "POST").toUpperCase();

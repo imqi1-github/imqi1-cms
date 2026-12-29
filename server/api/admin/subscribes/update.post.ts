@@ -1,8 +1,8 @@
-import { updateAllSubscribes } from '#server/utils/rss';
-import { getUser } from '#server/lib/auth';
-import { validateCsrfToken } from '#server/utils/csrf';
-import { invalidateContentCaches } from '#server/utils/content-cache';
-import { SUBSCRIBE_CACHE_ROUTES } from '#shared/constants';
+import { updateAllSubscribes } from "#server/utils/rss";
+import { getUser } from "#server/lib/auth";
+import { validateCsrfToken } from "#server/utils/csrf";
+import { invalidateContentCaches } from "#server/utils/content-cache";
+import { SUBSCRIBE_CACHE_ROUTES } from "#shared/constants";
 
 export default defineEventHandler(async event => {
   // 验证用户登录
@@ -11,15 +11,15 @@ export default defineEventHandler(async event => {
   if (!user) {
     throw createError({
       statusCode: 401,
-      message: '请先登录',
+      message: "请先登录",
     });
   }
 
-  const body = ((await readBody(event).catch(() => ({}))) ?? {});
+  const body = (await readBody(event).catch(() => ({}))) ?? {};
   const { csrfToken } = body;
 
   if (!validateCsrfToken(event, csrfToken)) {
-    throw createError({ statusCode: 403, message: 'CSRF token 验证失败，请刷新页面重试' });
+    throw createError({ statusCode: 403, message: "CSRF token 验证失败，请刷新页面重试" });
   }
 
   // 提交后台更新任务：不等抓取完成，立即返回（发起一次定时任务等价操作，更新所有订阅文章）。

@@ -34,7 +34,7 @@ export interface MetingOptions {
 }
 
 /** 播放器类型 */
-export type PlayerType = 'footer' | 'meting';
+export type PlayerType = "footer" | "meting";
 
 /** 播放器管理器 */
 export interface PlayerManager {

@@ -1,12 +1,6 @@
 <script setup lang="ts">
-import {loadAmap, resolveAmapClientConfig} from "~/utils/amap-loader";
-import type {
-  AMapMapEvent,
-  AMapMapInstance,
-  AMapNamespace,
-  LngLatInput,
-  LngLatTuple
-} from "~/types/components/map";
+import { loadAmap, resolveAmapClientConfig } from "~/utils/amap-loader";
+import type { AMapMapEvent, AMapMapInstance, AMapNamespace, LngLatInput, LngLatTuple } from "~/types/components/map";
 
 const props = defineProps<{
   longitude: string | number | null;
@@ -164,7 +158,9 @@ onMounted(async () => {
     loadError.value = true;
     loading.value = false;
     if (!amapUseProxy && (!amapKey || !amapSecurityCode)) {
-      console.warn("[TravelCoordinatePicker] 地图未启用：缺少 AMAP_KEY / AMAP_SECURITY_CODE。直连模式需在运行环境（开发/生产）设置这两个变量。");
+      console.warn(
+        "[TravelCoordinatePicker] 地图未启用：缺少 AMAP_KEY / AMAP_SECURITY_CODE。直连模式需在运行环境（开发/生产）设置这两个变量。",
+      );
     }
     return;
   }
@@ -254,11 +250,11 @@ onUnmounted(() => {
 <template>
   <div class="space-y-2">
     <div class="relative h-48 sm:h-72 overflow-hidden rounded-md border bg-muted">
-      <div ref="mapEl" class="travel-coordinate-picker-map h-full w-full"/>
+      <div ref="mapEl" class="travel-coordinate-picker-map h-full w-full" />
 
       <div v-if="loading" class="absolute inset-0 flex items-center justify-center bg-muted">
         <div class="text-center">
-          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"/>
+          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
           <p class="mt-2 text-sm text-muted-foreground">地图加载中...</p>
         </div>
       </div>

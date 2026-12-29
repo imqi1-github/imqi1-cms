@@ -1,7 +1,7 @@
-import {prisma, isPrismaNotFoundError} from "#server/utils/prisma";
-import {getUser} from "#server/lib/auth";
-import {validateCsrfToken} from "#server/utils/csrf";
-import {invalidateContentCaches} from "#server/utils/content-cache";
+import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
+import { getUser } from "#server/lib/auth";
+import { validateCsrfToken } from "#server/utils/csrf";
+import { invalidateContentCaches } from "#server/utils/content-cache";
 import { LINKS_CACHE_ROUTES } from "#shared/constants";
 
 export default defineEventHandler(async event => {
@@ -31,7 +31,7 @@ export default defineEventHandler(async event => {
   }
 
   const body = (await readBody(event)) ?? {};
-  const {csrfToken} = body;
+  const { csrfToken } = body;
   if (!validateCsrfToken(event, csrfToken)) {
     throw createError({
       statusCode: 403,

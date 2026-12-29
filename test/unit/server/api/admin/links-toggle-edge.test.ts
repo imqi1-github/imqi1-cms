@@ -28,7 +28,7 @@ async function callToggle(opts: { id?: string; cookie?: string }) {
     method: "PATCH",
     params,
     body: { csrfToken: CSRF_TOKEN },
-    cookie: opts.cookie ?? await cookie(),
+    cookie: opts.cookie ?? (await cookie()),
   });
 }
 
@@ -39,12 +39,14 @@ describe("admin/links/[id]/toggle.patch 守卫", () => {
 
   test("CSRF 缺失 → 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "PATCH",
-      params: { id: "1" },
-      body: {},
-      cookie: session,
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "PATCH",
+        params: { id: "1" },
+        body: {},
+        cookie: session,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("id 缺省 → 400", async () => {
@@ -67,7 +69,7 @@ describe("admin/links/[id]/toggle.patch 业务逻辑", () => {
   test("成功:enabled true → false", async () => {
     sharedFake.on("links", "findUnique", async () => ({ id: 1, enabled: true }));
     sharedFake.on("links", "updateMany", async () => ({ count: 1 }));
-    const r = await callToggle({ id: "1" }) as { id: number; enabled: boolean };
+    const r = (await callToggle({ id: "1" })) as { id: number; enabled: boolean };
     expect(r.id).toBe(1);
     expect(r.enabled).toBe(false);
   });
@@ -75,7 +77,7 @@ describe("admin/links/[id]/toggle.patch 业务逻辑", () => {
   test("成功:enabled false → true", async () => {
     sharedFake.on("links", "findUnique", async () => ({ id: 1, enabled: false }));
     sharedFake.on("links", "updateMany", async () => ({ count: 1 }));
-    const r = await callToggle({ id: "1" }) as { id: number; enabled: boolean };
+    const r = (await callToggle({ id: "1" })) as { id: number; enabled: boolean };
     expect(r.enabled).toBe(true);
   });
 
@@ -86,7 +88,10 @@ describe("admin/links/[id]/toggle.patch 业务逻辑", () => {
       return null;
     });
     sharedFake.on("links", "updateMany", async () => ({ count: 0 }));
-    await expect(callToggle({ id: "1" })).rejects.toMatchObject({ statusCode: 409, message: "链接状态已更新，请刷新后重试" });
+    await expect(callToggle({ id: "1" })).rejects.toMatchObject({
+      statusCode: 409,
+      message: "链接状态已更新，请刷新后重试",
+    });
   });
 
   test("行在并发中被删 → 404 而非 500", async () => {

@@ -59,9 +59,14 @@ const recentRows = Array.from({ length: 6 }, (_, i) => ({
 }));
 const sectionRows = [
   {
-    cid: 200, title: "分区文", slug: "sec-1", desc: null,
-    covers: JSON.stringify([]), many_covers: 0,
-    create_time: new Date(Date.UTC(2026, 1, 1)), comment_num: 1,
+    cid: 200,
+    title: "分区文",
+    slug: "sec-1",
+    desc: null,
+    covers: JSON.stringify([]),
+    many_covers: 0,
+    create_time: new Date(Date.UTC(2026, 1, 1)),
+    comment_num: 1,
     _count: { likes: 0 },
     contentrelations: [{ metas: { mid: 5, name: "标签甲", slug: "tag-a", type: "tag" } }],
     travels: [{ travel_id: 1 }],
@@ -69,7 +74,9 @@ const sectionRows = [
 ];
 const photoRows = [
   {
-    cid: 300, title: "图片文", slug: "photo-1",
+    cid: 300,
+    title: "图片文",
+    slug: "photo-1",
     covers: JSON.stringify([{ url: "/uploads/p.jpg" }]),
     contentrelations: [{ metas: { name: "图片", slug: "photos" } }],
     attachments: [{ attachment: { url: "/uploads/p.jpg", metadata: { width: 640, height: 480 } } }],
@@ -77,15 +84,49 @@ const photoRows = [
 ];
 const seenContentFindMany: Array<Record<string, unknown>> = [];
 const relatedCandidates: Array<Record<string, unknown>> = [
-  { cid: 2, title: "双标签重合", slug: "rel-2", desc: null, covers: JSON.stringify([]), create_time: new Date("2026-01-01T00:00:00Z"), comment_num: 0, contentrelations: [{ mid: 1, metas: { mid: 1, name: "T1", slug: "t1", type: "tag" } }, { mid: 2, metas: { mid: 2, name: "T2", slug: "t2", type: "tag" } }] },
-  { cid: 3, title: "单标签重合较新", slug: "rel-3", desc: null, covers: JSON.stringify([]), create_time: new Date("2026-03-01T00:00:00Z"), comment_num: 0, contentrelations: [{ mid: 1, metas: { mid: 1, name: "T1", slug: "t1", type: "tag" } }] },
-  { cid: 4, title: "无重合", slug: "rel-4", desc: null, covers: JSON.stringify([]), create_time: new Date("2026-03-02T00:00:00Z"), comment_num: 0, contentrelations: [] },
+  {
+    cid: 2,
+    title: "双标签重合",
+    slug: "rel-2",
+    desc: null,
+    covers: JSON.stringify([]),
+    create_time: new Date("2026-01-01T00:00:00Z"),
+    comment_num: 0,
+    contentrelations: [
+      { mid: 1, metas: { mid: 1, name: "T1", slug: "t1", type: "tag" } },
+      { mid: 2, metas: { mid: 2, name: "T2", slug: "t2", type: "tag" } },
+    ],
+  },
+  {
+    cid: 3,
+    title: "单标签重合较新",
+    slug: "rel-3",
+    desc: null,
+    covers: JSON.stringify([]),
+    create_time: new Date("2026-03-01T00:00:00Z"),
+    comment_num: 0,
+    contentrelations: [{ mid: 1, metas: { mid: 1, name: "T1", slug: "t1", type: "tag" } }],
+  },
+  {
+    cid: 4,
+    title: "无重合",
+    slug: "rel-4",
+    desc: null,
+    covers: JSON.stringify([]),
+    create_time: new Date("2026-03-02T00:00:00Z"),
+    comment_num: 0,
+    contentrelations: [],
+  },
 ];
 function registerContentFindMany(): void {
   sharedFake.on("contents", "findMany", async (args: { where: Record<string, unknown>; take?: number }) => {
     seenContentFindMany.push(args);
     if (args.where?.type === 1) return sitemapPages.map(r => structuredClone(r));
-    const where = args.where as { cid?: { notIn?: unknown; not?: unknown }; contentrelations?: { some?: unknown }; type?: unknown };
+    const where = args.where as {
+      cid?: { notIn?: unknown; not?: unknown };
+      contentrelations?: { some?: unknown };
+      type?: unknown;
+    };
     if (where?.cid?.notIn !== undefined) return sectionRows.map(r => structuredClone(r));
     if (where?.cid?.not !== undefined) return relatedCandidates.map(r => structuredClone(r));
     if (where?.contentrelations?.some !== undefined) return photoRows.map(r => structuredClone(r));
@@ -99,7 +140,10 @@ registerContentFindMany();
 let randomTotal = 5;
 let randomRows: Array<Record<string, unknown>> = [
   {
-    cid: 400, title: "随机文", slug: "rand", desc: null,
+    cid: 400,
+    title: "随机文",
+    slug: "rand",
+    desc: null,
     covers: JSON.stringify([]),
     contentrelations: [{ cid: 400, mid: 2, metas: { mid: 2, name: "笔记", slug: "note", type: "category" } }],
     travels: [{ travel_id: 3 }],
@@ -132,7 +176,11 @@ sharedFake.on("contentrelations", "findMany", async () => sitemapRelations.map(r
 
 // 更新日志
 const changelogRows: Array<Record<string, unknown>> = [
-  { id: 2, content: JSON.stringify([{ type: "修复", value: "**修复甲**" }]), create_time: new Date(Date.UTC(2026, 2, 1)) },
+  {
+    id: 2,
+    content: JSON.stringify([{ type: "修复", value: "**修复甲**" }]),
+    create_time: new Date(Date.UTC(2026, 2, 1)),
+  },
   { id: 1, content: JSON.stringify([{ type: "功能", value: "功能乙" }]), create_time: new Date(Date.UTC(2026, 0, 1)) },
 ];
 const seenChangelogArgs: Array<Record<string, unknown>> = [];
@@ -144,11 +192,52 @@ sharedFake.on("changelogs", "findMany", async (args: Record<string, unknown>) =>
 // 最近评论
 let guestbookRow: { cid: number } | null = { cid: 88 };
 const recentCommentRows: Array<Record<string, unknown>> = [
-  { coid: 1, content: "留言一", name: "留者", mail: "l@x.com", create_time: new Date("2026-03-01T00:00:00Z"), content_ref: { cid: 88, title: "留言板", slug: "messages", status: 1, contentrelations: [] } },
-  { coid: 2, content: "评论二", name: "评者", mail: null, create_time: new Date("2026-02-01T00:00:00Z"), content_ref: { cid: 1, title: "文章甲", slug: "post-a", status: 1, contentrelations: [{ metas: { slug: "note" } }] } },
-  { coid: 3, content: "孤儿", name: "孤", mail: null, create_time: new Date("2026-01-03T00:00:00Z"), content_ref: null },
-  { coid: 4, content: "草稿下评论", name: "草", mail: null, create_time: new Date("2026-01-02T00:00:00Z"), content_ref: { cid: 2, title: "草稿文", slug: "draft", status: 0, contentrelations: [{ metas: { slug: "note" } }] } },
-  { coid: 5, content: "无分类", name: "无", mail: null, create_time: new Date("2026-01-01T00:00:00Z"), content_ref: { cid: 3, title: "无分类文", slug: "no-cat", status: 1, contentrelations: [] } },
+  {
+    coid: 1,
+    content: "留言一",
+    name: "留者",
+    mail: "l@x.com",
+    create_time: new Date("2026-03-01T00:00:00Z"),
+    content_ref: { cid: 88, title: "留言板", slug: "messages", status: 1, contentrelations: [] },
+  },
+  {
+    coid: 2,
+    content: "评论二",
+    name: "评者",
+    mail: null,
+    create_time: new Date("2026-02-01T00:00:00Z"),
+    content_ref: {
+      cid: 1,
+      title: "文章甲",
+      slug: "post-a",
+      status: 1,
+      contentrelations: [{ metas: { slug: "note" } }],
+    },
+  },
+  {
+    coid: 3,
+    content: "孤儿",
+    name: "孤",
+    mail: null,
+    create_time: new Date("2026-01-03T00:00:00Z"),
+    content_ref: null,
+  },
+  {
+    coid: 4,
+    content: "草稿下评论",
+    name: "草",
+    mail: null,
+    create_time: new Date("2026-01-02T00:00:00Z"),
+    content_ref: { cid: 2, title: "草稿文", slug: "draft", status: 0, contentrelations: [{ metas: { slug: "note" } }] },
+  },
+  {
+    coid: 5,
+    content: "无分类",
+    name: "无",
+    mail: null,
+    create_time: new Date("2026-01-01T00:00:00Z"),
+    content_ref: { cid: 3, title: "无分类文", slug: "no-cat", status: 1, contentrelations: [] },
+  },
 ];
 const seenCommentArgs: Array<Record<string, unknown>> = [];
 sharedFake.on("comments", "findMany", async (args: Record<string, unknown>) => {
@@ -180,7 +269,10 @@ beforeEach(() => {
   randomTotal = 5;
   randomRows = [
     {
-      cid: 400, title: "随机文", slug: "rand", desc: null,
+      cid: 400,
+      title: "随机文",
+      slug: "rand",
+      desc: null,
       covers: JSON.stringify([]),
       contentrelations: [{ cid: 400, mid: 2, metas: { mid: 2, name: "笔记", slug: "note", type: "category" } }],
       travels: [{ travel_id: 3 }],
@@ -226,7 +318,9 @@ describe("home-data.get", () => {
   test("未配置图片分类:photoContents 为空、分区不排除图片分类", async () => {
     photoCategorySlug = null;
     photoCategory = null;
-    const r = (await homeHandler(ev("10.5.0.2"))) as unknown as { data: { photoContents: unknown[]; categoryRecentContents: unknown[] } };
+    const r = (await homeHandler(ev("10.5.0.2"))) as unknown as {
+      data: { photoContents: unknown[]; categoryRecentContents: unknown[] };
+    };
     expect(r.data.photoContents).toEqual([]);
     expect(r.data.categoryRecentContents).toHaveLength(2);
   });
@@ -257,7 +351,9 @@ describe("subscribes.get", () => {
   });
 
   test("limit 为重复参数(数组) → 400", async () => {
-    await expect(subscribesHandler(ev("10.5.1.4", "/api/subscribes?limit=a&limit=b"))).rejects.toMatchObject({ statusCode: 400 });
+    await expect(subscribesHandler(ev("10.5.1.4", "/api/subscribes?limit=a&limit=b"))).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });
 
@@ -299,36 +395,51 @@ describe("random-content.get", () => {
 describe("related-contents/[cid].get", () => {
   test("非法 cid → 400", async () => {
     for (const cid of ["0", "abc", "-1", "1.5"]) {
-      await expect(relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.1", params: { cid } }).event)).rejects.toMatchObject({ statusCode: 400 });
+      await expect(relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.1", params: { cid } }).event)).rejects.toMatchObject({
+        statusCode: 400,
+      });
     }
   });
 
   test("当前文章不存在/无标签 → 空数组 + 缓存头", async () => {
     relatedCurrent = null;
-    const r1 = (await relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.2", params: { cid: "1" } }).event)) as unknown as { success: boolean; data: unknown[] };
+    const r1 = (await relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.2", params: { cid: "1" } }).event)) as unknown as {
+      success: boolean;
+      data: unknown[];
+    };
     expect(r1.data).toEqual([]);
     relatedCurrent = { cid: 1, contentrelations: [] };
-    const r2 = (await relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.3", params: { cid: "1" } }).event)) as unknown as { data: unknown[] };
+    const r2 = (await relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.3", params: { cid: "1" } }).event)) as unknown as {
+      data: unknown[];
+    };
     expect(r2.data).toEqual([]);
   });
 
   test("按相关度排序再按时间;limit 截断;候选池 take", async () => {
-    const r = (await relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.4", params: { cid: "1" }, url: "/api/related-contents/1?limit=2" }).event)) as unknown as {
+    const r = (await relatedHandler(
+      makeAuthEvent({ method: "GET", peer: "10.5.3.4", params: { cid: "1" }, url: "/api/related-contents/1?limit=2" }).event,
+    )) as unknown as {
       success: boolean;
       data: Array<{ cid: number }>;
     };
     expect(r.data.map(c => c.cid)).toEqual([2, 3]);
     // limit=1 只留相关度最高的 cid=2
-    const r1 = (await relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.5", params: { cid: "1" }, url: "/api/related-contents/1?limit=1" }).event)) as unknown as { data: Array<{ cid: number }> };
+    const r1 = (await relatedHandler(
+      makeAuthEvent({ method: "GET", peer: "10.5.3.5", params: { cid: "1" }, url: "/api/related-contents/1?limit=1" }).event,
+    )) as unknown as { data: Array<{ cid: number }> };
     expect(r1.data.map(c => c.cid)).toEqual([2]);
     // 候选池:max(limit*4,20)=20
     expect(seenContentFindMany.at(-1)!.take).toBe(20);
   });
 
   test("limit 非法回落 3;越界钳到 100", async () => {
-    await relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.6", params: { cid: "1" }, url: "/api/related-contents/1?limit=abc" }).event);
+    await relatedHandler(
+      makeAuthEvent({ method: "GET", peer: "10.5.3.6", params: { cid: "1" }, url: "/api/related-contents/1?limit=abc" }).event,
+    );
     expect(seenContentFindMany.at(-1)!.take).toBe(20);
-    await relatedHandler(makeAuthEvent({ method: "GET", peer: "10.5.3.7", params: { cid: "1" }, url: "/api/related-contents/1?limit=500" }).event);
+    await relatedHandler(
+      makeAuthEvent({ method: "GET", peer: "10.5.3.7", params: { cid: "1" }, url: "/api/related-contents/1?limit=500" }).event,
+    );
     expect(seenContentFindMany.at(-1)!.take).toBe(100);
   });
 });
@@ -362,17 +473,26 @@ describe("changelogs.get", () => {
   test("按年月分组倒序;渲染 html 不回传 value", async () => {
     const r = (await changelogsHandler(ev("10.5.5.1"))) as unknown as {
       success: boolean;
-      data: Array<{ year: number; month: number; logs: Array<{ id: number; content: Array<{ type: string; html: string }> }> }>;
+      data: Array<{
+        year: number;
+        month: number;
+        logs: Array<{ id: number; content: Array<{ type: string; html: string }> }>;
+      }>;
     };
     expect(r.success).toBe(true);
     expect(r.data[0]).toMatchObject({ year: 2026, month: 3 });
     expect(r.data[0]!.logs[0]!.id).toBe(2);
-    expect(r.data[0]!.logs[0]!.content[0]).toMatchObject({ type: "修复", html: expect.stringContaining("<strong>修复甲</strong>") });
+    expect(r.data[0]!.logs[0]!.content[0]).toMatchObject({
+      type: "修复",
+      html: expect.stringContaining("<strong>修复甲</strong>"),
+    });
     expect(JSON.stringify(r)).not.toContain('"value"');
   });
 
   test("simple=true 返回扁平数组;limit 生效", async () => {
-    const r = (await changelogsHandler(ev("10.5.5.2", "/api/changelogs?simple=true&limit=1"))) as unknown as { data: unknown[] };
+    const r = (await changelogsHandler(ev("10.5.5.2", "/api/changelogs?simple=true&limit=1"))) as unknown as {
+      data: unknown[];
+    };
     expect(Array.isArray(r.data)).toBe(true);
     expect(seenChangelogArgs.at(-1)!.take).toBe(1);
   });
@@ -404,7 +524,9 @@ describe("recent-comments.get", () => {
   });
 
   test("limit 生效", async () => {
-    const r = (await recentCommentsHandler(ev("10.5.6.2", "/api/recent-comments?limit=1"))) as unknown as { data: unknown[] };
+    const r = (await recentCommentsHandler(ev("10.5.6.2", "/api/recent-comments?limit=1"))) as unknown as {
+      data: unknown[];
+    };
     expect(r.data).toHaveLength(1);
     expect(seenCommentArgs.at(-1)!.take).toBe(2);
   });

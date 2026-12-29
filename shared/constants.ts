@@ -151,26 +151,10 @@ export const SEARCH_PAGE_ROUTES = ["/search"];
  * /map 也在这档：它内嵌访客分布（由已发布评论聚合）+ 足迹 + 博客网络，都是易变聚合数据；
  * 且 /map?place=N 的标题依赖地点名（改名后要跟着变）。
  */
-export const LIST_PAGE_ROUTES = [
-  "/",
-  "/category/**",
-  "/tag/**",
-  "/archiving",
-  "/about",
-  "/sitemap",
-  "/map",
-];
+export const LIST_PAGE_ROUTES = ["/", "/category/**", "/tag/**", "/archiving", "/about", "/sitemap", "/map"];
 
 /** 内容页：改动频率低、需要长边缘缓存，靠写库后精确 URL 刷新保持新鲜 */
-export const CONTENT_PAGE_ROUTES = [
-  "/content/**",
-  "/subscribes",
-  "/changelogs",
-  "/agreement",
-  "/sitemap.xml",
-  "/links",
-  "/messages",
-];
+export const CONTENT_PAGE_ROUTES = ["/content/**", "/subscribes", "/changelogs", "/agreement", "/sitemap.xml", "/links", "/messages"];
 
 /**
  * 列表页的边缘目录前缀：结构性变更（文章增删/改分类归属）会让列表页码整体位移，
@@ -341,7 +325,18 @@ export const LIKES_CACHE_ROUTES = ["/", "/category/**", "/tag/**", "/archiving"]
  * 但渲染到独立路径（/agreement、/messages…），必须把它们列出来才会失效 ISR。
  * 新增独立页面时也要同步加到这里，否则 ISR 缓存永远不失效。
  * /sitemap.xml 是内容页（文章增删改要改它），不能跟 /sitemap 一起按列表页跳过。 */
-export const CONTENT_CACHE_ROUTES = ["/", "/category/**", "/tag/**", "/archiving", "/content/**", "/sitemap", "/sitemap.xml", "/about", "/agreement", "/messages"];
+export const CONTENT_CACHE_ROUTES = [
+  "/",
+  "/category/**",
+  "/tag/**",
+  "/archiving",
+  "/content/**",
+  "/sitemap",
+  "/sitemap.xml",
+  "/about",
+  "/agreement",
+  "/messages",
+];
 
 /** 分类变更 → 首页 + 分类列表 + 文章详情 + 归档 + 站点地图（标签不受影响，故不含 /tag/**）
  * 分类 slug 改了会改文章 URL → /sitemap.xml 也要刷新 */

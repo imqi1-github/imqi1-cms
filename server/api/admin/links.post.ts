@@ -1,9 +1,9 @@
-import {prisma} from "#server/utils/prisma";
-import {getUser} from "#server/lib/auth";
-import {validateLinkData} from "#server/utils/validation";
-import {validateCsrfToken} from "#server/utils/csrf";
-import {ensureUrlProtocol} from "#server/utils/urlGuard";
-import {invalidateContentCaches} from "#server/utils/content-cache";
+import { prisma } from "#server/utils/prisma";
+import { getUser } from "#server/lib/auth";
+import { validateLinkData } from "#server/utils/validation";
+import { validateCsrfToken } from "#server/utils/csrf";
+import { ensureUrlProtocol } from "#server/utils/urlGuard";
+import { invalidateContentCaches } from "#server/utils/content-cache";
 import { LINKS_CACHE_ROUTES } from "#shared/constants";
 
 export default defineEventHandler(async event => {
@@ -18,7 +18,7 @@ export default defineEventHandler(async event => {
   }
 
   const body = (await readBody(event)) ?? {};
-  const {csrfToken} = body;
+  const { csrfToken } = body;
   if (!validateCsrfToken(event, csrfToken)) {
     throw createError({
       statusCode: 403,
@@ -27,10 +27,10 @@ export default defineEventHandler(async event => {
   }
 
   // 必填校验：validateLinkData 只校验存在时的长度，缺 name/link 会一路放行到 Prisma 报必填错→500
-  if (typeof body.name !== 'string' || !body.name.trim() || typeof body.link !== 'string' || !body.link.trim()) {
+  if (typeof body.name !== "string" || !body.name.trim() || typeof body.link !== "string" || !body.link.trim()) {
     throw createError({
       statusCode: 400,
-      message: '名称和链接为必填项',
+      message: "名称和链接为必填项",
     });
   }
 
@@ -57,8 +57,8 @@ export default defineEventHandler(async event => {
       data: {
         name: body.name,
         link,
-        desc: typeof body.desc === 'string' ? body.desc : null,
-        avatar: typeof body.avatar === 'string' ? body.avatar : null,
+        desc: typeof body.desc === "string" ? body.desc : null,
+        avatar: typeof body.avatar === "string" ? body.avatar : null,
       },
       // 约定1 白名单：不裸返回整行（含内部审核字段）
       select: {

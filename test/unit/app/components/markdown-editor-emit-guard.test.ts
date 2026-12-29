@@ -16,7 +16,7 @@ import { describe, expect, test } from "bun:test";
 
 const src = readFileSync("app/components/MarkdownEditor.vue", "utf8");
 
-describe("MarkdownEditor:emitMarkdown 必须在 viewMode !== \"rich\" 时短路", () => {
+describe('MarkdownEditor:emitMarkdown 必须在 viewMode !== "rich" 时短路', () => {
   test("emitMarkdown 函数体内必须同时含 suppressEmit 与 viewMode 守卫", () => {
     // 模式:const emitMarkdown = useDebounceFn(() => { ... if (suppressEmit.value) return; ... if (viewMode.value !== "rich") return; writeMarkdownOut(); }, ...);
     const match = /const\s+emitMarkdown\s*=\s*useDebounceFn\(\s*\(\)\s*=>\s*\{([\s\S]*?)\}\s*,\s*\d+\s*\)/.exec(src);
@@ -66,7 +66,7 @@ describe("MarkdownEditor:flush.md 分支同步 lastEmitted", () => {
     expect(src).toMatch(/flush:\s*async\s*\(\s*\)\s*=>\s*\{/);
   });
 
-  test("flush 的 viewMode === \"md\" 分支同时写 model.value 与 lastEmitted.value", () => {
+  test('flush 的 viewMode === "md" 分支同时写 model.value 与 lastEmitted.value', () => {
     // 在 flush 函数体内,if (viewMode.value === \"md\") 块必须同时含两个赋值
     // 模式(简化):if (viewMode.value === "md") { ... model.value = ta.value; lastEmitted.value = ta.value; ... }
     const mdBlocks = [...src.matchAll(/if\s*\(\s*viewMode\.value\s*===\s*["']md["']\s*\)\s*\{([\s\S]*?)\}/g)];

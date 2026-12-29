@@ -103,16 +103,16 @@ describe("session-store 跨 PrismaClient 实例共享(真实 DB)", () => {
       sessionIds.slice(0, N / 2).map((sid, i) =>
         instanceA.sessions.create({
           data: { id: sid, userId: 1, authCode: `a-${i}`, expires: new Date(Date.now() + 60_000) },
-        })
-      )
+        }),
+      ),
     );
     // 实例 B 写另一半
     await Promise.all(
       sessionIds.slice(N / 2).map((sid, i) =>
         instanceB.sessions.create({
           data: { id: sid, userId: 1, authCode: `b-${i}`, expires: new Date(Date.now() + 60_000) },
-        })
-      )
+        }),
+      ),
     );
     // 任一实例都能查到全部 20 条
     const fromA = await instanceA.sessions.findMany({ where: { id: { in: sessionIds } } });

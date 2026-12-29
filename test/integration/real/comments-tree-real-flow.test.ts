@@ -50,7 +50,9 @@ describe("server/api/comments.get 评论树(真实 DB)", () => {
     const post = await seedContent({ title: "T", slug: "t", status: 1 });
     const db = await getDb();
     const root = await db.comments.create({ data: { cid: post.cid, name: "R", content: "R1", status: 1 } });
-    const child = await db.comments.create({ data: { cid: post.cid, name: "C1", content: "C1", status: 1, parent_id: root.coid } });
+    const child = await db.comments.create({
+      data: { cid: post.cid, name: "C1", content: "C1", status: 1, parent_id: root.coid },
+    });
     await db.comments.create({ data: { cid: post.cid, name: "C2", content: "C2", status: 1, parent_id: child.coid } });
     const r = (await handler(event({ cid: post.cid }))) as { data: CommentNode[] };
     expect(r.data.length).toBe(1);
@@ -91,7 +93,10 @@ describe("server/api/comments.get 评论树(真实 DB)", () => {
     for (let i = 0; i < 15; i++) {
       await db.comments.create({ data: { cid: post.cid, name: `N${i}`, content: `c${i}`, status: 1 } });
     }
-    const r1 = (await handler(event({ cid: post.cid, page: 1, pageSize: 5 }))) as { data: CommentNode[]; pagination: { total: number; page: number; pageSize: number } };
+    const r1 = (await handler(event({ cid: post.cid, page: 1, pageSize: 5 }))) as {
+      data: CommentNode[];
+      pagination: { total: number; page: number; pageSize: number };
+    };
     expect(r1.data.length).toBe(5);
     expect(r1.pagination.total).toBe(15);
     const r2 = (await handler(event({ cid: post.cid, page: 2, pageSize: 5 }))) as { data: CommentNode[] };

@@ -36,11 +36,7 @@ export function routeToPurgeTarget(route: string, baseUrl: string): CdnPurgeTarg
  * （一个目录 = 1 个额度），目录刷新池往往比 URL 刷新池紧得多，合并成一条最省额度，
  * 代价是全站页面都要回源一次。
  */
-export function routesToPurgeTargets(
-  routes: string[],
-  baseUrl: string,
-  scope: "route" | "site" = "route",
-): CdnPurgeTarget[] {
+export function routesToPurgeTargets(routes: string[], baseUrl: string, scope: "route" | "site" = "route"): CdnPurgeTarget[] {
   const base = normalizeBaseUrl(baseUrl);
   if (scope === "site") {
     return [{ kind: "prefix", value: `${base}/` }];

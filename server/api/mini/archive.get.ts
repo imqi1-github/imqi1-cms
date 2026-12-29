@@ -44,9 +44,7 @@ export default defineEventHandler(async () => {
         created: content.create_time.toISOString(),
       };
 
-      const group = acc[acc.length - 1]?.title === title
-        ? acc[acc.length - 1]
-        : null;
+      const group = acc[acc.length - 1]?.title === title ? acc[acc.length - 1] : null;
 
       if (group) {
         group.items.push(item);

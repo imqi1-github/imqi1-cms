@@ -50,9 +50,19 @@ const parseJpegDimensions = (buffer: Buffer) => {
 
     // SOF markers that contain dimensions.
     if (
-      marker === 0xc0 || marker === 0xc1 || marker === 0xc2 || marker === 0xc3 ||
-      marker === 0xc5 || marker === 0xc6 || marker === 0xc7 || marker === 0xc9 ||
-      marker === 0xca || marker === 0xcb || marker === 0xcd || marker === 0xce || marker === 0xcf
+      marker === 0xc0 ||
+      marker === 0xc1 ||
+      marker === 0xc2 ||
+      marker === 0xc3 ||
+      marker === 0xc5 ||
+      marker === 0xc6 ||
+      marker === 0xc7 ||
+      marker === 0xc9 ||
+      marker === 0xca ||
+      marker === 0xcb ||
+      marker === 0xcd ||
+      marker === 0xce ||
+      marker === 0xcf
     ) {
       if (offset + 7 > buffer.length) break;
       return {

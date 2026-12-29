@@ -71,7 +71,9 @@ describe("admin links/[id]/toggle.patch", () => {
   });
 
   test("id 非整数 → 400", async () => {
-    await expect(callPatch(toggleHandler, { id: "abc" }, { csrfToken: "x" })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPatch(toggleHandler, { id: "abc" }, { csrfToken: "x" })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("CSRF 失败 → 403", async () => {
@@ -86,19 +88,23 @@ describe("admin links/[id]/toggle.patch", () => {
 
   test("正常 enabled=true → enabled 翻转 + 返 {id, enabled}", async () => {
     sharedFake.on("links", "findUnique", async () => ({ id: 1, enabled: true }));
-    sharedFake.on("links", "updateMany", async ({ where, data }: { where: { id: number; enabled: boolean }; data: { enabled: boolean } }) => {
-      expect(where.enabled).toBe(true);
-      expect(data.enabled).toBe(false);
-      return { count: 1 };
-    });
-    const res = await callPatch(toggleHandler, { id: "1" }, { csrfToken: "x" }) as { id: number; enabled: boolean };
+    sharedFake.on(
+      "links",
+      "updateMany",
+      async ({ where, data }: { where: { id: number; enabled: boolean }; data: { enabled: boolean } }) => {
+        expect(where.enabled).toBe(true);
+        expect(data.enabled).toBe(false);
+        return { count: 1 };
+      },
+    );
+    const res = (await callPatch(toggleHandler, { id: "1" }, { csrfToken: "x" })) as { id: number; enabled: boolean };
     expect(res).toEqual({ id: 1, enabled: false });
   });
 
   test("正常 enabled=false → enabled 翻转 true", async () => {
     sharedFake.on("links", "findUnique", async () => ({ id: 2, enabled: false }));
     sharedFake.on("links", "updateMany", async ({ data }) => ({ count: 1, data }));
-    const res = await callPatch(toggleHandler, { id: "2" }, { csrfToken: "x" }) as { enabled: boolean };
+    const res = (await callPatch(toggleHandler, { id: "2" }, { csrfToken: "x" })) as { enabled: boolean };
     expect(res.enabled).toBe(true);
   });
 
@@ -119,34 +125,57 @@ describe("admin links/[id]/toggle.patch", () => {
 
 describe("admin links/[id]/approve-modification.patch", () => {
   test("action 非法 → 400", async () => {
-    await expect(callPatch(approveHandler, { id: "1" }, { csrfToken: "x", action: "bogus" })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPatch(approveHandler, { id: "1" }, { csrfToken: "x", action: "bogus" })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("链接不存在 → 404", async () => {
     sharedFake.on("links", "findUnique", async () => null);
-    await expect(callPatch(approveHandler, { id: "99" }, { csrfToken: "x", action: "approve" })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(callPatch(approveHandler, { id: "99" }, { csrfToken: "x", action: "approve" })).rejects.toMatchObject({
+      statusCode: 404,
+    });
   });
 
   test("不是修改请求(isModification=false)→ 400", async () => {
     sharedFake.on("links", "findUnique", async () => ({
-      id: 1, name: "n", link: "l", desc: null, avatar: null,
-      originalLinkId: 1, isModification: false,
+      id: 1,
+      name: "n",
+      link: "l",
+      desc: null,
+      avatar: null,
+      originalLinkId: 1,
+      isModification: false,
     }));
-    await expect(callPatch(approveHandler, { id: "1" }, { csrfToken: "x", action: "approve" })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPatch(approveHandler, { id: "1" }, { csrfToken: "x", action: "approve" })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("缺 originalLinkId → 400", async () => {
     sharedFake.on("links", "findUnique", async () => ({
-      id: 1, name: "n", link: "l", desc: null, avatar: null,
-      originalLinkId: null, isModification: true,
+      id: 1,
+      name: "n",
+      link: "l",
+      desc: null,
+      avatar: null,
+      originalLinkId: null,
+      isModification: true,
     }));
-    await expect(callPatch(approveHandler, { id: "1" }, { csrfToken: "x", action: "approve" })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPatch(approveHandler, { id: "1" }, { csrfToken: "x", action: "approve" })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("approve → 事务更新原友链 + 删除修改请求", async () => {
     sharedFake.on("links", "findUnique", async () => ({
-      id: 5, name: "new", link: "https://new", desc: "new d", avatar: "av",
-      originalLinkId: 1, isModification: true,
+      id: 5,
+      name: "new",
+      link: "https://new",
+      desc: "new d",
+      avatar: "av",
+      originalLinkId: 1,
+      isModification: true,
     }));
     const calls: { method: string; args: unknown }[] = [];
     sharedFake.on("$transaction", async (fn: (tx: unknown) => Promise<unknown>) => {
@@ -162,7 +191,10 @@ describe("admin links/[id]/approve-modification.patch", () => {
       calls.push({ method: "delete", args: where });
       return { id: where.id };
     });
-    const res = await callPatch(approveHandler, { id: "5" }, { csrfToken: "x", action: "approve" }) as { success: boolean; message: string };
+    const res = (await callPatch(approveHandler, { id: "5" }, { csrfToken: "x", action: "approve" })) as {
+      success: boolean;
+      message: string;
+    };
     expect(res.success).toBe(true);
     expect(res.message).toContain("已批准");
     // 关键:事务被调 + update+delete 都被调
@@ -173,14 +205,28 @@ describe("admin links/[id]/approve-modification.patch", () => {
 
   test("reject → 仅删除修改请求,不动原友链", async () => {
     sharedFake.on("links", "findUnique", async () => ({
-      id: 5, name: "x", link: "y", desc: null, avatar: null,
-      originalLinkId: 1, isModification: true,
+      id: 5,
+      name: "x",
+      link: "y",
+      desc: null,
+      avatar: null,
+      originalLinkId: 1,
+      isModification: true,
     }));
     let updateCalls = 0;
     let deleteCalls = 0;
-    sharedFake.on("links", "update", async () => { updateCalls++; return {}; });
-    sharedFake.on("links", "delete", async () => { deleteCalls++; return {}; });
-    const res = await callPatch(approveHandler, { id: "5" }, { csrfToken: "x", action: "reject" }) as { success: boolean; message: string };
+    sharedFake.on("links", "update", async () => {
+      updateCalls++;
+      return {};
+    });
+    sharedFake.on("links", "delete", async () => {
+      deleteCalls++;
+      return {};
+    });
+    const res = (await callPatch(approveHandler, { id: "5" }, { csrfToken: "x", action: "reject" })) as {
+      success: boolean;
+      message: string;
+    };
     expect(res.success).toBe(true);
     expect(res.message).toContain("已拒绝");
     expect(updateCalls).toBe(0); // 关键:不动原友链
@@ -189,8 +235,13 @@ describe("admin links/[id]/approve-modification.patch", () => {
 
   test("approve 抛 P2025 → 404 '原友链或修改请求不存在'", async () => {
     sharedFake.on("links", "findUnique", async () => ({
-      id: 5, name: "x", link: "y", desc: null, avatar: null,
-      originalLinkId: 1, isModification: true,
+      id: 5,
+      name: "x",
+      link: "y",
+      desc: null,
+      avatar: null,
+      originalLinkId: 1,
+      isModification: true,
     }));
     sharedFake.on("$transaction", async () => {
       throw Object.assign(new Error("P2025"), { code: "P2025" });
@@ -198,7 +249,9 @@ describe("admin links/[id]/approve-modification.patch", () => {
     const origErr = console.error;
     console.error = () => {};
     try {
-      await expect(callPatch(approveHandler, { id: "5" }, { csrfToken: "x", action: "approve" })).rejects.toMatchObject({ statusCode: 404 });
+      await expect(callPatch(approveHandler, { id: "5" }, { csrfToken: "x", action: "approve" })).rejects.toMatchObject({
+        statusCode: 404,
+      });
     } finally {
       console.error = origErr;
     }

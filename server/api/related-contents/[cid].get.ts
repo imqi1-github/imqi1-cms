@@ -1,5 +1,5 @@
 import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
-import { PUBLIC_LIMIT_MAX, PUBLIC_CACHE_CONTROL  } from "#shared/constants";
+import { PUBLIC_LIMIT_MAX, PUBLIC_CACHE_CONTROL } from "#shared/constants";
 import { parseCovers } from "#server/utils/covers";
 
 export default defineEventHandler(async event => {
@@ -118,9 +118,7 @@ export default defineEventHandler(async event => {
 
     // 计算每篇文章的相关性（相同标签数量）
     const contentsWithRelevance = relatedContents.map(content => {
-      const contentTagMids = content.contentrelations
-        .filter(r => r.metas.type === "tag")
-        .map(r => r.mid);
+      const contentTagMids = content.contentrelations.filter(r => r.metas.type === "tag").map(r => r.mid);
       const commonTags = tagMids.filter(id => contentTagMids.includes(id));
       return {
         content,

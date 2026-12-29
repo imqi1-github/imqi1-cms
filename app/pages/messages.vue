@@ -118,7 +118,8 @@ onUnmounted(() => {
         alt="封面"
         loading="lazy"
         class="w-full aspect-video max-h-37.5 object-cover border border-gray-200 dark:border-gray-700 mb-2.5 cursor-zoom-in bg-gray-100 dark:bg-gray-800"
-        @error="handleCoverError" >
+        @error="handleCoverError"
+      />
 
       <!-- 标题 -->
       <h1 class="text-[3em] font-extrabold mb-2.5">留言</h1>
@@ -137,7 +138,11 @@ onUnmounted(() => {
       </div>
 
       <!-- 评论区 -->
-      <CommentList v-else-if="commentEnabled" :content-id="messageContentId" :load-all-comments="!!route.hash && route.hash.startsWith('#comment-')" />
+      <CommentList
+        v-else-if="commentEnabled"
+        :content-id="messageContentId"
+        :load-all-comments="!!route.hash && route.hash.startsWith('#comment-')"
+      />
     </section>
   </div>
 </template>

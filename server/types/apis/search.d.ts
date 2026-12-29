@@ -13,10 +13,10 @@ export interface SearchContentItem {
   travels?: { travel_id: number }[];
   _count: { likes: number };
   contentrelations: {
-      metas: {
-          name: string;
-          slug: string | null;
-      };
+    metas: {
+      name: string;
+      slug: string | null;
+    };
   }[];
 }
 

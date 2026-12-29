@@ -52,9 +52,7 @@ async function main() {
     // 库名已在上方校验为安全字符（字母数字下划线连字符），引号包裹防大小写/连字符问题。
     // 显式 ENCODING/LOCALE/TEMPLATE：避免依赖 PG 服务器 default，保证中文 + UTF8 + C collation 一致，
     // 后续 varchar 排序/索引与服务器 TZ/locale 设置解耦。
-    await adminClient.query(
-      `CREATE DATABASE "${database}" OWNER "${user}" ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0`,
-    );
+    await adminClient.query(`CREATE DATABASE "${database}" OWNER "${user}" ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0`);
   }
   await adminClient.end();
 

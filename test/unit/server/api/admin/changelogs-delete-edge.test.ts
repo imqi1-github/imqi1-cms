@@ -28,8 +28,8 @@ async function callDel(opts: { id?: string; cookie?: string; headers?: Record<st
     method: "DELETE",
     params,
     body: {},
-    cookie: opts.cookie ?? await sessionCookie(),
-    headers: { ...({ [CSRF_HEADER]: "c".repeat(20) }), ...(opts.headers ?? {}) },
+    cookie: opts.cookie ?? (await sessionCookie()),
+    headers: { ...{ [CSRF_HEADER]: "c".repeat(20) }, ...(opts.headers ?? {}) },
   });
 }
 
@@ -67,7 +67,7 @@ describe("admin/changelogs/[id].delete 业务逻辑", () => {
       captured.id = where.id;
       return {};
     });
-    const r = await callDel({ id: "5" }) as Record<string, unknown>;
+    const r = (await callDel({ id: "5" })) as Record<string, unknown>;
     expect(captured.id).toBe(5);
     expect(r.success).toBe(true);
     expect(Object.keys(r).sort()).toEqual(["success"]);

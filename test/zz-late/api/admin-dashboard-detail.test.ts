@@ -64,12 +64,16 @@ describe("dashboard 5 件套:未登录守卫", () => {
 
   test("recent-comments.get 未登录 → 401", async () => {
     getUserImpl = async () => null;
-    await expect(call(recentCommentsHandler as (e: never) => Promise<unknown>)).rejects.toMatchObject({ statusCode: 401 });
+    await expect(call(recentCommentsHandler as (e: never) => Promise<unknown>)).rejects.toMatchObject({
+      statusCode: 401,
+    });
   });
 
   test("recent-contents.get 未登录 → 401", async () => {
     getUserImpl = async () => null;
-    await expect(call(recentContentsHandler as (e: never) => Promise<unknown>)).rejects.toMatchObject({ statusCode: 401 });
+    await expect(call(recentContentsHandler as (e: never) => Promise<unknown>)).rejects.toMatchObject({
+      statusCode: 401,
+    });
   });
 });
 

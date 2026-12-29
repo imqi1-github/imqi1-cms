@@ -27,7 +27,12 @@ if (skipIfNoDb()) {
     test("$queryRaw:SELECT 真实 SQL", async () => {
       await db.contents.create({
         data: {
-          title: "t", slug: "t", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "t",
+          slug: "t",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       // 直接走 PG:SELECT count(*) FROM contents WHERE type = 0
@@ -41,7 +46,12 @@ if (skipIfNoDb()) {
     test("$executeRaw:UPDATE 真实 SQL", async () => {
       const c = await db.contents.create({
         data: {
-          title: "raw", slug: "raw", status: 0, type: 0, uid: 1, update_time: new Date(),
+          title: "raw",
+          slug: "raw",
+          status: 0,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       // 直接走 PG:UPDATE contents SET status = 1 WHERE cid = $1
@@ -116,16 +126,24 @@ if (skipIfNoDb()) {
     test("用户唯一约束并发插入:name 重复 → P2002", async () => {
       await db.users.create({
         data: {
-          name: "race-user", mail: "r@x.com",
-          password: "", auth_code: "", totp_secret: null, totp_enabled: false,
+          name: "race-user",
+          mail: "r@x.com",
+          password: "",
+          auth_code: "",
+          totp_secret: null,
+          totp_enabled: false,
         },
       });
       // 同时插入第二条同名(name 唯一约束)
       try {
         await db.users.create({
           data: {
-            name: "race-user", mail: "r2@x.com",
-            password: "", auth_code: "", totp_secret: null, totp_enabled: false,
+            name: "race-user",
+            mail: "r2@x.com",
+            password: "",
+            auth_code: "",
+            totp_secret: null,
+            totp_enabled: false,
           },
         });
         expect.unreachable();
@@ -138,7 +156,12 @@ if (skipIfNoDb()) {
       const before = new Date();
       const c = await db.contents.create({
         data: {
-          title: "t", slug: "now", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "t",
+          slug: "now",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       const after = new Date();
@@ -157,8 +180,11 @@ if (skipIfNoDb()) {
       };
       const att = await db.attachments.create({
         data: {
-          type: "image", title: "图", url: "/u.jpg",
-          storage: "local", metadata: data,
+          type: "image",
+          title: "图",
+          url: "/u.jpg",
+          storage: "local",
+          metadata: data,
         },
       });
       const got = await db.attachments.findUnique({ where: { aid: att.aid } });

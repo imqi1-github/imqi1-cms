@@ -29,19 +29,15 @@ function callReadDom(root: HTMLElement, isTopLevel = true): string {
     .replace(/\): string \{/g, ") {")
     .replace(/readDom\(/g, "readDomRef(");
   // 提取函数体内部(去掉 `function readDom(...)` 声明 + 函数末尾 `}`)
-  const bodyOnly = cleanBody
-    .replace(/^function readDom[\s\S]*?\{/, "")
-    .replace(/\n\}\s*$/, "");
+  const bodyOnly = cleanBody.replace(/^function readDom[\s\S]*?\{/, "").replace(/\n\}\s*$/, "");
   // 构造并执行函数,传入外部依赖(getEmojiByKey/buildEmojiPlaceholder/Node/ZWSP_RE + readDomRef)
   const ZWSP = String.fromCodePoint(0x200b);
   const ZWSP_RE = new RegExp(ZWSP, "g");
-  const fn = new Function(
-    "root", "isTopLevel", "Node", "getEmojiByKey", "buildEmojiPlaceholder", "ZWSP_RE", "readDomRef",
-    bodyOnly,
-  ) as (...args: unknown[]) => string;
+  const fn = new Function("root", "isTopLevel", "Node", "getEmojiByKey", "buildEmojiPlaceholder", "ZWSP_RE", "readDomRef", bodyOnly) as (
+    ...args: unknown[]
+  ) => string;
   // readDomRef 指向自身(递归)
-  const callFn = (r: HTMLElement, t: boolean) =>
-    fn(r, t, Node, getEmojiByKey, buildEmojiPlaceholder, ZWSP_RE, callFn);
+  const callFn = (r: HTMLElement, t: boolean) => fn(r, t, Node, getEmojiByKey, buildEmojiPlaceholder, ZWSP_RE, callFn);
   return callFn(root, isTopLevel);
 }
 

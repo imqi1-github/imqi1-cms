@@ -63,10 +63,7 @@ export default defineEventHandler(event => {
     const refererDomain = refererUrl.hostname;
 
     // 支持子域名
-    const allowed = allowedDomains.some(domain =>
-      refererDomain === domain ||
-      refererDomain.endsWith(`.${domain}`)
-    );
+    const allowed = allowedDomains.some(domain => refererDomain === domain || refererDomain.endsWith(`.${domain}`));
 
     if (!allowed) {
       setResponseStatus(event, 403);
@@ -77,11 +74,7 @@ export default defineEventHandler(event => {
     }
   } catch (error) {
     console.error(error);
-    console.warn(
-      "referer 解析失败:",
-      referer,
-      error
-    );
+    console.warn("referer 解析失败:", referer, error);
 
     setResponseStatus(event, 403);
 

@@ -1,13 +1,10 @@
 import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
-import { CHANGELOG_MAX_BYTES, CHANGELOG_CACHE_ROUTES  } from "#shared/constants";
+import { CHANGELOG_MAX_BYTES, CHANGELOG_CACHE_ROUTES } from "#shared/constants";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { validateChangelogData } from "#server/utils/validation";
 import { invalidateContentCaches } from "#server/utils/content-cache";
-import {
-  normalizeChangelogEntries,
-  stringifyChangelogContent,
-} from "#server/utils/changelog";
+import { normalizeChangelogEntries, stringifyChangelogContent } from "#server/utils/changelog";
 
 export default defineEventHandler(async event => {
   // 验证用户登录

@@ -26,7 +26,7 @@ async function callPost(opts: { body?: Record<string, unknown>; cookie?: string 
   return callAdmin(handler, {
     method: "POST",
     body: { csrfToken: CSRF_TOKEN, ...(opts.body ?? {}) },
-    cookie: opts.cookie ?? await cookie(),
+    cookie: opts.cookie ?? (await cookie()),
   });
 }
 
@@ -37,11 +37,13 @@ describe("admin/links.post 守卫", () => {
 
   test("CSRF 缺失 → 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { name: "x", link: "https://x.com" },
-      cookie: session,
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { name: "x", link: "https://x.com" },
+        cookie: session,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 });
 
@@ -68,31 +70,49 @@ describe("admin/links.post 必填与类型", () => {
   });
 
   test("name 超 100 字符 → 400", async () => {
-    await expect(callPost({ body: { name: "n".repeat(101), link: "https://x.com" } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPost({ body: { name: "n".repeat(101), link: "https://x.com" } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("link 超 191 字符 → 400", async () => {
-    await expect(callPost({ body: { name: "x", link: "https://x.com/" + "a".repeat(200) } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPost({ body: { name: "x", link: "https://x.com/" + "a".repeat(200) } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });
 
 describe("admin/links.post XSS 拦截", () => {
   test("link 是 javascript: → 400", async () => {
-    await expect(callPost({ body: { name: "x", link: "javascript:alert(1)" } })).rejects.toMatchObject({ statusCode: 400, message: "仅支持 http/https 链接" });
+    await expect(callPost({ body: { name: "x", link: "javascript:alert(1)" } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "仅支持 http/https 链接",
+    });
   });
 
   test("link 是 data:text → 400", async () => {
-    await expect(callPost({ body: { name: "x", link: "data:text/html,<script>alert(1)</script>" } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPost({ body: { name: "x", link: "data:text/html,<script>alert(1)</script>" } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("link 是 ftp: → 400", async () => {
-    await expect(callPost({ body: { name: "x", link: "ftp://files.example.com/x" } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPost({ body: { name: "x", link: "ftp://files.example.com/x" } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });
 
 describe("admin/links.post 业务逻辑", () => {
   test("成功 → 返回 select 白名单字段(id/name/link/desc/avatar/enabled)", async () => {
-    sharedFake.on("links", "create", async () => ({ id: 100, name: "新友链", link: "https://x.com", desc: null, avatar: null, enabled: true }));
+    sharedFake.on("links", "create", async () => ({
+      id: 100,
+      name: "新友链",
+      link: "https://x.com",
+      desc: null,
+      avatar: null,
+      enabled: true,
+    }));
     const r = (await callPost({ body: { name: "新友链", link: "https://x.com" } })) as Record<string, unknown>;
     expect(Object.keys(r).sort()).toEqual(["avatar", "desc", "enabled", "id", "link", "name"]);
     expect(r.enabled).toBe(true); // 新友链默认启用

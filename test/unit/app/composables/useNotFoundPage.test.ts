@@ -38,9 +38,7 @@ beforeEach(() => {
     headCalls.push(payload as { title?: unknown; meta?: Array<{ name?: string; property?: string; content?: string }> });
   };
   (globalThis as Record<string, unknown>).unref = (v: unknown) =>
-    v && typeof v === "object" && "value" in (v as Record<string, unknown>)
-      ? (v as { value: unknown }).value
-      : v;
+    v && typeof v === "object" && "value" in (v as Record<string, unknown>) ? (v as { value: unknown }).value : v;
 });
 
 afterEach(() => {

@@ -98,7 +98,7 @@ export default defineEventHandler(async event => {
         link: ensureUrlProtocol(link),
         desc: desc?.trim() || null,
         avatar: avatar?.trim() || null,
-        enabled: false,  // 默认禁用，等待审核
+        enabled: false, // 默认禁用，等待审核
         isModification: true,
         originalLinkId: originalId,
         modificationStatus: "pending",
@@ -108,7 +108,12 @@ export default defineEventHandler(async event => {
     // 发送邮件通知站长（异步，不阻塞响应）
     notifyFriendLinkModification(
       { name: originalLink.name, link: originalLink.link },
-      { name: modificationLink.name, link: modificationLink.link, desc: modificationLink.desc, avatar: modificationLink.avatar }
+      {
+        name: modificationLink.name,
+        link: modificationLink.link,
+        desc: modificationLink.desc,
+        avatar: modificationLink.avatar,
+      },
     );
 
     return {

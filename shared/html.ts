@@ -1,12 +1,7 @@
 import DOMPurify from "isomorphic-dompurify";
 
 export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 export function escapeAttribute(value: string): string {
@@ -89,9 +84,7 @@ export function escapeHtmlWithLinks(text: string, options: EscapeWithLinksOption
     if (!url) continue;
     const start = match.index ?? 0;
     out.push(escapeHtml(text.slice(last, start)));
-    const label = options.maxLinkTextLength && url.length > options.maxLinkTextLength
-      ? `${url.slice(0, options.maxLinkTextLength)}…`
-      : url;
+    const label = options.maxLinkTextLength && url.length > options.maxLinkTextLength ? `${url.slice(0, options.maxLinkTextLength)}…` : url;
     out.push(`<a href="${escapeAttribute(url)}" target="_blank" rel="nofollow noopener noreferrer">${escapeHtml(label)}</a>`);
     last = start + url.length;
   }
@@ -117,17 +110,14 @@ const ATTR_PATTERN = /(\s)([a-zA-Z][a-zA-Z0-9_-]*)\s*=\s*"([^"]*)"/g;
  * 防 DOMPurify 默认配置下 url(javascript:) / expression(alert(1)) 等 IE/旧浏览器向量绕过。
  */
 function sanitizeStyleAttribute(rawHtml: string): string {
-  return rawHtml.replace(
-    /\sstyle\s*=\s*"([^"]*)"/gi,
-    (_match, value: string) => {
-      if (UNSAFE_CSS_URL_PROTOCOLS.test(value)) {
-        return "";
-      }
-      // 重置 lastIndex(RegExp with /g 是 stateful)
-      UNSAFE_CSS_URL_PROTOCOLS.lastIndex = 0;
-      return ` style="${value}"`;
-    },
-  );
+  return rawHtml.replace(/\sstyle\s*=\s*"([^"]*)"/gi, (_match, value: string) => {
+    if (UNSAFE_CSS_URL_PROTOCOLS.test(value)) {
+      return "";
+    }
+    // 重置 lastIndex(RegExp with /g 是 stateful)
+    UNSAFE_CSS_URL_PROTOCOLS.lastIndex = 0;
+    return ` style="${value}"`;
+  });
 }
 
 /**
@@ -147,10 +137,7 @@ function escapeAttributesForMutationSafety(rawHtml: string): string {
       escaped = escaped.split(ENTITIES[i]!).join(ENTITY_PLACEHOLDERS[i]!);
     }
     // 转义属性值里的 < / > / &
-    escaped = escaped
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+    escaped = escaped.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     // 把占位符换回原实体
     for (let i = 0; i < ENTITY_PLACEHOLDERS.length; i++) {
       escaped = escaped.split(ENTITY_PLACEHOLDERS[i]!).join(ENTITIES[i]!);
@@ -187,9 +174,17 @@ export function sanitizeHtml(html: string): string {
     USE_PROFILES: { html: true },
     ADD_TAGS: ["mark"],
     ADD_ATTR: [
-      "target", "rel", "loading", "class", "style",
-      "data-summary", "data-url", "data-type", "data-params",
-      "data-lightbox", "data-caption",
+      "target",
+      "rel",
+      "loading",
+      "class",
+      "style",
+      "data-summary",
+      "data-url",
+      "data-type",
+      "data-params",
+      "data-lightbox",
+      "data-caption",
     ],
   });
   // 后置过滤 1:防 url(javascript:) / expression() 绕过(IE 旧/现代浏览器部分场景)

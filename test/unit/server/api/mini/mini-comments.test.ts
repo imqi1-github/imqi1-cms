@@ -41,15 +41,22 @@ let settings = { commentRequireMail: false, commentRequireLink: false, commentAv
 
 const contentsRows = [{ cid: 10 }];
 sharedFake.on("contents", "findFirst", async ({ where }: { where: { cid: number } }) =>
-  contentsRows.find(c => c.cid === where.cid) ? { cid: where.cid } : null);
+  contentsRows.find(c => c.cid === where.cid) ? { cid: where.cid } : null,
+);
 sharedFake.on("contents", "update", async () => ({}));
 
-let infoMap = new Map<string, string>([["commentInterval", "0"], ["commentModeration", "false"]]);
+let infoMap = new Map<string, string>([
+  ["commentInterval", "0"],
+  ["commentModeration", "false"],
+]);
 sharedFake.on("informations", "findUnique", async ({ where }: { where: { key: string } }) =>
-  infoMap.has(where.key) ? { value: infoMap.get(where.key)! } : null);
+  infoMap.has(where.key) ? { value: infoMap.get(where.key)! } : null,
+);
 
 const created: Array<Record<string, unknown>> = [];
-const resetCreated = () => { created.length = 0; };
+const resetCreated = () => {
+  created.length = 0;
+};
 let commentRows: Array<Record<string, unknown>> = [];
 sharedFake.on("comments", "create", async ({ data }: { data: Record<string, unknown> }) => {
   const row = { coid: created.length + 1, ...data };
@@ -57,14 +64,16 @@ sharedFake.on("comments", "create", async ({ data }: { data: Record<string, unkn
   return row;
 });
 sharedFake.on("comments", "findMany", async ({ where }: { where: { cid: number; status: number } }) =>
-  commentRows.filter(c => c.cid === where.cid && c.status === where.status).map(c => ({ ...c })));
+  commentRows.filter(c => c.cid === where.cid && c.status === where.status).map(c => ({ ...c })),
+);
 sharedFake.on("comments", "findFirst", async ({ where }: { where: { coid?: number; cid?: number; ip?: string } }) => {
   if (where.ip !== undefined) return null; // 间隔防刷:默认无近期评论
   return commentRows.find(c => c.coid === where.coid && c.cid === where.cid) ?? null;
 });
 sharedFake.on("comments", "findUnique", async () => null);
 sharedFake.on("$transaction", async (opsOrFn: unknown) =>
-  typeof opsOrFn === "function" ? await (opsOrFn as (tx: unknown) => Promise<unknown>)(sharedFake.prisma) : opsOrFn);
+  typeof opsOrFn === "function" ? await (opsOrFn as (tx: unknown) => Promise<unknown>)(sharedFake.prisma) : opsOrFn,
+);
 
 const getHandler = (await import("#server/api/mini/comments.get")).default;
 const postHandler = (await import("#server/api/mini/comments.post")).default;
@@ -84,7 +93,10 @@ beforeEach(() => {
   settings = { commentRequireMail: false, commentRequireLink: false, commentAvatarService: "gravatar" };
   // getSiteSettings 进程内短缓存:每个用例前失效,保持「每次调用读 fake」语义
   invalidateSiteSettingsCache();
-  infoMap = new Map([["commentInterval", "0"], ["commentModeration", "false"]]);
+  infoMap = new Map([
+    ["commentInterval", "0"],
+    ["commentModeration", "false"],
+  ]);
   // commentRequireMail/Link 由 siteSettings 从 informations 读;用假数据控制
   sharedFake.on("informations", "findMany", async () => [
     { key: "commentRequireMail", value: String(settings.commentRequireMail) },
@@ -93,9 +105,36 @@ beforeEach(() => {
   ]);
   resetCreated();
   commentRows = [
-    { coid: 1, cid: 10, name: "甲", mail: "a@b.c", content: "根评论", create_time: new Date("2026-01-01T00:00:00Z"), parent_id: null, status: 1 },
-    { coid: 2, cid: 10, name: "乙", mail: null, content: "子评论", create_time: new Date("2026-01-02T00:00:00Z"), parent_id: 1, status: 1 },
-    { coid: 3, cid: 10, name: "待审", mail: null, content: "未过审", create_time: new Date("2026-01-03T00:00:00Z"), parent_id: null, status: 0 },
+    {
+      coid: 1,
+      cid: 10,
+      name: "甲",
+      mail: "a@b.c",
+      content: "根评论",
+      create_time: new Date("2026-01-01T00:00:00Z"),
+      parent_id: null,
+      status: 1,
+    },
+    {
+      coid: 2,
+      cid: 10,
+      name: "乙",
+      mail: null,
+      content: "子评论",
+      create_time: new Date("2026-01-02T00:00:00Z"),
+      parent_id: 1,
+      status: 1,
+    },
+    {
+      coid: 3,
+      cid: 10,
+      name: "待审",
+      mail: null,
+      content: "未过审",
+      create_time: new Date("2026-01-03T00:00:00Z"),
+      parent_id: null,
+      status: 0,
+    },
   ];
 });
 
@@ -128,17 +167,27 @@ describe("mini/comments.get", () => {
 describe("mini/comments.post", () => {
   test("评论开关关闭 → 403", async () => {
     commentsEnabled = false;
-    await expect(postHandler(postEv("10.9.10.4", { cid: 10, content: "x", name: "n" }))).rejects.toMatchObject({ statusCode: 403 });
+    await expect(postHandler(postEv("10.9.10.4", { cid: 10, content: "x", name: "n" }))).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 
   test("必填缺失/内容过长 → 400;目标文章不存在 → 404", async () => {
-    await expect(postHandler(postEv("10.9.10.5", { cid: 10, content: "", name: "n" }))).rejects.toMatchObject({ statusCode: 400 });
-    await expect(postHandler(postEv("10.9.10.6", { cid: 10, content: "x".repeat(5001), name: "n" }))).rejects.toMatchObject({ statusCode: 400 });
-    await expect(postHandler(postEv("10.9.10.7", { cid: 999, content: "x", name: "n" }))).rejects.toMatchObject({ statusCode: 404 });
+    await expect(postHandler(postEv("10.9.10.5", { cid: 10, content: "", name: "n" }))).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    await expect(postHandler(postEv("10.9.10.6", { cid: 10, content: "x".repeat(5001), name: "n" }))).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    await expect(postHandler(postEv("10.9.10.7", { cid: 999, content: "x", name: "n" }))).rejects.toMatchObject({
+      statusCode: 404,
+    });
   });
 
   test("蜜罐命中:静默成功,不写库", async () => {
-    const r = (await postHandler(postEv("10.9.10.8", { cid: 10, content: "x", name: "n", website: "http://spam" }))) as unknown as { success: boolean };
+    const r = (await postHandler(postEv("10.9.10.8", { cid: 10, content: "x", name: "n", website: "http://spam" }))) as unknown as {
+      success: boolean;
+    };
     expect(r.success).toBe(true);
     expect(created).toHaveLength(0);
   });
@@ -146,11 +195,17 @@ describe("mini/comments.post", () => {
   test("必填邮箱/链接(跟随主站设置)→ 400", async () => {
     settings = { commentRequireMail: true, commentRequireLink: false, commentAvatarService: "gravatar" };
     invalidateSiteSettingsCache();
-    await expect(postHandler(postEv("10.9.10.9", { cid: 10, content: "x", name: "n" }))).rejects.toMatchObject({ statusCode: 400, message: "请填写邮箱" });
+    await expect(postHandler(postEv("10.9.10.9", { cid: 10, content: "x", name: "n" }))).rejects.toMatchObject({
+      statusCode: 400,
+      message: "请填写邮箱",
+    });
 
     settings = { commentRequireMail: false, commentRequireLink: true, commentAvatarService: "gravatar" };
     invalidateSiteSettingsCache();
-    await expect(postHandler(postEv("10.9.10.10", { cid: 10, content: "x", name: "n" }))).rejects.toMatchObject({ statusCode: 400, message: "请填写链接" });
+    await expect(postHandler(postEv("10.9.10.10", { cid: 10, content: "x", name: "n" }))).rejects.toMatchObject({
+      statusCode: 400,
+      message: "请填写链接",
+    });
   });
 
   test("X-Client-Platform: mini → agent 记为 Mini", async () => {
@@ -161,7 +216,9 @@ describe("mini/comments.post", () => {
 
   test("人工审核开关开启 → 落库待审(status 0)且 needModeration", async () => {
     infoMap.set("commentModeration", "true");
-    const r = (await postHandler(postEv("10.9.10.12", { cid: 10, content: "待审内容", name: "n" }))) as unknown as { data: { needModeration: boolean } };
+    const r = (await postHandler(postEv("10.9.10.12", { cid: 10, content: "待审内容", name: "n" }))) as unknown as {
+      data: { needModeration: boolean };
+    };
     expect(created[0]!.status).toBe(0);
     expect(r.data.needModeration).toBe(true);
   });
@@ -180,11 +237,16 @@ describe("mini/comments.post", () => {
   test("IP 间隔防刷:近期有同 IP 评论 → 429", async () => {
     infoMap.set("commentInterval", "60");
     sharedFake.on("comments", "findFirst", async ({ where }: { where: { ip?: string; coid?: number } }) =>
-      where.ip !== undefined ? { create_time: new Date() } : null);
-    await expect(postHandler(postEv("10.9.10.15", { cid: 10, content: "太快了", name: "n" }))).rejects.toMatchObject({ statusCode: 429 });
+      where.ip !== undefined ? { create_time: new Date() } : null,
+    );
+    await expect(postHandler(postEv("10.9.10.15", { cid: 10, content: "太快了", name: "n" }))).rejects.toMatchObject({
+      statusCode: 429,
+    });
   });
 
   test("回复不存在的父评论 → 400", async () => {
-    await expect(postHandler(postEv("10.9.10.16", { cid: 10, content: "回复", name: "n", parent_id: 999 }))).rejects.toMatchObject({ statusCode: 400 });
+    await expect(postHandler(postEv("10.9.10.16", { cid: 10, content: "回复", name: "n", parent_id: 999 }))).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });

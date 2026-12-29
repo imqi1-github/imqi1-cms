@@ -28,9 +28,7 @@ afterEach(() => {
 function makeOptions() {
   return resolveOptions({
     container: libEl(win.document.createElement("div")),
-    audio: [
-      { name: "song-a", artist: "artist-x", url: "https://x/a.mp3", cover: "https://x/a.jpg" },
-    ],
+    audio: [{ name: "song-a", artist: "artist-x", url: "https://x/a.mp3", cover: "https://x/a.jpg" }],
   });
 }
 

@@ -5,8 +5,8 @@ import type { PageCategory } from "~/types/composables/page";
 
 const sharedKeys = ["page-title:title", "page-title:icon", "page-title:category"];
 
-beforeEach(() => sharedKeys.forEach(k => useState(k, () => null).value = null));
-afterEach(() => sharedKeys.forEach(k => useState(k, () => null).value = null));
+beforeEach(() => sharedKeys.forEach(k => (useState(k, () => null).value = null)));
+afterEach(() => sharedKeys.forEach(k => (useState(k, () => null).value = null)));
 
 describe("usePageTitle", () => {
   test("setPageTitle 写入 title;icon 缺省清空旧 icon", () => {

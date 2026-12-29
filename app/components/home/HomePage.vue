@@ -43,31 +43,16 @@ const quickLinks = [
     </HomeSection>
 
     <!-- ── 精选：钉住的横向画廊 ─────────────────────────────────── -->
-    <HomeGalleryTrack
-      anchor="ch-gallery"
-      :contents="payload.recentContents"
-      :reduced="reduced"
-    />
+    <HomeGalleryTrack anchor="ch-gallery" :contents="payload.recentContents" :reduced="reduced" />
 
     <!-- ── 分类漫游 ────────────────────────────────────────────── -->
     <!-- 分类章节：壳不整体渐入，章节头一个渐入，每个分类块在 HomeCategories 内逐个渐入 -->
-    <HomeSection
-      anchor="ch-categories"
-      eyebrow="Categories"
-      title="文章分类"
-      desc="每个分类都是一条生活的支线。"
-      :reveal="false"
-    >
+    <HomeSection anchor="ch-categories" eyebrow="Categories" title="文章分类" desc="每个分类都是一条生活的支线。" :reveal="false">
       <HomeCategories :blocks="payload.categoryRecentContents" />
     </HomeSection>
 
     <!-- ── 图片墙 ──────────────────────────────────────────────── -->
-    <HomeSection
-      anchor="ch-photos"
-      eyebrow="Photos"
-      title="最近发布的的照片"
-      desc="小物件、风景、合照，值得记录的瞬间。"
-    >
+    <HomeSection anchor="ch-photos" eyebrow="Photos" title="最近发布的的照片" desc="小物件、风景、合照，值得记录的瞬间。">
       <HomePhotoWall :payload="payload" />
     </HomeSection>
 
@@ -78,11 +63,7 @@ const quickLinks = [
       title="我在读，以及改了什么"
       desc="左边是我订阅的博客，右边是这个站点自己的更新记录。"
     >
-      <HomeFeed
-        :subscribe-posts="payload.subscribePosts"
-        :changelogs="payload.changelogs"
-        :max-changelog-entries="MAX_CHANGELOG_ENTRIES"
-      />
+      <HomeFeed :subscribe-posts="payload.subscribePosts" :changelogs="payload.changelogs" :max-changelog-entries="MAX_CHANGELOG_ENTRIES" />
     </HomeSection>
 
     <!-- ── 尾部快捷入口 ────────────────────────────────────────── -->

@@ -38,7 +38,7 @@ function getObserver(threshold: number, rootMargin: string): IntersectionObserve
   if (cached) return cached;
 
   const observer = new IntersectionObserver(
-    (entries) => {
+    entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         const el = entry.target as HTMLElement;
@@ -61,11 +61,7 @@ function getObserver(threshold: number, rootMargin: string): IntersectionObserve
 // 与 value 里的 noTransform 驼峰写法并存，两种都要认。
 function hasNoTransform(binding: DirectiveBinding<ScrollRevealOptions | undefined>): boolean {
   const modifiers = binding.modifiers as Record<string, boolean> | undefined;
-  return (
-    modifiers?.noTransform === true ||
-    modifiers?.["no-transform"] === true ||
-    binding.value?.noTransform === true
-  );
+  return modifiers?.noTransform === true || modifiers?.["no-transform"] === true || binding.value?.noTransform === true;
 }
 
 const scrollRevealDirective: Directive<HTMLElement, ScrollRevealOptions | undefined> = {
@@ -74,9 +70,7 @@ const scrollRevealDirective: Directive<HTMLElement, ScrollRevealOptions | undefi
   // 默认 translateY 规则命中、待客户端 mounted 才补上属性造成 FOUC（CSS 见 app/assets/styles/scroll-reveal.css）。
   getSSRProps(binding) {
     if (binding.value?.disabled === true) return {};
-    return hasNoTransform(binding)
-      ? { [DATA_ATTR]: "", [NO_TRANSFORM_ATTR]: "" }
-      : { [DATA_ATTR]: "" };
+    return hasNoTransform(binding) ? { [DATA_ATTR]: "", [NO_TRANSFORM_ATTR]: "" } : { [DATA_ATTR]: "" };
   },
 
   mounted(el, binding) {

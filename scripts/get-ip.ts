@@ -132,17 +132,17 @@ function displayWidth(value: string): number {
   for (const ch of value) {
     const code = ch.codePointAt(0) ?? 0;
     // CJK / 全角字符按 2 列计算（简化判定：CJK 统一表意文字及常见全角区间）
-    const wide = code >= 0x1100 && (
-      code <= 0x115f
-      || code >= 0x2e80 && code <= 0xa4cf
-      || code >= 0xac00 && code <= 0xd7a3
-      || code >= 0xf900 && code <= 0xfaff
-      || code >= 0xfe30 && code <= 0xfe4f
-      || code >= 0xff00 && code <= 0xff60
-      || code >= 0xffe0 && code <= 0xffe6
-      || code >= 0x20000 && code <= 0x2fffd
-      || code >= 0x30000 && code <= 0x3fffd
-    );
+    const wide =
+      code >= 0x1100 &&
+      (code <= 0x115f ||
+        (code >= 0x2e80 && code <= 0xa4cf) ||
+        (code >= 0xac00 && code <= 0xd7a3) ||
+        (code >= 0xf900 && code <= 0xfaff) ||
+        (code >= 0xfe30 && code <= 0xfe4f) ||
+        (code >= 0xff00 && code <= 0xff60) ||
+        (code >= 0xffe0 && code <= 0xffe6) ||
+        (code >= 0x20000 && code <= 0x2fffd) ||
+        (code >= 0x30000 && code <= 0x3fffd));
     width += wide ? 2 : 1;
   }
   return width;
@@ -155,9 +155,7 @@ function padRight(value: string, width: number): string {
 
 function renderResults(results: IpResult[]): void {
   const srcWidth = Math.max(displayWidth("[本地]"), displayWidth("[zxinc]")) + 2;
-  const locWidth = Math.max(8, ...results
-    .filter(r => r.valid && !r.localError)
-    .map(r => displayWidth(r.localLocation))) + 2;
+  const locWidth = Math.max(8, ...results.filter(r => r.valid && !r.localError).map(r => displayWidth(r.localLocation))) + 2;
 
   for (const r of results) {
     console.log("─".repeat(srcWidth + locWidth + 28));

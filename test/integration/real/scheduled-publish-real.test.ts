@@ -59,11 +59,13 @@ describe("定时发布(真实 DB)", () => {
     const post = await seedContent({ title: "ISO 稿", slug: "sched-iso", status: 0 });
     const iso = "2099-01-02T03:04:05.000Z";
     const cookie = await loginDbCookie();
-    const r = await callDbAdmin(putHandler, {
-      method: "PUT", url: `/api/admin/contents/${post.cid}`,
-      cookie, params: { cid: String(post.cid) },
+    const r = (await callDbAdmin(putHandler, {
+      method: "PUT",
+      url: `/api/admin/contents/${post.cid}`,
+      cookie,
+      params: { cid: String(post.cid) },
       body: { csrfToken: CSRF_TOKEN, title: "ISO 稿", content: "x", status: 0, type: 0, scheduledAt: iso },
-    }) as unknown as { success: boolean };
+    })) as unknown as { success: boolean };
     expect(r.success).toBe(true);
 
     const db = await getDb();

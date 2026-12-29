@@ -346,12 +346,7 @@ async function searchComments(q: string): Promise<SearchBranchResult> {
 async function searchSubscribeposts(q: string): Promise<SearchBranchResult> {
   const posts = await prisma.subscribeposts.findMany({
     where: {
-      OR: [
-        { title: { contains: q } },
-        { description: { contains: q } },
-        { content: { contains: q } },
-        { author: { contains: q } },
-      ],
+      OR: [{ title: { contains: q } }, { description: { contains: q } }, { content: { contains: q } }, { author: { contains: q } }],
     },
     select: {
       id: true,

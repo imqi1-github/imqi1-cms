@@ -37,20 +37,24 @@ describe("admin/subscribes/stats.get", () => {
 
 describe("admin/subscribes/update.post", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(updateHandler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN },
-      cookie: "",
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(updateHandler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN },
+        cookie: "",
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("CSRF 缺失 → 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(updateHandler, {
-      method: "POST",
-      body: {},
-      cookie: session,
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(updateHandler, {
+        method: "POST",
+        body: {},
+        cookie: session,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("成功 → 立即返回 { success, started: true },触发 updateAllSubscribes", async () => {

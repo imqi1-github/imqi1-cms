@@ -22,8 +22,7 @@ describe("XSS:escapeHtml 单字符实体化", () => {
   });
 
   test("组合 payload → 全部转义", () => {
-    expect(escapeHtml(`<script>alert("XSS&'")</script>`))
-      .toBe("&lt;script&gt;alert(&quot;XSS&amp;&#39;&quot;)&lt;/script&gt;");
+    expect(escapeHtml(`<script>alert("XSS&'")</script>`)).toBe("&lt;script&gt;alert(&quot;XSS&amp;&#39;&quot;)&lt;/script&gt;");
   });
 
   test("多次出现的字符(去重防护)→ 不会重复转义", () => {
@@ -140,7 +139,7 @@ describe("XSS:sanitizeHtml DOMPurify 净化", () => {
     expect(clean).toContain("‮"); // DOMPurify 不处理 RLO,需 UI 层防护
   });
 
-  test("Mutation XSS — <img alt=\"<svg onload=...>\"> 中 alt 嵌套的 svg 字面字符实体化", () => {
+  test('Mutation XSS — <img alt="<svg onload=...>"> 中 alt 嵌套的 svg 字面字符实体化', () => {
     // DOMPurify + 后置属性值 escape:alt="<svg onload=alert(1)>" 被转义为
     // alt="&lt;svg onload=alert(1)&gt;",在浏览器里 < 不会被解析为标签起始,
     // 所以 "onload" 不会被当作事件处理器执行。验证关键:没有未转义的 < 字符

@@ -12,9 +12,12 @@ sharedFake.on("contents", "count", async ({ where }: { where?: { type?: number; 
   if (where?.type === 0 && where?.status === 1) return counts.publishedContents ?? 3;
   return counts.contentsTotal ?? 10;
 });
-sharedFake.on("comments", "count", async ({ where }: { where?: { status?: number } }) => (where?.status === 1 ? counts.publishedComments ?? 7 : 20));
+sharedFake.on("comments", "count", async ({ where }: { where?: { status?: number } }) =>
+  where?.status === 1 ? (counts.publishedComments ?? 7) : 20,
+);
 sharedFake.on("metas", "count", async ({ where }: { where: { type: string } }) =>
-  where.type === "category" ? (counts.categories ?? 4) : (counts.tags ?? 9));
+  where.type === "category" ? (counts.categories ?? 4) : (counts.tags ?? 9),
+);
 
 const siteHandler = (await import("#server/api/site.get")).default;
 const statsHandler = (await import("#server/api/stats.get")).default;
@@ -39,7 +42,10 @@ beforeEach(() => {
 describe("公开 site.get", () => {
   test("下发站点设置与构建哈希,缓存头为公开可缓存", async () => {
     const r = (await siteHandler(ev("10.10.1.1"))) as unknown as {
-      success: boolean; data: { siteName: string }; buildHash: string; miniQrEnabled: boolean;
+      success: boolean;
+      data: { siteName: string };
+      buildHash: string;
+      miniQrEnabled: boolean;
     };
     expect(r.success).toBe(true);
     expect(r.data.siteName).toBe("测试站");
@@ -72,7 +78,9 @@ describe("公开 stats.get", () => {
     sharedFake.on("contents", "count", async () => {
       throw new Error("db down");
     });
-    await expect(statsHandler(makeAuthEvent({ method: "GET", peer: "10.10.9.8" }).event)).rejects.toMatchObject({ statusCode: 500 });
+    await expect(statsHandler(makeAuthEvent({ method: "GET", peer: "10.10.9.8" }).event)).rejects.toMatchObject({
+      statusCode: 500,
+    });
     sharedFake.on("contents", "count", async () => counts.publishedContents ?? 3);
   });
 });

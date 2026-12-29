@@ -17,9 +17,7 @@ export type SpecialPageOption = (typeof SPECIAL_PAGE_OPTIONS)[number];
 export type SpecialPageValue = SpecialPageOption["value"];
 
 /** 全部合法特殊页面 slug（含未实现的 custom） */
-export const SPECIAL_PAGE_SLUGS = new Set<SpecialPageValue>(
-  SPECIAL_PAGE_OPTIONS.map(o => o.value),
-);
+export const SPECIAL_PAGE_SLUGS = new Set<SpecialPageValue>(SPECIAL_PAGE_OPTIONS.map(o => o.value));
 
 /** 类型收窄：判断某 slug 是否为预设的特殊页面（含 custom） */
 export function isSpecialPageSlug(slug: string): slug is SpecialPageValue {
@@ -27,6 +25,4 @@ export function isSpecialPageSlug(slug: string): slug is SpecialPageValue {
 }
 
 /** 已实现的特殊页面 slug 集合（前台真实渲染；custom 未实现，前台访问返回 404） */
-export const IMPLEMENTED_SPECIAL_PAGE_SLUGS = new Set<SpecialPageValue>(
-  SPECIAL_PAGE_OPTIONS.filter(o => o.implemented).map(o => o.value),
-);
+export const IMPLEMENTED_SPECIAL_PAGE_SLUGS = new Set<SpecialPageValue>(SPECIAL_PAGE_OPTIONS.filter(o => o.implemented).map(o => o.value));

@@ -20,24 +20,15 @@ withDefaults(
 </script>
 
 <template>
-  <section
-    :id="anchor"
-    v-scroll-reveal="{ disabled: !reveal }"
-    class="relative mx-auto w-full max-w-6xl px-5 py-20 md:py-28"
-  >
+  <section :id="anchor" v-scroll-reveal="{ disabled: !reveal }" class="relative mx-auto w-full max-w-6xl px-5 py-20 md:py-28">
     <header v-scroll-reveal="{ disabled: reveal }" class="mb-6 md:mb-8">
-      <p
-        v-if="eyebrow"
-        class="text-[0.7rem] font-medium uppercase tracking-[0.28em] text-blue-600 dark:text-blue-400">
+      <p v-if="eyebrow" class="text-[0.7rem] font-medium uppercase tracking-[0.28em] text-blue-600 dark:text-blue-400">
         {{ eyebrow }}
       </p>
-      <h2
-        class="mt-2 text-3xl font-black tracking-tight text-slate-900 md:text-[2.6rem] md:leading-tight dark:text-white">
+      <h2 class="mt-2 text-3xl font-black tracking-tight text-slate-900 md:text-[2.6rem] md:leading-tight dark:text-white">
         {{ title }}
       </h2>
-      <p
-        v-if="desc"
-        class="mt-4 max-w-2xl leading-relaxed text-balance text-slate-600 dark:text-slate-400">
+      <p v-if="desc" class="mt-4 max-w-2xl leading-relaxed text-balance text-slate-600 dark:text-slate-400">
         {{ desc }}
       </p>
     </header>

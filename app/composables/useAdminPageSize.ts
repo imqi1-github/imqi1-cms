@@ -27,7 +27,7 @@ export const useAdminPageSize = (fallback = 10) => {
   const stored = readStored(fallback);
   if (stored !== null) pageSize.value = stored;
 
-  watch(pageSize, (value) => {
+  watch(pageSize, value => {
     if (!import.meta.client) return;
     try {
       localStorage.setItem(STORAGE_KEY, String(value));

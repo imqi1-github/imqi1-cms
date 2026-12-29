@@ -196,14 +196,23 @@ describe("图片尺寸解析(按 MIME 分派)", () => {
 
 describe("normalizeAttachmentMetadata", () => {
   test("完整值原样透传", () => {
-    expect(normalizeAttachmentMetadata({ size: 10, width: 20, height: 30, format: "png" }))
-      .toEqual({ size: 10, width: 20, height: 30, format: "png" });
+    expect(normalizeAttachmentMetadata({ size: 10, width: 20, height: 30, format: "png" })).toEqual({
+      size: 10,
+      width: 20,
+      height: 30,
+      format: "png",
+    });
   });
 
   test("非对象/坏形状归零:size=0,其余 null", () => {
     expect(normalizeAttachmentMetadata(null)).toEqual({ size: 0, width: null, height: null, format: null });
     expect(normalizeAttachmentMetadata("str")).toEqual({ size: 0, width: null, height: null, format: null });
-    expect(normalizeAttachmentMetadata({ size: "10", width: "20" })).toEqual({ size: 0, width: null, height: null, format: null });
+    expect(normalizeAttachmentMetadata({ size: "10", width: "20" })).toEqual({
+      size: 0,
+      width: null,
+      height: null,
+      format: null,
+    });
   });
 
   test("部分字段缺失只补该字段", () => {

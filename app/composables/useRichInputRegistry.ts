@@ -24,9 +24,7 @@ export function unregisterRichInput(el: HTMLElement) {
  * 未注册（enhanced=false 的后台、或非 EmojiRichInput 的 contenteditable）返回 null
  * → 全局菜单退回 default/text 分支（现状不变）。
  */
-export function findRichInputHandle(
-  target: Element | null,
-): { editor: HTMLElement; handle: RichInputHandle } | null {
+export function findRichInputHandle(target: Element | null): { editor: HTMLElement; handle: RichInputHandle } | null {
   const editor = target?.closest<HTMLElement>('[contenteditable="true"]');
   if (!editor) return null;
   const handle = registry.get(editor);

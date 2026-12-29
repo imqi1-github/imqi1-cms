@@ -14,7 +14,7 @@ const redisConfig = useRuntimeConfig().redis as RedisConfig | null | undefined;
 export const redis = redisConfig?.host
   ? new Redis({
       ...redisConfig,
-      retryStrategy: (times) => {
+      retryStrategy: times => {
         return Math.min(times * 50, 2000);
       },
       maxRetriesPerRequest: 3,
@@ -32,7 +32,7 @@ if (redis && redisConfig) {
     console.log(`[Redis] 配置信息: host=${redisConfig.host}, port=${redisConfig.port}, db=${redisConfig.db}`);
   });
 
-  redis.on("error", (error) => {
+  redis.on("error", error => {
     console.error(error);
   });
 

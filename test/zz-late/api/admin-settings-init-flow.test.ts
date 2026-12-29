@@ -35,7 +35,10 @@ beforeEach(() => {
     generateCsrfToken: () => "csrf-yes",
   }));
   mock.module("#server/utils/content-cache", () => ({
-    invalidateContentCaches: async () => { invalidateCalled++; return {}; },
+    invalidateContentCaches: async () => {
+      invalidateCalled++;
+      return {};
+    },
   }));
 });
 
@@ -79,15 +82,13 @@ describe("admin settings/init:守卫", () => {
 
 describe("admin settings/init:创建逻辑", () => {
   test("已有部分 key → 缺哪些补哪些", async () => {
-    sharedFake.on("informations", "findMany", async () => [
-      { key: "siteName" }, { key: "siteUrl" },
-    ]);
+    sharedFake.on("informations", "findMany", async () => [{ key: "siteName" }, { key: "siteUrl" }]);
     let createPayload: unknown;
     sharedFake.on("informations", "createMany", async ({ data }: { data: unknown }) => {
       createPayload = data;
       return { count: (data as unknown[]).length };
     });
-    const res = await callInit("POST", { csrfToken: "x" }) as {
+    const res = (await callInit("POST", { csrfToken: "x" })) as {
       success: boolean;
       message: string;
       data: { created: Array<{ key: string; value: string }>; total: number };
@@ -104,16 +105,30 @@ describe("admin settings/init:创建逻辑", () => {
     // mock 所有 default key 已存在
     sharedFake.on("informations", "findMany", async () => {
       return Object.keys({
-        siteName: "", siteUrl: "", siteDesc: "", siteIcp: "", homeCustomText: "",
-        photoCategorySlug: "", commentEnabled: true, commentAvatarService: "",
-        commentPageSize: 0, commentMaxLevel: 0, commentInterval: 0,
-        commentRequireMail: true, commentRequireLink: false,
-        contentPageSize: 0, feedCacheInterval: 0, uploadLocation: "",
+        siteName: "",
+        siteUrl: "",
+        siteDesc: "",
+        siteIcp: "",
+        homeCustomText: "",
+        photoCategorySlug: "",
+        commentEnabled: true,
+        commentAvatarService: "",
+        commentPageSize: 0,
+        commentMaxLevel: 0,
+        commentInterval: 0,
+        commentRequireMail: true,
+        commentRequireLink: false,
+        contentPageSize: 0,
+        feedCacheInterval: 0,
+        uploadLocation: "",
       }).map(k => ({ key: k }));
     });
     let createCalls = 0;
-    sharedFake.on("informations", "createMany", async () => { createCalls++; return { count: 0 }; });
-    const res = await callInit("POST", { csrfToken: "x" }) as {
+    sharedFake.on("informations", "createMany", async () => {
+      createCalls++;
+      return { count: 0 };
+    });
+    const res = (await callInit("POST", { csrfToken: "x" })) as {
       success: boolean;
       message: string;
       data: { created: unknown[] };
@@ -142,7 +157,9 @@ describe("admin settings/init:创建逻辑", () => {
 describe("admin settings/init:副作用", () => {
   test("invalidateContentCaches 触发一次(fire-and-forget)", async () => {
     sharedFake.on("informations", "findMany", async () => []);
-    sharedFake.on("informations", "createMany", async ({ data }: { data: unknown[] }) => ({ count: (data as unknown[]).length }));
+    sharedFake.on("informations", "createMany", async ({ data }: { data: unknown[] }) => ({
+      count: (data as unknown[]).length,
+    }));
     await callInit("POST", { csrfToken: "x" });
     expect(invalidateCalled).toBe(1);
   });

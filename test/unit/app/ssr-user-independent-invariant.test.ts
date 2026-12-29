@@ -116,7 +116,10 @@ describe("边缘缓存页面的 query 参数登记", () => {
 
 /** app/pages 下的页面文件 → 路由（动态段折叠成 /**，index 段去掉） */
 function pageRoute(file: string): string {
-  const rel = file.replace(/\\/g, "/").replace(/^app\/pages\//, "").replace(/\.vue$/, "");
+  const rel = file
+    .replace(/\\/g, "/")
+    .replace(/^app\/pages\//, "")
+    .replace(/\.vue$/, "");
   if (rel === "index") return "/";
   const segments = rel.split("/").filter(segment => segment !== "index");
   const staticSegments = segments.filter(segment => !segment.startsWith("["));

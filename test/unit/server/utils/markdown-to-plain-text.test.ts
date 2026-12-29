@@ -230,25 +230,23 @@ describe("markdownToPlainText:decodeEntities 与 pre 块", () => {
 
 describe("markdownToPlainText:容器嵌套与多行", () => {
   test("嵌套 callout(开两层 :::callout warning),内部正文仍保留", () => {
-    const t = markdownToPlainText([
-      ":::callout info",
-      "外层",
-      ":::callout warning",
-      "内层",
-      ":::",
-      ":::", // 外层闭合
-    ].join("\n"));
+    const t = markdownToPlainText(
+      [
+        ":::callout info",
+        "外层",
+        ":::callout warning",
+        "内层",
+        ":::",
+        ":::", // 外层闭合
+      ].join("\n"),
+    );
     expect(t).toContain("外层");
     expect(t).toContain("内层");
     expect(t).not.toContain("callout");
   });
 
   test("未闭合 swiper:开启行 + 内容行全回退为普通文本(不吞)", () => {
-    const t = markdownToPlainText([
-      ":::swiper",
-      "![图](/a.jpg)",
-      "(没有闭合 :::)",
-    ].join("\n"));
+    const t = markdownToPlainText([":::swiper", "![图](/a.jpg)", "(没有闭合 :::)"].join("\n"));
     // 没闭合 → 不产 <图片集> 占位
     expect(t).not.toContain("<图片集");
     // 内容保留
@@ -256,10 +254,12 @@ describe("markdownToPlainText:容器嵌套与多行", () => {
   });
 
   test("多行 :::card:四段 pipe 参数 → 占位带标题", () => {
-    const t = markdownToPlainText([
-      ":::card https://x.com | 我的标题 | 我的描述 | https://x.com/i.png",
-      ":::", // 不需要闭合,但写了也不抛
-    ].join("\n"));
+    const t = markdownToPlainText(
+      [
+        ":::card https://x.com | 我的标题 | 我的描述 | https://x.com/i.png",
+        ":::", // 不需要闭合,但写了也不抛
+      ].join("\n"),
+    );
     expect(t).toContain("我的标题");
   });
 });

@@ -1,7 +1,7 @@
 import { prisma } from "#server/utils/prisma";
 
 export default defineEventHandler(async event => {
-  const categorySlug = getRouterParam(event, 'slug');
+  const categorySlug = getRouterParam(event, "slug");
 
   if (!categorySlug) {
     throw createError({
@@ -28,7 +28,7 @@ export default defineEventHandler(async event => {
     const category = await prisma.metas.findUnique({
       where: {
         slug: categorySlug,
-        type: 'category', // 确保只返回分类类型
+        type: "category", // 确保只返回分类类型
       },
       select: {
         mid: true,

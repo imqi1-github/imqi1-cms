@@ -47,7 +47,14 @@ afterEach(() => {
 // 给一个 element 强行覆盖布局相关尺寸(避免 happy-dom 默认 0/相等的不可触发条件)
 function setLayout(
   el: { __brand?: never } & object,
-  layout: { clientHeight: number; scrollHeight: number; clientWidth: number; scrollWidth: number; scrollTop?: number; scrollLeft?: number },
+  layout: {
+    clientHeight: number;
+    scrollHeight: number;
+    clientWidth: number;
+    scrollWidth: number;
+    scrollTop?: number;
+    scrollLeft?: number;
+  },
 ): void {
   Object.defineProperty(el, "clientHeight", { configurable: true, value: layout.clientHeight });
   Object.defineProperty(el, "scrollHeight", { configurable: true, value: layout.scrollHeight });
@@ -59,7 +66,7 @@ function setLayout(
 
 // 等待 rAF 链(compute 由 requestAnimationFrame 调度)解析完
 async function flushRaf(): Promise<void> {
-  await new Promise<void>((resolve) => {
+  await new Promise<void>(resolve => {
     win.requestAnimationFrame(() => resolve());
   });
 }
@@ -68,9 +75,9 @@ describe("useScrollFadeMask", () => {
   // 用 effectScope 包一层,让 onMounted/onUnmounted 有当前 scope,
   // 避免 Vue dev 模式 "no active component instance" 警告刷屏。
   // 返回 scope,让需要后续触发响应(改 ref)的测试自己在 finally 里 stop。
-  const startScope = (): { run: <T,>(fn: () => T) => T | undefined; stop: () => void } => {
+  const startScope = (): { run: <T>(fn: () => T) => T | undefined; stop: () => void } => {
     const scope = effectScope();
-    return { run: <T,>(fn: () => T) => scope.run(fn), stop: () => scope.stop() };
+    return { run: <T>(fn: () => T) => scope.run(fn), stop: () => scope.stop() };
   };
 
   test("el=null 时 atStart/atEnd 默认为 true(无需滚动)", () => {

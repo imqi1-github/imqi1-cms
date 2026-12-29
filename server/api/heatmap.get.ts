@@ -44,8 +44,7 @@ export default defineEventHandler(async event => {
 
     // 按本地时区聚合到天
     const pad = (num: number) => String(num).padStart(2, "0");
-    const dayKey = (date: Date) =>
-      `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
     const days: Record<string, { articles: number; comments: number }> = {};
     const years = new Set<number>();

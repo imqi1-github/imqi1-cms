@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import type {AttachmentDetail, AttachmentDetailResponse, AttachmentUpdateResponse, ImageDimension} from "~/types/apis/admin/attachments";
+import type { AttachmentDetail, AttachmentDetailResponse, AttachmentUpdateResponse, ImageDimension } from "~/types/apis/admin/attachments";
 import type { PageItem } from "~/types/apis/admin/pages";
 import type { AdminContent } from "~/types/apis/admin/contents";
 import type { CsrfResponse } from "~/types/apis/admin/categories";
 import { fetchAllAdminContents, fetchAllAdminPages } from "~/utils/admin-picker";
 import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 
-const route = useRoute()
-const toast = useToast()
-const { confirm } = useConfirm()
-const loading = ref(true)
-const saving = ref(false)
-const csrfToken = ref("")
+const route = useRoute();
+const toast = useToast();
+const { confirm } = useConfirm();
+const loading = ref(true);
+const saving = ref(false);
+const csrfToken = ref("");
 
-const attachment = ref<AttachmentDetail | null>(null)
-const uploadContents = ref<AdminContent[]>([])
-const uploadPages = ref<PageItem[]>([])
-const selectedContentId = ref("")
+const attachment = ref<AttachmentDetail | null>(null);
+const uploadContents = ref<AdminContent[]>([]);
+const uploadPages = ref<PageItem[]>([]);
+const selectedContentId = ref("");
 
 const relationTargets = computed(() => [
   ...uploadContents.value.map(content => ({
@@ -31,32 +31,32 @@ const relationTargets = computed(() => [
     label: pageItem.title || `页面 #${pageItem.cid}`,
     type: "页面",
   })),
-])
+]);
 
-const getRelationTypeLabel = (cid: number) =>
-  attachment.value?.contents.find(c => c.cid === cid)?.type === 1 ? "页面" : "文章"
+const getRelationTypeLabel = (cid: number) => (attachment.value?.contents.find(c => c.cid === cid)?.type === 1 ? "页面" : "文章");
 
 const getRelationEditPath = (cid: number) =>
-  attachment.value?.contents.find(c => c.cid === cid)?.type === 1
-    ? `/admin/pages/edit?cid=${cid}`
-    : `/admin/contents/edit?cid=${cid}`
+  attachment.value?.contents.find(c => c.cid === cid)?.type === 1 ? `/admin/pages/edit?cid=${cid}` : `/admin/contents/edit?cid=${cid}`;
 
 const availableRelationTargets = computed(() => {
-  const linked = new Set(attachment.value?.contents.map(content => content.cid) ?? [])
-  return relationTargets.value.filter(target => !linked.has(target.cid))
-})
+  const linked = new Set(attachment.value?.contents.map(content => content.cid) ?? []);
+  return relationTargets.value.filter(target => !linked.has(target.cid));
+});
 
 // 动态 id 拼出的 URL 会同时命中 `/api/admin/attachments/:id` 与字面路由 `/all`，
 // 导致响应类型变成两者并集、可用方法被取交集只剩 get。这里用显式返回类型泛型绕过路由推断，
 // 既收敛响应类型又避免对 InternalApi 全表做 MatchedRoutes 深递归（会触发"堆栈深度过高"）。
 // 用 computed 让 route.params.id 变化时 URL 同步刷新，避免跨 id 复用组件展示陈旧数据。
 const attachmentDetailUrl = computed(() => `/api/admin/attachments/${route.params.id}`);
-watch(() => route.params.id, (newId) => {
-  const numeric = newId ? Number(newId) : NaN;
-  if (Number.isInteger(numeric) && numeric > 0) {
-    fetchAttachment();
-  }
-});
+watch(
+  () => route.params.id,
+  newId => {
+    const numeric = newId ? Number(newId) : NaN;
+    if (Number.isInteger(numeric) && numeric > 0) {
+      fetchAttachment();
+    }
+  },
+);
 
 // 返回附件列表：保留来源页码（由列表页 ?page= 带入），退出后仍在那一页
 function backToAttachments() {
@@ -68,71 +68,68 @@ function backToAttachments() {
 }
 
 const form = ref({
-  name: '',
-})
+  name: "",
+});
 
 const getTypeLabel = (type: string) => {
   const map: Record<string, string> = {
-    image: '图片',
-    video: '视频',
-  }
-  return map[type] || type
-}
+    image: "图片",
+    video: "视频",
+  };
+  return map[type] || type;
+};
 
 const getTypeIcon = (type: string) => {
   const map: Record<string, string> = {
-    image: 'lucide:image',
-    video: 'lucide:film',
-  }
-  return map[type] || 'lucide:file'
-}
+    image: "lucide:image",
+    video: "lucide:film",
+  };
+  return map[type] || "lucide:file";
+};
 
 const formatDate = (date: string) => {
-  return new Date(date).toLocaleString('zh-CN')
-}
+  return new Date(date).toLocaleString("zh-CN");
+};
 
 const formatImageDimensions = (item: ImageDimension) => {
-  if (!item.width || !item.height) return '-'
-  return `${item.width} × ${item.height}`
-}
+  if (!item.width || !item.height) return "-";
+  return `${item.width} × ${item.height}`;
+};
 
 async function fetchAttachment(keepFormInput = false) {
-  loading.value = true
+  loading.value = true;
   try {
     // 获取 CSRF token
-    const csrfRes = await $fetch<CsrfResponse>(CSRF_TOKEN_ENDPOINT, { credentials: "include" })
-    if (csrfRes?.data?.token) csrfToken.value = csrfRes.data.token
+    const csrfRes = await $fetch<CsrfResponse>(CSRF_TOKEN_ENDPOINT, { credentials: "include" });
+    if (csrfRes?.data?.token) csrfToken.value = csrfRes.data.token;
 
-    const res = await $fetch<AttachmentDetailResponse>(attachmentDetailUrl.value)
+    const res = await $fetch<AttachmentDetailResponse>(attachmentDetailUrl.value);
     if (res?.success) {
-      attachment.value = res.data
+      attachment.value = res.data;
       // 改关联后刷新时保留用户未保存的名称输入，避免同步操作把它静默清掉
       if (!keepFormInput) {
-        form.value.name = res.data.name
+        form.value.name = res.data.name;
       }
     }
   } catch (rawError: unknown) {
-    console.error('获取附件失败:', rawError)
+    console.error("获取附件失败:", rawError);
     toast.error({
-      message: '获取附件失败',
+      message: "获取附件失败",
       error: rawError,
-      description: '请稍后重试',
-    })
+      description: "请稍后重试",
+    });
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function fetchRelationTargets() {
   try {
-    const [contents, pages] = await Promise.all([
-      fetchAllAdminContents(),
-      fetchAllAdminPages(),
-    ])
-    uploadContents.value = contents
-    uploadPages.value = pages
+    const [contents, pages] = await Promise.all([fetchAllAdminContents(), fetchAllAdminPages()]);
+    uploadContents.value = contents;
+    uploadPages.value = pages;
   } catch (error) {
-    console.error('获取关联目标失败:', error)
+    console.error("获取关联目标失败:", error);
   }
 }
 
@@ -142,43 +139,43 @@ async function syncRelations(cids: number[]) {
     return;
   }
   const res = await $fetch<AttachmentUpdateResponse>(attachmentDetailUrl.value, {
-    method: 'PATCH',
+    method: "PATCH",
     body: {
       // 只提交已持久化的 name，避免把未保存的名称输入连带写入
-      name: attachment.value?.name ?? '',
+      name: attachment.value?.name ?? "",
       cids,
       csrfToken: csrfToken.value,
     },
-  })
+  });
 
   if (res?.success) {
     // keepFormInput=true：改关联后只刷新附件数据，不覆盖用户正在编辑的名称
-    await fetchAttachment(true)
+    await fetchAttachment(true);
   }
 }
 
 async function addRelation() {
-  if (!attachment.value || !selectedContentId.value) return
-  const cid = Number(selectedContentId.value)
-  if (!Number.isInteger(cid)) return
+  if (!attachment.value || !selectedContentId.value) return;
+  const cid = Number(selectedContentId.value);
+  if (!Number.isInteger(cid)) return;
 
   try {
-    await syncRelations([...attachment.value.contents.map(content => content.cid), cid])
-    selectedContentId.value = ""
-    toast.success({ message: '关联成功' })
+    await syncRelations([...attachment.value.contents.map(content => content.cid), cid]);
+    selectedContentId.value = "";
+    toast.success({ message: "关联成功" });
   } catch (rawError: unknown) {
-    toast.error({ message: '关联失败', error: rawError, description: '请稍后重试' })
+    toast.error({ message: "关联失败", error: rawError, description: "请稍后重试" });
   }
 }
 
 async function removeRelation(cid: number) {
-  if (!attachment.value) return
+  if (!attachment.value) return;
 
   try {
-    await syncRelations(attachment.value.contents.map(content => content.cid).filter(contentCid => contentCid !== cid))
-    toast.success({ message: '已取消关联' })
+    await syncRelations(attachment.value.contents.map(content => content.cid).filter(contentCid => contentCid !== cid));
+    toast.success({ message: "已取消关联" });
   } catch (rawError: unknown) {
-    toast.error({ message: '取消关联失败', error: rawError, description: '请稍后重试' })
+    toast.error({ message: "取消关联失败", error: rawError, description: "请稍后重试" });
   }
 }
 
@@ -187,92 +184,92 @@ async function saveAttachment() {
     toast.error({ message: "会话已失效，请刷新页面后重试" });
     return;
   }
-  saving.value = true
+  saving.value = true;
   try {
     const res = await $fetch<AttachmentUpdateResponse>(attachmentDetailUrl.value, {
-      method: 'PATCH',
+      method: "PATCH",
       body: {
         name: form.value.name,
         csrfToken: csrfToken.value,
       },
-    })
+    });
 
     if (res?.success) {
       toast.success({
-        message: '保存成功',
-      })
-      await fetchAttachment()
+        message: "保存成功",
+      });
+      await fetchAttachment();
     }
   } catch (rawError: unknown) {
-    console.error('保存失败:', rawError)
+    console.error("保存失败:", rawError);
     toast.error({
-      message: '保存失败',
+      message: "保存失败",
       error: rawError,
-      description: '请稍后重试',
-    })
+      description: "请稍后重试",
+    });
   } finally {
-    saving.value = false
+    saving.value = false;
   }
 }
 
 async function deleteAttachment() {
   if (!csrfToken.value) {
-    toast.error({ message: '会话已失效，请刷新页面后重试' })
-    return
+    toast.error({ message: "会话已失效，请刷新页面后重试" });
+    return;
   }
   const confirmed = await confirm({
-    title: '删除附件',
-    description: '确定要删除这个附件吗？此操作不可恢复！',
-    variant: 'destructive',
-    confirmText: '确认删除',
-    icon: 'lucide:trash-2',
-  })
-  if (!confirmed) return
+    title: "删除附件",
+    description: "确定要删除这个附件吗？此操作不可恢复！",
+    variant: "destructive",
+    confirmText: "确认删除",
+    icon: "lucide:trash-2",
+  });
+  if (!confirmed) return;
 
   try {
     await $fetch(`/api/attachments/${route.params.id}`, {
-      method: 'DELETE',
+      method: "DELETE",
       headers: { [CSRF_HEADER]: csrfToken.value },
-    })
+    });
     toast.success({
-      message: '删除成功',
-    })
-    await backToAttachments()
+      message: "删除成功",
+    });
+    await backToAttachments();
   } catch (rawError: unknown) {
-    console.error('删除失败:', rawError)
+    console.error("删除失败:", rawError);
     toast.error({
-      message: '删除失败',
+      message: "删除失败",
       error: rawError,
-      description: '请稍后重试',
-    })
+      description: "请稍后重试",
+    });
   }
 }
 
 // 复制链接
 const copyLink = async () => {
-  if (!attachment.value?.url) return
+  if (!attachment.value?.url) return;
 
   // 判断是否已经是完整的 URL（云存储）
-  const isFullUrl = attachment.value.url.startsWith('http://') || attachment.value.url.startsWith('https://')
-  const fullUrl = isFullUrl ? attachment.value.url : `${window.location.origin}${attachment.value.url}`
+  const isFullUrl = attachment.value.url.startsWith("http://") || attachment.value.url.startsWith("https://");
+  const fullUrl = isFullUrl ? attachment.value.url : `${window.location.origin}${attachment.value.url}`;
 
   try {
-    await navigator.clipboard.writeText(fullUrl)
+    await navigator.clipboard.writeText(fullUrl);
     toast.success({
-      message: '已复制链接',
+      message: "已复制链接",
       description: fullUrl,
-    })
+    });
   } catch {
     toast.error({
-      message: '复制失败',
-    })
+      message: "复制失败",
+    });
   }
-}
+};
 
 onMounted(() => {
-  fetchAttachment()
-  fetchRelationTargets()
-})
+  fetchAttachment();
+  fetchRelationTargets();
+});
 </script>
 
 <template>
@@ -294,7 +291,7 @@ onMounted(() => {
         </Button>
         <Button :disabled="saving || loading" @click="saveAttachment">
           <Icon :name="saving ? 'lucide:loader-2' : 'lucide:save'" :class="{ 'animate-spin': saving }" class="mr-2 size-4" />
-          {{ saving ? '保存中...' : '保存' }}
+          {{ saving ? "保存中..." : "保存" }}
         </Button>
       </div>
     </div>
@@ -311,24 +308,22 @@ onMounted(() => {
             <div v-if="loading" class="aspect-video bg-muted rounded-lg animate-pulse" />
             <div v-else-if="attachment" class="space-y-4">
               <!-- 图片预览 -->
-              <div v-if="attachment.type === 'image'" class="aspect-video bg-muted rounded-lg overflow-hidden flex items-center justify-center">
-                <img
-                  :src="attachment.url"
-                  :alt="attachment.name"
-                  class="max-w-full max-h-full object-contain"
-                >
+              <div
+                v-if="attachment.type === 'image'"
+                class="aspect-video bg-muted rounded-lg overflow-hidden flex items-center justify-center"
+              >
+                <img :src="attachment.url" :alt="attachment.name" class="max-w-full max-h-full object-contain" />
               </div>
               <!-- 视频预览 -->
               <div v-else class="aspect-video bg-muted rounded-lg overflow-hidden flex items-center justify-center">
-                <video
-                  :src="attachment.url"
-                  controls
-                  class="max-w-full max-h-full"
-                />
+                <video :src="attachment.url" controls class="max-w-full max-h-full" />
               </div>
               <!-- 复制链接 -->
               <div class="flex items-center gap-2 p-3 bg-muted rounded-lg">
-                <div class="flex-1 font-mono text-xs bg-background border rounded-md px-3 py-2 truncate select-all cursor-text" :title="attachment?.url">
+                <div
+                  class="flex-1 font-mono text-xs bg-background border rounded-md px-3 py-2 truncate select-all cursor-text"
+                  :title="attachment?.url"
+                >
                   {{ attachment?.url }}
                 </div>
                 <Button variant="outline" size="icon" title="复制链接" @click="copyLink">
@@ -387,7 +382,7 @@ onMounted(() => {
               </div>
               <div class="flex justify-between">
                 <dt class="text-muted-foreground">格式</dt>
-                <dd class="uppercase">{{ attachment.format || '-' }}</dd>
+                <dd class="uppercase">{{ attachment.format || "-" }}</dd>
               </div>
               <div v-if="attachment.type === 'image'" class="flex justify-between">
                 <dt class="text-muted-foreground">宽高</dt>
@@ -414,15 +409,8 @@ onMounted(() => {
             </div>
             <div v-else-if="attachment" class="space-y-4">
               <div v-if="attachment.contents.length > 0" class="space-y-2">
-                <div
-                  v-for="content in attachment.contents"
-                  :key="content.cid"
-                  class="flex items-center gap-2 rounded-lg border p-3"
-                >
-                  <NuxtLink
-                    :to="getRelationEditPath(content.cid)"
-                    class="flex min-w-0 flex-1 items-center gap-2 hover:text-primary"
-                  >
+                <div v-for="content in attachment.contents" :key="content.cid" class="flex items-center gap-2 rounded-lg border p-3">
+                  <NuxtLink :to="getRelationEditPath(content.cid)" class="flex min-w-0 flex-1 items-center gap-2 hover:text-primary">
                     <Icon name="lucide:file-text" class="size-4 shrink-0 text-muted-foreground" />
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2">
@@ -431,7 +419,7 @@ onMounted(() => {
                         </Badge>
                         <p class="truncate text-sm font-medium">{{ content.title }}</p>
                       </div>
-                      <p class="mt-1 truncate text-xs text-muted-foreground">Slug: {{ content.slug || '-' }}</p>
+                      <p class="mt-1 truncate text-xs text-muted-foreground">Slug: {{ content.slug || "-" }}</p>
                     </div>
                   </NuxtLink>
                   <Button variant="ghost" size="icon" title="取消关联" @click="removeRelation(content.cid)">
@@ -439,9 +427,7 @@ onMounted(() => {
                   </Button>
                 </div>
               </div>
-              <div v-else class="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">
-                未关联内容
-              </div>
+              <div v-else class="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">未关联内容</div>
 
               <div class="flex gap-2">
                 <ClientOnly>
@@ -459,9 +445,7 @@ onMounted(() => {
                     <div class="h-9 min-w-0 flex-1 rounded-md border bg-muted/50" />
                   </template>
                 </ClientOnly>
-                <Button :disabled="!selectedContentId" @click="addRelation">
-                  添加
-                </Button>
+                <Button :disabled="!selectedContentId" @click="addRelation"> 添加 </Button>
               </div>
             </div>
           </CardContent>

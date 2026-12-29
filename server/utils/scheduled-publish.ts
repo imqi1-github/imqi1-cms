@@ -3,7 +3,6 @@ import { invalidateContentCaches } from "./content-cache";
 import { contentTagMids, relatedContentPagePaths } from "./content-urls";
 import { log } from "./log";
 
-
 /**
  * 定时发布 worker：从 contents 表扫「scheduled_at <= now 且 status=0」的行，置 status=1。
  *
@@ -53,11 +52,15 @@ export async function runScheduledPublish(now: Date = new Date()): Promise<Sched
   // 失效 ISR 缓存：发布影响首页/分类/标签/详情/归档/站点地图，与 article CRUD 一致
   // 批量发布 → 列表页码位移 → 刷整个列表目录
   // 刚发布的文章开始进入别人页上的「相关文章」卡片 → 反查这些页一并刷新
-  const relatedPages = (await Promise.all(
-    cids.map(cid => contentTagMids(cid)
-      .then(tagMids => relatedContentPagePaths(cid, tagMids))
-      .catch(() => [])),
-  )).flat();
+  const relatedPages = (
+    await Promise.all(
+      cids.map(cid =>
+        contentTagMids(cid)
+          .then(tagMids => relatedContentPagePaths(cid, tagMids))
+          .catch(() => []),
+      ),
+    )
+  ).flat();
   void invalidateContentCaches({
     scopes: ["article", "card", "related", "listDir"],
     contentCids: cids,

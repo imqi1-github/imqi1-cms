@@ -34,15 +34,24 @@ async function callPut(opts: { id?: string; body?: Record<string, unknown> }) {
 
 describe("admin/users/[id].put 类型校验", () => {
   test("nickname 非字符串 → 400", async () => {
-    await expect(callPut({ body: { name: "admin", mail: "a@b.c", nickname: 123 } })).rejects.toMatchObject({ statusCode: 400, message: "昵称格式错误" });
+    await expect(callPut({ body: { name: "admin", mail: "a@b.c", nickname: 123 } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "昵称格式错误",
+    });
   });
 
   test("avatar 非字符串 → 400", async () => {
-    await expect(callPut({ body: { name: "admin", mail: "a@b.c", avatar: ["url"] } })).rejects.toMatchObject({ statusCode: 400, message: "头像格式错误" });
+    await expect(callPut({ body: { name: "admin", mail: "a@b.c", avatar: ["url"] } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "头像格式错误",
+    });
   });
 
   test("password 非字符串 → 400", async () => {
-    await expect(callPut({ body: { name: "admin", mail: "a@b.c", password: 123456 } })).rejects.toMatchObject({ statusCode: 400, message: "密码格式错误" });
+    await expect(callPut({ body: { name: "admin", mail: "a@b.c", password: 123456 } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "密码格式错误",
+    });
   });
 
   test("nickname=null 允许(显式清空)", async () => {
@@ -69,75 +78,97 @@ describe("admin/users/[id].put 必填字段", () => {
 describe("admin/users/[id].put 唯一性 + IDOR", () => {
   test("mail 被另一个用户占用 → 400(不破坏 getUser 的会话查询)", async () => {
     // 完整 findUnique:必须同时处理 getUser 的 uid+select 查询,以及业务查重
-    sharedFake.on("users", "findUnique", async ({ where, select }: { where: Record<string, unknown>; select?: Record<string, unknown> }) => {
-      // getUser 查自身:where.uid=session.userId
-      if (typeof where.uid === "number") {
-        const row = getUserRow(where.uid);
-        if (!row) return null;
-        if (select) {
-          const out: Record<string, unknown> = {};
-          for (const k of Object.keys(select)) out[k] = row[k as keyof typeof row];
-          return out;
+    sharedFake.on(
+      "users",
+      "findUnique",
+      async ({ where, select }: { where: Record<string, unknown>; select?: Record<string, unknown> }) => {
+        // getUser 查自身:where.uid=session.userId
+        if (typeof where.uid === "number") {
+          const row = getUserRow(where.uid);
+          if (!row) return null;
+          if (select) {
+            const out: Record<string, unknown> = {};
+            for (const k of Object.keys(select)) out[k] = row[k as keyof typeof row];
+            return out;
+          }
+          return { ...row };
         }
-        return { ...row };
-      }
-      // 业务查 mail 唯一性
-      if (where.mail === "taken@x.com") {
-        return { uid: 2, name: "u2", mail: "taken@x.com" } as never;
-      }
-      // 业务查 name 唯一性
-      if (where.name) {
-        const row = getUserRow(1);
-        if (row && row.name === where.name) return { ...row };
+        // 业务查 mail 唯一性
+        if (where.mail === "taken@x.com") {
+          return { uid: 2, name: "u2", mail: "taken@x.com" } as never;
+        }
+        // 业务查 name 唯一性
+        if (where.name) {
+          const row = getUserRow(1);
+          if (row && row.name === where.name) return { ...row };
+          return null;
+        }
         return null;
-      }
-      return null;
+      },
+    );
+    await expect(callPut({ body: { name: "admin", mail: "taken@x.com" } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "邮箱已被其他用户使用",
     });
-    await expect(callPut({ body: { name: "admin", mail: "taken@x.com" } })).rejects.toMatchObject({ statusCode: 400, message: "邮箱已被其他用户使用" });
   });
 
   test("name 被另一个用户占用 → 400", async () => {
-    sharedFake.on("users", "findUnique", async ({ where, select }: { where: Record<string, unknown>; select?: Record<string, unknown> }) => {
-      if (typeof where.uid === "number") {
-        const row = getUserRow(where.uid);
-        if (!row) return null;
-        if (select) {
-          const out: Record<string, unknown> = {};
-          for (const k of Object.keys(select)) out[k] = row[k as keyof typeof row];
-          return out;
+    sharedFake.on(
+      "users",
+      "findUnique",
+      async ({ where, select }: { where: Record<string, unknown>; select?: Record<string, unknown> }) => {
+        if (typeof where.uid === "number") {
+          const row = getUserRow(where.uid);
+          if (!row) return null;
+          if (select) {
+            const out: Record<string, unknown> = {};
+            for (const k of Object.keys(select)) out[k] = row[k as keyof typeof row];
+            return out;
+          }
+          return { ...row };
         }
-        return { ...row };
-      }
-      if (where.name === "taken") {
-        return { uid: 2, name: "taken", mail: "u2@x.com" } as never;
-      }
-      if (where.mail) {
-        const row = getUserRow(1);
-        if (row && row.mail === where.mail) return { ...row };
+        if (where.name === "taken") {
+          return { uid: 2, name: "taken", mail: "u2@x.com" } as never;
+        }
+        if (where.mail) {
+          const row = getUserRow(1);
+          if (row && row.mail === where.mail) return { ...row };
+          return null;
+        }
         return null;
-      }
-      return null;
+      },
+    );
+    await expect(callPut({ body: { name: "taken", mail: "a@b.c" } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "用户名已被其他用户使用",
     });
-    await expect(callPut({ body: { name: "taken", mail: "a@b.c" } })).rejects.toMatchObject({ statusCode: 400, message: "用户名已被其他用户使用" });
   });
 
   test("会话 uid=1 但 URL id=2 → 403 IDOR(先于唯一性检查)", async () => {
-    await expect(callPut({ id: "2", body: { name: "admin", mail: "a@b.c" } })).rejects.toMatchObject({ statusCode: 403, message: "无权操作该账户" });
+    await expect(callPut({ id: "2", body: { name: "admin", mail: "a@b.c" } })).rejects.toMatchObject({
+      statusCode: 403,
+      message: "无权操作该账户",
+    });
   });
 });
 
 describe("admin/users/[id].put 密码修改", () => {
   test("password 长度 < 6 → 400", async () => {
-    await expect(callPut({ body: { name: "admin", mail: "a@b.c", password: "123" } })).rejects.toMatchObject({ statusCode: 400, message: "密码长度不能少于 6 位" });
+    await expect(callPut({ body: { name: "admin", mail: "a@b.c", password: "123" } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "密码长度不能少于 6 位",
+    });
   });
 
   test("password = '' 视为未提供,不更新", async () => {
-    const r = await callPut({ body: { name: "admin", mail: "a@b.c", password: "" } }) as { success: boolean };
+    const r = (await callPut({ body: { name: "admin", mail: "a@b.c", password: "" } })) as { success: boolean };
     expect(r.success).toBe(true);
   });
 
   test("password 不返回在响应里", async () => {
-    const r = (await callPut({ body: { name: "admin", mail: "a@b.c", password: "new-password-123" } })) as { data: Record<string, unknown> };
+    const r = (await callPut({ body: { name: "admin", mail: "a@b.c", password: "new-password-123" } })) as {
+      data: Record<string, unknown>;
+    };
     expect(r.data.password).toBeUndefined();
   });
 });
@@ -158,12 +189,14 @@ describe("admin/users/[id].put 并发兜底", () => {
     });
     const session = await loginSessionCookie();
     const cookieStr = `${session}; ${CSRF_COOKIE}`;
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "1" },
-      body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c" },
-      cookie: cookieStr,
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c" },
+        cookie: cookieStr,
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("并发唯一约束冲突(P2002)→ 400 而非 500", async () => {
@@ -179,12 +212,14 @@ describe("admin/users/[id].put 并发兜底", () => {
     });
     const session = await loginSessionCookie();
     const cookieStr = `${session}; ${CSRF_COOKIE}`;
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "1" },
-      body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c" },
-      cookie: cookieStr,
-    })).rejects.toMatchObject({ statusCode: 400, message: "用户名或邮箱已被使用" });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c" },
+        cookie: cookieStr,
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "用户名或邮箱已被使用" });
   });
 
   test("其它未知错误 → 500 而非泄漏 error.message", async () => {
@@ -200,12 +235,14 @@ describe("admin/users/[id].put 并发兜底", () => {
     });
     const session = await loginSessionCookie();
     const cookieStr = `${session}; ${CSRF_COOKIE}`;
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "1" },
-      body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c" },
-      cookie: cookieStr,
-    })).rejects.toMatchObject({ statusCode: 500 });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c" },
+        cookie: cookieStr,
+      }),
+    ).rejects.toMatchObject({ statusCode: 500 });
     try {
       await callAdmin(handler, {
         method: "PUT",

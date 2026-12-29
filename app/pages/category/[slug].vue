@@ -47,13 +47,17 @@ const pagination = computed(() => data.value?.data?.pagination);
 // 页码越界钳制：?page=999 等越界直链会把 page 归位到最后一页，避免渲染「第999/3页 + 暂无文章」矛盾空态。
 // immediate：SSR payload 已把 pagination 解析为 page=999/totalPages=3，水合时不会再有「变化」，须立即求值才会钳制。
 // 仅客户端：SSR 不触发 router.replace。
-watch(pagination, pg => {
-  if (!import.meta.client || !pg || pg.totalPages < 1) return;
-  if (page.value > pg.totalPages) {
-    page.value = pg.totalPages;
-    router.replace({ path: `/category/${slug.value}`, query: { page: pg.totalPages.toString() } });
-  }
-}, { immediate: true });
+watch(
+  pagination,
+  pg => {
+    if (!import.meta.client || !pg || pg.totalPages < 1) return;
+    if (page.value > pg.totalPages) {
+      page.value = pg.totalPages;
+      router.replace({ path: `/category/${slug.value}`, query: { page: pg.totalPages.toString() } });
+    }
+  },
+  { immediate: true },
+);
 
 // 判断是否为图片分类
 const isPhotoCategory = computed(() => slug.value === photoCategorySlug.value);
@@ -109,10 +113,7 @@ const trackFadeTimer = (id: ReturnType<typeof setTimeout>) => {
 const photoSkeletonHeights = ref<number[]>([]);
 const skeletonHeights = [200, 240, 280, 220, 260, 230, 270, 250, 210, 290, 215, 265, 235, 275, 225, 285];
 function refreshPhotoSkeletonHeights() {
-  photoSkeletonHeights.value = Array.from(
-    { length: skeletonCount.value },
-    () => 200 + Math.round(Math.random() * 110),
-  );
+  photoSkeletonHeights.value = Array.from({ length: skeletonCount.value }, () => 200 + Math.round(Math.random() * 110));
 }
 function getSkeletonHeight(index: number): number {
   return photoSkeletonHeights.value[index - 1] ?? skeletonHeights[(index - 1) % skeletonHeights.length] ?? 240;
@@ -226,23 +227,25 @@ watch(pending, (newVal, oldVal) => {
     }
 
     // 强制触发渐入动画
-    trackFadeTimer(setTimeout(() => {
-      if (isUnmounted) return;
-      const includeEntryFade = !hasPlayedEntryFade.value;
+    trackFadeTimer(
+      setTimeout(() => {
+        if (isUnmounted) return;
+        const includeEntryFade = !hasPlayedEntryFade.value;
 
-      // 对于图片分类，需要先重置状态再触发动画
-      if (isPhotoCategory.value) {
-        hideFadeElements(includeEntryFade);
-        // 需要下一帧再触发动画，否则浏览器会合并DOM更新导致动画不播放
-        requestAnimationFrame(() => {
+        // 对于图片分类，需要先重置状态再触发动画
+        if (isPhotoCategory.value) {
+          hideFadeElements(includeEntryFade);
+          // 需要下一帧再触发动画，否则浏览器会合并DOM更新导致动画不播放
+          requestAnimationFrame(() => {
+            triggerFadeIn(includeEntryFade);
+            hasPlayedEntryFade.value = true;
+          });
+        } else {
           triggerFadeIn(includeEntryFade);
           hasPlayedEntryFade.value = true;
-        });
-      } else {
-        triggerFadeIn(includeEntryFade);
-        hasPlayedEntryFade.value = true;
-      }
-    }, 50));
+        }
+      }, 50),
+    );
   }
 
   // 开始加载新数据时，确保所有元素隐藏（只改变透明度）
@@ -269,10 +272,12 @@ watch(
       hideFadeElements();
 
       // 等待数据加载完成后触发动画
-      trackFadeTimer(setTimeout(() => {
-        if (isUnmounted) return;
-        triggerFadeIn();
-      }, 300));
+      trackFadeTimer(
+        setTimeout(() => {
+          if (isUnmounted) return;
+          triggerFadeIn();
+        }, 300),
+      );
     }
   },
 );
@@ -301,17 +306,21 @@ usePageSeo({
     if (isNotFound.value) return `分类不存在 - ${siteName.value}`;
     return `分类 ${category.value?.name} - ${siteName.value}`;
   }),
-  description: computed(() => (category.value ? siteConfig.seo.pages.category.description(category.value.name, category.value.desc ?? "") : "")),
+  description: computed(() =>
+    category.value ? siteConfig.seo.pages.category.description(category.value.name, category.value.desc ?? "") : "",
+  ),
   keywords: computed(() => (category.value ? siteConfig.seo.pages.category.keywords(category.value.name, category.value.desc ?? "") : "")),
 });
 
 // 初始化渐入动画
 onMounted(() => {
   // 延迟触发，确保 DOM 完全渲染
-  trackFadeTimer(setTimeout(() => {
-    if (isUnmounted) return;
-    triggerEntryFadeIn();
-  }, 100));
+  trackFadeTimer(
+    setTimeout(() => {
+      if (isUnmounted) return;
+      triggerEntryFadeIn();
+    }, 100),
+  );
 });
 
 onBeforeUnmount(() => {
@@ -339,7 +348,12 @@ useHead({
 
 <template>
   <ClientOnly>
-    <div :class="['mx-auto', isPhotoCategory ? 'photo-category-shell max-w-[1800px] -mt-6' : 'max-w-225 flex flex-col justify-center items-center']">
+    <div
+      :class="[
+        'mx-auto',
+        isPhotoCategory ? 'photo-category-shell max-w-[1800px] -mt-6' : 'max-w-225 flex flex-col justify-center items-center',
+      ]"
+    >
       <!-- 404（加载由全局页面过渡兜底，pending 期间普通分类显示骨架屏） -->
       <NotFound v-if="isNotFound" title="分类不存在" />
 
@@ -351,7 +365,8 @@ useHead({
         <button
           type="button"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 cursor-pointer"
-          @click="refresh()">
+          @click="refresh()"
+        >
           <Icon name="lucide:refresh-cw" class="size-4" />
           重试
         </button>
@@ -363,12 +378,14 @@ useHead({
           v-if="pagination && pagination.totalPages > 1"
           aria-label="图片分页"
           data-glow="pill"
-          class="photo-page-control entry-fade-element sticky top-[calc(100vh-3.4rem)] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 inline-grid grid-cols-[1.45rem_auto_1.45rem] items-center gap-0.5 w-max my-0 mb-2 p-[0.22rem] border border-slate-200/90 rounded-full bg-white/82 shadow-lg shadow-slate-900/8 backdrop-blur-xl max-md:top-[calc(100vh-3rem)] max-md:bottom-4 max-md:left-4 max-md:ml-3 opacity-0 translate-y-8 duration-600 ease-out">
+          class="photo-page-control entry-fade-element sticky top-[calc(100vh-3.4rem)] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 inline-grid grid-cols-[1.45rem_auto_1.45rem] items-center gap-0.5 w-max my-0 mb-2 p-[0.22rem] border border-slate-200/90 rounded-full bg-white/82 shadow-lg shadow-slate-900/8 backdrop-blur-xl max-md:top-[calc(100vh-3rem)] max-md:bottom-4 max-md:left-4 max-md:ml-3 opacity-0 translate-y-8 duration-600 ease-out"
+        >
           <button
             type="button"
             :disabled="pagination.page <= 1 || pending"
             class="inline-flex items-center justify-center w-6 h-6 cursor-pointer rounded-full text-slate-500 bg-transparent hover:bg-gray-200 hover:text-slate-500 disabled:text-slate-300 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:outline-offset-2 transition-colors duration-300"
-            @click="goToPage(pagination.page - 1)">
+            @click="goToPage(pagination.page - 1)"
+          >
             <Icon name="ri-arrow-left-double-line" />
           </button>
           <span class="photo-page-current inline-flex items-baseline justify-center min-w-10 px-1 leading-1 whitespace-nowrap">
@@ -379,25 +396,26 @@ useHead({
             type="button"
             :disabled="pagination.page >= pagination.totalPages || pending"
             class="inline-flex items-center justify-center w-6 h-6 cursor-pointer rounded-full text-slate-500 bg-transparent hover:bg-gray-200 hover:text-slate-500 disabled:text-slate-300 disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:outline-offset-2 transition-colors duration-300"
-            @click="goToPage(pagination.page + 1)">
+            @click="goToPage(pagination.page + 1)"
+          >
             <Icon name="ri-arrow-right-double-line" />
           </button>
         </nav>
 
         <!-- 图片分类翻页骨架屏：首次进入不显示，仅页码切换/翻页加载时显示 -->
-        <div
-          v-if="showSkeleton"
-          class="w-full columns-1 min-[465px]:columns-2 md:columns-3 lg:columns-4 gap-1.5">
+        <div v-if="showSkeleton" class="w-full columns-1 min-[465px]:columns-2 md:columns-3 lg:columns-4 gap-1.5">
           <div
             v-for="i in skeletonCount"
             :key="`skeleton-${i}`"
             class="block mb-2.5 overflow-hidden relative rounded-lg bg-white/95 dark:bg-gray-900/95 backdrop-blur-md shadow-sm"
             :style="{
               minHeight: getSkeletonHeight(i) + 'px',
-            }">
+            }"
+          >
             <div
               class="w-full h-full bg-linear-to-br from-slate-100 to-slate-200 dark:from-slate-700/30 dark:to-slate-600/30 animate-pulse"
-              :style="{ minHeight: getSkeletonHeight(i) + 'px' }"/>
+              :style="{ minHeight: getSkeletonHeight(i) + 'px' }"
+            />
           </div>
         </div>
 
@@ -405,7 +423,8 @@ useHead({
         <div
           v-else-if="contents.length > 0"
           class="fade-in-element duration-600 ease-out opacity-0"
-          :class="isPhotoCategory ? 'photo-stream-fade' : 'translate-y-8'">
+          :class="isPhotoCategory ? 'photo-stream-fade' : 'translate-y-8'"
+        >
           <WaterfallGrid :items="waterfallItems" />
         </div>
 
@@ -426,14 +445,16 @@ useHead({
         <!-- 文章列表 -->
         <div
           v-if="contents.length > 0 && !showSkeleton"
-          class="articles-grid grid grid-cols-1 md:grid-cols-2 w-full gap-5 fade-in-element opacity-0 translate-y-8 duration-600 ease-out">
+          class="articles-grid grid grid-cols-1 md:grid-cols-2 w-full gap-5 fade-in-element opacity-0 translate-y-8 duration-600 ease-out"
+        >
           <ArticleCard
             v-for="content in contents"
             :key="content.cid"
             :content="content"
             :link-slug="apiSlug"
             :likes-count="content.like_num"
-            meta-mode="tags" />
+            meta-mode="tags"
+          />
         </div>
 
         <!-- 骨架屏：只留一个大的卡片轮廓 -->
@@ -441,16 +462,18 @@ useHead({
           <div
             v-for="i in skeletonCount"
             :key="`skeleton-${i}`"
-            class="relative flex flex-col h-70 max-md:h-65 overflow-hidden rounded-[15px] bg-slate-100 dark:bg-gray-800 animate-pulse shadow-sm">
+            class="relative flex flex-col h-70 max-md:h-65 overflow-hidden rounded-[15px] bg-slate-100 dark:bg-gray-800 animate-pulse shadow-sm"
+          >
             <!-- 封面骨架（占满整卡） -->
-            <div class="absolute inset-0 bg-linear-to-br from-slate-100 to-slate-200 dark:from-slate-700/30 dark:to-slate-600/30"/>
+            <div class="absolute inset-0 bg-linear-to-br from-slate-100 to-slate-200 dark:from-slate-700/30 dark:to-slate-600/30" />
           </div>
         </div>
 
         <!-- 空状态 -->
         <div
           v-else-if="contents.length === 0 && !pending"
-          class="text-center py-20 text-slate-500 fade-in-element opacity-0 translate-y-8 duration-600 ease-out">
+          class="text-center py-20 text-slate-500 fade-in-element opacity-0 translate-y-8 duration-600 ease-out"
+        >
           暂无文章
         </div>
       </template>
@@ -462,7 +485,8 @@ useHead({
         aria-label="分类分页"
         :page="pagination?.page ?? 1"
         :total-pages="pagination?.totalPages ?? 0"
-        @change="goToPage" />
+        @change="goToPage"
+      />
     </div>
   </ClientOnly>
 </template>

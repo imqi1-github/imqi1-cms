@@ -17,9 +17,7 @@ const getLinkUrl = (item: WaterfallItem) => {
 };
 
 const getAltText = (item: WaterfallItem) => {
-  return item.desc && item.desc.trim()
-    ? `${item.desc} - ${item.title}`
-    : item.title;
+  return item.desc && item.desc.trim() ? `${item.desc} - ${item.title}` : item.title;
 };
 
 const getAspectRatio = (item: WaterfallItem) => {
@@ -30,9 +28,7 @@ const getAspectRatio = (item: WaterfallItem) => {
 
 <template>
   <!-- 外层：columns 容器 -->
-  <div
-    class="w-full columns-1 min-[465px]:columns-2 md:columns-3 lg:columns-4 gap-1.5"
-  >
+  <div class="w-full columns-1 min-[465px]:columns-2 md:columns-3 lg:columns-4 gap-1.5">
     <template v-for="(item, index) in items" :key="index">
       <!-- 链接模式 -->
       <NuxtLink
@@ -60,9 +56,7 @@ const getAspectRatio = (item: WaterfallItem) => {
             class="absolute inset-0 bg-linear-to-t from-black/35 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
           >
             <div class="absolute bottom-0 left-0 right-0 px-2 py-1">
-              <p
-                class="text-white text-xs text-center font-medium line-clamp-2"
-              >
+              <p class="text-white text-xs text-center font-medium line-clamp-2">
                 {{ getAltText(item) }}
               </p>
             </div>
@@ -91,9 +85,7 @@ const getAspectRatio = (item: WaterfallItem) => {
             class="absolute inset-0 bg-linear-to-t from-black/35 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
           >
             <div class="absolute bottom-0 left-0 right-0 px-2 py-1">
-              <p
-                class="text-white text-xs text-center font-medium line-clamp-2"
-              >
+              <p class="text-white text-xs text-center font-medium line-clamp-2">
                 {{ getAltText(item) }}
               </p>
             </div>

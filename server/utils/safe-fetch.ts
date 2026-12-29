@@ -56,7 +56,11 @@ export async function createPinnedPublicDispatcher(rawUrl: string): Promise<{ ag
     connect: {
       // 固定返回已校验公网 IP：undici 连接时不再对 hostname 做二次 DNS 解析（封 rebinding）
       lookup: (_hostname, opts, cb) => {
-        if (opts?.all) cb(null, ips.map(ip => ({ address: ip.address, family: ip.family })));
+        if (opts?.all)
+          cb(
+            null,
+            ips.map(ip => ({ address: ip.address, family: ip.family })),
+          );
         else cb(null, ips[0]!.address, ips[0]!.family);
       },
     },

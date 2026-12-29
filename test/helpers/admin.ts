@@ -43,7 +43,10 @@ export function adminEvent(opts: {
   url?: string;
   peer?: string;
 }) {
-  const reqHeaders: Record<string, string> = { ...(opts.cookie ? { cookie: opts.cookie } : {}), ...(opts.headers ?? {}) };
+  const reqHeaders: Record<string, string> = {
+    ...(opts.cookie ? { cookie: opts.cookie } : {}),
+    ...(opts.headers ?? {}),
+  };
   if (opts.body !== undefined) reqHeaders["content-type"] = "application/json";
   const peer = opts.peer ?? "127.0.0.1";
   return {
@@ -63,15 +66,18 @@ export function adminEvent(opts: {
   } as never;
 }
 
-export async function callAdmin(
-  handler: (e: never) => unknown,
-  opts: Parameters<typeof adminEvent>[0],
-): Promise<unknown> {
+export async function callAdmin(handler: (e: never) => unknown, opts: Parameters<typeof adminEvent>[0]): Promise<unknown> {
   return handler(adminEvent(opts) as never);
 }
 
 // ===== metas 内存表(tags/categories 域共用):模拟 Prisma 语义(含 P2002/P2025) =====
-export interface MetaRow { mid: number; name: string; slug: string | null; desc: string | null; type: string }
+export interface MetaRow {
+  mid: number;
+  name: string;
+  slug: string | null;
+  desc: string | null;
+  type: string;
+}
 // bun test 并发加载文件:handlers 只能在此注册一次,测试用 resetMetas 复位到统一初值
 export const metas: MetaRow[] = [];
 
@@ -91,7 +97,7 @@ export function resetMetas(seed: MetaRow[] = METAS_INITIAL): void {
 // metas 假件注册成可重复调用的函数:测试文件在 beforeEach 里调用以抢占最新注册
 // (mock.module 的 handler 表是全进程共享的,后注册者覆盖先注册者)
 // seed 可选:不传则用 METAS_INITIAL(1 tag + 1 category);
-            // 某些资源(如 categories.delete 「至少保留一个分类」守卫)需要 ≥2 个 category
+// 某些资源(如 categories.delete 「至少保留一个分类」守卫)需要 ≥2 个 category
 export function registerMetasFakes(seed?: MetaRow[]): void {
   resetMetas(seed);
   sharedFake.on("metas", "create", async ({ data }: { data: Omit<MetaRow, "mid"> }) => {
@@ -114,27 +120,32 @@ export function registerMetasFakes(seed?: MetaRow[]): void {
     const row = metas.find(m => m.mid === where.mid);
     return row ? { ...row } : null;
   });
-  sharedFake.on("metas", "findFirst", async ({ where }: { where: Record<string, unknown> }) =>
-    metas.find(m =>
-      Object.entries(where).every(([k, v]) => {
-        if (v === undefined || v === null) return true;
-        const actual = (m as unknown as Record<string, unknown>)[k];
-        // 支持 Prisma 的 { not } / { in } 过滤(handler 用 mid: { not } 排除自身)
-        if (typeof v === "object" && v !== null) {
-          const cond = v as { not?: unknown; in?: unknown[] };
-          if (cond.not !== undefined) return actual !== cond.not;
-          if (cond.in !== undefined) return cond.in.includes(actual);
-          return true;
-        }
-        return actual === v;
-      })) ?? null);
-  sharedFake.on("metas", "count", async ({ where }: { where: { type: string } }) =>
-    metas.filter(m => m.type === where.type).length);
+  sharedFake.on(
+    "metas",
+    "findFirst",
+    async ({ where }: { where: Record<string, unknown> }) =>
+      metas.find(m =>
+        Object.entries(where).every(([k, v]) => {
+          if (v === undefined || v === null) return true;
+          const actual = (m as unknown as Record<string, unknown>)[k];
+          // 支持 Prisma 的 { not } / { in } 过滤(handler 用 mid: { not } 排除自身)
+          if (typeof v === "object" && v !== null) {
+            const cond = v as { not?: unknown; in?: unknown[] };
+            if (cond.not !== undefined) return actual !== cond.not;
+            if (cond.in !== undefined) return cond.in.includes(actual);
+            return true;
+          }
+          return actual === v;
+        }),
+      ) ?? null,
+  );
+  sharedFake.on("metas", "count", async ({ where }: { where: { type: string } }) => metas.filter(m => m.type === where.type).length);
   sharedFake.on("metas", "findMany", async ({ where }: { where: { type?: string; mid?: { in: number[] } } }) =>
     metas
-      .filter(m => (where.type === undefined || m.type === where.type))
-      .filter(m => (where.mid?.in === undefined || where.mid.in.includes(m.mid)))
-      .map(m => ({ ...m, _count: { contentrelations: 3 } })));
+      .filter(m => where.type === undefined || m.type === where.type)
+      .filter(m => where.mid?.in === undefined || where.mid.in.includes(m.mid))
+      .map(m => ({ ...m, _count: { contentrelations: 3 } })),
+  );
 
   sharedFake.on("metas", "update", async ({ where, data }: { where: { mid: number }; data: Partial<MetaRow> }) => {
     const row = metas.find(m => m.mid === where.mid);

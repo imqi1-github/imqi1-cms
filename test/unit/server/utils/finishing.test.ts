@@ -8,15 +8,11 @@ import { siteConfig } from "~~/site.config";
 mockSharedPrisma();
 
 const { clampAdminPageSize, ADMIN_PAGE_SIZE_MIN, ADMIN_PAGE_SIZE_MAX } = await import("#shared/constants");
-const {
-  normalizeChangelogEntries,
-  parseChangelogContent,
-  stringifyChangelogContent,
-  renderChangelogEntries,
-  renderChangelogContent,
-} = await import("#server/utils/changelog");
+const { normalizeChangelogEntries, parseChangelogContent, stringifyChangelogContent, renderChangelogEntries, renderChangelogContent } =
+  await import("#server/utils/changelog");
 const { DatabaseSessionStore } = await import("#server/utils/session-store");
-const { isMiniFakeDataEnabled, miniCommentsEnabled, MINI_FAKE_CONTENT_ID, MINI_FAKE_CATEGORY } = await import("#server/utils/mini-fake-data");
+const { isMiniFakeDataEnabled, miniCommentsEnabled, MINI_FAKE_CONTENT_ID, MINI_FAKE_CATEGORY } =
+  await import("#server/utils/mini-fake-data");
 const { isPrismaNotFoundError } = await import("#server/utils/prisma");
 
 describe("shared/constants clampAdminPageSize", () => {
@@ -70,10 +66,14 @@ describe("utils/session-store DatabaseSessionStore", () => {
   beforeEach(() => {
     sessions = new Map();
     sharedFake.on("sessions", "findUnique", async ({ where }: { where: { id: string } }) => sessions.get(where.id) ?? null);
-    sharedFake.on("sessions", "upsert", async ({ where, create }: { where: { id: string }; create: { userId: number; authCode: string; expires: Date } }) => {
-      sessions.set(where.id, { ...create });
-      return create;
-    });
+    sharedFake.on(
+      "sessions",
+      "upsert",
+      async ({ where, create }: { where: { id: string }; create: { userId: number; authCode: string; expires: Date } }) => {
+        sessions.set(where.id, { ...create });
+        return create;
+      },
+    );
     sharedFake.on("sessions", "delete", async ({ where }: { where: { id: string } }) => {
       sessions.delete(where.id);
       return {};

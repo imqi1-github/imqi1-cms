@@ -113,7 +113,7 @@ describe("related-contents:cid/limit 校验", () => {
 describe("related-contents:无结果分支", () => {
   test("当前文章不存在 → {success:true, data:[]}(静默空)", async () => {
     sharedFake.on("contents", "findUnique", async () => null);
-    const res = await call({ cid: "99" }) as { success: boolean; data: unknown[] };
+    const res = (await call({ cid: "99" })) as { success: boolean; data: unknown[] };
     expect(res.success).toBe(true);
     expect(res.data).toEqual([]);
   });
@@ -123,7 +123,7 @@ describe("related-contents:无结果分支", () => {
       cid: 1,
       contentrelations: [], // 无 tag 关联
     }));
-    const res = await call({ cid: "1" }) as { success: boolean; data: unknown[] };
+    const res = (await call({ cid: "1" })) as { success: boolean; data: unknown[] };
     expect(res.success).toBe(true);
     expect(res.data).toEqual([]);
   });
@@ -138,14 +138,24 @@ describe("related-contents:排序 + 分类/标签分离", () => {
     sharedFake.on("contents", "findMany", async () => [
       // 共享 1 个 tag(10)
       {
-        cid: 2, title: "A", slug: "a", desc: null, covers: null,
-        create_time: new Date("2026-03-20T00:00:00Z"), comment_num: 0,
+        cid: 2,
+        title: "A",
+        slug: "a",
+        desc: null,
+        covers: null,
+        create_time: new Date("2026-03-20T00:00:00Z"),
+        comment_num: 0,
         contentrelations: [{ cid: 2, mid: 10, metas: { mid: 10, name: "t10", slug: "t10", type: "tag" } }],
       },
       // 共享 3 个 tag(10, 20, 30)
       {
-        cid: 3, title: "B", slug: "b", desc: null, covers: null,
-        create_time: new Date("2026-01-01T00:00:00Z"), comment_num: 0,
+        cid: 3,
+        title: "B",
+        slug: "b",
+        desc: null,
+        covers: null,
+        create_time: new Date("2026-01-01T00:00:00Z"),
+        comment_num: 0,
         contentrelations: [
           { cid: 3, mid: 10, metas: { mid: 10, name: "t10", slug: "t10", type: "tag" } },
           { cid: 3, mid: 20, metas: { mid: 20, name: "t20", slug: "t20", type: "tag" } },
@@ -153,7 +163,7 @@ describe("related-contents:排序 + 分类/标签分离", () => {
         ],
       },
     ]);
-    const res = await call({ cid: "1" }) as { data: Array<{ cid: number }> };
+    const res = (await call({ cid: "1" })) as { data: Array<{ cid: number }> };
     // 共享 3 个 tag 的 B 排第一(相关性更高)
     expect(res.data[0]!.cid).toBe(3);
     expect(res.data[1]!.cid).toBe(2);
@@ -166,15 +176,22 @@ describe("related-contents:排序 + 分类/标签分离", () => {
     }));
     sharedFake.on("contents", "findMany", async () => [
       {
-        cid: 2, title: "T", slug: "s", desc: "d", covers: null,
-        create_time: new Date("2026-01-01T00:00:00Z"), comment_num: 3,
+        cid: 2,
+        title: "T",
+        slug: "s",
+        desc: "d",
+        covers: null,
+        create_time: new Date("2026-01-01T00:00:00Z"),
+        comment_num: 3,
         contentrelations: [
           { cid: 2, mid: 100, metas: { mid: 100, name: "tech", slug: "tech", type: "category" } },
           { cid: 2, mid: 200, metas: { mid: 200, name: "vue", slug: "vue", type: "tag" } },
         ],
       },
     ]);
-    const res = await call({ cid: "1" }) as { data: Array<{ categories: unknown[]; tags: unknown[]; commentsNum: number }> };
+    const res = (await call({ cid: "1" })) as {
+      data: Array<{ categories: unknown[]; tags: unknown[]; commentsNum: number }>;
+    };
     expect(res.data[0]!.categories).toEqual([{ name: "tech", slug: "tech" }]);
     expect(res.data[0]!.tags).toEqual([{ name: "vue", slug: "vue" }]);
     expect(res.data[0]!.commentsNum).toBe(3);
@@ -184,14 +201,20 @@ describe("related-contents:排序 + 分类/标签分离", () => {
     sharedFake.on("contents", "findUnique", async () => ({ cid: 1, contentrelations: [{ mid: 10 }] }));
     sharedFake.on("contents", "findMany", async () => [
       {
-        cid: 2, title: "T", slug: "s", desc: "d", covers: "[]",
-        create_time: new Date("2026-01-01T00:00:00Z"), comment_num: 0,
+        cid: 2,
+        title: "T",
+        slug: "s",
+        desc: "d",
+        covers: "[]",
+        create_time: new Date("2026-01-01T00:00:00Z"),
+        comment_num: 0,
         contentrelations: [{ cid: 2, mid: 10, metas: { mid: 10, name: "t", slug: "t", type: "tag" } }],
         // 内部字段不应外泄
-        password: "x", auth_code: "y",
+        password: "x",
+        auth_code: "y",
       },
     ]);
-    const res = await call({ cid: "1" }) as { data: Array<Record<string, unknown>> };
+    const res = (await call({ cid: "1" })) as { data: Array<Record<string, unknown>> };
     const item = res.data[0]!;
     const keys = Object.keys(item).sort();
     expect(keys).toEqual(["categories", "cid", "commentsNum", "covers", "created", "desc", "slug", "tags", "title"]);

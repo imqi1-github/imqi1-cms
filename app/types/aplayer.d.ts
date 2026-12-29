@@ -1,8 +1,8 @@
-import type APlayer from '~/lib/aplayer/player';
+import type APlayer from "~/lib/aplayer/player";
 
-export type APlayerLoop = 'none' | 'one' | 'all';
-export type APlayerOrder = 'list' | 'random';
-export type APlayerPreload = 'none' | 'metadata' | 'auto';
+export type APlayerLoop = "none" | "one" | "all";
+export type APlayerOrder = "list" | "random";
+export type APlayerPreload = "none" | "metadata" | "auto";
 
 /**
  * 单首音频;含 options 归一化时消费的旧别名(title/author/pic)
@@ -85,9 +85,9 @@ export interface HlsStatic {
 
 // ===== 内部实现类型(aplayer 模块内使用) =====
 
-export type BarType = 'volume' | 'played' | 'loaded';
+export type BarType = "volume" | "played" | "loaded";
 
-export type BarDirection = 'width' | 'height';
+export type BarDirection = "width" | "height";
 
 /** 拖拽事件:鼠标或触摸(controller 拖拽进度/音量条) */
 export type DragEvent = MouseEvent | TouchEvent;

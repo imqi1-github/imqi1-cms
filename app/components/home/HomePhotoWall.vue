@@ -11,8 +11,8 @@ const props = defineProps<{
 /** 图片文章的所有封面铺成一面墙 */
 const images = computed<WaterfallItem[]>(() => {
   const list: WaterfallItem[] = [];
-  props.payload.photoContents.forEach((content) => {
-    (content.covers ?? []).forEach((cover) => {
+  props.payload.photoContents.forEach(content => {
+    (content.covers ?? []).forEach(cover => {
       list.push({
         url: cover.url,
         desc: cover.desc,
@@ -32,12 +32,7 @@ const images = computed<WaterfallItem[]>(() => {
 <template>
   <div>
     <WaterfallGrid v-if="images.length" :items="images" />
-    <p
-      v-else
-      class="py-16 text-center text-sm text-slate-400 dark:text-slate-600"
-    >
-      还没有上传图片
-    </p>
+    <p v-else class="py-16 text-center text-sm text-slate-400 dark:text-slate-600">还没有上传图片</p>
 
     <div v-if="payload.site.photoCategorySlug" class="mt-10 text-center">
       <NuxtLink

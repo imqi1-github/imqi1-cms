@@ -120,9 +120,7 @@ export default defineEventHandler(async event => {
       const covers = parseCovers(content.covers);
 
       // 获取分类信息（排除当前标签，只返回 type="category" 的）
-      const categoryRelation = content.contentrelations?.find(
-        r => r.metas.type === "category"
-      );
+      const categoryRelation = content.contentrelations?.find(r => r.metas.type === "category");
       const categoryName = categoryRelation?.metas?.name || null;
       const categorySlug = categoryRelation?.metas?.slug || null;
 

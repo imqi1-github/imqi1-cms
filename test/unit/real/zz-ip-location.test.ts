@@ -33,7 +33,12 @@ describe("ip-location.resolveCity 分支(受控 location 串)", () => {
   test("单字段城市(南京)与单字段省级(新疆)", async () => {
     rawByIp["2.2.2.1"] = { location: "南京", isp: "" };
     rawByIp["2.2.2.2"] = { location: "新疆", isp: "" };
-    expect(await resolveCity("2.2.2.1")).toMatchObject({ city: "南京", province: null, isDomestic: true, country: "中国" });
+    expect(await resolveCity("2.2.2.1")).toMatchObject({
+      city: "南京",
+      province: null,
+      isDomestic: true,
+      country: "中国",
+    });
     expect(await resolveCity("2.2.2.2")).toMatchObject({ city: null, province: "新疆", isDomestic: true });
   });
 
@@ -48,7 +53,12 @@ describe("ip-location.resolveCity 分支(受控 location 串)", () => {
 
   test("省级不在坐标表 → 境外(原文作 country);空段 → 境外", async () => {
     rawByIp["4.4.4.1"] = { location: "亚特兰蒂斯-深海", isp: "" };
-    expect(await resolveCity("4.4.4.1")).toEqual({ city: null, province: null, isDomestic: false, country: "亚特兰蒂斯-深海" });
+    expect(await resolveCity("4.4.4.1")).toEqual({
+      city: null,
+      province: null,
+      isDomestic: false,
+      country: "亚特兰蒂斯-深海",
+    });
     rawByIp["4.4.4.2"] = { location: "中国---", isp: "" };
     const emptyParts = await resolveCity("4.4.4.2");
     expect(emptyParts.isDomestic).toBe(false);

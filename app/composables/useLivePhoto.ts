@@ -99,9 +99,10 @@ export const useLivePhoto = () => {
         // 静态图 = MP4 起点之前那一段（JPEG）。要求 EOI 紧贴在 MP4 起点之前：实测线上样本
         // 全部是「间隔 0」，一旦放宽成扫描窗口，就可能把 JPEG 数据里凑出来的 ftyp 当真、
         // 切出半张图并缓存进 Map，之后被所有消费者当静态图用且无从察觉
-        const imageUrl = bytes[start - 2] === 0xFF && bytes[start - 1] === 0xD9
-          ? URL.createObjectURL(blob.slice(0, start, blob.type || "image/jpeg"))
-          : null;
+        const imageUrl =
+          bytes[start - 2] === 0xff && bytes[start - 1] === 0xd9
+            ? URL.createObjectURL(blob.slice(0, start, blob.type || "image/jpeg"))
+            : null;
 
         if (epoch !== cacheEpoch) {
           // 期间清过缓存：这份结果已经没人要了，就地 revoke，别再写回 Map

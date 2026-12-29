@@ -15,9 +15,11 @@ describe("mini/[...].options.ts(CORS preflight)", () => {
   });
 
   test("任意路径都返回相同 CORS 头(全 wild-card 通配)", async () => {
-    await expect(callAdmin(optionsHandler, {
-      method: "OPTIONS",
-      url: "/api/mini/any/path",
-    })).resolves.toBeDefined();
+    await expect(
+      callAdmin(optionsHandler, {
+        method: "OPTIONS",
+        url: "/api/mini/any/path",
+      }),
+    ).resolves.toBeDefined();
   });
 });

@@ -26,9 +26,13 @@ describe("buildAmapProxyScriptUrl", () => {
   });
 
   test("version + plugins + callback 都序列化进 query", () => {
-    expect(buildAmapProxyScriptUrl({
-      version: "2.1", plugins: ["PlaceSearch", "ToolBar"], callback: "initAMap",
-    })).toBe("/_AMapService/maps?v=2.1&plugin=PlaceSearch%2CToolBar&callback=initAMap");
+    expect(
+      buildAmapProxyScriptUrl({
+        version: "2.1",
+        plugins: ["PlaceSearch", "ToolBar"],
+        callback: "initAMap",
+      }),
+    ).toBe("/_AMapService/maps?v=2.1&plugin=PlaceSearch%2CToolBar&callback=initAMap");
   });
 
   test("plugins 空数组不写 plugin 键", () => {
@@ -52,16 +56,17 @@ describe("buildAmapProxyScriptUrl", () => {
 
 describe("buildAmapDirectScriptUrl", () => {
   test("必填 key 进 query,直连 webapi.amap.com", () => {
-    expect(buildAmapDirectScriptUrl({
-      key: "fake-key",
-      plugins: ["PlaceSearch"],
-      callback: "initAMap",
-    })).toBe("https://webapi.amap.com/maps?v=2.0&key=fake-key&plugin=PlaceSearch&callback=initAMap");
+    expect(
+      buildAmapDirectScriptUrl({
+        key: "fake-key",
+        plugins: ["PlaceSearch"],
+        callback: "initAMap",
+      }),
+    ).toBe("https://webapi.amap.com/maps?v=2.0&key=fake-key&plugin=PlaceSearch&callback=initAMap");
   });
 
   test("plugins 空数组 → 不写 plugin 键", () => {
-    expect(buildAmapDirectScriptUrl({ key: "k", plugins: [] }))
-      .toBe("https://webapi.amap.com/maps?v=2.0&key=k");
+    expect(buildAmapDirectScriptUrl({ key: "k", plugins: [] })).toBe("https://webapi.amap.com/maps?v=2.0&key=k");
   });
 });
 
@@ -87,7 +92,8 @@ describe("resolveAmapProxyTarget", () => {
     const u = resolveAmapProxyTarget({
       pathname: "/_AMapService/maps",
       search: "?key=evil&v=2.0",
-      key, securityJsCode: js,
+      key,
+      securityJsCode: js,
     });
     expect(u?.hostname).toBe("webapi.amap.com");
     expect(u?.pathname).toBe("/maps");
@@ -100,7 +106,8 @@ describe("resolveAmapProxyTarget", () => {
     const u = resolveAmapProxyTarget({
       pathname: "/_AMapService/v4/map/styles2",
       search: "?key=browser-side-key&theme=dark",
-      key, securityJsCode: js,
+      key,
+      securityJsCode: js,
     });
     expect(u?.hostname).toBe("webapi.amap.com");
     expect(u?.pathname).toBe("/v4/map/styles2");
@@ -113,7 +120,8 @@ describe("resolveAmapProxyTarget", () => {
     const u = resolveAmapProxyTarget({
       pathname: "/_AMapService/v3/place/text",
       search: "?key=evil&keywords=foo",
-      key, securityJsCode: js,
+      key,
+      securityJsCode: js,
     });
     expect(u?.hostname).toBe("restapi.amap.com");
     expect(u?.pathname).toBe("/v3/place/text");
@@ -122,21 +130,27 @@ describe("resolveAmapProxyTarget", () => {
   });
 
   test("basePath 不匹配(没经过代理)→ null(避免 SSRF 越界)", () => {
-    expect(resolveAmapProxyTarget({
-      pathname: "/api/v3/place/text",
-      search: "",
-      key, securityJsCode: js,
-    })).toBeNull();
+    expect(
+      resolveAmapProxyTarget({
+        pathname: "/api/v3/place/text",
+        search: "",
+        key,
+        securityJsCode: js,
+      }),
+    ).toBeNull();
   });
 
   test("SSRF 防御:pathname 残留段含绝对 URL(https://evil.com/x)→ null", () => {
     // 攻击者拼 pathname 让 URL 构造器把 base 替换成 evil host
     // URL 构造器遇到绝对 URL 时忽略 base,所以最终 hostname 会变成 evil.com → 白名单兜底
-    expect(resolveAmapProxyTarget({
-      pathname: "/_AMapService/https://evil.com/x",
-      search: "",
-      key, securityJsCode: js,
-    })).toBeNull();
+    expect(
+      resolveAmapProxyTarget({
+        pathname: "/_AMapService/https://evil.com/x",
+        search: "",
+        key,
+        securityJsCode: js,
+      }),
+    ).toBeNull();
   });
 
   test("自定义 basePath → 同样参与白名单校验", () => {
@@ -144,7 +158,8 @@ describe("resolveAmapProxyTarget", () => {
       basePath: "/amap",
       pathname: "/amap/v3/place/text",
       search: "?keywords=foo",
-      key, securityJsCode: js,
+      key,
+      securityJsCode: js,
     });
     expect(u?.hostname).toBe("restapi.amap.com");
     expect(u?.pathname).toBe("/v3/place/text");

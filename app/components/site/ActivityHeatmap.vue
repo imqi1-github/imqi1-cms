@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import type { CategoryOption, HeatmapCell, HeatmapDayData, HeatmapData, HeatmapGridBuildResult, HeatmapResponse, HeatmapWeek, TagOption } from "~/types/apis/heatmap";
+import type {
+  CategoryOption,
+  HeatmapCell,
+  HeatmapDayData,
+  HeatmapData,
+  HeatmapGridBuildResult,
+  HeatmapResponse,
+  HeatmapWeek,
+  TagOption,
+} from "~/types/apis/heatmap";
 
 // 站点统计热力图：GitHub 风格贡献网格（行=周一~周日，列=周），
 // 展示已发布文章 + 已审核评论的每日数量，支持分类/标签筛选与年份切换。
@@ -23,9 +32,7 @@ const { data: tagsResNav } = await useFetch<{ success: boolean; data: TagOption[
   headers: getInternalRequestHeaders(),
 });
 
-const categoryOptions = computed(() =>
-  (categoriesResNav.value?.data ?? []).filter(cat => cat.slug),
-);
+const categoryOptions = computed(() => (categoriesResNav.value?.data ?? []).filter(cat => cat.slug));
 const tagOptions = computed(() => tagsResNav.value?.data ?? []);
 
 // ---- 热力图数据 ----
@@ -70,13 +77,8 @@ watch([categoryFilter, tagFilter], () => void loadHeatmap());
 // ---- 年份/近一年视图 ----
 const selectedView = ref<number>(0); // 0 = 近一年
 const years = computed(() => heatmapData.value?.years ?? []);
-const viewOptions = computed(() => [
-  { value: 0, label: "近一年" },
-  ...years.value.map(year => ({ value: year, label: String(year) })),
-]);
-const viewLabel = computed(() =>
-  selectedView.value === 0 ? "近一年" : `${selectedView.value} 年`,
-);
+const viewOptions = computed(() => [{ value: 0, label: "近一年" }, ...years.value.map(year => ({ value: year, label: String(year) }))]);
+const viewLabel = computed(() => (selectedView.value === 0 ? "近一年" : `${selectedView.value} 年`));
 
 // ---- 网格构建 ----
 // 强度映射到完整类名（Tailwind 扫描源码字面量）
@@ -97,9 +99,7 @@ const levelFor = (count: number): number => {
 };
 
 const toKey = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-    date.getDate(),
-  ).padStart(2, "0")}`;
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 const startOfToday = (): Date => {
   const now = new Date();
@@ -107,8 +107,7 @@ const startOfToday = (): Date => {
 };
 
 // 近一年起点：前推 364 天（52 周，与周对齐）
-const recentStart = (today: Date): Date =>
-  new Date(today.getFullYear(), today.getMonth(), today.getDate() - 364);
+const recentStart = (today: Date): Date => new Date(today.getFullYear(), today.getMonth(), today.getDate() - 364);
 
 function buildWeeks(start: Date, end: Date): HeatmapGridBuildResult {
   const dayData = heatmapData.value?.days ?? {};
@@ -178,7 +177,8 @@ const grid = computed<HeatmapGridBuildResult>(() => {
 <template>
   <div
     data-glow
-    class="pointer-events-auto mt-10 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 bg-slate-100/60 dark:bg-slate-800/40 p-5 max-md:p-4 transition-colors duration-300">
+    class="pointer-events-auto mt-10 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 bg-slate-100/60 dark:bg-slate-800/40 p-5 max-md:p-4 transition-colors duration-300"
+  >
     <!-- 头部：标题 + 筛选 -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
@@ -193,13 +193,15 @@ const grid = computed<HeatmapGridBuildResult>(() => {
       <div class="flex items-center gap-2 text-xs">
         <select
           v-model="categoryFilter"
-          class="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-slate-700 dark:text-slate-200 outline-none transition-colors duration-200 focus:border-blue-400 dark:focus:border-blue-500">
+          class="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-slate-700 dark:text-slate-200 outline-none transition-colors duration-200 focus:border-blue-400 dark:focus:border-blue-500"
+        >
           <option value="">全部分类</option>
           <option v-for="cat in categoryOptions" :key="cat.slug ?? cat.name" :value="cat.slug">{{ cat.name }}</option>
         </select>
         <select
           v-model="tagFilter"
-          class="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-slate-700 dark:text-slate-200 outline-none transition-colors duration-200 focus:border-blue-400 dark:focus:border-blue-500">
+          class="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-slate-700 dark:text-slate-200 outline-none transition-colors duration-200 focus:border-blue-400 dark:focus:border-blue-500"
+        >
           <option value="">全部标签</option>
           <option v-for="tag in tagOptions" :key="tag.slug" :value="tag.slug">{{ tag.name }}</option>
         </select>
@@ -218,7 +220,8 @@ const grid = computed<HeatmapGridBuildResult>(() => {
             ? 'bg-blue-600 text-white'
             : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700/60'
         "
-        @click="selectedView = option.value">
+        @click="selectedView = option.value"
+      >
         {{ option.label }}
       </button>
     </div>
@@ -229,19 +232,17 @@ const grid = computed<HeatmapGridBuildResult>(() => {
       <!-- 左侧星期标签 -->
       <div class="mt-3.75 grid grid-rows-7 gap-0.75 text-[9px] leading-3 text-slate-400 dark:text-slate-500">
         <span class="h-3">一</span>
-        <span class="h-3"/>
+        <span class="h-3" />
         <span class="h-3">三</span>
-        <span class="h-3"/>
+        <span class="h-3" />
         <span class="h-3">五</span>
-        <span class="h-3"/>
-        <span class="h-3"/>
+        <span class="h-3" />
+        <span class="h-3" />
       </div>
       <!-- 周列 -->
       <div class="flex gap-0.75">
         <div v-for="week in grid.weeks" :key="week.key" class="flex flex-col gap-0.75">
-          <div
-            class="h-3 text-[9px] leading-3 text-slate-400 dark:text-slate-500 select-none"
-            :class="week.monthLabel ? '' : 'invisible'">
+          <div class="h-3 text-[9px] leading-3 text-slate-400 dark:text-slate-500 select-none" :class="week.monthLabel ? '' : 'invisible'">
             {{ week.monthLabel }}
           </div>
           <div class="grid grid-rows-7 gap-0.75">
@@ -250,28 +251,23 @@ const grid = computed<HeatmapGridBuildResult>(() => {
               :key="cell ? cell.key : `${week.key}-${cellIndex}`"
               v-tooltip="cell?.tooltip"
               class="size-3 rounded-xs"
-              :class="LEVEL_CLASSES[cell?.level ?? 0]"/>
+              :class="LEVEL_CLASSES[cell?.level ?? 0]"
+            />
           </div>
         </div>
       </div>
     </div>
 
     <!-- 图例 -->
-    <div
-      v-if="heatmapData && years.length"
-      class="mt-4 flex items-center justify-end gap-1 text-[10px] text-slate-400 dark:text-slate-500">
+    <div v-if="heatmapData && years.length" class="mt-4 flex items-center justify-end gap-1 text-[10px] text-slate-400 dark:text-slate-500">
       <span>少</span>
-      <div v-for="level in [0, 1, 2, 3, 4]" :key="level" class="size-3 rounded-xs" :class="LEVEL_CLASSES[level]"/>
+      <div v-for="level in [0, 1, 2, 3, 4]" :key="level" class="size-3 rounded-xs" :class="LEVEL_CLASSES[level]" />
       <span>多</span>
     </div>
 
     <!-- 加载 / 失败 / 空状态 -->
-    <p v-else-if="status === 'error'" class="mt-4 text-sm text-slate-400 dark:text-slate-500">
-      热力图加载失败
-    </p>
-    <p v-else-if="heatmapData" class="mt-4 text-sm text-slate-400 dark:text-slate-500">
-      暂无发布数据
-    </p>
+    <p v-else-if="status === 'error'" class="mt-4 text-sm text-slate-400 dark:text-slate-500">热力图加载失败</p>
+    <p v-else-if="heatmapData" class="mt-4 text-sm text-slate-400 dark:text-slate-500">暂无发布数据</p>
     <p v-else class="mt-4 text-sm text-slate-400 dark:text-slate-500">加载中…</p>
   </div>
 </template>

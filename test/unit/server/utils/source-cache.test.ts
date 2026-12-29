@@ -51,8 +51,11 @@ describe("源站缓存按路由/路径/精确键失效", () => {
     const pathFrags = opts.paths?.length ? opts.paths.map(pathFrag) : null;
     const exactSuffixes = opts.exactPaths?.length ? opts.exactPaths.map(exactKeySuffix) : null;
     const clearAll = routeFrags === null && !pathFrags && !exactSuffixes;
-    return keys.filter((key) => {
-      const frag = key.split(/[:/]/).pop()!.replace(/\.[^.]+\.json$/, "");
+    return keys.filter(key => {
+      const frag = key
+        .split(/[:/]/)
+        .pop()!
+        .replace(/\.[^.]+\.json$/, "");
       if (frag.startsWith("api")) return true;
       if (clearAll) return true;
       if (exactSuffixes?.some(suffix => key.endsWith(suffix))) return true;
@@ -64,10 +67,7 @@ describe("源站缓存按路由/路径/精确键失效", () => {
   test("精确键：只命中那一条，同路径的其它分页不受影响", () => {
     const hit = select({ exactPaths: ["/category/note?page=2"] });
     // 接口键永远清（设计如此），页面键只清那一条
-    expect(hit).toEqual([
-      "nitro:routes:_:categorynote.0S8nTpq2pW.json",
-      "nitro:routes:_:apicategories.cccccccccc.json",
-    ]);
+    expect(hit).toEqual(["nitro:routes:_:categorynote.0S8nTpq2pW.json", "nitro:routes:_:apicategories.cccccccccc.json"]);
   });
 
   test("按路由：整组清（含同前缀的其它分页变体）", () => {

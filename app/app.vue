@@ -264,7 +264,8 @@ onMounted(() => {
           el.setAttribute('data-revealed', '');
         });
         this.style.display = 'none';
-      ">
+      "
+    >
       <div class="flex flex-col items-center gap-7">
         <!-- 品牌 wordmark：字母依次呼吸上跳，QI1 保持红色 -->
         <div class="flex items-end gap-0.5 font-serif text-5xl font-black tracking-tight max-md:text-4xl">
@@ -278,18 +279,19 @@ onMounted(() => {
 
         <!-- 自定义扫描进度条：彗星拖尾从左掠过 -->
         <div class="relative h-1 w-52 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800/80 max-md:w-44">
-          <div class="loading-comet absolute inset-y-0 left-0 w-2/5 rounded-full bg-linear-to-r from-transparent via-blue-500 to-violet-500 shadow-[0_0_10px_rgba(59,130,246,0.65)]" />
+          <div
+            class="loading-comet absolute inset-y-0 left-0 w-2/5 rounded-full bg-linear-to-r from-transparent via-blue-500 to-violet-500 shadow-[0_0_10px_rgba(59,130,246,0.65)]"
+          />
         </div>
 
         <!-- 文字提示（省略号循环） -->
-        <p class="text-sm text-slate-500 dark:text-slate-400 font-serif">
-          正在加载中<span class="loading-ellipsis" />
-        </p>
+        <p class="text-sm text-slate-500 dark:text-slate-400 font-serif">正在加载中<span class="loading-ellipsis" /></p>
       </div>
 
       <!-- 兜底提示：加载耗时较长时淡入，告知可点击 / Esc 跳过（点击事件冒泡至遮罩 onclick） -->
       <p
-        class="loading-skip-hint absolute bottom-8 left-1/2 -translate-x-1/2 text-center font-serif text-xs text-slate-400 dark:text-slate-600">
+        class="loading-skip-hint absolute bottom-8 left-1/2 -translate-x-1/2 text-center font-serif text-xs text-slate-400 dark:text-slate-600"
+      >
         加载未完成？点击任意处或按 Esc 跳过
       </p>
     </div>
@@ -300,7 +302,8 @@ onMounted(() => {
     <div class="min-h-screen flex flex-col">
       <a
         href="#main"
-        class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10000 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-blue-600 focus:text-white focus:shadow-lg focus:outline-none">
+        class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10000 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-blue-600 focus:text-white focus:shadow-lg focus:outline-none"
+      >
         跳转到主要内容
       </a>
       <SiteHeader />
@@ -313,7 +316,8 @@ onMounted(() => {
           opacity: mainOpacity,
           // 位移为 0 时不渲染 transform（避免稳态 translateY(0) 创建包含块破坏后代 fixed 定位）
           transform: mainTranslateY ? `translateY(${mainTranslateY}px)` : undefined,
-        }">
+        }"
+      >
         <NuxtPage class="font-serif font-[450] grow min-w-0" />
       </main>
       <SiteFooter class="font-serif font-[450]" />

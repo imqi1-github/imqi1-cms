@@ -24,7 +24,9 @@ describe("messages/config.get(留言板 contentId 探测)", () => {
   test("meta 配 messageContentId(整数)→ 直接返 contentId", async () => {
     sharedFake.on("informations", "findUnique", async () => ({ value: "42" }));
     const r = (await callAdmin(messagesHandler, { method: "GET", url: "/api/messages/config" })) as unknown as {
-      code: number; message: string; data: { contentId: number } | null;
+      code: number;
+      message: string;
+      data: { contentId: number } | null;
     };
     expect(r).toEqual({ code: 200, message: "获取成功", data: { contentId: 42 } });
   });
@@ -65,14 +67,19 @@ describe("messages/config.get(留言板 contentId 探测)", () => {
     sharedFake.on("informations", "findUnique", async () => null);
     sharedFake.on("contents", "findFirst", async () => null);
     const r = (await callAdmin(messagesHandler, { method: "GET", url: "/api/messages/config" })) as unknown as {
-      code: number; message: string; data: null;
+      code: number;
+      message: string;
+      data: null;
     };
     expect(r).toEqual({ code: 404, message: "留言板未配置", data: null });
   });
 
   test("DB 异常 → 500(与「未配置」区分)", async () => {
-    sharedFake.on("informations", "findUnique", async () => { throw new Error("db down"); });
-    await expect(callAdmin(messagesHandler, { method: "GET", url: "/api/messages/config" }))
-      .rejects.toMatchObject({ statusCode: 500 });
+    sharedFake.on("informations", "findUnique", async () => {
+      throw new Error("db down");
+    });
+    await expect(callAdmin(messagesHandler, { method: "GET", url: "/api/messages/config" })).rejects.toMatchObject({
+      statusCode: 500,
+    });
   });
 });

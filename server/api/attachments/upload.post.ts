@@ -195,18 +195,20 @@ export default defineEventHandler(async event => {
     const uploadLocation = (uploadLocationMeta?.value === "cos" ? "cos" : "local") satisfies AttachmentUploadLocation;
 
     // 获取图片后缀配置
-    const imageSuffixMeta = uploadLocation === "cos"
-      ? await prisma.informations.findUnique({
-          where: { key: "cosImageSuffix" },
-        })
-      : null;
+    const imageSuffixMeta =
+      uploadLocation === "cos"
+        ? await prisma.informations.findUnique({
+            where: { key: "cosImageSuffix" },
+          })
+        : null;
     const imageSuffix = imageSuffixMeta?.value || undefined;
 
     // 如果是图片且配置了后缀，传递给上传函数；实况照片必须保留原始 JPEG+MP4 字节
     const isImage = ALLOWED_IMAGE_TYPES.includes(file.type);
-    const result = uploadLocation === "cos"
-      ? await uploadToCOS(buffer, fileName, file.type, isImage && !isLivePhoto ? imageSuffix : undefined)
-      : await uploadToLocal(buffer, fileName);
+    const result =
+      uploadLocation === "cos"
+        ? await uploadToCOS(buffer, fileName, file.type, isImage && !isLivePhoto ? imageSuffix : undefined)
+        : await uploadToLocal(buffer, fileName);
 
     if (!result.success) {
       // 服务端记录详细错误，不把原始 error.message 透传给客户端
@@ -264,7 +266,9 @@ export default defineEventHandler(async event => {
 
     // 上传时关联了文章 → 影响文章详情 /content/** 的附件渲染；未关联内容（cid 为空）则无需失效
     if (cid !== null) {
-      void invalidateContentCaches({ scopes: ["article"], contentCids: [cid] }).catch(err => console.error("[cache] 附件上传失效缓存失败", err));
+      void invalidateContentCaches({ scopes: ["article"], contentCids: [cid] }).catch(err =>
+        console.error("[cache] 附件上传失效缓存失败", err),
+      );
     }
 
     return {

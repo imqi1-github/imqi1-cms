@@ -73,7 +73,9 @@ describe("显著查询参数（影响 SSR 输出的参数）", () => {
     expect(canonicalSearch("/about", { utm: "x" })).toBe("");
     expect(canonicalSearch("/subscribes", { source: "3" })).toBe("?source=3");
     // 搜索页：推广参数剥掉，q/type/page 保留（剥掉 q 会让所有查询共用一个缓存键）
-    expect(canonicalSearch("/search", { q: "测试", type: "comment", page: "2", utm: "x" })).toBe("?q=%E6%B5%8B%E8%AF%95&type=comment&page=2");
+    expect(canonicalSearch("/search", { q: "测试", type: "comment", page: "2", utm: "x" })).toBe(
+      "?q=%E6%B5%8B%E8%AF%95&type=comment&page=2",
+    );
     expect(canonicalSearch("/search", { utm: "x" })).toBe("");
   });
 

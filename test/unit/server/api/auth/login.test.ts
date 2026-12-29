@@ -13,11 +13,7 @@ function nextIp(): string {
   return `10.9.1.${ipSeq}`;
 }
 
-function login(opts: {
-  body?: Record<string, unknown>;
-  cookie?: string;
-  peer?: string;
-}) {
+function login(opts: { body?: Record<string, unknown>; cookie?: string; peer?: string }) {
   return makeAuthEvent({
     method: "POST",
     peer: opts.peer ?? nextIp(),

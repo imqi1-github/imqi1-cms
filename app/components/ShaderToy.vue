@@ -1,11 +1,8 @@
-// ✅ Inspira UI 官方 ShaderToy 组件
-// 来源: https://github.com/unovue/inspira-ui/blob/master/components/content/inspira/ui/shader-toy/ShaderToy.vue
-// 用 OGL 封装的 WebGL2 渲染器执行 GLSL 片段着色器，铺满容器
+// ✅ Inspira UI 官方 ShaderToy 组件 // 来源:
+https://github.com/unovue/inspira-ui/blob/master/components/content/inspira/ui/shader-toy/ShaderToy.vue // 用 OGL 封装的 WebGL2 渲染器执行
+GLSL 片段着色器，铺满容器
 <template>
-  <div
-    ref="containerRef"
-    :class="['shadertoy-container', props.class]"
-  />
+  <div ref="containerRef" :class="['shadertoy-container', props.class]" />
 </template>
 
 <script setup lang="ts">
@@ -62,7 +59,7 @@ onUnmounted(() => {
 
 watch(
   () => props.hue,
-  (v) => {
+  v => {
     if (v !== undefined && shader) {
       shader.setHue(v);
     }
@@ -71,7 +68,7 @@ watch(
 
 watch(
   () => props.saturation,
-  (v) => {
+  v => {
     if (v !== undefined && shader) {
       shader.setSaturation(v);
     }
@@ -80,7 +77,7 @@ watch(
 
 watch(
   () => props.brightness,
-  (v) => {
+  v => {
     if (v !== undefined && shader) {
       shader.setBrightness(v);
     }
@@ -89,7 +86,7 @@ watch(
 
 watch(
   () => props.speed,
-  (v) => {
+  v => {
     if (v !== undefined && shader) {
       shader.setSpeed(v);
     }
@@ -98,7 +95,7 @@ watch(
 
 watch(
   () => props.mouseSensitivity,
-  (v) => {
+  v => {
     if (v !== undefined && shader) {
       shader.setMouseSensitivity(v);
     }
@@ -107,7 +104,7 @@ watch(
 
 watch(
   () => props.damping,
-  (v) => {
+  v => {
     if (v !== undefined && shader) {
       shader.setMouseDamping(v);
     }

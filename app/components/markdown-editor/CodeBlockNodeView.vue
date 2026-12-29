@@ -9,7 +9,7 @@ const props = defineProps(nodeViewProps);
 // datalist 在输入框右侧渲染那个去不掉的下拉箭头。
 const language = computed<string>({
   get: () => (props.node.attrs.language as string | null) ?? "",
-  set: (val) => {
+  set: val => {
     props.updateAttributes({ language: val.trim() || null });
   },
 });
@@ -30,7 +30,7 @@ const language = computed<string>({
       autocomplete="off"
       title="代码块高亮语言"
       @mousedown.stop
-    >
+    />
     <NodeViewContent as="code" />
   </NodeViewWrapper>
 </template>

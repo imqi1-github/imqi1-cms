@@ -62,19 +62,23 @@ async function authedCookie(): Promise<string> {
 describe("admin cache/clear:CSRF/auth 守卫", () => {
   test("validateCsrfToken=false → 抛 403(不带 csrf cookie)", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(clearHandler, {
-      method: "POST",
-      cookie: session, // 仅 session,无 csrf cookie → 真实 validateCsrfToken 返 false
-      body: { csrfToken: CSRF_TOKEN, action: "all" },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(clearHandler, {
+        method: "POST",
+        cookie: session, // 仅 session,无 csrf cookie → 真实 validateCsrfToken 返 false
+        body: { csrfToken: CSRF_TOKEN, action: "all" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("getUser=null → 抛 401(无 session)", async () => {
-    await expect(callAdmin(clearHandler, {
-      method: "POST",
-      cookie: `csrf_token=${CSRF_TOKEN}`, // csrf 有,但 session 无 → 真实 getUser 返 null
-      body: { csrfToken: CSRF_TOKEN, action: "all" },
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(clearHandler, {
+        method: "POST",
+        cookie: `csrf_token=${CSRF_TOKEN}`, // csrf 有,但 session 无 → 真实 getUser 返 null
+        body: { csrfToken: CSRF_TOKEN, action: "all" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 });
 
@@ -83,10 +87,11 @@ describe("admin cache/clear:redis 未配置", () => {
     redisImpl = null;
     mock.module("#server/utils/redis", () => ({ redis: null }));
     const cookie = await authedCookie();
-    const res = await callAdmin(clearHandler, {
-      method: "POST", cookie,
+    const res = (await callAdmin(clearHandler, {
+      method: "POST",
+      cookie,
       body: { csrfToken: CSRF_TOKEN, action: "all" },
-    }) as { success: boolean; matched: number; cleared: number; note?: string };
+    })) as { success: boolean; matched: number; cleared: number; note?: string };
     expect(res.success).toBe(true);
     expect(res.matched).toBe(-1);
     expect(res.cleared).toBe(-1);
@@ -98,10 +103,11 @@ describe("admin cache/clear:action 路由", () => {
     redisImpl = makeFakeRedis();
     mock.module("#server/utils/redis", () => ({ redis: redisImpl!.redis }));
     const cookie = await authedCookie();
-    const res = await callAdmin(clearHandler, {
-      method: "POST", cookie,
+    const res = (await callAdmin(clearHandler, {
+      method: "POST",
+      cookie,
       body: { csrfToken: CSRF_TOKEN, action: "all" },
-    }) as { success: boolean; matched: number; cleared: number };
+    })) as { success: boolean; matched: number; cleared: number };
     expect(res.success).toBe(true);
     expect(res.matched).toBe(-1);
     expect(res.cleared).toBe(-1);
@@ -113,18 +119,16 @@ describe("admin cache/clear:action 路由", () => {
     redisImpl.pushScan("0", ["search:hello:type", "search:foo:bar"]);
     mock.module("#server/utils/redis", () => ({ redis: redisImpl!.redis }));
     const cookie = await authedCookie();
-    const res = await callAdmin(clearHandler, {
-      method: "POST", cookie,
+    const res = (await callAdmin(clearHandler, {
+      method: "POST",
+      cookie,
       body: { csrfToken: CSRF_TOKEN, action: "search" },
-    }) as { matched: number; cleared: number };
+    })) as { matched: number; cleared: number };
     expect(res.matched).toBe(2);
     expect(res.cleared).toBe(2);
     const scanCall = redisImpl.calls.find(c => c.method === "scan");
     expect(scanCall?.args).toContain("search:*");
-    expect(redisImpl.calls.find(c => c.method === "unlink")?.args).toEqual([
-      "search:hello:type",
-      "search:foo:bar",
-    ]);
+    expect(redisImpl.calls.find(c => c.method === "unlink")?.args).toEqual(["search:hello:type", "search:foo:bar"]);
   });
 
   test("action=search 0 命中 → matched=0,note 提示无匹配", async () => {
@@ -132,10 +136,11 @@ describe("admin cache/clear:action 路由", () => {
     redisImpl.pushScan("0", []);
     mock.module("#server/utils/redis", () => ({ redis: redisImpl!.redis }));
     const cookie = await authedCookie();
-    const res = await callAdmin(clearHandler, {
-      method: "POST", cookie,
+    const res = (await callAdmin(clearHandler, {
+      method: "POST",
+      cookie,
       body: { csrfToken: CSRF_TOKEN, action: "search" },
-    }) as { matched: number; cleared: number; note?: string };
+    })) as { matched: number; cleared: number; note?: string };
     expect(res.matched).toBe(0);
     expect(res.note).toContain("没有匹配");
   });
@@ -146,7 +151,8 @@ describe("admin cache/clear:action 路由", () => {
     mock.module("#server/utils/redis", () => ({ redis: redisImpl!.redis }));
     const cookie = await authedCookie();
     await callAdmin(clearHandler, {
-      method: "POST", cookie,
+      method: "POST",
+      cookie,
       body: { csrfToken: CSRF_TOKEN, action: "footprint" },
     });
     const scanCall = redisImpl.calls.find(c => c.method === "scan");
@@ -158,10 +164,11 @@ describe("admin cache/clear:action 路由", () => {
     redisImpl.pushScan("0", ["foo:bar:1", "baz:foo:2"]);
     mock.module("#server/utils/redis", () => ({ redis: redisImpl!.redis }));
     const cookie = await authedCookie();
-    const res = await callAdmin(clearHandler, {
-      method: "POST", cookie,
+    const res = (await callAdmin(clearHandler, {
+      method: "POST",
+      cookie,
       body: { csrfToken: CSRF_TOKEN, action: "keyword", value: "foo" },
-    }) as { matched: number };
+    })) as { matched: number };
     expect(res.matched).toBe(2);
     const scanCall = redisImpl.calls.find(c => c.method === "scan");
     expect(scanCall?.args).toContain("*foo*");
@@ -173,7 +180,8 @@ describe("admin cache/clear:action 路由", () => {
     mock.module("#server/utils/redis", () => ({ redis: redisImpl!.redis }));
     const cookie = await authedCookie();
     await callAdmin(clearHandler, {
-      method: "POST", cookie,
+      method: "POST",
+      cookie,
       body: { csrfToken: CSRF_TOKEN, action: "keyword", value: "foo*?[bar]" },
     });
     const scanCall = redisImpl.calls.find(c => c.method === "scan");
@@ -188,7 +196,8 @@ describe("admin cache/clear:action 路由", () => {
     const cookie = await authedCookie();
     await expect(
       callAdmin(clearHandler, {
-        method: "POST", cookie,
+        method: "POST",
+        cookie,
         body: { csrfToken: CSRF_TOKEN, action: "keyword", value: 123 as unknown as string },
       }),
     ).rejects.toMatchObject({ statusCode: 400 });
@@ -201,7 +210,8 @@ describe("admin cache/clear:action 路由", () => {
     const cookie = await authedCookie();
     await expect(
       callAdmin(clearHandler, {
-        method: "POST", cookie,
+        method: "POST",
+        cookie,
         body: { csrfToken: CSRF_TOKEN, action: "keyword", value: "   " },
       }),
     ).rejects.toMatchObject({ statusCode: 400 });
@@ -214,7 +224,8 @@ describe("admin cache/clear:action 路由", () => {
     const cookie = await authedCookie();
     await expect(
       callAdmin(clearHandler, {
-        method: "POST", cookie,
+        method: "POST",
+        cookie,
         body: { csrfToken: CSRF_TOKEN, action: "bogus" as never },
       }),
     ).rejects.toMatchObject({ statusCode: 400 });
@@ -225,17 +236,20 @@ describe("admin cache/clear:异常处理", () => {
   test("redis.scan 抛错(非 statusCode)→ 不抛 500,降级 success:false(2026-09-28 修复 redis 兜底)", async () => {
     const fake = makeFakeRedis();
     redisImpl = fake;
-    fake.redis.scan = async () => { throw new Error("ECONNRESET"); };
+    fake.redis.scan = async () => {
+      throw new Error("ECONNRESET");
+    };
     mock.module("#server/utils/redis", () => ({ redis: fake.redis }));
     const origErr = console.error;
     console.error = () => {};
     try {
       const cookie = await authedCookie();
       // 修复后:scanAndUnlink try/catch 返 -1,handler 返 success:false 不抛错
-      const r = await callAdmin(clearHandler, {
-        method: "POST", cookie,
+      const r = (await callAdmin(clearHandler, {
+        method: "POST",
+        cookie,
         body: { csrfToken: CSRF_TOKEN, action: "search" },
-      }) as { success?: boolean; matched?: number; message?: string };
+      })) as { success?: boolean; matched?: number; message?: string };
       expect(r.success).toBe(false);
       expect(r.matched).toBe(-1);
       expect(String(r.message)).toMatch(/Redis 不可用/);
@@ -252,7 +266,8 @@ describe("admin cache/clear:异常处理", () => {
     const cookie = await authedCookie();
     await expect(
       callAdmin(clearHandler, {
-        method: "POST", cookie,
+        method: "POST",
+        cookie,
         body: { csrfToken: CSRF_TOKEN, action: "keyword", value: "" },
       }),
     ).rejects.toMatchObject({ statusCode: 400 });

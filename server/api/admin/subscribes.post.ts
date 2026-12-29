@@ -24,7 +24,7 @@ export default defineEventHandler(async event => {
   }
 
   // 必填 + 类型校验：validateSubscribeData 只校验存在时的长度，缺 name/url 或传非字符串会放行到 Prisma 报必填错→500
-  if (typeof body.name !== 'string' || !body.name.trim() || typeof body.url !== 'string' || !body.url.trim()) {
+  if (typeof body.name !== "string" || !body.name.trim() || typeof body.url !== "string" || !body.url.trim()) {
     throw createError({ statusCode: 400, message: "名称和链接为必填项" });
   }
 
@@ -40,7 +40,7 @@ export default defineEventHandler(async event => {
       data: {
         name: body.name,
         url: body.url,
-        avatar: typeof body.avatar === 'string' ? body.avatar : null,
+        avatar: typeof body.avatar === "string" ? body.avatar : null,
       },
       // 约定1 白名单：不裸返回整行
       select: { id: true, url: true, name: true, avatar: true, lastUpdated: true },

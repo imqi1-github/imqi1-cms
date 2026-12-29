@@ -5,7 +5,6 @@
  * 目录/Host 刷新的兜底、多结果合并）由父类提供，业务侧调用方式保持不变。
  */
 
-
 import { routesToPurgeTargets } from "./route-url";
 
 import type { CdnProvider, CdnPurgeOptions, CdnPurgeResult, CdnPurgeTarget } from "#server/types/utils/cdn";

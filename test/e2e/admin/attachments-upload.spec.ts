@@ -3,10 +3,7 @@ import { expect, test } from "@playwright/test";
 import { ADMIN_SKIP_MSG, adminDelete, findIdBy, loginAdmin } from "../_admin";
 
 // 1x1 透明 PNG
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-  "base64",
-);
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 // 附件上传(本地存储):hidden input 需 force setInputFiles → toast → 列表出现 → 确认删除
 test("上传附件并删除", async ({ page }) => {
@@ -36,4 +33,3 @@ test("上传附件并删除", async ({ page }) => {
     if (id !== null) await adminDelete(page.request, `/api/attachments/${id}`).catch(() => undefined);
   }
 });
-

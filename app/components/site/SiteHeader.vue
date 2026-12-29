@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {siteConfig} from "~~/site.config";
-import type {BreadcrumbItem} from "~/types/components/header";
+import { siteConfig } from "~~/site.config";
+import type { BreadcrumbItem } from "~/types/components/header";
 
 const route = useRoute();
 
@@ -183,13 +183,9 @@ const isTravelPage = computed(() => route.path === "/map");
 // 不用 ::before：那是 zhheo 为滚动淡入才加的，常驻态下会把正文画到渐变层下面。
 const travelNavPillClass =
   "text-slate-900 dark:text-slate-100 bg-linear-to-b from-white/60 to-white/85 dark:from-black/60 dark:to-black/85 backdrop-blur-[20px] shadow-[0_8px_16px_-4px_rgba(44,45,48,0.047)]";
-const navPillClass = computed(() =>
-  isTravelPage.value ? travelNavPillClass : "backdrop-blur-xl bg-white/75 dark:bg-gray-900/75",
-);
+const navPillClass = computed(() => (isTravelPage.value ? travelNavPillClass : "backdrop-blur-xl bg-white/75 dark:bg-gray-900/75"));
 const navPillTransparentClass = computed(() =>
-  isTravelPage.value
-    ? travelNavPillClass
-    : "backdrop-blur-xl bg-white/0 dark:bg-gray-900/0 shadow-[0_5px_20px_-5px_hsla(0,16%,87%,0)]",
+  isTravelPage.value ? travelNavPillClass : "backdrop-blur-xl bg-white/0 dark:bg-gray-900/0 shadow-[0_5px_20px_-5px_hsla(0,16%,87%,0)]",
 );
 
 // 获取当前页标题（用于向下滚动时显示）
@@ -262,16 +258,31 @@ useScrollRaf(scrollY => {
 </script>
 
 <template>
-  <nav class="sticky top-5 z-50 h-0 transition-all duration-300 max-md:top-4 max-md:right-2" :class="{ sticked: isScrolled }" aria-label="主导航">
+  <nav
+    class="sticky top-5 z-50 h-0 transition-all duration-300 max-md:top-4 max-md:right-2"
+    :class="{ sticked: isScrolled }"
+    aria-label="主导航"
+  >
     <div class="flex justify-between items-center max-w-225 mx-auto relative pointer-events-none *:pointer-events-auto">
       <!-- 左侧Logo - PC端显示 -->
       <NuxtLink
         to="/"
         class="hidden md:flex items-center gap-1 px-4 py-2 rounded-full relative overflow-hidden transition-all duration-300 group font-serif font-[450]"
-        :class="isTravelPage ? travelNavPillClass : ['backdrop-blur-xl bg-white/0 dark:bg-gray-900/0 shadow-[0_5px_20px_-5px_hsla(0,16%,87%,0)]', isScrolled ? 'bg-white/75 dark:bg-gray-900/75 shadow-xs' : '']">
-        <img :src="publicAsset(siteConfig.seo.ogImage)" alt="" class="w-5.5 h-5.5" >
+        :class="
+          isTravelPage
+            ? travelNavPillClass
+            : [
+                'backdrop-blur-xl bg-white/0 dark:bg-gray-900/0 shadow-[0_5px_20px_-5px_hsla(0,16%,87%,0)]',
+                isScrolled ? 'bg-white/75 dark:bg-gray-900/75 shadow-xs' : '',
+              ]
+        "
+      >
+        <img :src="publicAsset(siteConfig.seo.ogImage)" alt="" class="w-5.5 h-5.5" />
         <span class="text-[0.95em] font-black -top-px relative">{{ siteName }}</span>
-        <div aria-hidden="true" class="absolute inset-0 items-center group-hover:opacity-100 opacity-0 transition-all duration-300 justify-center flex bg-blue-600">
+        <div
+          aria-hidden="true"
+          class="absolute inset-0 items-center group-hover:opacity-100 opacity-0 transition-all duration-300 justify-center flex bg-blue-600"
+        >
           <Icon name="ri:home-fill" class="size-5 text-white" mode="svg" />
         </div>
       </NuxtLink>
@@ -283,7 +294,8 @@ useScrollRaf(scrollY => {
           <div
             v-if="route.path === '/'"
             class="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center gap-2 px-4 py-2 rounded-full transition-all duration-300 w-max"
-            :class="[navPillClass, isScrolled && !isTravelPage ? 'shadow-xs' : '']">
+            :class="[navPillClass, isScrolled && !isTravelPage ? 'shadow-xs' : '']"
+          >
             <div class="flex items-center gap-1 font-medium text-sm">
               <span>{{ currentPageTitle }}</span>
             </div>
@@ -295,7 +307,8 @@ useScrollRaf(scrollY => {
             <div
               v-if="isRouteChanging || isInitialLoad"
               class="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center gap-2 px-4 py-2 rounded-full transition-all duration-300 w-max"
-              :class="navPillClass">
+              :class="navPillClass"
+            >
               <div class="flex items-center gap-1 font-medium text-sm">
                 <span>{{ currentPageTitle }}</span>
               </div>
@@ -308,7 +321,8 @@ useScrollRaf(scrollY => {
                 v-if="isScrollingDown"
                 key="title"
                 class="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center gap-2 px-4 py-2 rounded-full transition-all duration-300 w-max"
-                :class="[navPillClass, isScrolled && !isTravelPage ? 'shadow-xs' : '']">
+                :class="[navPillClass, isScrolled && !isTravelPage ? 'shadow-xs' : '']"
+              >
                 <div class="flex items-center gap-1 font-medium text-sm">
                   <span>{{ currentPageTitle }}</span>
                 </div>
@@ -319,7 +333,8 @@ useScrollRaf(scrollY => {
                 v-else
                 key="breadcrumbs"
                 class="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center gap-2 px-4 py-2 rounded-full transition-all duration-300 w-max"
-                :class="[navPillTransparentClass, isScrolled && !isTravelPage ? 'bg-white/75 dark:bg-gray-900/75 shadow-xs' : '']">
+                :class="[navPillTransparentClass, isScrolled && !isTravelPage ? 'bg-white/75 dark:bg-gray-900/75 shadow-xs' : '']"
+              >
                 <nav class="flex items-center gap-2 text-sm" aria-label="面包屑">
                   <ol class="flex items-center gap-2">
                     <template v-for="(item, index) in breadcrumbs" :key="index">
@@ -330,7 +345,8 @@ useScrollRaf(scrollY => {
                         <NuxtLink
                           v-if="item.href && !item.isCurrent"
                           :to="item.href"
-                          class="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors no-underline">
+                          class="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors no-underline"
+                        >
                           <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" class="size-4" />
                           <span v-if="item.name" class="hidden sm:inline">{{ item.name }}</span>
                         </NuxtLink>

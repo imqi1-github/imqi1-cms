@@ -4,7 +4,15 @@ import "#test/helpers/nitro-globals";
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { cacheClearByPrefix, cacheClearBySubstring, cacheExpire, cacheGet, cacheIncr, cacheSetex, cacheTtl } from "#server/utils/cache/store";
+import {
+  cacheClearByPrefix,
+  cacheClearBySubstring,
+  cacheExpire,
+  cacheGet,
+  cacheIncr,
+  cacheSetex,
+  cacheTtl,
+} from "#server/utils/cache/store";
 
 const ORIGINAL_ENV = process.env.NODE_ENV;
 

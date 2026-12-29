@@ -2,7 +2,7 @@ import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
-import { CSRF_HEADER, LINKS_CACHE_ROUTES  } from "#shared/constants";
+import { CSRF_HEADER, LINKS_CACHE_ROUTES } from "#shared/constants";
 import { logAdminAudit } from "#server/utils/audit";
 
 export default defineEventHandler(async event => {

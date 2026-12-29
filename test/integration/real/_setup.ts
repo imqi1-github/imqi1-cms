@@ -34,9 +34,7 @@ function readEnv(): { host: string; port: number; user: string; password: string
   const explicitTestDb = process.env.TEST_DB_NAME;
   const baseDb = process.env.DB_NAME;
   if (!host || !user || !password || !baseDb) {
-    throw new Error(
-      "[test/integration/real] .env 缺少 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME 中的任一字段,拒绝静默用默认",
-    );
+    throw new Error("[test/integration/real] .env 缺少 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME 中的任一字段,拒绝静默用默认");
   }
   if (!Number.isFinite(port) || port <= 0) {
     throw new Error(`[test/integration/real] DB_PORT 非法:${process.env.DB_PORT}`);
@@ -57,20 +55,23 @@ export async function setupDb(): Promise<{ host: string; port: number; user: str
   if (bootstrapped && cached) return cached;
   const cfg = readEnv();
   // 库可达性预检:连默认 postgres 库能通即可,缺失则建
-  const admin = new pg.Client({ host: cfg.host, port: cfg.port, user: cfg.user, password: cfg.password, database: "postgres" });
+  const admin = new pg.Client({
+    host: cfg.host,
+    port: cfg.port,
+    user: cfg.user,
+    password: cfg.password,
+    database: "postgres",
+  });
   await admin.connect();
   try {
     const exists = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [cfg.db]);
     if ((exists.rowCount ?? 0) === 0) {
-      await admin.query(
-        `CREATE DATABASE "${cfg.db}" OWNER "${cfg.user}" ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0`,
-      );
+      await admin.query(`CREATE DATABASE "${cfg.db}" OWNER "${cfg.user}" ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0`);
     }
   } catch (err) {
-    throw new Error(
-      `[test/integration/real] DB 不可达或权限不足(${cfg.user}@${cfg.host}:${cfg.port}):${(err as Error).message}`,
-      { cause: err },
-    );
+    throw new Error(`[test/integration/real] DB 不可达或权限不足(${cfg.user}@${cfg.host}:${cfg.port}):${(err as Error).message}`, {
+      cause: err,
+    });
   } finally {
     await admin.end().catch(() => {});
   }
@@ -78,7 +79,13 @@ export async function setupDb(): Promise<{ host: string; port: number; user: str
   // 目标库初始化(init-db.sql 幂等)
   // init-db.sql 在历史库上跑会因 CREATE TABLE 缺 IF NOT EXISTS 触发 42P07(table already exists)；
   // 测试库(imqi1_test)多次跑 setupDb 必然踩到。捕获这类错误当作成功跳过。
-  const client = new pg.Client({ host: cfg.host, port: cfg.port, user: cfg.user, password: cfg.password, database: cfg.db });
+  const client = new pg.Client({
+    host: cfg.host,
+    port: cfg.port,
+    user: cfg.user,
+    password: cfg.password,
+    database: cfg.db,
+  });
   await client.connect();
   try {
     await client.query(`ALTER DATABASE "${cfg.db}" SET timezone = 'UTC'`);
@@ -122,8 +129,14 @@ export function describeDb(cfg: { host: string; port: number; user: string; db: 
  *    模块加载按测试库 env 构造 adapter(否则 prisma 绑死在 dev DB,handler 全写错库)
  */
 let envApplied = false;
-export async function setupTestEnv(): Promise<{ host: string; port: number; user: string; password: string; db: string }> {
-  if (envApplied) return (await setupDb());
+export async function setupTestEnv(): Promise<{
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  db: string;
+}> {
+  if (envApplied) return await setupDb();
   const cfg = await setupDb();
   process.env.DB_NAME = cfg.db;
   envApplied = true;

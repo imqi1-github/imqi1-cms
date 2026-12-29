@@ -30,34 +30,43 @@ async function authedCookie(): Promise<string> {
 
 describe("admin/mail/test.post(发送测试邮件)", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN, to: "x@y.z" },
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN, to: "x@y.z" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("CSRF 失败 → 403", async () => {
     const session = await loginSessionCookie();
     const cookie = `${session}; csrf_token=wrong-token`;
-    await expect(callAdmin(handler, {
-      method: "POST", cookie,
-      headers: { [CSRF_HEADER]: CSRF_TOKEN },
-      body: { csrfToken: CSRF_TOKEN, to: "x@y.z" },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        headers: { [CSRF_HEADER]: CSRF_TOKEN },
+        body: { csrfToken: CSRF_TOKEN, to: "x@y.z" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("to/adminEmail 均缺 → 400", async () => {
     const cookie = await authedCookie();
-    await expect(callAdmin(handler, {
-      method: "POST", cookie,
-      body: { csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400, message: "请提供收件人邮箱" });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        body: { csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "请提供收件人邮箱" });
   });
 
   test("body.to 优先于 adminEmail", async () => {
     const cookie = await authedCookie();
     await callAdmin(handler, {
-      method: "POST", cookie,
+      method: "POST",
+      cookie,
       body: { csrfToken: CSRF_TOKEN, to: "first@y.z", adminEmail: "second@y.z" },
     });
     expect(sendImpl).toHaveBeenCalledWith("first@y.z");
@@ -66,7 +75,8 @@ describe("admin/mail/test.post(发送测试邮件)", () => {
   test("fallback: 仅有 adminEmail → 走 adminEmail", async () => {
     const cookie = await authedCookie();
     await callAdmin(handler, {
-      method: "POST", cookie,
+      method: "POST",
+      cookie,
       body: { csrfToken: CSRF_TOKEN, adminEmail: "second@y.z" },
     });
     expect(sendImpl).toHaveBeenCalledWith("second@y.z");
@@ -75,18 +85,24 @@ describe("admin/mail/test.post(发送测试邮件)", () => {
   test("SMTP 错误被吞成 500,不把底层错误(message 可能含主机/端口/凭证)直传客户端", async () => {
     sendImpl.mockRejectedValueOnce(new Error("connect ECONNREFUSED smtp.gmail.com:465"));
     const cookie = await authedCookie();
-    await expect(callAdmin(handler, {
-      method: "POST", cookie,
-      body: { csrfToken: CSRF_TOKEN, to: "x@y.z" },
-    })).rejects.toMatchObject({ statusCode: 500 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        body: { csrfToken: CSRF_TOKEN, to: "x@y.z" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 500 });
   });
 
   test("sendTestEmail 抛 statusCode 错误 → 原样上抛(非一律 500)", async () => {
     sendImpl.mockRejectedValueOnce(Object.assign(new Error("rate-limited"), { statusCode: 429 }));
     const cookie = await authedCookie();
-    await expect(callAdmin(handler, {
-      method: "POST", cookie,
-      body: { csrfToken: CSRF_TOKEN, to: "x@y.z" },
-    })).rejects.toMatchObject({ statusCode: 429 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        body: { csrfToken: CSRF_TOKEN, to: "x@y.z" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 429 });
   });
 });

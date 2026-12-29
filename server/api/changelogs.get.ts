@@ -1,5 +1,5 @@
 import { prisma } from "#server/utils/prisma";
-import { PUBLIC_LIMIT_MAX, PUBLIC_CACHE_CONTROL  } from "#shared/constants";
+import { PUBLIC_LIMIT_MAX, PUBLIC_CACHE_CONTROL } from "#shared/constants";
 import { renderChangelogContent } from "#server/utils/changelog";
 import type { ChangelogGroup } from "#server/types/apis/changelog";
 

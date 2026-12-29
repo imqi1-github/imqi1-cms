@@ -33,11 +33,10 @@ export async function currentMediaTrack(): Promise<MediaTrack | null> {
   ].join(" ");
 
   try {
-    const { stdout } = await execFileAsync(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", script],
-      { timeout: 6_000, windowsHide: true },
-    );
+    const { stdout } = await execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+      timeout: 6_000,
+      windowsHide: true,
+    });
     const start = stdout.indexOf("{");
     if (start < 0) return null;
     const parsed = JSON.parse(stdout.slice(start)) as {

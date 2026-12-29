@@ -5,9 +5,18 @@ import { mockSharedPrisma, sharedFake } from "#test/helpers/fake-prisma";
 
 // 补齐所有 DATA_TABLES 表的 findMany,确保 export 流不会因未注册 handler 抛错
 const allModels = [
-  "attachments", "metas", "changelogs", "informations", "links",
-  "travels", "contents", "comments", "subscribes", "subscribeposts",
-  "contentrelations", "contentattachments",
+  "attachments",
+  "metas",
+  "changelogs",
+  "informations",
+  "links",
+  "travels",
+  "contents",
+  "comments",
+  "subscribes",
+  "subscribeposts",
+  "contentrelations",
+  "contentattachments",
 ];
 
 for (const model of allModels) {

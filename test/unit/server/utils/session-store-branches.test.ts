@@ -38,8 +38,7 @@ mock.module("#server/utils/redis", () => ({
   },
 }));
 
-const { checkLoginRateLimit, recordLoginFailure, resetLoginAttempts, hasRecentFailures } =
-  await import("#server/utils/login-rate-limit");
+const { checkLoginRateLimit, recordLoginFailure, resetLoginAttempts, hasRecentFailures } = await import("#server/utils/login-rate-limit");
 
 beforeEach(() => {
   failCounts.clear();
@@ -104,12 +103,17 @@ sharedFake.on("sessions", "deleteMany", async () => {
   sessionRows.clear();
   return { count: n };
 });
-sharedFake.on("sessions", "upsert", async ({ where, create }: { where: { id: string }; create: { userId: number; authCode: string; expires: Date } }) => {
-  sessionRows.set(where.id, { ...create });
-  return { ...create };
-});
+sharedFake.on(
+  "sessions",
+  "upsert",
+  async ({ where, create }: { where: { id: string }; create: { userId: number; authCode: string; expires: Date } }) => {
+    sessionRows.set(where.id, { ...create });
+    return { ...create };
+  },
+);
 sharedFake.on("informations", "findUnique", async ({ where }: { where: { key: string } }) =>
-  where.key === "sessionStoreType" ? { value: "database" } : null);
+  where.key === "sessionStoreType" ? { value: "database" } : null,
+);
 
 const { getSessionStore } = await import("#server/utils/session-store");
 

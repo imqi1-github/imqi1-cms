@@ -47,7 +47,7 @@ describe("useScrollbarTheme", () => {
     colorModeRef.value = "dark";
     const { useScrollbarTheme } = await import("~/composables/useScrollbarTheme");
     useScrollbarTheme();
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     const el = getStyleEl();
     expect(el).not.toBeNull();
     expect(el!.textContent).toContain("#475569");
@@ -58,7 +58,7 @@ describe("useScrollbarTheme", () => {
     colorModeRef.value = "light";
     const { useScrollbarTheme } = await import("~/composables/useScrollbarTheme");
     useScrollbarTheme();
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     const el = getStyleEl();
     expect(el).not.toBeNull();
     expect(el!.textContent).toContain("#cbd5e1");
@@ -69,12 +69,12 @@ describe("useScrollbarTheme", () => {
     colorModeRef.value = "dark";
     const { useScrollbarTheme } = await import("~/composables/useScrollbarTheme");
     useScrollbarTheme();
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     const darkEl = getStyleEl();
     expect(darkEl!.textContent).toContain("#475569");
 
     colorModeRef.value = "light";
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     const lightEl = getStyleEl();
     expect(lightEl).not.toBeNull();
     expect(lightEl!.id).toBe("scrollbar-theme-style");
@@ -92,7 +92,7 @@ describe("useScrollbarTheme", () => {
 
     const { useScrollbarTheme } = await import("~/composables/useScrollbarTheme");
     useScrollbarTheme();
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     expect(win.document.getElementById("scrollbar-theme-init")).toBeNull();
     expect(getStyleEl()).not.toBeNull();
   });
@@ -102,7 +102,7 @@ describe("useScrollbarTheme", () => {
     colorModeRef.value = "dark";
     const { useScrollbarTheme } = await import("~/composables/useScrollbarTheme");
     useScrollbarTheme();
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     expect(getStyleEl()).toBeNull();
   });
 });

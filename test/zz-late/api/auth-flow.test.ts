@@ -19,8 +19,12 @@ mock.module("#server/utils/session-store", () => ({
       memStore.delete(id);
       return null;
     },
-    async set(id: string, data: unknown) { memStore.set(id, data); },
-    async delete(id: string) { memStore.delete(id); },
+    async set(id: string, data: unknown) {
+      memStore.set(id, data);
+    },
+    async delete(id: string) {
+      memStore.delete(id);
+    },
     async clearUserSessions() {},
     async cleanup() {},
   }),
@@ -45,51 +49,53 @@ const verifyHandler = (await import("#server/api/auth/verify.get")).default;
 
 describe("auth/login-config.get(登录页配置探针)", () => {
   test("返回 captchaRequired 字段", async () => {
-    const r = await callAdmin(loginConfigHandler, {
+    const r = (await callAdmin(loginConfigHandler, {
       method: "GET",
       url: "/api/auth/login-config",
-    }) as { captchaRequired: boolean };
+    })) as { captchaRequired: boolean };
     expect(typeof r.captchaRequired).toBe("boolean");
   });
 });
 
 describe("auth/logout.post(登出)", () => {
   test("未登录也成功(幂等)", async () => {
-    const r = await callAdmin(logoutHandler, {
+    const r = (await callAdmin(logoutHandler, {
       method: "POST",
       url: "/api/auth/logout",
       headers: { [CSRF_HEADER]: CSRF_TOKEN },
-    }) as { success: boolean };
+    })) as { success: boolean };
     expect(r.success).toBe(true);
   });
 
   test("已登录 → clearSession 清除", async () => {
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(logoutHandler, {
+    const r = (await callAdmin(logoutHandler, {
       method: "POST",
       cookie,
       url: "/api/auth/logout",
       headers: { [CSRF_HEADER]: CSRF_TOKEN },
-    }) as { success: boolean };
+    })) as { success: boolean };
     expect(r.success).toBe(true);
   });
 });
 
 describe("auth/me.get(当前用户)", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(meHandler, {
-      method: "GET",
-      url: "/api/auth/me",
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(meHandler, {
+        method: "GET",
+        url: "/api/auth/me",
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("已登录 → 返回用户字段", async () => {
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(meHandler, {
+    const r = (await callAdmin(meHandler, {
       method: "GET",
       cookie,
       url: "/api/auth/me",
-    }) as { uid: number, name: string, mail: string };
+    })) as { uid: number; name: string; mail: string };
     expect(r.uid).toBeGreaterThan(0);
     expect(r.name).toBeTruthy();
   });
@@ -97,10 +103,10 @@ describe("auth/me.get(当前用户)", () => {
 
 describe("auth/verify.get(会话验证)", () => {
   test("未登录 → valid:false + hasUser 字段", async () => {
-    const r = await callAdmin(verifyHandler, {
+    const r = (await callAdmin(verifyHandler, {
       method: "GET",
       url: "/api/auth/verify",
-    }) as { valid: boolean, hasUser: boolean, user: unknown };
+    })) as { valid: boolean; hasUser: boolean; user: unknown };
     expect(r.valid).toBe(false);
     expect(typeof r.hasUser).toBe("boolean");
     expect(r.user).toBeNull();
@@ -108,11 +114,11 @@ describe("auth/verify.get(会话验证)", () => {
 
   test("已登录 → valid:true + user 字段", async () => {
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(verifyHandler, {
+    const r = (await callAdmin(verifyHandler, {
       method: "GET",
       cookie,
       url: "/api/auth/verify",
-    }) as { valid: boolean, user: { uid: number } };
+    })) as { valid: boolean; user: { uid: number } };
     expect(r.valid).toBe(true);
     expect(r.user.uid).toBeGreaterThan(0);
   });

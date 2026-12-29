@@ -59,7 +59,7 @@ test.describe("第三方服务冒烟", () => {
 
     const banner = await new Promise<string>((resolve, reject) => {
       const sock = net.connect({ host: host!, port, timeout: 8000 });
-      sock.once("data", (d) => {
+      sock.once("data", d => {
         sock.destroy();
         resolve(d.toString());
       });

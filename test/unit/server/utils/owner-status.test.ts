@@ -54,10 +54,7 @@ describe("toPublicOwnerStatus", () => {
   });
 
   test("从未心跳（epoch）→ lastSeenAt/updatedAt 为 null", () => {
-    const status = toPublicOwnerStatus(
-      row({ lastSeen: new Date(0), updatedAt: new Date(0), state: "offline" }),
-      NOW,
-    );
+    const status = toPublicOwnerStatus(row({ lastSeen: new Date(0), updatedAt: new Date(0), state: "offline" }), NOW);
     expect(status.lastSeenAt).toBeNull();
     expect(status.updatedAt).toBeNull();
     expect(status.online).toBe(false);
@@ -90,10 +87,7 @@ describe("updateOwnerStatus session 独占", () => {
 
   test("claim 无条件换主，旧 session 随后被拒", async () => {
     await updateOwnerStatus({ state: "online", activity: "Coding" }, { sessionId: "s1", claim: true });
-    const taken = await updateOwnerStatus(
-      { state: "online", activity: "Gaming" },
-      { sessionId: "s2", deviceName: "LAPTOP", claim: true },
-    );
+    const taken = await updateOwnerStatus({ state: "online", activity: "Gaming" }, { sessionId: "s2", deviceName: "LAPTOP", claim: true });
     expect(taken.accepted).toBe(true);
     expect((await getPublicOwnerStatus()).activity).toBe("Gaming");
 

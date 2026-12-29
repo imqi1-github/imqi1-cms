@@ -4,7 +4,17 @@ import { createHmac } from "node:crypto";
 
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { CSRF_COOKIE, CSRF_TOKEN, cookieValue, loginSessionCookie, makeAuthEvent, patchUser, resetUsers, resetTrustedDevices, TEST_PASSWORD } from "#test/helpers/auth-fakes";
+import {
+  CSRF_COOKIE,
+  CSRF_TOKEN,
+  cookieValue,
+  loginSessionCookie,
+  makeAuthEvent,
+  patchUser,
+  resetUsers,
+  resetTrustedDevices,
+  TEST_PASSWORD,
+} from "#test/helpers/auth-fakes";
 import { generateTOTPSecret } from "#server/utils/totp";
 import { TEST_TOTP_ISSUER } from "#shared/constants";
 
@@ -45,10 +55,7 @@ function totpCodeAt(secret: string, atMs: number): string {
   const hmac = createHmac("sha1", base32Decode(secret)).update(msg).digest();
   const offset = (hmac[hmac.length - 1] ?? 0) & 0x0f;
   const code =
-    (((hmac[offset] ?? 0) & 0x7f) << 24) |
-    ((hmac[offset + 1] ?? 0) << 16) |
-    ((hmac[offset + 2] ?? 0) << 8) |
-    (hmac[offset + 3] ?? 0);
+    (((hmac[offset] ?? 0) & 0x7f) << 24) | ((hmac[offset + 1] ?? 0) << 16) | ((hmac[offset + 2] ?? 0) << 8) | (hmac[offset + 3] ?? 0);
   return (code % 1_000_000).toString().padStart(6, "0");
 }
 
@@ -66,7 +73,7 @@ async function authedEvent(extra: { body?: unknown; cookie?: string; peer?: stri
     method: "POST",
     peer: extra.peer ?? nextIp(),
     cookie: `${session}; ${CSRF_COOKIE}${extra.cookie ? `; ${extra.cookie}` : ""}`,
-    body: { csrfToken: CSRF_TOKEN, ...(extra.body as Record<string, unknown> ?? {}) },
+    body: { csrfToken: CSRF_TOKEN, ...((extra.body as Record<string, unknown>) ?? {}) },
   });
 }
 
@@ -106,7 +113,12 @@ describe("2fa/setup.post", () => {
 
   test("生成密钥并暂存,返回 otpauth URI 与二维码 dataURL", async () => {
     const { event } = await authedEvent();
-    const r = (await setupHandler(event)) as { enabled: boolean; secret: string; otpauthUrl: string; qrDataUrl: string };
+    const r = (await setupHandler(event)) as {
+      enabled: boolean;
+      secret: string;
+      otpauthUrl: string;
+      qrDataUrl: string;
+    };
 
     expect(r.enabled).toBe(false);
     expect(r.secret).toMatch(/^[A-Z2-7]{32}$/);
@@ -174,7 +186,10 @@ describe("2fa/disable.post", () => {
 
   test("停用会清掉「信任此设备」cookie", async () => {
     patchUser(1, { totp_secret: RFC_SECRET, totp_enabled: true });
-    const { event, setCookies } = await authedEvent({ body: { password: TEST_PASSWORD }, cookie: "trusted_device=dev-live" });
+    const { event, setCookies } = await authedEvent({
+      body: { password: TEST_PASSWORD },
+      cookie: "trusted_device=dev-live",
+    });
     await disableHandler(event);
     expect(setCookies.join(";")).toContain("trusted_device=;");
   });
@@ -198,7 +213,11 @@ describe("2fa/verify.post(登录第二因素)", () => {
   });
 
   test("challenge 无效/过期 → 400 登录已过期", async () => {
-    const { event } = makeAuthEvent({ method: "POST", peer: nextIp(), body: { challenge: "not-a-token", code: "287082" } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer: nextIp(),
+      body: { challenge: "not-a-token", code: "287082" },
+    });
     await expect(verify2faHandler(event)).rejects.toMatchObject({ statusCode: 400 });
   });
 

@@ -47,7 +47,11 @@ const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
 
 describe("2fa/enable.post:鉴权与基础校验", () => {
   test("未登录 → 401", async () => {
-    const { event } = makeAuthEvent({ method: "POST", peer: nextIp(), body: { csrfToken: CSRF_TOKEN, code: "123456" } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer: nextIp(),
+      body: { csrfToken: CSRF_TOKEN, code: "123456" },
+    });
     await expect(enableHandler(event)).rejects.toMatchObject({ statusCode: 401 });
   });
 
@@ -73,7 +77,10 @@ describe("2fa/enable.post:动态码校验", () => {
   test("动态码错误 → 400 动态验证码错误", async () => {
     patchUser(1, { totp_secret: RFC_SECRET });
     const { event } = await authedEvent({ body: { code: "000000" } });
-    await expect(enableHandler(event)).rejects.toMatchObject({ statusCode: 400, message: "动态验证码错误，请重新输入" });
+    await expect(enableHandler(event)).rejects.toMatchObject({
+      statusCode: 400,
+      message: "动态验证码错误，请重新输入",
+    });
   });
 
   test("动态码正确 → enabled:true,DB totp_enabled 翻转为 true", async () => {
@@ -82,7 +89,10 @@ describe("2fa/enable.post:动态码校验", () => {
     const { event } = await authedEvent({ body: { code: currentTotpCode(secret) } });
     const r = (await enableHandler(event)) as { enabled: boolean };
     expect(r).toEqual({ enabled: true });
-    const db = await sharedFake.prisma.users.findUnique({ where: { uid: 1 }, select: { totp_enabled: true, totp_secret: true } });
+    const db = await sharedFake.prisma.users.findUnique({
+      where: { uid: 1 },
+      select: { totp_enabled: true, totp_secret: true },
+    });
     expect(db?.totp_enabled).toBe(true);
     expect(db?.totp_secret).toBe(secret);
   });

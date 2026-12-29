@@ -37,9 +37,7 @@ afterEach(() => {
   delete G.__imqiSessionStoreType;
 });
 
-const { getSessionStore, MemorySessionStore, FileSessionStore, DatabaseSessionStore } = await import(
-  "#server/utils/session-store"
-);
+const { getSessionStore, MemorySessionStore, FileSessionStore, DatabaseSessionStore } = await import("#server/utils/session-store");
 
 describe("getSessionStore 单例 + 类型切换", () => {
   test("首次调用(memory)→ 创建 MemorySessionStore,挂到 globalThis", async () => {

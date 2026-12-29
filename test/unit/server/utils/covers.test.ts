@@ -9,9 +9,7 @@ describe("parseCovers", () => {
   });
 
   test("兼容历史纯字符串数组", () => {
-    expect(parseCovers(JSON.stringify(["/uploads/a.jpg"]))).toEqual([
-      { url: "/uploads/a.jpg", desc: "", width: null, height: null },
-    ]);
+    expect(parseCovers(JSON.stringify(["/uploads/a.jpg"]))).toEqual([{ url: "/uploads/a.jpg", desc: "", width: null, height: null }]);
   });
 
   test("兼容 cover/desc 别名与非法宽高", () => {

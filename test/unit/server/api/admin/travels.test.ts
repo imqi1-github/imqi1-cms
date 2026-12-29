@@ -7,7 +7,16 @@ import { mockSharedPrisma, sharedFake } from "#test/helpers/fake-prisma";
 
 mockSharedPrisma();
 
-interface TravelRow { id: number; name: string; desc: string | null; cover: string | null; longitude: number; latitude: number; sort: number; enabled: boolean }
+interface TravelRow {
+  id: number;
+  name: string;
+  desc: string | null;
+  cover: string | null;
+  longitude: number;
+  latitude: number;
+  sort: number;
+  enabled: boolean;
+}
 let travels: TravelRow[] = [];
 const travelCalls: string[] = [];
 
@@ -57,26 +66,49 @@ describe("admin/travels.post", () => {
   test("未登录 → 401;CSRF 缺失 → 403", async () => {
     await expect(callAdmin(postHandler, { body: validBody })).rejects.toMatchObject({ statusCode: 401 });
     const session = await loginSessionCookie();
-    await expect(callAdmin(postHandler, { cookie: session, body: validBody })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(callAdmin(postHandler, { cookie: session, body: validBody })).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 
   test("name 空/经纬度缺失/越界/sort 浮点 → 400", async () => {
     const c = await cookie();
-    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, name: "" } })).rejects.toMatchObject({ statusCode: 400, message: "名称不能为空" });
-    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, longitude: undefined } })).rejects.toMatchObject({ statusCode: 400, message: "经纬度不能为空" });
-    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, longitude: 200 } })).rejects.toMatchObject({ statusCode: 400, message: "经纬度范围不正确" });
-    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, latitude: -91 } })).rejects.toMatchObject({ statusCode: 400, message: "经纬度范围不正确" });
-    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, sort: 3.5 } })).rejects.toMatchObject({ statusCode: 400, message: "参数格式不正确" });
+    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, name: "" } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "名称不能为空",
+    });
+    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, longitude: undefined } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "经纬度不能为空",
+    });
+    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, longitude: 200 } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "经纬度范围不正确",
+    });
+    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, latitude: -91 } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "经纬度范围不正确",
+    });
+    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, sort: 3.5 } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "参数格式不正确",
+    });
   });
 
   test("desc/cover 非字符串 → 400", async () => {
     const c = await cookie();
-    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, desc: 123 } })).rejects.toMatchObject({ statusCode: 400 });
-    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, cover: true } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, desc: 123 } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    await expect(callAdmin(postHandler, { cookie: c, body: { ...validBody, cover: true } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("创建成功(默认启用);cids 写关联", async () => {
-    await expect(callAdmin(postHandler, { cookie: await cookie(), body: { ...validBody, cids: [10, 20] } })).resolves.toEqual({ success: true });
+    await expect(callAdmin(postHandler, { cookie: await cookie(), body: { ...validBody, cids: [10, 20] } })).resolves.toEqual({
+      success: true,
+    });
     expect(travels.find(t => t.name === "新地点")?.enabled).toBe(true);
     expect(travelCalls.some(c => c.startsWith("link:10,20"))).toBe(true);
   });
@@ -86,22 +118,48 @@ describe("admin/travels.post", () => {
     sharedFake.on("contenttravels", "createMany", async () => {
       throw Object.assign(new Error("P2003"), { code: "P2003" });
     });
-    await expect(callAdmin(postHandler, { cookie: await cookie(), body: { ...validBody, cids: [999] } })).rejects.toMatchObject({ statusCode: 400, message: "存在无效的文章关联" });
+    await expect(callAdmin(postHandler, { cookie: await cookie(), body: { ...validBody, cids: [999] } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "存在无效的文章关联",
+    });
   });
 });
 
 describe("admin/travels [id].put / delete", () => {
   test("PUT:404 不存在;更新成功", async () => {
     const c = await cookie();
-    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "999" }, cookie: c, body: { ...validBody } })).rejects.toMatchObject({ statusCode: 404 });
-    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { ...validBody, name: "改名地点" } })).resolves.toBeTruthy();
+    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "999" }, cookie: c, body: { ...validBody } })).rejects.toMatchObject({
+      statusCode: 404,
+    });
+    await expect(
+      callAdmin(putHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        cookie: c,
+        body: { ...validBody, name: "改名地点" },
+      }),
+    ).resolves.toBeTruthy();
     expect(travels.find(t => t.id === 1)?.name).toBe("改名地点");
   });
 
   test("DELETE:成功;404 重复删除", async () => {
     const c = await cookie();
-    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "1" }, cookie: c, headers: { "x-csrf-token": CSRF_TOKEN } })).resolves.toBeTruthy();
-    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "1" }, cookie: c, headers: { "x-csrf-token": CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(deleteHandler, {
+        method: "DELETE",
+        params: { id: "1" },
+        cookie: c,
+        headers: { "x-csrf-token": CSRF_TOKEN },
+      }),
+    ).resolves.toBeTruthy();
+    await expect(
+      callAdmin(deleteHandler, {
+        method: "DELETE",
+        params: { id: "1" },
+        cookie: c,
+        headers: { "x-csrf-token": CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 });
 
@@ -142,31 +200,71 @@ describe("admin/travels 分支补测", () => {
     restoreTravelsFakes();
     const session = await loginSessionCookie();
     const c = `${session}; ${CSRF_COOKIE}`;
-    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, body: validBody })).rejects.toMatchObject({ statusCode: 401 });
-    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "abc" }, cookie: c, body: validBody })).rejects.toMatchObject({ statusCode: 400 });
-    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "0" }, cookie: c, body: validBody })).rejects.toMatchObject({ statusCode: 400 });
-    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: session, body: validBody })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, body: validBody })).rejects.toMatchObject({
+      statusCode: 401,
+    });
+    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "abc" }, cookie: c, body: validBody })).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "0" }, cookie: c, body: validBody })).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: session, body: validBody })).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 
   test("PUT:字段校验矩阵(名称/desc/cover/经纬度/sort) → 400", async () => {
     restoreTravelsFakes();
     const c = await cookie();
-    const put = (body: Record<string, unknown>) => callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { csrfToken: CSRF_TOKEN, ...body } });
-    await expect(put({ name: 123, longitude: 1, latitude: 1 })).rejects.toMatchObject({ statusCode: 400, message: "名称不能为空" });
-    await expect(put({ name: "  ", longitude: 1, latitude: 1 })).rejects.toMatchObject({ statusCode: 400, message: "名称不能为空" });
+    const put = (body: Record<string, unknown>) =>
+      callAdmin(putHandler, {
+        method: "PUT",
+        params: { id: "1" },
+        cookie: c,
+        body: { csrfToken: CSRF_TOKEN, ...body },
+      });
+    await expect(put({ name: 123, longitude: 1, latitude: 1 })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "名称不能为空",
+    });
+    await expect(put({ name: "  ", longitude: 1, latitude: 1 })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "名称不能为空",
+    });
     await expect(put({ ...validBody, desc: 5 })).rejects.toMatchObject({ statusCode: 400, message: "简介格式错误" });
     await expect(put({ ...validBody, cover: [] })).rejects.toMatchObject({ statusCode: 400, message: "封面格式错误" });
-    await expect(put({ name: "x", csrfToken: CSRF_TOKEN })).rejects.toMatchObject({ statusCode: 400, message: "经纬度不能为空" });
-    await expect(put({ name: "x", longitude: "abc", latitude: 1 })).rejects.toMatchObject({ statusCode: 400, message: "经纬度不能为空" });
-    await expect(put({ name: "x", longitude: 200, latitude: 1 })).rejects.toMatchObject({ statusCode: 400, message: "经纬度范围不正确" });
-    await expect(put({ name: "x", longitude: 1, latitude: 99 })).rejects.toMatchObject({ statusCode: 400, message: "经纬度范围不正确" });
-    await expect(put({ ...validBody, sort: 3.5 })).rejects.toMatchObject({ statusCode: 400, message: "参数格式不正确" });
+    await expect(put({ name: "x", csrfToken: CSRF_TOKEN })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "经纬度不能为空",
+    });
+    await expect(put({ name: "x", longitude: "abc", latitude: 1 })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "经纬度不能为空",
+    });
+    await expect(put({ name: "x", longitude: 200, latitude: 1 })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "经纬度范围不正确",
+    });
+    await expect(put({ name: "x", longitude: 1, latitude: 99 })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "经纬度范围不正确",
+    });
+    await expect(put({ ...validBody, sort: 3.5 })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "参数格式不正确",
+    });
   });
 
   test("PUT:部分更新只写显式字段;cids 全量同步并去重", async () => {
     restoreTravelsFakes();
     const c = await cookie();
-    const r = (await callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { csrfToken: CSRF_TOKEN, name: "改名地点", longitude: 118, latitude: 32, cids: [7, 7, "8", 0, -1] } })) as { success: boolean };
+    const r = (await callAdmin(putHandler, {
+      method: "PUT",
+      params: { id: "1" },
+      cookie: c,
+      body: { csrfToken: CSRF_TOKEN, name: "改名地点", longitude: 118, latitude: 32, cids: [7, 7, "8", 0, -1] },
+    })) as { success: boolean };
     expect(r.success).toBe(true);
     expect(travels[0]!.name).toBe("改名地点");
     expect(travels[0]!.desc).toBeNull();
@@ -185,7 +283,12 @@ describe("admin/travels 分支补测", () => {
   test("PUT:enabled 显式传递才更新;不传则保留原值", async () => {
     restoreTravelsFakes();
     const c = await cookie();
-    await callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { ...validBody, enabled: false } });
+    await callAdmin(putHandler, {
+      method: "PUT",
+      params: { id: "1" },
+      cookie: c,
+      body: { ...validBody, enabled: false },
+    });
     expect(travels[0]!.enabled).toBe(false);
     // 不传 enabled → 保持 false(不被翻回 true)
     await callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { ...validBody } });
@@ -196,16 +299,28 @@ describe("admin/travels 分支补测", () => {
     restoreTravelsFakes();
     const c = await cookie();
 
-    sharedFake.on("travels", "update", async () => { throw Object.assign(new Error("P2025"), { code: "P2025" }); });
-    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: validBody })).rejects.toMatchObject({ statusCode: 404 });
+    sharedFake.on("travels", "update", async () => {
+      throw Object.assign(new Error("P2025"), { code: "P2025" });
+    });
+    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: validBody })).rejects.toMatchObject({
+      statusCode: 404,
+    });
 
     restoreTravelsFakes();
-    sharedFake.on("contenttravels", "createMany", async () => { throw Object.assign(new Error("P2003"), { code: "P2003" }); });
-    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { ...validBody, cids: [9] } })).rejects.toMatchObject({ statusCode: 400, message: "存在无效的文章关联" });
+    sharedFake.on("contenttravels", "createMany", async () => {
+      throw Object.assign(new Error("P2003"), { code: "P2003" });
+    });
+    await expect(
+      callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { ...validBody, cids: [9] } }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "存在无效的文章关联" });
 
     restoreTravelsFakes();
-    sharedFake.on("travels", "findUnique", async () => { throw new Error("db down"); });
-    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: validBody })).rejects.toMatchObject({ statusCode: 500 });
+    sharedFake.on("travels", "findUnique", async () => {
+      throw new Error("db down");
+    });
+    await expect(callAdmin(putHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: validBody })).rejects.toMatchObject({
+      statusCode: 500,
+    });
     restoreTravelsFakes();
   });
 
@@ -214,12 +329,24 @@ describe("admin/travels 分支补测", () => {
     const session = await loginSessionCookie();
     const c = `${session}; ${CSRF_COOKIE}`;
     const h = { "x-csrf-token": CSRF_TOKEN };
-    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "1" }, headers: h })).rejects.toMatchObject({ statusCode: 401 });
-    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "abc" }, cookie: c, headers: h })).rejects.toMatchObject({ statusCode: 400 });
-    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "1" }, cookie: session, headers: h })).rejects.toMatchObject({ statusCode: 403 });
-    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "999" }, cookie: c, headers: h })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "1" }, headers: h })).rejects.toMatchObject({
+      statusCode: 401,
+    });
+    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "abc" }, cookie: c, headers: h })).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "1" }, cookie: session, headers: h })).rejects.toMatchObject({
+      statusCode: 403,
+    });
+    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "999" }, cookie: c, headers: h })).rejects.toMatchObject({
+      statusCode: 404,
+    });
 
-    sharedFake.on("travels", "delete", async () => { throw new Error("db down"); });
-    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "1" }, cookie: c, headers: h })).rejects.toMatchObject({ statusCode: 500 });
+    sharedFake.on("travels", "delete", async () => {
+      throw new Error("db down");
+    });
+    await expect(callAdmin(deleteHandler, { method: "DELETE", params: { id: "1" }, cookie: c, headers: h })).rejects.toMatchObject({
+      statusCode: 500,
+    });
   });
 });

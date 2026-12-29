@@ -25,9 +25,7 @@ if (import.meta.server) {
 
       <h1 class="text-2xl font-semibold mb-3 text-slate-800 dark:text-slate-200">页面未找到</h1>
 
-      <p class="text-slate-500 dark:text-slate-400 mb-8">
-        您访问的页面不存在或已被删除
-      </p>
+      <p class="text-slate-500 dark:text-slate-400 mb-8">您访问的页面不存在或已被删除</p>
 
       <NuxtLink
         to="/admin"

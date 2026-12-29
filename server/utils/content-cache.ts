@@ -9,7 +9,13 @@ import {
   warnCdnNotConfigured,
 } from "#server/utils/cdn";
 import { siteConfig } from "~~/site.config";
-import { contentArticlePaths, contentListPagePaths, contentTaxonomyPaths, contentUrlPaths, PURGE_CONTENT_URL_LIMIT } from "#server/utils/content-urls";
+import {
+  contentArticlePaths,
+  contentListPagePaths,
+  contentTaxonomyPaths,
+  contentUrlPaths,
+  PURGE_CONTENT_URL_LIMIT,
+} from "#server/utils/content-urls";
 import type { ContentRow } from "#server/utils/content-urls";
 import { CONTENT_PAGE_SIZE_DEFAULT, FOOTPRINT_CACHE_KEY, LIST_EDGE_DIRECTORIES, LIST_PAGE_ROUTES } from "#shared/constants";
 import { cacheClearByPrefix, cacheDel } from "#server/utils/cache/store";
@@ -82,7 +88,7 @@ export async function invalidateContentCaches(opts: InvalidateContentCachesOptio
   });
   log.cache("invalidate", {
     scopes: opts.scopes?.join(","),
-    routes: sourceRoutes?.length ? sourceRoutes.join(",") : (opts.sourcePaths?.length ? "(精确路径)" : "(all)"),
+    routes: sourceRoutes?.length ? sourceRoutes.join(",") : opts.sourcePaths?.length ? "(精确路径)" : "(all)",
     精确列表页: opts.countOnly ? listPagePaths.join(",") : undefined,
     cleared,
   });
@@ -279,7 +285,19 @@ async function flushCdnPurge(): Promise<void> {
   if (!hasTargets || isCdnQuotaExhausted()) return;
 
   try {
-    const { urls, directories } = await resolvePurgeTargets(cids, rows, listPagePaths, paths, routes, edgeRoutes, edgePaths, edgeDirectories, countOnly, edgeRoutesGiven, scopes);
+    const { urls, directories } = await resolvePurgeTargets(
+      cids,
+      rows,
+      listPagePaths,
+      paths,
+      routes,
+      edgeRoutes,
+      edgePaths,
+      edgeDirectories,
+      countOnly,
+      edgeRoutesGiven,
+      scopes,
+    );
     if (urls.length) {
       await purgeCdnUrls(urls, "自动");
     }
@@ -350,10 +368,7 @@ async function resolvePurgeTargets(
       if (!skipRouteTargets) {
         // 按展示面挑路径：文章页（article）与显示卡片的分类/标签页（card）分开
         const paths = scopes?.length
-          ? [
-            ...(scopes.includes("article") ? contentArticlePaths(row) : []),
-            ...(scopes.includes("card") ? contentTaxonomyPaths(row) : []),
-          ]
+          ? [...(scopes.includes("article") ? contentArticlePaths(row) : []), ...(scopes.includes("card") ? contentTaxonomyPaths(row) : [])]
           : contentUrlPaths(row);
         for (const path of paths) {
           if (keep(path)) urls.add(toUrl(path));

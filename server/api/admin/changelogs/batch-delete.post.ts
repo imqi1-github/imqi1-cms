@@ -37,9 +37,7 @@ export default defineEventHandler(async event => {
   // 只有 Number.isSafeInteger(n) && n>0 才放行
   const idList = Array.from(
     new Set(
-      ids
-        .map((id: unknown) => (typeof id === "number" ? id : Number(id)))
-        .filter((n): n is number => Number.isSafeInteger(n) && n > 0),
+      ids.map((id: unknown) => (typeof id === "number" ? id : Number(id))).filter((n): n is number => Number.isSafeInteger(n) && n > 0),
     ),
   );
   if (idList.length === 0) {
@@ -57,7 +55,9 @@ export default defineEventHandler(async event => {
     });
 
     // 更新日志变更 → 立即失效更新日志页/首页 ISR 缓存（best-effort）
-    void invalidateContentCaches({ routes: CHANGELOG_CACHE_ROUTES }).catch(err => console.error("[cache] 更新日志批量删除失效缓存失败", err));
+    void invalidateContentCaches({ routes: CHANGELOG_CACHE_ROUTES }).catch(err =>
+      console.error("[cache] 更新日志批量删除失效缓存失败", err),
+    );
 
     return {
       success: true,

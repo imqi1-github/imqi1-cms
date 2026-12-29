@@ -223,7 +223,9 @@ onUnmounted(() => {
 }
 
 .markdown-body
-  :deep(p:not(.markdown-callout p):not(.markdown-card p):not(.swiper-slide-title p):not(.markdown-repo p):not(blockquote p):not(.aplayer-lrc p)) {
+  :deep(
+    p:not(.markdown-callout p):not(.markdown-card p):not(.swiper-slide-title p):not(.markdown-repo p):not(blockquote p):not(.aplayer-lrc p)
+  ) {
   text-indent: 2em;
 }
 
@@ -767,7 +769,13 @@ onUnmounted(() => {
   -webkit-overflow-scrolling: touch;
   --fade-left: 0px;
   --fade-right: 0px;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--fade-left),
+    #000 calc(100% - var(--fade-right)),
+    transparent 100%
+  );
   mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent 100%);
   transition:
     --fade-left 0s ease,
@@ -820,7 +828,7 @@ onUnmounted(() => {
 
 @media (max-width: 350px) {
   .markdown-body :deep(.markdown-table-wrap > table) {
-    max-width: calc(200% + 30rem)
+    max-width: calc(200% + 30rem);
   }
 }
 

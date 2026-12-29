@@ -1,9 +1,9 @@
-import { execSync } from 'child_process';
-import https from 'https';
+import { execSync } from "child_process";
+import https from "https";
 
 // npm registry 包信息(只声明用到的字段)
 interface NpmPackageInfo {
-  'dist-tags'?: { latest?: string };
+  "dist-tags"?: { latest?: string };
   versions?: Record<string, { releaseNotes?: string }>;
   changelog?: string;
   repository?: string | { url?: string; web?: string };
@@ -12,26 +12,28 @@ interface NpmPackageInfo {
 // 从 npm 获取包信息
 const fetchPackageInfo = (packageName: string): Promise<NpmPackageInfo> => {
   return new Promise((resolve, reject) => {
-    https.get(`https://registry.npmjs.org/${packageName}`, (res) => {
-      let data = '';
-      res.on('data', (chunk) => {
-        data += chunk;
-      });
-      res.on('end', () => {
-        try {
-          resolve(JSON.parse(data));
-        } catch (e) {
-          reject(e);
-        }
-      });
-    }).on('error', reject);
+    https
+      .get(`https://registry.npmjs.org/${packageName}`, res => {
+        let data = "";
+        res.on("data", chunk => {
+          data += chunk;
+        });
+        res.on("end", () => {
+          try {
+            resolve(JSON.parse(data));
+          } catch (e) {
+            reject(e);
+          }
+        });
+      })
+      .on("error", reject);
   });
 };
 
 // 获取 npm 过时包列表
 const getOutdatedPackages = () => {
   try {
-    const result = execSync('npm outdated --json', { encoding: 'utf8', timeout: 60000 });
+    const result = execSync("npm outdated --json", { encoding: "utf8", timeout: 60000 });
     return JSON.parse(result);
   } catch (error) {
     if (error.stdout) {
@@ -46,7 +48,7 @@ const getOutdatedPackages = () => {
 };
 
 // 解析版本号用于比较：取 major.minor.patch，并把预发布（-rc/-beta 等）单独标记
-const parseVersion = (version) => {
+const parseVersion = version => {
   const m = (version || "").match(/^(\d+)\.(\d+)\.(\d+)(?:-(.+))?/);
   if (!m) return { nums: [0, 0, 0], pre: "" };
   return { nums: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] || "" };
@@ -69,7 +71,7 @@ const main = async () => {
   const packageNames = Object.keys(outdated);
 
   if (packageNames.length === 0) {
-    console.log('\n✅ 所有包都是最新的！\n');
+    console.log("\n✅ 所有包都是最新的！\n");
     return;
   }
 
@@ -80,13 +82,13 @@ const main = async () => {
     const currentV = parseVersion(info.current);
     const latestV = parseVersion(info.latest);
 
-    let icon = '🟢';
-    if (latestV.nums[0] > currentV.nums[0]) icon = '🔴';
-    else if (isNewer(latestV, currentV)) icon = '🟡';
+    let icon = "🟢";
+    if (latestV.nums[0] > currentV.nums[0]) icon = "🔴";
+    else if (isNewer(latestV, currentV)) icon = "🟡";
 
     try {
       const pkgInfo = await fetchPackageInfo(name);
-      const latestVersion = pkgInfo['dist-tags']?.latest || info.latest;
+      const latestVersion = pkgInfo["dist-tags"]?.latest || info.latest;
       const versionInfo = pkgInfo.versions?.[latestVersion];
 
       console.log(`${icon} ${name}`);
@@ -100,17 +102,14 @@ const main = async () => {
           console.log(`   更新日志: ${pkgInfo.changelog}`);
         } else {
           // 显示仓库地址供查看
-          const repo =
-            typeof pkgInfo.repository === 'string'
-              ? pkgInfo.repository
-              : pkgInfo.repository?.url || pkgInfo.repository?.web;
+          const repo = typeof pkgInfo.repository === "string" ? pkgInfo.repository : pkgInfo.repository?.url || pkgInfo.repository?.web;
           if (repo) {
-            const cleanRepo = repo.replace(/^git\+/, '').replace(/\.git$/, '');
+            const cleanRepo = repo.replace(/^git\+/, "").replace(/\.git$/, "");
             console.log(`   查看更新: ${cleanRepo}/releases`);
           }
         }
       }
-      console.log('');
+      console.log("");
     } catch {
       console.log(`${icon} ${name}: ${info.current} → ${info.latest}\n`);
     }

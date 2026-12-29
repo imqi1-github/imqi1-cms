@@ -19,10 +19,7 @@ import { LIKES_COUNTS_MAX_CIDS } from "#shared/constants";
 export function computeLikeFingerprint(event: H3Event): string {
   const ip = getClientIp(event);
   const ua = (event.node.req.headers["user-agent"] || "").toString().slice(0, 200);
-  return createHash("sha256")
-    .update(`${ip}|${ua}`)
-    .digest("hex")
-    .slice(0, 32);
+  return createHash("sha256").update(`${ip}|${ua}`).digest("hex").slice(0, 32);
 }
 
 /**

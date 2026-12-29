@@ -1,171 +1,173 @@
 <script setup lang="ts">
 import { siteConfig } from "~~/site.config";
 
-const route = useRoute()
+const route = useRoute();
 
 // 移动端侧边栏开关状态
-const mobileSidebarOpen = ref(false)
+const mobileSidebarOpen = ref(false);
 
 // 切换移动端侧边栏
 const toggleMobileSidebar = () => {
-  mobileSidebarOpen.value = !mobileSidebarOpen.value
-}
+  mobileSidebarOpen.value = !mobileSidebarOpen.value;
+};
 
 // 关闭移动端侧边栏
 const closeMobileSidebar = () => {
-  mobileSidebarOpen.value = false
-}
+  mobileSidebarOpen.value = false;
+};
 
 // 监听路由变化，关闭移动端侧边栏
-watch(() => route.path, () => {
-  mobileSidebarOpen.value = false
-})
+watch(
+  () => route.path,
+  () => {
+    mobileSidebarOpen.value = false;
+  },
+);
 
 // 根据路由获取页面标题
 const pageTitle = computed(() => {
   // 如果路由元信息中定义了标题，优先使用
   if (route.meta.title) {
-    return route.meta.title as string
+    return route.meta.title as string;
   }
 
   // 路径到标题的映射
   const pathToTitle: Record<string, string> = {
-    '/admin': '仪表盘',
-    '/admin/contents': '文章管理',
-    '/admin/pages': '页面管理',
-    '/admin/comments': '评论管理',
-    '/admin/categories': '分类管理',
-    '/admin/tags': '标签管理',
-    '/admin/users': '账户设置',
-    '/admin/links': '友情链接',
-    '/admin/travels': '旅行地点',
-    '/admin/attachments': '附件管理',
-    '/admin/subscribes': '订阅列表',
-    '/admin/changelogs': '更新日志',
-    '/admin/settings': '系统设置',
-    '/admin/cache': '缓存管理',
-  }
+    "/admin": "仪表盘",
+    "/admin/contents": "文章管理",
+    "/admin/pages": "页面管理",
+    "/admin/comments": "评论管理",
+    "/admin/categories": "分类管理",
+    "/admin/tags": "标签管理",
+    "/admin/users": "账户设置",
+    "/admin/links": "友情链接",
+    "/admin/travels": "旅行地点",
+    "/admin/attachments": "附件管理",
+    "/admin/subscribes": "订阅列表",
+    "/admin/changelogs": "更新日志",
+    "/admin/settings": "系统设置",
+    "/admin/cache": "缓存管理",
+  };
 
   // 精确匹配
   if (pathToTitle[route.path]) {
-    return pathToTitle[route.path]
+    return pathToTitle[route.path];
   }
 
   // 对于子路由（如 /admin/contents/edit），匹配父路径
   const parentPath = Object.keys(pathToTitle)
     .sort((a, b) => b.length - a.length) // 按长度降序，优先匹配更长的路径
-    .find(path => route.path.startsWith(path + '/'))
+    .find(path => route.path.startsWith(path + "/"));
 
   if (parentPath) {
-    return pathToTitle[parentPath]
+    return pathToTitle[parentPath];
   }
 
-  return '后台管理'
-})
+  return "后台管理";
+});
 
 // 更新页面标题
 useHead({
   title: computed(() => `${pageTitle.value} - ${siteConfig.site.name}后台管理`),
-})
+});
 
 // 注意：会话验证已在 app/middleware/auth.global.ts 中处理
 // 这里不再需要重复验证，避免 hydration mismatch
 
 const navItems = [
   {
-    title: '仪表盘',
-    href: '/admin',
-    icon: 'lucide:layout-dashboard',
+    title: "仪表盘",
+    href: "/admin",
+    icon: "lucide:layout-dashboard",
   },
   {
-    title: '文章管理',
-    href: '/admin/contents',
-    icon: 'lucide:file-text',
+    title: "文章管理",
+    href: "/admin/contents",
+    icon: "lucide:file-text",
   },
   {
-    title: '页面管理',
-    href: '/admin/pages',
-    icon: 'lucide:file',
+    title: "页面管理",
+    href: "/admin/pages",
+    icon: "lucide:file",
   },
   {
-    title: '评论管理',
-    href: '/admin/comments',
-    icon: 'lucide:message-square',
+    title: "评论管理",
+    href: "/admin/comments",
+    icon: "lucide:message-square",
   },
   {
-    title: '分类管理',
-    href: '/admin/categories',
-    icon: 'lucide:folder',
+    title: "分类管理",
+    href: "/admin/categories",
+    icon: "lucide:folder",
   },
   {
-    title: '标签管理',
-    href: '/admin/tags',
-    icon: 'lucide:tag',
+    title: "标签管理",
+    href: "/admin/tags",
+    icon: "lucide:tag",
   },
   {
-    title: '账户设置',
-    href: '/admin/users',
-    icon: 'lucide:user-cog',
+    title: "账户设置",
+    href: "/admin/users",
+    icon: "lucide:user-cog",
   },
   {
-    title: '友情链接',
-    href: '/admin/links',
-    icon: 'lucide:link',
+    title: "友情链接",
+    href: "/admin/links",
+    icon: "lucide:link",
   },
   {
-    title: '旅行地点',
-    href: '/admin/travels',
-    icon: 'lucide:map-pin',
+    title: "旅行地点",
+    href: "/admin/travels",
+    icon: "lucide:map-pin",
   },
   {
-    title: '附件管理',
-    href: '/admin/attachments',
-    icon: 'lucide:paperclip',
+    title: "附件管理",
+    href: "/admin/attachments",
+    icon: "lucide:paperclip",
   },
   {
-    title: '订阅列表',
-    href: '/admin/subscribes',
-    icon: 'lucide:rss',
+    title: "订阅列表",
+    href: "/admin/subscribes",
+    icon: "lucide:rss",
   },
   {
-    title: '更新日志',
-    href: '/admin/changelogs',
-    icon: 'lucide:scroll-text',
+    title: "更新日志",
+    href: "/admin/changelogs",
+    icon: "lucide:scroll-text",
   },
   {
-    title: '系统设置',
-    href: '/admin/settings',
-    icon: 'lucide:settings',
+    title: "系统设置",
+    href: "/admin/settings",
+    icon: "lucide:settings",
   },
   {
-    title: '缓存管理',
-    href: '/admin/cache',
-    icon: 'lucide:database-zap',
+    title: "缓存管理",
+    href: "/admin/cache",
+    icon: "lucide:database-zap",
   },
-]
+];
 
 const isActive = (href: string) => {
-  if (href === '/admin') {
-    return route.path === '/admin'
+  if (href === "/admin") {
+    return route.path === "/admin";
   }
   // 精确匹配或子路由匹配（但不匹配兄弟路由）
   if (route.path === href) {
-    return true
+    return true;
   }
   // 对于有子路由的页面，检查是否以该路径开头且后面跟着 /
-  return route.path.startsWith(href + '/');
-
-}
+  return route.path.startsWith(href + "/");
+};
 
 const handleLogout = async () => {
   try {
-    await $fetch('/api/auth/logout', { method: 'POST' })
+    await $fetch("/api/auth/logout", { method: "POST" });
   } catch {
     // 忽略错误
   } finally {
-    await navigateTo('/login')
+    await navigateTo("/login");
   }
-}
+};
 </script>
 
 <template>
@@ -173,11 +175,7 @@ const handleLogout = async () => {
     <div class="flex">
       <!-- 移动端遮罩层 -->
       <Transition name="fade">
-        <div
-          v-if="mobileSidebarOpen"
-          class="fixed inset-0 z-150 bg-black/50 lg:hidden"
-          @click="closeMobileSidebar"
-        />
+        <div v-if="mobileSidebarOpen" class="fixed inset-0 z-150 bg-black/50 lg:hidden" @click="closeMobileSidebar" />
       </Transition>
 
       <!-- 侧边栏 -->
@@ -193,12 +191,7 @@ const handleLogout = async () => {
               后台管理
             </h1>
             <!-- 移动端关闭按钮 -->
-            <Button
-              variant="ghost"
-              size="icon"
-              class="lg:hidden"
-              @click="closeMobileSidebar"
-            >
+            <Button variant="ghost" size="icon" class="lg:hidden" @click="closeMobileSidebar">
               <Icon name="lucide:x" class="size-5" />
             </Button>
           </div>
@@ -233,12 +226,7 @@ const handleLogout = async () => {
         <header class="sticky top-0 z-100 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
           <div class="flex h-14 items-center gap-4 px-4 lg:px-6">
             <!-- 汉堡菜单按钮（仅移动端显示） -->
-            <Button
-              variant="ghost"
-              size="icon"
-              class="lg:hidden"
-              @click="toggleMobileSidebar"
-            >
+            <Button variant="ghost" size="icon" class="lg:hidden" @click="toggleMobileSidebar">
               <Icon name="lucide:menu" class="size-5" />
             </Button>
 
@@ -252,17 +240,12 @@ const handleLogout = async () => {
               variant="ghost"
               size="icon"
               class="mr-2"
-              @click="() => navigateTo('/', { open: { target: '_blank' } })">
+              @click="() => navigateTo('/', { open: { target: '_blank' } })"
+            >
               <Icon name="lucide:home" class="size-5" />
             </Button>
 
-            <Button
-              v-tooltip="'退出登录'"
-              aria-label="退出登录"
-              variant="ghost"
-              size="icon"
-              @click="handleLogout"
-            >
+            <Button v-tooltip="'退出登录'" aria-label="退出登录" variant="ghost" size="icon" @click="handleLogout">
               <Icon name="lucide:log-out" class="size-5" />
             </Button>
           </div>

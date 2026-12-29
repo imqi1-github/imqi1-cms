@@ -37,8 +37,8 @@ async function callDel(opts: { id?: string; headers?: Record<string, string>; co
     method: "DELETE",
     params,
     body: {},
-    cookie: opts.cookie ?? await sessionCookie(),
-    headers: { ...({ [CSRF_HEADER]: CSRF_TOKEN }), ...(opts.headers ?? {}) },
+    cookie: opts.cookie ?? (await sessionCookie()),
+    headers: { ...{ [CSRF_HEADER]: CSRF_TOKEN }, ...(opts.headers ?? {}) },
   });
 }
 
@@ -84,7 +84,7 @@ describe("admin/comments/[id].delete:业务逻辑", () => {
       if (typeof arg === "function") return await (arg as (tx: unknown) => Promise<unknown>)(sharedFake.prisma);
       return arg;
     });
-    const r = await callDel({ id: "1" }) as { success: boolean };
+    const r = (await callDel({ id: "1" })) as { success: boolean };
     expect(r.success).toBe(true);
     expect(contentUpdates).toHaveLength(1);
   });
@@ -130,7 +130,7 @@ describe("admin/comments/[id].delete:响应 shape", () => {
       if (typeof arg === "function") return await (arg as (tx: unknown) => Promise<unknown>)(sharedFake.prisma);
       return arg;
     });
-    const r = await callDel({ id: "1" }) as Record<string, unknown>;
+    const r = (await callDel({ id: "1" })) as Record<string, unknown>;
     expect(Object.keys(r).sort()).toEqual(["success"]);
   });
 });

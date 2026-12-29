@@ -23,9 +23,7 @@ export interface LoginUser {
 }
 
 /** /api/auth/login POST：成功 or 需要第二因素（pending2FA，携带 challenge 供 /api/auth/2fa/verify） */
-export type LoginResponse =
-  | { success: true; user: LoginUser }
-  | { success: false; pending2FA: true; challenge: string };
+export type LoginResponse = { success: true; user: LoginUser } | { success: false; pending2FA: true; challenge: string };
 
 /** /api/auth/login-config GET */
 export interface LoginConfigResponse {
@@ -67,4 +65,3 @@ export interface TrustedDevice {
 export interface TrustedDevicesResponse {
   devices: TrustedDevice[];
 }
-

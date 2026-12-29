@@ -98,13 +98,13 @@ export default defineNuxtPlugin(nuxtApp => {
     observer.observe(document.body, {
       subtree: true,
       attributes: true,
-      attributeFilter: ['aria-hidden'],
+      attributeFilter: ["aria-hidden"],
     });
   }
 
   // 在服务端提供指令的 SSR 支持
   if (import.meta.server) {
-    nuxtApp.vueApp.directive('tooltip', {
+    nuxtApp.vueApp.directive("tooltip", {
       getSSRProps(binding) {
         // SSR 时返回 title 属性作为降级方案
         return {

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import {computed, onMounted, onUnmounted, ref, watch} from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 
-import {siteConfig} from "~~/site.config";
-import type {LinkItem, LinkStatus, LinkFormMode} from "~/types/apis/links";
-import type {CsrfTokenResponse} from "~/types/apis/csrf";
-import type {ApiError} from "~/types/error";
+import { siteConfig } from "~~/site.config";
+import type { LinkItem, LinkStatus, LinkFormMode } from "~/types/apis/links";
+import type { CsrfTokenResponse } from "~/types/apis/csrf";
+import type { ApiError } from "~/types/error";
 import { CSRF_TOKEN_ENDPOINT } from "#shared/constants";
 
 // 导入前台通知 composable
-const { success, error: showError, } = useFrontNotification();
+const { success, error: showError } = useFrontNotification();
 
 // 使用全局站点设置
 const { siteSettings } = useSiteSettings();
@@ -18,7 +18,11 @@ const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.
 const showLinkUrlInput = computed(() => siteSettings.value?.linkAutoApprove === true);
 
 // 获取友链数据
-const { data: linksData, pending, error } = await useFetch("/api/links", {
+const {
+  data: linksData,
+  pending,
+  error,
+} = await useFetch("/api/links", {
   headers: getInternalRequestHeaders(),
 });
 // useFetch 的 data 是 shallowRef：直接改 linksData.value.data 不触发重渲染。
@@ -246,18 +250,13 @@ const filteredLinks = computed(() => {
 
   // 按首字母筛选
   if (selectedFilterLetter.value !== "全部") {
-    result = result.filter(link =>
-      link.name && link.name.charAt(0).toUpperCase() === selectedFilterLetter.value
-    );
+    result = result.filter(link => link.name && link.name.charAt(0).toUpperCase() === selectedFilterLetter.value);
   }
 
   // 按搜索关键词筛选
   if (linkSearchQuery.value.trim()) {
     const query = linkSearchQuery.value.toLowerCase();
-    result = result.filter(link =>
-      link.name?.toLowerCase().includes(query) ||
-      link.link?.toLowerCase().includes(query)
-    );
+    result = result.filter(link => link.name?.toLowerCase().includes(query) || link.link?.toLowerCase().includes(query));
   }
 
   return result;
@@ -286,12 +285,12 @@ const isRequiredFieldsFilled = computed(() => {
   if (!formData.value.link?.trim()) return false;
 
   // 申请友链且开启自动审核时，本站友链地址也是必填
-  if (formMode.value === 'apply' && showLinkUrlInput.value) {
+  if (formMode.value === "apply" && showLinkUrlInput.value) {
     if (!formData.value.blogLinkUrl?.trim()) return false;
   }
 
   // 修改友链时必须已选中要修改的友链
-  return !(formMode.value === 'edit' && !selectedLink.value);
+  return !(formMode.value === "edit" && !selectedLink.value);
 });
 
 // 选择友链
@@ -468,7 +467,8 @@ onUnmounted(() => {
         :src="publicAsset('/imgs/links-cover.png')"
         alt="封面"
         loading="lazy"
-        class="w-full aspect-video max-h-37.5 object-cover border border-gray-200 dark:border-gray-700 mb-2.5 cursor-zoom-in bg-gray-100 dark:bg-gray-800" >
+        class="w-full aspect-video max-h-37.5 object-cover border border-gray-200 dark:border-gray-700 mb-2.5 cursor-zoom-in bg-gray-100 dark:bg-gray-800"
+      />
 
       <!-- 标题 -->
       <h1 class="text-[3em] font-extrabold mb-2.5">友链</h1>
@@ -482,17 +482,16 @@ onUnmounted(() => {
             v-if="isLoggedIn && !isLoadingAuth"
             href="/admin/links"
             target="_blank"
-            class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1 mr-4">
+            class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1 mr-4"
+          >
             <Icon mode="svg" name="lucide:edit" class="size-3" />
             编辑友链
           </a>
         </ClientOnly>
-          <NuxtLink
-            href="/subscribes"
-            class="inline-flex items-center gap-0.5 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1">
-            <Icon mode="svg" name="ri:rss-line" class="size-3" />
-            也可以看看我的订阅列表
-          </NuxtLink>
+        <NuxtLink href="/subscribes" class="inline-flex items-center gap-0.5 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1">
+          <Icon mode="svg" name="ri:rss-line" class="size-3" />
+          也可以看看我的订阅列表
+        </NuxtLink>
       </div>
     </header>
 
@@ -501,13 +500,15 @@ onUnmounted(() => {
       <h2 class="sr-only">友链列表</h2>
       <div class="flex justify-between sm:items-center mb-4 max-sm:flex-col gap-3">
         <blockquote
-          class="border-l-4 border-blue-600 bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 text-[0.95em] px-4 py-3 rounded-sm">
+          class="border-l-4 border-blue-600 bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 text-[0.95em] px-4 py-3 rounded-sm"
+        >
           友链顺序不分先后，每一个都值得一看。
         </blockquote>
         <button
           :disabled="isCheckingLinks"
           class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed text-sm flex items-center gap-1.5 w-fit cursor-pointer"
-          @click="checkAllLinks">
+          @click="checkAllLinks"
+        >
           <Icon name="lucide:refresh-cw" class="size-4" />
           <span v-if="isCheckingLinks">检测中...</span>
           <span v-else>检测友链</span>
@@ -516,7 +517,7 @@ onUnmounted(() => {
 
       <!-- 加载状态 -->
       <div v-if="pending" class="py-10 text-center">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"/>
+        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
         <p class="mt-2 text-slate-500">加载中...</p>
       </div>
 
@@ -542,36 +543,43 @@ onUnmounted(() => {
           target="_blank"
           rel="noopener noreferrer"
           :aria-label="`访问友链：${link.name}${link.desc ? ' - ' + link.desc : ''}`"
-          class="group relative flex flex-col bg-white dark:bg-slate-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl no-underline overflow-hidden transition-all duration-300 ease-out">
+          class="group relative flex flex-col bg-white dark:bg-slate-800/60 border border-gray-200 dark:border-gray-700/60 rounded-2xl no-underline overflow-hidden transition-all duration-300 ease-out"
+        >
           <!-- 状态点（检测中带呼吸光环） -->
           <span
             v-if="linkStatuses[link.id]"
             class="absolute top-3 right-3 z-10 flex items-center justify-center size-2"
-            :title="linkStatuses[link.id]?.status === 'up' ? '可访问' : linkStatuses[link.id]?.status === 'down' ? '不可访问' : '检测中'">
+            :title="linkStatuses[link.id]?.status === 'up' ? '可访问' : linkStatuses[link.id]?.status === 'down' ? '不可访问' : '检测中'"
+          >
             <span
               v-if="linkStatuses[link.id]?.status === 'checking'"
               aria-hidden="true"
-              class="absolute inline-flex size-2 rounded-full bg-blue-500 opacity-60 animate-ping"/>
+              class="absolute inline-flex size-2 rounded-full bg-blue-500 opacity-60 animate-ping"
+            />
             <span
               class="relative size-2 rounded-full"
               :class="{
                 'bg-green-500': linkStatuses[link.id]?.status === 'up',
                 'bg-red-500': linkStatuses[link.id]?.status === 'down',
                 'bg-blue-500': linkStatuses[link.id]?.status === 'checking',
-              }"/>
+              }"
+            />
           </span>
 
           <!-- 头部：头像 + 名称/描述 -->
           <div class="flex items-center gap-4 p-5 pb-3">
             <!-- 头像 -->
-            <div class="size-14 rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center font-bold text-xl text-slate-500 dark:text-slate-300 shrink-0 overflow-hidden">
+            <div
+              class="size-14 rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center font-bold text-xl text-slate-500 dark:text-slate-300 shrink-0 overflow-hidden"
+            >
               <template v-if="link.avatar && !failedAvatarIds.has(link.id)">
                 <img
                   :src="link.avatar"
                   :alt="link.name"
                   class="no-img-loading w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                   loading="lazy"
-                  @error="markAvatarFailed(link.id)" >
+                  @error="markAvatarFailed(link.id)"
+                />
               </template>
               <template v-else>
                 {{ link.name.charAt(0).toUpperCase() }}
@@ -579,7 +587,9 @@ onUnmounted(() => {
             </div>
             <!-- 名称 + 描述 -->
             <div class="flex-1 min-w-0">
-              <h3 class="text-[1em] font-semibold text-gray-900 dark:text-gray-100 truncate transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
+              <h3
+                class="text-[1em] font-semibold text-gray-900 dark:text-gray-100 truncate transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400"
+              >
                 {{ link.name }}
               </h3>
               <p v-if="link.desc" class="mt-1 text-[0.8em] text-slate-500 dark:text-slate-400 line-clamp-2">
@@ -590,7 +600,9 @@ onUnmounted(() => {
 
           <!-- 底部域名条 -->
           <div class="flex items-center justify-between gap-2 px-5 py-2.5 mt-auto border-t border-gray-100 dark:border-gray-700/60">
-            <div class="flex items-center gap-1.5 min-w-0 text-[0.8em] text-slate-500 dark:text-slate-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
+            <div
+              class="flex items-center gap-1.5 min-w-0 text-[0.8em] text-slate-500 dark:text-slate-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400"
+            >
               <Icon name="ri:global-line" aria-hidden="true" class="size-3.5 shrink-0" />
               <span class="truncate">{{ formatUrl(link.link) }}</span>
             </div>
@@ -614,13 +626,12 @@ onUnmounted(() => {
           :href="org.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800/50 border border-gray-200 dark:border-gray-700 rounded-lg transition-all duration-300 group">
-          <img
-            :src="publicAsset(org.icon)"
-            :alt="org.name"
-            class="w-6 h-6 object-contain rounded-full"
-            loading="lazy" >
-          <span class="text-sm font-medium text-gray-900 dark:text-gray-100 group-hover:text-blue-600 transition-colors">{{ org.name }}</span>
+          class="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800/50 border border-gray-200 dark:border-gray-700 rounded-lg transition-all duration-300 group"
+        >
+          <img :src="publicAsset(org.icon)" :alt="org.name" class="w-6 h-6 object-contain rounded-full" loading="lazy" />
+          <span class="text-sm font-medium text-gray-900 dark:text-gray-100 group-hover:text-blue-600 transition-colors">{{
+            org.name
+          }}</span>
         </a>
       </div>
     </section>
@@ -630,20 +641,26 @@ onUnmounted(() => {
       <h2 class="text-xl font-bold mb-4">本站信息</h2>
       <div
         data-glow
-        class="bg-linear-to-br from-blue-50 to-indigo-50 dark:from-slate-800/50 dark:to-slate-900/50 border border-blue-200 dark:border-blue-800 rounded-xl p-6">
+        class="bg-linear-to-br from-blue-50 to-indigo-50 dark:from-slate-800/50 dark:to-slate-900/50 border border-blue-200 dark:border-blue-800 rounded-xl p-6"
+      >
         <div class="flex flex-col md:flex-row gap-6">
           <!-- 头像 -->
           <div class="shrink-0">
             <img
               :src="siteConfig.pages.links.profile.siteAvatar"
               :alt="siteConfig.pages.links.profile.siteName"
-              class="w-20 h-20 rounded-xl object-cover cursor-context-menu" >
+              class="w-20 h-20 rounded-xl object-cover cursor-context-menu"
+            />
           </div>
           <!-- 信息 -->
           <div class="flex-1 space-y-1">
             <div>
-              <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">{{ siteConfig.pages.links.profile.siteName }}</h3>
-              <p class="text-slate-600 dark:text-slate-400 text-sm mt-1">{{ siteConfig.pages.links.profile.siteDescription }}</p>
+              <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">
+                {{ siteConfig.pages.links.profile.siteName }}
+              </h3>
+              <p class="text-slate-600 dark:text-slate-400 text-sm mt-1">
+                {{ siteConfig.pages.links.profile.siteDescription }}
+              </p>
             </div>
             <div class="flex flex-wrap gap-4 text-sm">
               <div class="flex items-center gap-2">
@@ -653,9 +670,7 @@ onUnmounted(() => {
                 </a>
               </div>
             </div>
-            <div class="text-slate-400 dark:text-slate-500 text-xs mt-3">
-              * 名称二选一，头像右击后复制链接
-            </div>
+            <div class="text-slate-400 dark:text-slate-500 text-xs mt-3">* 名称二选一，头像右击后复制链接</div>
           </div>
         </div>
       </div>
@@ -666,21 +681,16 @@ onUnmounted(() => {
       <h2 class="text-xl font-bold mb-4">{{ formMode === "apply" ? "申请友链" : "修改友链" }}</h2>
 
       <!-- 模式切换单选按钮 -->
-      <div data-glow class="flex items-center gap-6 mb-6 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg">
+      <div
+        data-glow
+        class="flex items-center gap-6 mb-6 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg"
+      >
         <label class="flex items-center gap-2 cursor-pointer">
-          <input
-            v-model="formMode"
-            type="radio"
-            value="apply"
-            class="w-4 h-4 text-blue-600 cursor-pointer" >
+          <input v-model="formMode" type="radio" value="apply" class="w-4 h-4 text-blue-600 cursor-pointer" />
           <span class="text-sm font-medium text-gray-900 dark:text-gray-100">申请友链</span>
         </label>
         <label class="flex items-center gap-2 cursor-pointer">
-          <input
-            v-model="formMode"
-            type="radio"
-            value="edit"
-            class="w-4 h-4 text-blue-600 cursor-pointer" >
+          <input v-model="formMode" type="radio" value="edit" class="w-4 h-4 text-blue-600 cursor-pointer" />
           <span class="text-sm font-medium text-gray-900 dark:text-gray-100">修改友链</span>
         </label>
       </div>
@@ -698,11 +708,12 @@ onUnmounted(() => {
           'rounded-lg p-4 text-[0.95em] mb-6',
           showLinkUrlInput
             ? 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200'
-            : 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200'
-        ]">
+            : 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200',
+        ]"
+      >
         <p class="mb-2 flex items-center gap-0.5">
           <Icon :name="showLinkUrlInput ? 'lucide:info' : 'lucide:alert-triangle'" class="size-4 inline mr-1" />
-          <strong>{{ showLinkUrlInput ? '提示：' : '注意：' }}</strong>
+          <strong>{{ showLinkUrlInput ? "提示：" : "注意：" }}</strong>
         </p>
 
         <!-- 自动友链模式说明 -->
@@ -722,7 +733,8 @@ onUnmounted(() => {
       <div
         v-else
         data-glow
-        class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 text-blue-800 dark:text-blue-200 text-[0.95em] mb-6">
+        class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 text-blue-800 dark:text-blue-200 text-[0.95em] mb-6"
+      >
         <p class="mb-2 flex items-center gap-0.5">
           <Icon name="lucide:info" class="size-4 inline mr-1" />
           <strong>修改友链说明：</strong>
@@ -744,9 +756,11 @@ onUnmounted(() => {
           <div v-if="selectedLink" class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-semibold text-lg shrink-0 overflow-hidden">
+                <div
+                  class="w-12 h-12 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-semibold text-lg shrink-0 overflow-hidden"
+                >
                   <template v-if="selectedLink.avatar">
-                    <img :src="selectedLink.avatar" :alt="selectedLink.name" class="w-full h-full object-cover" >
+                    <img :src="selectedLink.avatar" :alt="selectedLink.name" class="w-full h-full object-cover" />
                   </template>
                   <template v-else>
                     {{ selectedLink.name?.charAt(0).toUpperCase() }}
@@ -760,7 +774,8 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="px-3 py-1.5 text-sm bg-white dark:bg-slate-800 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                @click="cancelSelection">
+                @click="cancelSelection"
+              >
                 重新选择
               </button>
             </div>
@@ -776,7 +791,8 @@ onUnmounted(() => {
                   v-model="linkSearchQuery"
                   icon="lucide:search"
                   label="搜索友链名称或链接..."
-                  :hover-border="false" />
+                  :hover-border="false"
+                />
               </div>
             </div>
 
@@ -788,9 +804,10 @@ onUnmounted(() => {
                   'px-3 py-1 text-sm rounded transition-colors cursor-pointer',
                   selectedFilterLetter === '全部'
                     ? 'bg-blue-600 text-white'
-                    : 'bg-slate-200 dark:bg-slate-700 text-gray-900 dark:text-gray-100 hover:bg-slate-300 dark:hover:bg-slate-600'
+                    : 'bg-slate-200 dark:bg-slate-700 text-gray-900 dark:text-gray-100 hover:bg-slate-300 dark:hover:bg-slate-600',
                 ]"
-                @click="selectedFilterLetter = '全部'">
+                @click="selectedFilterLetter = '全部'"
+              >
                 全部
               </button>
               <button
@@ -801,23 +818,29 @@ onUnmounted(() => {
                   'px-3 py-1 text-sm rounded transition-colors cursor-pointer',
                   selectedFilterLetter === letter
                     ? 'bg-blue-600 text-white'
-                    : 'bg-slate-200 dark:bg-slate-700 text-gray-900 dark:text-gray-100 hover:bg-slate-300 dark:hover:bg-slate-600'
+                    : 'bg-slate-200 dark:bg-slate-700 text-gray-900 dark:text-gray-100 hover:bg-slate-300 dark:hover:bg-slate-600',
                 ]"
-                @click="selectedFilterLetter = letter">
+                @click="selectedFilterLetter = letter"
+              >
                 {{ letter }}
               </button>
             </div>
 
             <!-- 友链列表 -->
-            <div class="max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg divide-y divide-gray-200 dark:divide-gray-700">
+            <div
+              class="max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg divide-y divide-gray-200 dark:divide-gray-700"
+            >
               <div
                 v-for="link in filteredLinks"
                 :key="link.id"
                 class="flex items-center gap-3 p-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-                @click="selectLink(link)">
-                <div class="w-10 h-10 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-semibold shrink-0 overflow-hidden">
+                @click="selectLink(link)"
+              >
+                <div
+                  class="w-10 h-10 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-semibold shrink-0 overflow-hidden"
+                >
                   <template v-if="link.avatar">
-                    <img :src="link.avatar" :alt="link.name" class="w-full h-full object-cover" >
+                    <img :src="link.avatar" :alt="link.name" class="w-full h-full object-cover" />
                   </template>
                   <template v-else>
                     {{ link.name?.charAt(0).toUpperCase() }}
@@ -848,7 +871,8 @@ onUnmounted(() => {
                 v-model="formData.name"
                 icon="lucide:user"
                 :label="formMode === 'edit' ? '新名称 *' : '名称 *'"
-                :hover-border="false" />
+                :hover-border="false"
+              />
             </div>
             <div data-glow="field" class="rounded">
               <FloatingInput
@@ -856,26 +880,17 @@ onUnmounted(() => {
                 v-model="formData.link"
                 icon="lucide:link"
                 :label="formMode === 'edit' ? '新链接 *' : '链接 *'"
-                :hover-border="false" />
+                :hover-border="false"
+              />
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div data-glow="field" class="rounded">
-              <FloatingInput
-                id="link-sort"
-                v-model="formData.sort"
-                icon="lucide:tag"
-                label="描述 / 简介"
-                :hover-border="false" />
+              <FloatingInput id="link-sort" v-model="formData.sort" icon="lucide:tag" label="描述 / 简介" :hover-border="false" />
             </div>
             <div data-glow="field" class="rounded">
-              <FloatingInput
-                id="link-avatar"
-                v-model="formData.avatar"
-                icon="lucide:image"
-                label="头像"
-                :hover-border="false" />
+              <FloatingInput id="link-avatar" v-model="formData.avatar" icon="lucide:image" label="头像" :hover-border="false" />
             </div>
           </div>
 
@@ -886,14 +901,16 @@ onUnmounted(() => {
               v-model="formData.blogLinkUrl"
               icon="lucide:external-link"
               label="能看到友情链接的地址 *"
-              :hover-border="false" />
+              :hover-border="false"
+            />
           </div>
         </div>
 
         <button
           type="submit"
           :disabled="submitting || !isRequiredFieldsFilled"
-          class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+          class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        >
           <span v-if="submitting">{{ formMode === "apply" ? "提交中..." : "修改中..." }}</span>
           <span v-else-if="formMode === 'edit' && !selectedLink">请先选择要修改的链接</span>
           <span v-else>{{ formMode === "apply" ? (showForceSubmit ? "重试" : "申请友链") : "提交修改" }}</span>
@@ -904,7 +921,8 @@ onUnmounted(() => {
           v-if="showForceSubmit && formMode === 'apply' && !submitting"
           type="button"
           class="ml-2 px-4 py-2 bg-amber-600 text-white rounded hover:bg-amber-700 transition-colors"
-          @click="() => handleSubmit(true)">
+          @click="() => handleSubmit(true)"
+        >
           仍然提交
         </button>
       </form>

@@ -79,7 +79,7 @@ describe("feed.get(集成:prisma 假件 → RSS 管线)", () => {
   });
 
   test("channel 头来自 DB 设置,XML 骨架完整", () => {
-    expect(xml).toContain("<rss version=\"2.0\"");
+    expect(xml).toContain('<rss version="2.0"');
     expect(xml).toContain("<![CDATA[测试站]]>");
     expect(xml).toContain(`<link>${SITE_URL}</link>`);
     expect(xml).toContain("zh-CN");
@@ -100,11 +100,11 @@ describe("feed.get(集成:prisma 假件 → RSS 管线)", () => {
   });
 
   test("图片封面出 media:content(含宽高与 title),视频封面不出", () => {
-    expect(xml).toContain("media:content url=\"/uploads/a.jpg\"");
-    expect(xml).toContain("type=\"image/jpeg\"");
-    expect(xml).toContain("width=\"100\"");
-    expect(xml).toContain("title=\"封面一\"");
-    expect(xml).not.toContain("media:content url=\"/uploads/v.mp4\"");
+    expect(xml).toContain('media:content url="/uploads/a.jpg"');
+    expect(xml).toContain('type="image/jpeg"');
+    expect(xml).toContain('width="100"');
+    expect(xml).toContain('title="封面一"');
+    expect(xml).not.toContain('media:content url="/uploads/v.mp4"');
   });
 
   test("无关联分类回落 default slug", () => {

@@ -30,7 +30,7 @@ describe("renderMarkdown:链接安全与域名图标", () => {
   test("GitHub 链接插入 --github 图标 span,链接本体不加 class", async () => {
     const html = await renderMarkdown("[repo](https://github.com/user/repo)");
     expect(html).toContain('<span class="markdown-link-icon markdown-link-icon--github" aria-hidden="true"></span>');
-    expect(html).not.toContain('<a class=');
+    expect(html).not.toContain("<a class=");
   });
 
   test("子域名命中优先于父域名:mp.weixin.qq.com 得 wechat 而非 tencent", async () => {
@@ -47,7 +47,7 @@ describe("renderMarkdown:链接安全与域名图标", () => {
 
 describe("renderMarkdown:图片", () => {
   test("普通图片包装 figure + figcaption + 灯箱契约", async () => {
-    const html = await renderMarkdown('![风景照](/imgs/a.webp)');
+    const html = await renderMarkdown("![风景照](/imgs/a.webp)");
     expect(html).toContain('<figure class="markdown-figure">');
     expect(html).toContain("figcaption");
     expect(html).toContain("风景照</figcaption>");
@@ -76,7 +76,7 @@ describe("renderMarkdown:代码块", () => {
 
   test("未知语言退化为纯文本 pre 且内容被转义", async () => {
     const html = await renderMarkdown("```nojs\n<b>&x</b>\n```");
-    expect(html).toContain("<pre class=\"shiki");
+    expect(html).toContain('<pre class="shiki');
     expect(html).not.toContain("<b>");
   });
 });
@@ -225,7 +225,7 @@ describe("renderMarkdown:代码块 parseFenceInfo 边界", () => {
 
   test("info 仅空白(无语言):走 renderPlainCode,不抛", async () => {
     const html = await renderMarkdown("```\nplain\n```");
-    expect(html).toContain("<pre class=\"shiki");
+    expect(html).toContain('<pre class="shiki');
   });
 });
 

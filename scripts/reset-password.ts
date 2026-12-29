@@ -43,8 +43,8 @@ const rl = readline.createInterface({
 
 // 封装 readline 为 Promise
 function question(query: string): Promise<string> {
-  return new Promise((resolve) => {
-    rl.question(query, (answer) => {
+  return new Promise(resolve => {
+    rl.question(query, answer => {
       resolve(answer);
     });
   });
@@ -115,7 +115,6 @@ async function main() {
     console.log(`用户名: ${user.name}`);
     console.log(`新密码: ${newPassword}`);
     console.log("\n提示: 所有已登录的设备都需要重新登录\n");
-
   } catch (error) {
     console.error("\n❌ 发生错误:", error);
   } finally {

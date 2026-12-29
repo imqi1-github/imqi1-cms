@@ -6,12 +6,7 @@ import { prisma } from "#server/utils/prisma";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { verifyCaptcha } from "#server/utils/captcha";
 import { log } from "#server/utils/log";
-import {
-  checkLoginRateLimit,
-  recordLoginFailure,
-  resetLoginAttempts,
-  hasRecentFailures,
-} from "#server/utils/login-rate-limit";
+import { checkLoginRateLimit, recordLoginFailure, resetLoginAttempts, hasRecentFailures } from "#server/utils/login-rate-limit";
 import { makeLoginChallenge, TRUSTED_DEVICE_COOKIE } from "#server/utils/security-token";
 import { verifyTrustedDevice } from "#server/utils/trusted-device";
 
@@ -137,7 +132,7 @@ export default defineEventHandler(async event => {
     // 已启用 2FA：若「信任此设备」cookie 有效，则免第二因素直接放行；否则下发一次性 challenge
     if (user.totp_enabled) {
       const trusted = getCookie(event, TRUSTED_DEVICE_COOKIE);
-      if (trusted && await verifyTrustedDevice(trusted, user.uid)) {
+      if (trusted && (await verifyTrustedDevice(trusted, user.uid))) {
         await setSession(event, userSafe!);
         log.auth("登录成功", { 用户: user.name, IP: ip, 方式: "2FA-信任设备" });
         return { success: true, user: userSafe! };

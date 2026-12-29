@@ -86,7 +86,7 @@ export async function clearSourceCache(opts: ClearSourceCacheOptions = {}): Prom
   // routes 与精确路径都没给 = 全站失效
   const clearAll = routeFrags === null && !pathFrags && !exactSuffixes;
 
-  const targets = keys.filter((key) => {
+  const targets = keys.filter(key => {
     const frag = keyFrag(key);
     // 接口缓存与搜索页缓存都是数据库的派生视图，写库后一并失效（边缘回源不能拿到旧 JSON / 旧结果）
     if (frag.startsWith("api") || frag.startsWith("search")) return true;

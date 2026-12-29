@@ -280,12 +280,7 @@ export class InspiraShaderToy {
       this.renderer.setSize(width, height);
 
       // Update viewport
-      this.renderer.gl.viewport(
-        0,
-        0,
-        width * window.devicePixelRatio,
-        height * window.devicePixelRatio,
-      );
+      this.renderer.gl.viewport(0, 0, width * window.devicePixelRatio, height * window.devicePixelRatio);
 
       // Update resolution uniform if program exists
       if (this.program) {
@@ -384,12 +379,7 @@ export class InspiraShaderToy {
       this.program.uniforms.iTimeDelta.value = iTimeDelta;
       this.program.uniforms.iFrameRate.value = this.targetFPS;
       this.program.uniforms.iFrame.value = this.iFrame;
-      this.program.uniforms.iMouse.value = [
-        this.iMouse.x,
-        this.iMouse.y,
-        this.iMouse.clickX,
-        this.iMouse.clickY,
-      ];
+      this.program.uniforms.iMouse.value = [this.iMouse.x, this.iMouse.y, this.iMouse.clickX, this.iMouse.clickY];
       this.program.uniforms.iDate.value = iDate;
       this.program.uniforms.iHSV.value = [this.hsv.hue, this.hsv.saturation, this.hsv.brightness];
       this.program.uniforms.iSpeed.value = this._speed;

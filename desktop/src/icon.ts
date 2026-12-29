@@ -42,16 +42,7 @@ function withBadge(base: NativeImage, state: OwnerState): NativeImage {
   fillCircle(pixels, width, height, cx, cy, radius, color[0], color[1], color[2]);
   if (slash) {
     const offset = radius * 0.55;
-    drawLine(
-      pixels,
-      width,
-      height,
-      cx - offset,
-      cy - offset,
-      cx + offset,
-      cy + offset,
-      Math.max(1.4, width * 0.06),
-    );
+    drawLine(pixels, width, height, cx - offset, cy - offset, cx + offset, cy + offset, Math.max(1.4, width * 0.06));
   }
   return nativeImage.createFromBitmap(pixels, { width, height });
 }
@@ -82,16 +73,7 @@ function fillCircle(
 }
 
 /** 绘制抗锯齿白色斜杠（禁止符号） */
-function drawLine(
-  pixels: Buffer,
-  width: number,
-  height: number,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  thickness: number,
-): void {
+function drawLine(pixels: Buffer, width: number, height: number, x1: number, y1: number, x2: number, y2: number, thickness: number): void {
   const minX = Math.max(0, Math.floor(Math.min(x1, x2) - thickness));
   const maxX = Math.min(width - 1, Math.ceil(Math.max(x1, x2) + thickness));
   const minY = Math.max(0, Math.floor(Math.min(y1, y2) - thickness));
@@ -113,16 +95,7 @@ function distanceToSegment(px: number, py: number, x1: number, y1: number, x2: n
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
-function blendPixel(
-  pixels: Buffer,
-  width: number,
-  x: number,
-  y: number,
-  r: number,
-  g: number,
-  b: number,
-  coverage: number,
-): void {
+function blendPixel(pixels: Buffer, width: number, x: number, y: number, r: number, g: number, b: number, coverage: number): void {
   const index = (y * width + x) * 4;
   const srcAlpha = Math.min(1, Math.max(0, coverage));
   const dstAlpha = pixels[index + 3] / 255;

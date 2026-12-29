@@ -2,15 +2,7 @@
 // TTL 语义与 Redis 对齐：-1 = 无 TTL，-2 = 键不存在。
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import {
-  memoryClear,
-  memoryDel,
-  memoryExpire,
-  memoryGet,
-  memoryIncr,
-  memorySetex,
-  memoryTtl,
-} from "#server/utils/cache/memory-store";
+import { memoryClear, memoryDel, memoryExpire, memoryGet, memoryIncr, memorySetex, memoryTtl } from "#server/utils/cache/memory-store";
 
 beforeEach(async () => {
   await memoryClear();

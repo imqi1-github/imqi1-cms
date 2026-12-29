@@ -14,7 +14,12 @@ mock.module("nodemailer", () => ({
   default: {
     createTransport: (cfg: Record<string, unknown>) => {
       transportConfigs.push(cfg);
-      return { sendMail: async (opts: Record<string, unknown>) => { sentMails.push(opts); return sendMailImpl(); } };
+      return {
+        sendMail: async (opts: Record<string, unknown>) => {
+          sentMails.push(opts);
+          return sendMailImpl();
+        },
+      };
     },
   },
 }));
@@ -56,7 +61,7 @@ describe("mail/sendMail", () => {
     expect(await sendMail({ to: "a@b.c", subject: "标题", text: "正文" })).toBe(true);
     expect(transportConfigs[0]).toMatchObject({ host: "smtp.example.com", port: 465, secure: true });
     expect(sentMails[0]).toMatchObject({
-      from: "\"测试站\" <noreply@example.com>",
+      from: '"测试站" <noreply@example.com>',
       to: "a@b.c",
       subject: "标题",
     });
@@ -67,7 +72,7 @@ describe("mail/sendMail", () => {
     settingsMap.set("smtpAddress", "");
     await sendMail({ to: "a@b.c", subject: "s", text: "t" });
     expect(transportConfigs[0]).toMatchObject({ secure: false });
-    expect(sentMails[0]!.from).toBe("\"测试站\" <bot@example.com>");
+    expect(sentMails[0]!.from).toBe('"测试站" <bot@example.com>');
   });
 
   test("未配置 smtpHost → 无法创建传输器,返回 false", async () => {

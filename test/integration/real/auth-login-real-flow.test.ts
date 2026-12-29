@@ -47,7 +47,9 @@ function loginEvent(opts: { body?: Record<string, unknown>; cookie?: string; pee
         appendHeader(name: string, value: unknown) {
           if (String(name).toLowerCase() === "set-cookie") setCookies.push(String(value));
         },
-        getHeader() { return undefined; },
+        getHeader() {
+          return undefined;
+        },
         getHeaders: () => headers,
         removeHeader() {},
       },
@@ -99,12 +101,19 @@ describe("server/api/auth/login.post 真实 DB 端到端", () => {
   test("限流:同 IP 6 次失败 → 第 6 次 429(5 次错 + 1 次触发限流)", async () => {
     // 不同用户名/密码走同 IP,触发限流
     for (let i = 0; i < 5; i++) {
-      const { event } = loginEvent({ body: { username: "admin", password: `wrong${i}`, captcha: "any" }, peer: "10.30.1.4" });
+      const { event } = loginEvent({
+        body: { username: "admin", password: `wrong${i}`, captcha: "any" },
+        peer: "10.30.1.4",
+      });
       await loginHandler(event).catch(() => null);
     }
     // 第 6 次应被限流(captcha 字段在已通过之前触发,但限流检查先于 captcha)
     const { event } = loginEvent({ body: { username: "admin", password: "wrong", captcha: "any" }, peer: "10.30.1.4" });
-    const err = await loginHandler(event).catch((e: unknown) => e) as { statusCode?: number; statusMessage?: string; message?: string };
+    const err = (await loginHandler(event).catch((e: unknown) => e)) as {
+      statusCode?: number;
+      statusMessage?: string;
+      message?: string;
+    };
     expect(err.statusCode).toBe(429);
     expect(err.statusMessage || err.message).toMatch(/Too many|尝试|限流|频率/);
   });
@@ -123,7 +132,11 @@ describe("server/api/auth/login.post 真实 DB 端到端", () => {
       await loginHandler(event).catch(() => null);
     }
     const { event } = loginEvent({ body: { username: "admin", password: "test1234" }, peer: "10.30.99.1" });
-    const err = await loginHandler(event).catch((e: unknown) => e) as { statusCode?: number; message?: string; data?: unknown };
+    const err = (await loginHandler(event).catch((e: unknown) => e)) as {
+      statusCode?: number;
+      message?: string;
+      data?: unknown;
+    };
     // 调试:可能 captcha 要求被触发,登录前需要验证码 → 400
     expect([400, 429]).toContain(err.statusCode!);
     if (err.statusCode === 429) {

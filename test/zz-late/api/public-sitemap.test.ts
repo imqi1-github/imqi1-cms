@@ -12,7 +12,9 @@ describe("sitemap.get(站点地图导航)", () => {
     sharedFake.on("contents", "findMany", async () => []);
     sharedFake.on("metas", "findMany", async () => []);
     sharedFake.on("contentrelations", "findMany", async () => []);
-    const r = await callAdmin(handler, { method: "GET", url: "/api/sitemap" }) as { data: { pages: unknown[]; categories: Array<{ contents: unknown[] }> } };
+    const r = (await callAdmin(handler, { method: "GET", url: "/api/sitemap" })) as {
+      data: { pages: unknown[]; categories: Array<{ contents: unknown[] }> };
+    };
     expect(r.data.pages).toEqual([]);
     expect(r.data.categories).toEqual([]);
   });
@@ -31,7 +33,12 @@ describe("sitemap.get(站点地图导航)", () => {
       { mid: 1, content: { cid: 101, title: "a2", slug: "a2", create_time: new Date() } },
       { mid: 2, content: { cid: 200, title: "b1", slug: "b1", create_time: new Date() } },
     ]);
-    const r = await callAdmin(handler, { method: "GET", url: "/api/sitemap" }) as { data: { pages: Array<{ slug: string }>; categories: Array<{ name: string; slug: string; contents: Array<{ slug: string }> }> } };
+    const r = (await callAdmin(handler, { method: "GET", url: "/api/sitemap" })) as {
+      data: {
+        pages: Array<{ slug: string }>;
+        categories: Array<{ name: string; slug: string; contents: Array<{ slug: string }> }>;
+      };
+    };
     expect(r.data.pages).toHaveLength(2);
     expect(r.data.pages[0]!.slug).toBe("about");
     expect(r.data.categories).toHaveLength(2);
@@ -49,7 +56,9 @@ describe("sitemap.get(站点地图导航)", () => {
       content: { cid: 100 + i, title: `a${i}`, slug: `a${i}`, create_time: new Date() },
     }));
     sharedFake.on("contentrelations", "findMany", async () => relations);
-    const r = await callAdmin(handler, { method: "GET", url: "/api/sitemap" }) as { data: { categories: Array<{ contents: unknown[] }> } };
+    const r = (await callAdmin(handler, { method: "GET", url: "/api/sitemap" })) as {
+      data: { categories: Array<{ contents: unknown[] }> };
+    };
     expect(r.data.categories[0]!.contents).toHaveLength(5);
   });
 });

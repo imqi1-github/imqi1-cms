@@ -29,10 +29,7 @@ export default defineEventHandler(async () => {
         // 排除未审核的修改请求（与主站 links.get 保持一致）。
         where: {
           enabled: true,
-          OR: [
-            { isModification: false },
-            { isModification: true, modificationStatus: "approved" },
-          ],
+          OR: [{ isModification: false }, { isModification: true, modificationStatus: "approved" }],
         },
         select: { id: true, name: true, link: true, avatar: true },
       }),

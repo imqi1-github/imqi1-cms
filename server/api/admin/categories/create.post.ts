@@ -30,19 +30,19 @@ export default defineEventHandler(async event => {
   }
 
   // 读入字段类型收窄：非字符串直接 .trim() 会抛 TypeError（name/slug/desc）
-  if (typeof name !== 'string') {
+  if (typeof name !== "string") {
     throw createError({
       statusCode: 400,
       message: "分类名称格式错误",
     });
   }
-  if (slug !== undefined && typeof slug !== 'string') {
+  if (slug !== undefined && typeof slug !== "string") {
     throw createError({
       statusCode: 400,
       message: "分类标识格式错误",
     });
   }
-  if (desc !== undefined && typeof desc !== 'string') {
+  if (desc !== undefined && typeof desc !== "string") {
     throw createError({
       statusCode: 400,
       message: "分类描述格式错误",
@@ -61,7 +61,6 @@ export default defineEventHandler(async event => {
   validateMetaData({ name, slug, desc });
 
   try {
-
     // 检查分类名称是否已存在
     const existingByName = await prisma.metas.findFirst({
       where: {
@@ -106,16 +105,16 @@ export default defineEventHandler(async event => {
 
     // 新建分类不影响已有文章页，只刷分类页本身，避免目录刷新
     const contentPaths = category.slug ? [`/category/${encodeURIComponent(category.slug)}`] : [];
-    void invalidateContentCaches({ routes: CATEGORY_CACHE_ROUTES, contentPaths }).catch(err => console.error("[cache] 分类创建失效缓存失败", err));
+    void invalidateContentCaches({ routes: CATEGORY_CACHE_ROUTES, contentPaths }).catch(err =>
+      console.error("[cache] 分类创建失效缓存失败", err),
+    );
 
     await logAdminAudit({
-
       actor: { uid: user.uid, name: user.name },
 
       action: "category.create",
 
       target: { type: "category", id: category.mid },
-
     });
 
     return {
@@ -129,13 +128,13 @@ export default defineEventHandler(async event => {
     };
   } catch (error) {
     // 先重抛带 statusCode 的错误（400/403/401），再对真正的意外错误 console.error
-    if (error instanceof Error && 'statusCode' in error) {
+    if (error instanceof Error && "statusCode" in error) {
       throw error;
     }
     console.error(error);
 
     // 处理 Prisma 唯一约束冲突
-    if (error instanceof Error && 'code' in error && error.code === 'P2002') {
+    if (error instanceof Error && "code" in error && error.code === "P2002") {
       throw createError({
         statusCode: 400,
         message: "分类名称或标识已存在",

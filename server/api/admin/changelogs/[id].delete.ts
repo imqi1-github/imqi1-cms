@@ -2,7 +2,7 @@ import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
-import { CSRF_HEADER, CHANGELOG_CACHE_ROUTES  } from "#shared/constants";
+import { CSRF_HEADER, CHANGELOG_CACHE_ROUTES } from "#shared/constants";
 
 export default defineEventHandler(async event => {
   // 验证用户登录
@@ -15,18 +15,18 @@ export default defineEventHandler(async event => {
     });
   }
 
-  const id = getRouterParam(event, 'id');
+  const id = getRouterParam(event, "id");
   if (!id) {
     throw createError({
       statusCode: 400,
-      message: '缺少日志 ID',
+      message: "缺少日志 ID",
     });
   }
   const logId = Number(id);
   if (!Number.isInteger(logId) || logId <= 0) {
     throw createError({
       statusCode: 400,
-      message: '无效的日志 ID',
+      message: "无效的日志 ID",
     });
   }
 
@@ -50,7 +50,7 @@ export default defineEventHandler(async event => {
     console.error(error);
     throw createError({
       statusCode: 500,
-      message: '删除更新日志失败',
+      message: "删除更新日志失败",
     });
   }
 });

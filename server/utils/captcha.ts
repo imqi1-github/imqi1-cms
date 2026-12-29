@@ -57,10 +57,7 @@ function getCaptchaFontPaths(): string[] {
   } catch {
     // import.meta.url 不可用时仅用相对路径
   }
-  paths.push(
-    join(process.cwd(), "server", "runtime-assets", "DejaVuSans.ttf"),
-    "server/runtime-assets/DejaVuSans.ttf",
-  );
+  paths.push(join(process.cwd(), "server", "runtime-assets", "DejaVuSans.ttf"), "server/runtime-assets/DejaVuSans.ttf");
   return paths;
 }
 let wasmReady: Promise<void> | null = null;
@@ -225,12 +222,14 @@ async function rasterizePng(svg: string): Promise<Buffer> {
   await ensureWasmReady();
 
   const font = getCaptchaFont();
-  return Buffer.from(await svg2png(svg, {
-    ...(font ? { fonts: [font] } : {}),
-    defaultFontFamily: {
-      monospaceFamily: "DejaVu Sans",
-    },
-  }));
+  return Buffer.from(
+    await svg2png(svg, {
+      ...(font ? { fonts: [font] } : {}),
+      defaultFontFamily: {
+        monospaceFamily: "DejaVu Sans",
+      },
+    }),
+  );
 }
 
 /** 清理过期项，防止内存无限增长 */

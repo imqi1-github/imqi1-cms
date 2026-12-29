@@ -16,8 +16,8 @@ describe("MailEmojiRenderer(真实 emojis.json)", () => {
     const r = new MailEmojiRenderer();
     const html = r.renderContent("看这个 :[heo-3d眼镜] 好看");
     expect(html).toContain('src="cid:');
-    expect(html).toContain(String.fromCharCode(97,108,116,61,34) + "3d眼镜" + String.fromCharCode(34));
-    expect(html).toContain("style=\"display:inline-block");
+    expect(html).toContain(String.fromCharCode(97, 108, 116, 61, 34) + "3d眼镜" + String.fromCharCode(34));
+    expect(html).toContain('style="display:inline-block');
   });
 
   test("同一实例共享 cid 编号与附件表;未知占位符原样保留", () => {

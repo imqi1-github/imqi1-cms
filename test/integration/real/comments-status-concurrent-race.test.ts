@@ -37,9 +37,15 @@ describe("comments/[id].patch 并发竞态(真实 PG)", () => {
     // seed:文章 + 1 条待审评论(status=0)
     const post = await db.contents.create({
       data: {
-        title: "并发测试", slug: `concurrent-${Date.now()}`,
-        content: "x", status: 1, type: 0, comment_num: 0, uid: 1,
-        update_time: now, create_time: now,
+        title: "并发测试",
+        slug: `concurrent-${Date.now()}`,
+        content: "x",
+        status: 1,
+        type: 0,
+        comment_num: 0,
+        uid: 1,
+        update_time: now,
+        create_time: now,
       },
     });
     const com = await db.comments.create({
@@ -48,13 +54,17 @@ describe("comments/[id].patch 并发竞态(真实 PG)", () => {
     const cookie = await loginDbCookie();
     // 两个并发 PATCH 都把 status 0→1
     const patch1 = callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      cookie, params: { id: String(com.coid) },
+      method: "PATCH",
+      url: `/api/admin/comments/${com.coid}`,
+      cookie,
+      params: { id: String(com.coid) },
       body: { csrfToken: CSRF_TOKEN, status: 1 },
     });
     const patch2 = callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      cookie, params: { id: String(com.coid) },
+      method: "PATCH",
+      url: `/api/admin/comments/${com.coid}`,
+      cookie,
+      params: { id: String(com.coid) },
       body: { csrfToken: CSRF_TOKEN, status: 1 },
     });
     const [r1, r2] = await Promise.all([patch1, patch2]);
@@ -72,9 +82,15 @@ describe("comments/[id].patch 并发竞态(真实 PG)", () => {
     const now = new Date();
     const post = await db.contents.create({
       data: {
-        title: "并发测试-", slug: `dup-${Date.now()}`,
-        content: "x", status: 1, type: 0, comment_num: 0, uid: 1,
-        update_time: now, create_time: now,
+        title: "并发测试-",
+        slug: `dup-${Date.now()}`,
+        content: "x",
+        status: 1,
+        type: 0,
+        comment_num: 0,
+        uid: 1,
+        update_time: now,
+        create_time: now,
       },
     });
     const com = await db.comments.create({
@@ -82,13 +98,17 @@ describe("comments/[id].patch 并发竞态(真实 PG)", () => {
     });
     const cookie = await loginDbCookie();
     const patch1 = callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      cookie, params: { id: String(com.coid) },
+      method: "PATCH",
+      url: `/api/admin/comments/${com.coid}`,
+      cookie,
+      params: { id: String(com.coid) },
       body: { csrfToken: CSRF_TOKEN, status: 0 },
     });
     const patch2 = callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      cookie, params: { id: String(com.coid) },
+      method: "PATCH",
+      url: `/api/admin/comments/${com.coid}`,
+      cookie,
+      params: { id: String(com.coid) },
       body: { csrfToken: CSRF_TOKEN, status: 0 },
     });
     await Promise.all([patch1, patch2]);
@@ -101,9 +121,15 @@ describe("comments/[id].patch 并发竞态(真实 PG)", () => {
     const now = new Date();
     const post = await db.contents.create({
       data: {
-        title: "并发混合", slug: `mix-${Date.now()}`,
-        content: "x", status: 1, type: 0, comment_num: 0, uid: 1,
-        update_time: now, create_time: now,
+        title: "并发混合",
+        slug: `mix-${Date.now()}`,
+        content: "x",
+        status: 1,
+        type: 0,
+        comment_num: 0,
+        uid: 1,
+        update_time: now,
+        create_time: now,
       },
     });
     // seed 两条评论,分别 0 和 1
@@ -113,13 +139,17 @@ describe("comments/[id].patch 并发竞态(真实 PG)", () => {
     // c0 → 1(+1),c1 → 0(-1) 净变动 0
     const ops = [
       callDbAdmin(handler, {
-        method: "PATCH", url: `/api/admin/comments/${c0.coid}`,
-        cookie, params: { id: String(c0.coid) },
+        method: "PATCH",
+        url: `/api/admin/comments/${c0.coid}`,
+        cookie,
+        params: { id: String(c0.coid) },
         body: { csrfToken: CSRF_TOKEN, status: 1 },
       }),
       callDbAdmin(handler, {
-        method: "PATCH", url: `/api/admin/comments/${c1.coid}`,
-        cookie, params: { id: String(c1.coid) },
+        method: "PATCH",
+        url: `/api/admin/comments/${c1.coid}`,
+        cookie,
+        params: { id: String(c1.coid) },
         body: { csrfToken: CSRF_TOKEN, status: 0 },
       }),
     ];
@@ -133,9 +163,15 @@ describe("comments/[id].patch 并发竞态(真实 PG)", () => {
     const now = new Date();
     const post = await db.contents.create({
       data: {
-        title: "并发3", slug: `conc3-${Date.now()}`,
-        content: "x", status: 1, type: 0, comment_num: 0, uid: 1,
-        update_time: now, create_time: now,
+        title: "并发3",
+        slug: `conc3-${Date.now()}`,
+        content: "x",
+        status: 1,
+        type: 0,
+        comment_num: 0,
+        uid: 1,
+        update_time: now,
+        create_time: now,
       },
     });
     const com = await db.comments.create({
@@ -144,10 +180,12 @@ describe("comments/[id].patch 并发竞态(真实 PG)", () => {
     const cookie = await loginDbCookie();
     const ops = Array.from({ length: 3 }, () =>
       callDbAdmin(handler, {
-        method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-        cookie, params: { id: String(com.coid) },
+        method: "PATCH",
+        url: `/api/admin/comments/${com.coid}`,
+        cookie,
+        params: { id: String(com.coid) },
         body: { csrfToken: CSRF_TOKEN, status: 1 },
-      })
+      }),
     );
     await Promise.all(ops);
     const after = await db.contents.findUnique({ where: { cid: post.cid } });

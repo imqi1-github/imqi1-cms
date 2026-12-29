@@ -14,10 +14,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 let cachedSecret: string | null = null;
 function getSecret(): string {
   if (cachedSecret !== null) return cachedSecret;
-  cachedSecret =
-    process.env.LOGIN_SECRET ||
-    process.env.SSR_INTERNAL_REQUEST_SECRET ||
-    randomBytes(32).toString("hex");
+  cachedSecret = process.env.LOGIN_SECRET || process.env.SSR_INTERNAL_REQUEST_SECRET || randomBytes(32).toString("hex");
   return cachedSecret;
 }
 

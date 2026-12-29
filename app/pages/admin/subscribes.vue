@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type {SubscribeItem, SubscribesUpdateResponse, SubscriptionStats} from "~/types/apis/admin/subscribe";
+import type { SubscribeItem, SubscribesUpdateResponse, SubscriptionStats } from "~/types/apis/admin/subscribe";
 import type { CsrfResponse } from "~/types/apis/admin/categories";
 import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 
@@ -145,7 +145,10 @@ async function submitUpdateTask() {
       body: { csrfToken: csrfToken.value },
     });
     if (!res?.success) throw new Error("提交失败");
-    toast.success({ message: "更新订阅任务已提交", description: "后台正在更新全部订阅，稍后点「刷新订阅状态」获取最新结果" });
+    toast.success({
+      message: "更新订阅任务已提交",
+      description: "后台正在更新全部订阅，稍后点「刷新订阅状态」获取最新结果",
+    });
   } catch (error) {
     console.error("提交更新订阅任务失败:", error);
     toast.error({ message: "提交更新订阅任务失败" });
@@ -271,9 +274,12 @@ onMounted(() => {
   <AdminLayout>
     <div class="mb-6">
       <h2 class="text-2xl font-bold">订阅列表</h2>
-      <p class="text-sm text-muted-foreground mt-1">管理 RSS 订阅源，每{{ feedCacheInterval }}小时自动更新。提交更新订阅=立刻跑一次自动更新；刷新订阅状态=仅重新拉取列表</p>
+      <p class="text-sm text-muted-foreground mt-1">
+        管理 RSS 订阅源，每{{ feedCacheInterval }}小时自动更新。提交更新订阅=立刻跑一次自动更新；刷新订阅状态=仅重新拉取列表
+      </p>
       <p class="text-xs text-muted-foreground mt-2">
-        已更新 {{ subscriptionStats.updateCount }} 次 · 上次刷新 {{ formatStatsTime(subscriptionStats.lastRunAt) }} · 成功 {{ subscriptionStats.successCount }} · 失败 {{ subscriptionStats.failureCount }}
+        已更新 {{ subscriptionStats.updateCount }} 次 · 上次刷新 {{ formatStatsTime(subscriptionStats.lastRunAt) }} · 成功
+        {{ subscriptionStats.successCount }} · 失败 {{ subscriptionStats.failureCount }}
       </p>
     </div>
 
@@ -286,11 +292,19 @@ onMounted(() => {
           </div>
           <div class="flex gap-2 max-xs:flex-col">
             <Button variant="outline" :disabled="taskSubmitting" @click="submitUpdateTask">
-              <Icon :name="taskSubmitting ? 'lucide:loader-2' : 'lucide:play'" :class="{ 'animate-spin': taskSubmitting }" class="mr-2 size-4" />
+              <Icon
+                :name="taskSubmitting ? 'lucide:loader-2' : 'lucide:play'"
+                :class="{ 'animate-spin': taskSubmitting }"
+                class="mr-2 size-4"
+              />
               {{ taskSubmitting ? "提交中..." : "提交更新订阅" }}
             </Button>
             <Button variant="outline" :disabled="refreshing" @click="refreshData">
-              <Icon :name="refreshing ? 'lucide:loader-2' : 'lucide:refresh-cw'" :class="{ 'animate-spin': refreshing }" class="mr-2 size-4" />
+              <Icon
+                :name="refreshing ? 'lucide:loader-2' : 'lucide:refresh-cw'"
+                :class="{ 'animate-spin': refreshing }"
+                class="mr-2 size-4"
+              />
               {{ refreshing ? "刷新中..." : "刷新订阅状态" }}
             </Button>
             <Button @click="showAddForm = true">
@@ -424,7 +438,12 @@ onMounted(() => {
                     <Button variant="ghost" size="icon" class="size-8" @click="openEditForm(sub)">
                       <Icon name="lucide:pencil" class="size-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" @click="deleteSubscribe(sub.id)">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      class="size-8 text-destructive hover:text-destructive"
+                      @click="deleteSubscribe(sub.id)"
+                    >
                       <Icon name="lucide:trash-2" class="size-4" />
                     </Button>
                   </div>
@@ -483,7 +502,9 @@ onMounted(() => {
                   <template v-if="sub.lastUpdateStatus">
                     <template v-if="sub.lastUpdateStatus.success">
                       <span class="text-green-600 dark:text-green-400">{{ sub.lastUpdateStatus.message }}</span>
-                      <span v-if="sub.lastUpdateStatus.latestTitle" class="text-muted-foreground"> · 最新：{{ sub.lastUpdateStatus.latestTitle }}</span>
+                      <span v-if="sub.lastUpdateStatus.latestTitle" class="text-muted-foreground">
+                        · 最新：{{ sub.lastUpdateStatus.latestTitle }}</span
+                      >
                     </template>
                     <span v-else class="text-destructive">{{ sub.lastUpdateStatus.message }}</span>
                   </template>
@@ -496,7 +517,12 @@ onMounted(() => {
                   <Button variant="ghost" size="icon" class="size-8" @click="openEditForm(sub)">
                     <Icon name="lucide:pencil" class="size-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" @click="deleteSubscribe(sub.id)">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    class="size-8 text-destructive hover:text-destructive"
+                    @click="deleteSubscribe(sub.id)"
+                  >
                     <Icon name="lucide:trash-2" class="size-4" />
                   </Button>
                 </div>

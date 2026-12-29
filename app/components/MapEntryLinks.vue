@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {siteConfig} from "~~/site.config";
-import type {Capsule} from "~/types/components/map";
+import { siteConfig } from "~~/site.config";
+import type { Capsule } from "~/types/components/map";
 
 // 地图入口（小胶囊）。两种用法：
 // 1) views：按「相关性」传入要展示的视图——订阅页/友链页/首页放「博客网络」，留言板放「访客分布」…。
@@ -52,7 +52,8 @@ const items = computed<Capsule[]>(() => {
       :key="c.key"
       :to="c.to"
       data-glow="pill"
-      class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 transition-colors dark:border-blue-800/50 dark:bg-blue-900/20 dark:text-blue-300">
+      class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 transition-colors dark:border-blue-800/50 dark:bg-blue-900/20 dark:text-blue-300"
+    >
       <Icon mode="svg" :name="c.icon" class="size-3" />
       <span>{{ c.label }}</span>
     </NuxtLink>

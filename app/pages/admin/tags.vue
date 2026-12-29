@@ -258,20 +258,34 @@ onMounted(() => {
                 class="flex items-center gap-1 text-sm hover:text-primary transition-colors"
                 :class="{ 'text-muted-foreground': tag.contentCount === 0 }"
                 :disabled="tag.contentCount === 0"
-                @click="viewTagContents(tag)">
+                @click="viewTagContents(tag)"
+              >
                 <Icon name="lucide:file-text" class="size-4" />
                 <span>{{ tag.contentCount }}</span>
               </button>
             </TableCell>
             <TableCell class="text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button variant="ghost" size="icon" class="size-8" title="查看文章" :disabled="tag.contentCount === 0" @click="viewTagContents(tag)">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="size-8"
+                  title="查看文章"
+                  :disabled="tag.contentCount === 0"
+                  @click="viewTagContents(tag)"
+                >
                   <Icon name="lucide:list" class="size-4" />
                 </Button>
                 <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="openEditModal(tag)">
                   <Icon name="lucide:pencil" class="size-4" />
                 </Button>
-                <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" title="删除" @click="deleteTag(tag.mid)">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="size-8 text-destructive hover:text-destructive"
+                  title="删除"
+                  @click="deleteTag(tag.mid)"
+                >
                   <Icon name="lucide:trash-2" class="size-4" />
                 </Button>
               </div>
@@ -313,20 +327,34 @@ onMounted(() => {
               class="flex items-center gap-1 text-sm hover:text-primary transition-colors"
               :class="{ 'text-muted-foreground': tag.contentCount === 0 }"
               :disabled="tag.contentCount === 0"
-              @click="viewTagContents(tag)">
+              @click="viewTagContents(tag)"
+            >
               <Icon name="lucide:file-text" class="size-3" />
               <span>{{ tag.contentCount }} 篇</span>
             </button>
           </div>
 
           <div class="flex items-center justify-end pt-2 border-t gap-1">
-            <Button variant="ghost" size="icon" class="size-8" title="查看文章" :disabled="tag.contentCount === 0" @click="viewTagContents(tag)">
+            <Button
+              variant="ghost"
+              size="icon"
+              class="size-8"
+              title="查看文章"
+              :disabled="tag.contentCount === 0"
+              @click="viewTagContents(tag)"
+            >
               <Icon name="lucide:list" class="size-4" />
             </Button>
             <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="openEditModal(tag)">
               <Icon name="lucide:pencil" class="size-4" />
             </Button>
-            <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" title="删除" @click="deleteTag(tag.mid)">
+            <Button
+              variant="ghost"
+              size="icon"
+              class="size-8 text-destructive hover:text-destructive"
+              title="删除"
+              @click="deleteTag(tag.mid)"
+            >
               <Icon name="lucide:trash-2" class="size-4" />
             </Button>
           </div>

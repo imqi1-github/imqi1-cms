@@ -210,9 +210,7 @@ export default defineTypedApiHandler(
         const auditText_content = `昵称：${name}，评论内容：${content}`;
         auditResult = await auditText(auditText_content);
         // 审核服务异常（conclusionType 0）降级为待审核，不自动发布（fail-open）。
-        commentStatus = auditResult.conclusionType === 0
-          ? 0
-          : mapAuditResultToStatus(auditResult.conclusionType);
+        commentStatus = auditResult.conclusionType === 0 ? 0 : mapAuditResultToStatus(auditResult.conclusionType);
       } else {
         const meta = await prisma.informations.findUnique({
           where: { key: "commentModeration" },
@@ -303,7 +301,11 @@ export default defineTypedApiHandler(
 
       // 仅已发布评论改变公开数据/计数；待审核评论不对外可见，跳过可省刷新额度
       if (commentStatus === 1) {
-        void invalidateContentCaches({ routes: COMMENT_CACHE_ROUTES, contentCids: [Number(cid)], countOnly: true }).catch(err => console.error("[cache] 评论提交失效缓存失败", err));
+        void invalidateContentCaches({
+          routes: COMMENT_CACHE_ROUTES,
+          contentCids: [Number(cid)],
+          countOnly: true,
+        }).catch(err => console.error("[cache] 评论提交失效缓存失败", err));
       }
 
       return {

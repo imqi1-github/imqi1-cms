@@ -30,7 +30,10 @@ beforeEach(() => {
   g.__testAsClient = true;
 
   // rAF 手动 flush:happy-dom 的 rAF 不一定跑,这里拦截
-  const raf = (cb: (t: number) => void) => { rafCallbacks.push(cb); return ++rafId; };
+  const raf = (cb: (t: number) => void) => {
+    rafCallbacks.push(cb);
+    return ++rafId;
+  };
   Object.assign(globalThis, {
     window: win,
     document: win.document,

@@ -1,11 +1,4 @@
-import {
-  createError,
-  defineEventHandler,
-  getRequestHeader,
-  readBody,
-  type EventHandlerRequest,
-  type H3Event,
-} from "h3";
+import { createError, defineEventHandler, getRequestHeader, readBody, type EventHandlerRequest, type H3Event } from "h3";
 
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";

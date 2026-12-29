@@ -528,7 +528,8 @@ onMounted(() => {
                   variant="ghost"
                   size="sm"
                   class="h-auto p-1 justify-start text-left font-normal hover:bg-muted"
-                  @click="filterByContent(comment.cid)">
+                  @click="filterByContent(comment.cid)"
+                >
                   <Icon name="lucide:filter" class="size-3 mr-1 shrink-0" />
                   <span class="text-sm truncate">{{ getContentTitle(comment) }}</span>
                 </Button>
@@ -619,7 +620,8 @@ onMounted(() => {
             v-for="comment in comments"
             :key="comment.coid"
             class="border rounded-lg p-4 space-y-3"
-            :class="{ 'bg-muted/50': selectedIds.includes(comment.coid) }">
+            :class="{ 'bg-muted/50': selectedIds.includes(comment.coid) }"
+          >
             <!-- 头部 -->
             <div class="flex items-start gap-3">
               <Checkbox :model-value="selectedIds.includes(comment.coid)" class="mt-1" @update:model-value="toggleSelect(comment.coid)" />
@@ -640,13 +642,16 @@ onMounted(() => {
 
             <!-- 评论内容 -->
             <div class="pl-9 space-y-2">
-              <p class="text-sm line-clamp-3 whitespace-pre-wrap wrap-break-word"><EmojiParser :content="comment.content" size="sm" /></p>
+              <p class="text-sm line-clamp-3 whitespace-pre-wrap wrap-break-word">
+                <EmojiParser :content="comment.content" size="sm" />
+              </p>
               <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground items-center">
                 <Button
                   variant="ghost"
                   size="sm"
                   class="h-auto p-0.5 justify-start text-left font-normal hover:bg-muted"
-                  @click="filterByContent(comment.cid)">
+                  @click="filterByContent(comment.cid)"
+                >
                   <Icon name="lucide:filter" class="size-3 mr-1 shrink-0" />
                   <span class="truncate">{{ getContentTitle(comment) }}</span>
                 </Button>
@@ -730,7 +735,8 @@ onMounted(() => {
             v-for="comment in comments"
             :key="comment.coid"
             class="border rounded-lg p-3 sm:p-4 space-y-2 sm:space-y-3"
-            :class="{ 'bg-muted/50': selectedIds.includes(comment.coid) }">
+            :class="{ 'bg-muted/50': selectedIds.includes(comment.coid) }"
+          >
             <!-- 头部：选择框、头像、信息、状态 -->
             <div class="flex items-start gap-2 sm:gap-3">
               <Checkbox :model-value="selectedIds.includes(comment.coid)" class="mt-1" @update:model-value="toggleSelect(comment.coid)" />
@@ -751,13 +757,16 @@ onMounted(() => {
 
             <!-- 评论内容 -->
             <div class="pl-7 sm:pl-9 space-y-2">
-              <p class="text-sm line-clamp-4 whitespace-pre-wrap wrap-break-word"><EmojiParser :content="comment.content" size="sm" /></p>
+              <p class="text-sm line-clamp-4 whitespace-pre-wrap wrap-break-word">
+                <EmojiParser :content="comment.content" size="sm" />
+              </p>
               <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground items-center overflow-hidden">
                 <Button
                   variant="ghost"
                   size="sm"
                   class="h-auto p-0.5 justify-start text-left font-normal hover:bg-muted"
-                  @click="filterByContent(comment.cid)">
+                  @click="filterByContent(comment.cid)"
+                >
                   <Icon name="lucide:filter" class="size-3 mr-1 shrink-0" />
                   <span class="truncate">{{ getContentTitle(comment) }}</span>
                 </Button>
@@ -810,7 +819,8 @@ onMounted(() => {
       <!-- 分页 -->
       <div
         v-if="!loading && pagination.total > 0"
-        class="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 pt-3 sm:pt-4 pb-2 border-t px-3 sm:px-4">
+        class="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 pt-3 sm:pt-4 pb-2 border-t px-3 sm:px-4"
+      >
         <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:justify-start">
           <p class="text-xs sm:text-sm text-muted-foreground text-center sm:text-left">
             共 {{ pagination.total }} 条评论，第 {{ pagination.page }} / {{ pagination.totalPages }} 页
@@ -830,7 +840,8 @@ onMounted(() => {
               size="sm"
               :disabled="page === '...'"
               :class="{ 'pointer-events-none': page === '...', 'h-8 w-8 p-0': true, 'text-xs': true }"
-              @click="typeof page === 'number' && goToPage(page)">
+              @click="typeof page === 'number' && goToPage(page)"
+            >
               {{ page }}
             </Button>
           </div>
@@ -839,7 +850,8 @@ onMounted(() => {
             size="sm"
             :disabled="pagination.page >= pagination.totalPages"
             class="h-8 px-2"
-            @click="goToPage(pagination.page + 1)">
+            @click="goToPage(pagination.page + 1)"
+          >
             <span class="hidden sm:inline mr-1">下一页</span>
             <Icon name="lucide:chevron-right" class="size-4" />
           </Button>
@@ -897,7 +909,8 @@ onMounted(() => {
               v-model="editForm.content"
               :floating="false"
               placeholder="评论内容"
-              class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" />
+              class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+            />
             <div class="flex justify-end">
               <EmojiPicker @insert="key => editContentRef?.insertEmoji(key)" />
             </div>

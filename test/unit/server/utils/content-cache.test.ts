@@ -67,18 +67,13 @@ describe("contentUrlPaths（通配路由展开成精确 URL）", () => {
         cid: 1,
         slug: "hello",
         type: 0,
-        contentrelations: [
-          { metas: { slug: "note", type: "category" } },
-          { metas: { slug: "js", type: "tag" } },
-        ],
+        contentrelations: [{ metas: { slug: "note", type: "category" } }, { metas: { slug: "js", type: "tag" } }],
       }),
     ).toEqual(["/content/note/hello", "/category/note", "/tag/js"]);
   });
 
   test("无分类 → uncategorized；无 slug → cid", () => {
-    expect(contentUrlPaths({ cid: 42, slug: null, type: 0, contentrelations: [] })).toEqual([
-      "/content/uncategorized/42",
-    ]);
+    expect(contentUrlPaths({ cid: 42, slug: null, type: 0, contentrelations: [] })).toEqual(["/content/uncategorized/42"]);
   });
 
   test("独立页面（type=1）→ 根路径", () => {

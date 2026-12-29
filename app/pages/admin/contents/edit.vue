@@ -1,8 +1,17 @@
 <script setup lang="ts">
-import type {AcceptableValue} from "reka-ui";
+import type { AcceptableValue } from "reka-ui";
 
-import { MAX_LIVE_PHOTO_BYTES, MAX_ATTACHMENT_BYTES, CSRF_TOKEN_ENDPOINT, CSRF_HEADER  } from "#shared/constants";
-import type {Attachment, Category, ContentMeta, ContentSaveResponse, CoversInput, Tag, Travel, ContentApiResponse} from "~/types/apis/admin/contents";
+import { MAX_LIVE_PHOTO_BYTES, MAX_ATTACHMENT_BYTES, CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
+import type {
+  Attachment,
+  Category,
+  ContentMeta,
+  ContentSaveResponse,
+  CoversInput,
+  Tag,
+  Travel,
+  ContentApiResponse,
+} from "~/types/apis/admin/contents";
 import type { CsrfResponse } from "~/types/apis/admin/categories";
 import type { AttachmentUploadOptions } from "~/types/apis/attachments-upload";
 import type { SaveResult } from "~/types/composables/editor-autosave";
@@ -26,11 +35,15 @@ const ensureCsrf = (): boolean => {
 // 判断是新建还是编辑
 const isEdit = computed(() => !!route.query.cid);
 const contentId = ref<number | null>(null);
-watch(() => route.query.cid, (newCid) => {
-  // 仅接受正整数 cid，避免非数字字符串被 Number() 成 NaN 后拼出 /api/admin/contents/NaN
-  const parsed = newCid ? Number(newCid) : NaN;
-  contentId.value = Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}, { immediate: true });
+watch(
+  () => route.query.cid,
+  newCid => {
+    // 仅接受正整数 cid，避免非数字字符串被 Number() 成 NaN 后拼出 /api/admin/contents/NaN
+    const parsed = newCid ? Number(newCid) : NaN;
+    contentId.value = Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  },
+  { immediate: true },
+);
 
 const activeTab = ref("content");
 // 编辑页首帧即给骨架屏：isEdit 在 SSR 时即可由 route.query.cid 判定，loading 初始即 true，
@@ -214,7 +227,11 @@ const availableTravels = computed(() => {
     .filter(t => (pid != null ? !(t.cids ?? []).includes(pid) : true))
     .filter(t => {
       if (!q) return true;
-      return String(t.name || "").toLowerCase().includes(q) || String(t.id || "").includes(q);
+      return (
+        String(t.name || "")
+          .toLowerCase()
+          .includes(q) || String(t.id || "").includes(q)
+      );
     });
 });
 
@@ -225,9 +242,7 @@ async function setTravelContent(travel: Travel, add: boolean) {
   if (travelPending.value) return;
   travelPending.value = true;
   const current: number[] = Array.isArray(travel.cids) ? travel.cids : [];
-  const next = add
-    ? Array.from(new Set([...current, pid]))
-    : current.filter((c: number) => c !== pid);
+  const next = add ? Array.from(new Set([...current, pid])) : current.filter((c: number) => c !== pid);
   try {
     await $fetch(`/api/admin/travels/${travel.id}`, {
       method: "PUT",
@@ -397,7 +412,7 @@ const uploadFiles = async (files: File[], options: AttachmentUploadOptions = {})
 
       // CSRF token（统一用加载时取的 ref）
       if (csrfToken.value) {
-        formData.append('csrfToken', csrfToken.value);
+        formData.append("csrfToken", csrfToken.value);
       }
 
       try {
@@ -461,7 +476,7 @@ const deleteAttachment = async (attachment: Attachment) => {
 // 复制链接
 const copyLink = async (url: string) => {
   // 判断是否已经是完整的 URL（云存储）
-  const isFullUrl = url.startsWith('http://') || url.startsWith('https://');
+  const isFullUrl = url.startsWith("http://") || url.startsWith("https://");
   const fullUrl = isFullUrl ? url : `${window.location.origin}${url}`;
 
   try {
@@ -586,14 +601,7 @@ const checkUnsavedChanges = () => {
 };
 
 // —— Ctrl+S + 自动保存 + 会话/CSRF 过期防丢 ——
-const {
-  saveStatus,
-  lastSavedAt,
-  saveNow,
-  markChanged,
-  checkRecovery,
-  refreshCsrf,
-} = useEditorAutosave({
+const { saveStatus, lastSavedAt, saveNow, markChanged, checkRecovery, refreshCsrf } = useEditorAutosave({
   kind: "content",
   recoveryKey: () => `imqi1-draft:content:${contentId.value ?? "new"}`,
   hasUnsaved: hasUnsavedChanges,
@@ -638,22 +646,14 @@ function formatSavedTime(ts: number | null): string {
 }
 
 // 监听所有字段变化
-watch([
-  content,
-  title,
-  description,
-  slug,
-  coversInput,
-  status,
-  publishDate,
-  showToc,
-  manyCovers,
-  selectedCategoryIds,
-  selectedTagIds,
-], () => {
-  hasUnsavedChanges.value = checkUnsavedChanges();
-  if (hasUnsavedChanges.value) markChanged();
-}, { deep: true });
+watch(
+  [content, title, description, slug, coversInput, status, publishDate, showToc, manyCovers, selectedCategoryIds, selectedTagIds],
+  () => {
+    hasUnsavedChanges.value = checkUnsavedChanges();
+    if (hasUnsavedChanges.value) markChanged();
+  },
+  { deep: true },
+);
 
 // beforeunload 事件处理
 const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -798,14 +798,17 @@ async function saveContent(source: "manual" | "autosave"): Promise<SaveResult> {
     const statusCode =
       e && typeof e === "object" && "statusCode" in e && typeof (e as { statusCode?: unknown }).statusCode === "number"
         ? (e as { statusCode: number }).statusCode
-        : (e && typeof e === "object" && "response" in e ? (e as { response?: { status?: number } }).response?.status : 0) ?? 0;
+        : ((e && typeof e === "object" && "response" in e ? (e as { response?: { status?: number } }).response?.status : 0) ?? 0);
     // 401/403：会话或 CSRF token 过期 → 交给自动保存组合去备份/提示重新登录
     if (statusCode === 401 || statusCode === 403) {
       return { status: "expired" };
     }
-    const msg = e && typeof e === "object" && "data" in e && e.data && typeof e.data === "object" && "message" in e.data
-      ? String(e.data.message)
-      : (e instanceof Error ? e.message : "请稍后重试");
+    const msg =
+      e && typeof e === "object" && "data" in e && e.data && typeof e.data === "object" && "message" in e.data
+        ? String(e.data.message)
+        : e instanceof Error
+          ? e.message
+          : "请稍后重试";
     if (source === "manual") {
       toast.error({
         message: "保存失败",
@@ -870,7 +873,7 @@ onMounted(async () => {
     const csrfRes = await $fetch<CsrfResponse>(CSRF_TOKEN_ENDPOINT, { credentials: "include" });
     if (csrfRes?.data?.token) csrfToken.value = csrfRes.data.token;
   } catch (error) {
-    console.error('获取 CSRF token 失败:', error);
+    console.error("获取 CSRF token 失败:", error);
   }
 
   fetchCategories();
@@ -1146,7 +1149,8 @@ watch(contentId, newCid => {
                     v-model="coversInput"
                     :rows="4"
                     placeholder="每行一个封面，格式：&#10;封面图片地址 || 标题&#10;&#10;示例：&#10;/uploads/cover1.jpg || 文章封面1&#10;/uploads/cover2.jpg || 文章封面2"
-                    class="font-mono text-sm" />
+                    class="font-mono text-sm"
+                  />
                   <p class="text-xs text-muted-foreground">一行一个封面，使用 || 分隔图片地址和标题。如只有图片地址则不显示标题。</p>
                 </div>
               </CardContent>
@@ -1164,10 +1168,7 @@ watch(contentId, newCid => {
                   <div v-if="associatedTravels.length > 0" class="space-y-2">
                     <Label>已关联地点</Label>
                     <div class="space-y-2">
-                      <div
-                        v-for="t in associatedTravels"
-                        :key="t.id"
-                        class="flex items-center justify-between gap-2 border rounded-md p-2">
+                      <div v-for="t in associatedTravels" :key="t.id" class="flex items-center justify-between gap-2 border rounded-md p-2">
                         <div class="min-w-0">
                           <p class="text-sm font-medium truncate">{{ t.name }}</p>
                           <p class="text-xs text-muted-foreground font-mono truncate">
@@ -1179,7 +1180,8 @@ watch(contentId, newCid => {
                           size="icon"
                           class="size-7 shrink-0 text-destructive hover:text-destructive"
                           title="取消关联"
-                          @click="disassociateTravel(t)">
+                          @click="disassociateTravel(t)"
+                        >
                           <Icon name="lucide:x" class="size-4" />
                         </Button>
                       </div>
@@ -1196,11 +1198,7 @@ watch(contentId, newCid => {
                       </SelectTrigger>
                       <SelectContent class="max-h-72">
                         <div class="sticky top-0 z-10 bg-popover p-1">
-                          <Input
-                            v-model="travelKeyword"
-                            placeholder="搜索地点名称或 ID"
-                            class="h-8"
-                            @keydown.stop />
+                          <Input v-model="travelKeyword" placeholder="搜索地点名称或 ID" class="h-8" @keydown.stop />
                         </div>
                         <SelectItem v-for="t in availableTravels" :key="t.id" :value="String(t.id)">
                           <span class="truncate">{{ t.name }}</span>
@@ -1225,8 +1223,15 @@ watch(contentId, newCid => {
           <!-- 附件管理 Tab -->
           <TabsContent value="attachments" class="mt-6">
             <!-- 隐藏的文件输入 -->
-            <input ref="fileInputRef" type="file" class="hidden" accept="image/*,video/*" multiple @change="handleFileChange" >
-            <input ref="livePhotoInputRef" type="file" class="hidden" accept="image/jpeg,image/jpg" multiple @change="handleLivePhotoFileChange" >
+            <input ref="fileInputRef" type="file" class="hidden" accept="image/*,video/*" multiple @change="handleFileChange" />
+            <input
+              ref="livePhotoInputRef"
+              type="file"
+              class="hidden"
+              accept="image/jpeg,image/jpg"
+              multiple
+              @change="handleLivePhotoFileChange"
+            />
 
             <Card>
               <CardHeader>
@@ -1237,11 +1242,19 @@ watch(contentId, newCid => {
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
                     <Button :disabled="uploading" @click="handleLivePhotoSelect">
-                      <Icon :name="uploading ? 'lucide:loader-2' : 'lucide:aperture'" :class="{ 'animate-spin': uploading }" class="mr-2 size-4" />
+                      <Icon
+                        :name="uploading ? 'lucide:loader-2' : 'lucide:aperture'"
+                        :class="{ 'animate-spin': uploading }"
+                        class="mr-2 size-4"
+                      />
                       上传实况照片
                     </Button>
                     <Button :disabled="uploading" @click="handleFileSelect">
-                      <Icon :name="uploading ? 'lucide:loader-2' : 'lucide:upload'" :class="{ 'animate-spin': uploading }" class="mr-2 size-4" />
+                      <Icon
+                        :name="uploading ? 'lucide:loader-2' : 'lucide:upload'"
+                        :class="{ 'animate-spin': uploading }"
+                        class="mr-2 size-4"
+                      />
                       {{ uploading ? `上传中 ${uploadProgress}%` : "上传附件" }}
                     </Button>
                   </div>
@@ -1256,11 +1269,14 @@ watch(contentId, newCid => {
                   @dragover.prevent="dragOver = true"
                   @dragleave.prevent="dragOver = false"
                   @drop.prevent="handleDrop"
-                  @click="handleFileSelect">
+                  @click="handleFileSelect"
+                >
                   <Icon name="lucide:paperclip" class="size-16 text-muted-foreground/30 mx-auto mb-4" />
                   <p class="text-muted-foreground text-lg mb-2">拖拽文件到此处</p>
                   <p class="text-sm text-muted-foreground mb-4">或点击选择文件</p>
-                  <p class="text-xs text-muted-foreground">支持 JPG、PNG、GIF、WebP、MP4、WebM，最大 10MB；实况照片请点专用入口上传 JPEG，最大 50MB，保留原文件不转格式</p>
+                  <p class="text-xs text-muted-foreground">
+                    支持 JPG、PNG、GIF、WebP、MP4、WebM，最大 10MB；实况照片请点专用入口上传 JPEG，最大 50MB，保留原文件不转格式
+                  </p>
                 </div>
 
                 <!-- 附件列表 -->
@@ -1272,7 +1288,8 @@ watch(contentId, newCid => {
                     @dragover.prevent="dragOver = true"
                     @dragleave.prevent="dragOver = false"
                     @drop.prevent="handleDrop"
-                    @click="handleFileSelect">
+                    @click="handleFileSelect"
+                  >
                     <Icon name="lucide:plus" class="size-6 text-muted-foreground/30 mx-auto mb-2" />
                     <p class="text-sm text-muted-foreground">点击或拖拽上传更多附件</p>
                     <p class="text-xs text-muted-foreground mt-1">实况照片请使用上方专用入口，上传时不转格式</p>
@@ -1293,14 +1310,16 @@ watch(contentId, newCid => {
                     <div
                       v-for="item in attachments"
                       :key="item.id"
-                      class="group relative border rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+                      class="group relative border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
+                    >
                       <!-- 预览图 -->
                       <div class="aspect-square bg-muted flex items-center justify-center overflow-hidden">
                         <img
                           v-if="item.type === 'image'"
                           :src="item.url"
                           :alt="item.name"
-                          class="w-full h-full object-cover group-hover:scale-105 transition-transform" >
+                          class="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
                         <div v-else class="flex flex-col items-center text-muted-foreground">
                           <Icon name="lucide:film" class="size-12 mb-2" />
                           <span class="text-xs">视频预览</span>
@@ -1309,11 +1328,18 @@ watch(contentId, newCid => {
 
                       <!-- 操作遮罩 -->
                       <div
-                        class="absolute inset-0 top-[calc(100%-40px)] bg-linear-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center gap-1 sm:gap-2 pb-2">
+                        class="absolute inset-0 top-[calc(100%-40px)] bg-linear-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center gap-1 sm:gap-2 pb-2"
+                      >
                         <Button variant="secondary" size="sm" class="h-7 text-xs px-2" title="复制链接" @click.stop="copyLink(item.url)">
                           <Icon name="lucide:copy" class="size-3" />
                         </Button>
-                        <Button variant="destructive" size="sm" class="h-7 text-xs px-2" title="取消关联" @click.stop="deleteAttachment(item)">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          class="h-7 text-xs px-2"
+                          title="取消关联"
+                          @click.stop="deleteAttachment(item)"
+                        >
                           <Icon name="lucide:unlink" class="size-3" />
                         </Button>
                       </div>
@@ -1389,23 +1415,10 @@ watch(contentId, newCid => {
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <Label for="scheduledAt">定时发布</Label>
-                <button
-                  type="button"
-                  class="text-xs text-muted-foreground hover:text-foreground"
-                  @click="scheduledAt = ''"
-                >
-                  清除
-                </button>
+                <button type="button" class="text-xs text-muted-foreground hover:text-foreground" @click="scheduledAt = ''">清除</button>
               </div>
-              <Input
-                id="scheduledAt"
-                v-model="scheduledAt"
-                type="datetime-local"
-                class="text-sm"
-              />
-              <p class="text-xs text-muted-foreground">
-                设置后到点自动发布；保存时若时间已过则清除定时（立即上线需另选「已发布」）
-              </p>
+              <Input id="scheduledAt" v-model="scheduledAt" type="datetime-local" class="text-sm" />
+              <p class="text-xs text-muted-foreground">设置后到点自动发布；保存时若时间已过则清除定时（立即上线需另选「已发布」）</p>
             </div>
 
             <!-- 是否展示目录 -->
@@ -1434,7 +1447,8 @@ watch(contentId, newCid => {
                     <Checkbox
                       :id="`category-${category.mid}`"
                       :model-value="selectedCategoryIds.includes(category.mid)"
-                      @update:model-value="(checked: boolean | string | number | null) => toggleCategory(category.mid, !!checked)" />
+                      @update:model-value="(checked: boolean | string | number | null) => toggleCategory(category.mid, !!checked)"
+                    />
                     <Label :for="`category-${category.mid}`" class="text-sm font-normal cursor-pointer flex-1">
                       {{ category.name }}
                       <span class="text-xs text-muted-foreground">({{ category.contentCount }})</span>
@@ -1461,7 +1475,8 @@ watch(contentId, newCid => {
                     <Checkbox
                       :id="`tag-${tag.mid}`"
                       :model-value="selectedTagIds.includes(tag.mid)"
-                      @update:model-value="(checked: boolean | string | number | null) => toggleTag(tag.mid, !!checked)" />
+                      @update:model-value="(checked: boolean | string | number | null) => toggleTag(tag.mid, !!checked)"
+                    />
                     <Label :for="`tag-${tag.mid}`" class="text-sm font-normal cursor-pointer flex-1">
                       {{ tag.name }}
                       <span class="text-xs text-muted-foreground">({{ tag.contentCount }})</span>

@@ -6,10 +6,7 @@ import Lrc from "~/lib/aplayer/lrc";
 
 // 构造最小 player mock:list.audios[index].lrc / list.index / audio.currentTime
 // events.trigger + template.lrcWrap + template.playedWrap 等
-function makePlayerMock(opts: {
-  audios: Array<{ lrc: string }>;
-  index?: number;
-}) {
+function makePlayerMock(opts: { audios: Array<{ lrc: string }>; index?: number }) {
   const triggered: Array<[string, unknown]> = [];
   return {
     list: {
@@ -38,7 +35,11 @@ afterEach(() => {
 
 describe("Lrc.parse(纯函数)", () => {
   test("标准格式:每行 [mm:ss]lyric → [[秒, 文本]] 数组", () => {
-    const lrc = new Lrc({ player: makePlayerMock({ audios: [] }) as never, container: document.createElement("div"), async: false });
+    const lrc = new Lrc({
+      player: makePlayerMock({ audios: [] }) as never,
+      container: document.createElement("div"),
+      async: false,
+    });
     const out = lrc.parse("[00:01.00]hello\n[00:05.50]world");
     expect(out).toEqual([
       [1, "hello"],
@@ -47,19 +48,31 @@ describe("Lrc.parse(纯函数)", () => {
   });
 
   test("毫秒精度:.xxx 转 1/1000 秒", () => {
-    const lrc = new Lrc({ player: makePlayerMock({ audios: [] }) as never, container: document.createElement("div"), async: false });
+    const lrc = new Lrc({
+      player: makePlayerMock({ audios: [] }) as never,
+      container: document.createElement("div"),
+      async: false,
+    });
     const out = lrc.parse("[00:01.500]精确 500ms");
     expect(out[0]?.[0]).toBe(1.5);
   });
 
   test("2 位毫秒转 1/100 秒(如 .50 → 0.5)", () => {
-    const lrc = new Lrc({ player: makePlayerMock({ audios: [] }) as never, container: document.createElement("div"), async: false });
+    const lrc = new Lrc({
+      player: makePlayerMock({ audios: [] }) as never,
+      container: document.createElement("div"),
+      async: false,
+    });
     const out = lrc.parse("[00:02.50]half sec");
     expect(out[0]?.[0]).toBe(2.5);
   });
 
   test("多时间标签同一行(同一文本多次出现)", () => {
-    const lrc = new Lrc({ player: makePlayerMock({ audios: [] }) as never, container: document.createElement("div"), async: false });
+    const lrc = new Lrc({
+      player: makePlayerMock({ audios: [] }) as never,
+      container: document.createElement("div"),
+      async: false,
+    });
     const out = lrc.parse("[00:01.00][00:05.00]chorus");
     expect(out).toEqual([
       [1, "chorus"],
@@ -68,18 +81,30 @@ describe("Lrc.parse(纯函数)", () => {
   });
 
   test("空歌词 → 空数组", () => {
-    const lrc = new Lrc({ player: makePlayerMock({ audios: [] }) as never, container: document.createElement("div"), async: false });
+    const lrc = new Lrc({
+      player: makePlayerMock({ audios: [] }) as never,
+      container: document.createElement("div"),
+      async: false,
+    });
     expect(lrc.parse("")).toEqual([]);
   });
 
   test("排序:乱序时间标签按时间升序", () => {
-    const lrc = new Lrc({ player: makePlayerMock({ audios: [] }) as never, container: document.createElement("div"), async: false });
+    const lrc = new Lrc({
+      player: makePlayerMock({ audios: [] }) as never,
+      container: document.createElement("div"),
+      async: false,
+    });
     const out = lrc.parse("[00:05.00]b\n[00:01.00]a\n[00:03.00]c");
     expect(out.map(x => x[1])).toEqual(["a", "c", "b"]);
   });
 
   test("空文本行被过滤", () => {
-    const lrc = new Lrc({ player: makePlayerMock({ audios: [] }) as never, container: document.createElement("div"), async: false });
+    const lrc = new Lrc({
+      player: makePlayerMock({ audios: [] }) as never,
+      container: document.createElement("div"),
+      async: false,
+    });
     const out = lrc.parse("[00:01.00]hello\n[00:05.00]\n[00:10.00]world");
     expect(out).toEqual([
       [1, "hello"],
@@ -88,7 +113,11 @@ describe("Lrc.parse(纯函数)", () => {
   });
 
   test("无时间标签行被忽略", () => {
-    const lrc = new Lrc({ player: makePlayerMock({ audios: [] }) as never, container: document.createElement("div"), async: false });
+    const lrc = new Lrc({
+      player: makePlayerMock({ audios: [] }) as never,
+      container: document.createElement("div"),
+      async: false,
+    });
     const out = lrc.parse("garbage line\n[00:01.00]real");
     expect(out).toEqual([[1, "real"]]);
   });
@@ -96,7 +125,11 @@ describe("Lrc.parse(纯函数)", () => {
   test("行内多个时间标签被 split(逻辑修复:`][` 前未换行的也切开)", () => {
     // 注释里 `replace(/([^\]^\n])\[/g, ...)` 处理的是「上个文本后无换行紧跟新时间标签」
     // 像 "text[00:05.00]more" 这种,会切分后再解析
-    const lrc = new Lrc({ player: makePlayerMock({ audios: [] }) as never, container: document.createElement("div"), async: false });
+    const lrc = new Lrc({
+      player: makePlayerMock({ audios: [] }) as never,
+      container: document.createElement("div"),
+      async: false,
+    });
     const out = lrc.parse("[00:01.00]text[00:05.00]more");
     expect(out).toEqual([
       [1, "text"],
@@ -148,11 +181,7 @@ describe("Lrc.remove / clear", () => {
   test("remove(index) → 同时删 parsed 和 loading 数组对应位", () => {
     const player = makePlayerMock({ audios: [] });
     const lrc = new Lrc({ player: player as never, container: document.createElement("div"), async: false });
-    lrc.parsed = [
-      [[1, "a"]],
-      [[2, "b"]],
-      [[3, "c"]],
-    ];
+    lrc.parsed = [[[1, "a"]], [[2, "b"]], [[3, "c"]]];
     lrc.loading = [false, false, false];
     lrc.remove(1);
     expect(lrc.parsed).toEqual([[[1, "a"]], [[3, "c"]]]);
@@ -179,7 +208,10 @@ describe("Lrc.sync 模式(switch + 同步歌词)", () => {
     const container = document.createElement("div");
     const lrc = new Lrc({ player: player as never, container, async: false });
     lrc.switch(0);
-    expect(lrc.parsed[0]).toEqual([[1, "sync"], [5, "line"]]);
+    expect(lrc.parsed[0]).toEqual([
+      [1, "sync"],
+      [5, "line"],
+    ]);
     // 渲染进容器
     expect(container.innerHTML).toContain("sync");
     expect(container.innerHTML).toContain("line");

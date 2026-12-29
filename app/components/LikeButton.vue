@@ -96,12 +96,7 @@ const tooltipText = computed(() => {
         liked ? 'like-heart--liked' : '',
       ]"
     >
-      <Icon
-        :name="liked ? 'lucide:heart' : 'lucide:heart'"
-        mode="svg"
-        :class="liked ? 'fill-current' : ''"
-        class="size-4"
-      />
+      <Icon :name="liked ? 'lucide:heart' : 'lucide:heart'" mode="svg" :class="liked ? 'fill-current' : ''" class="size-4" />
       <span v-if="pulseKey > 0" :key="pulseKey" class="like-heart-pulse" @animationend="onPulseEnd" />
     </span>
 
@@ -109,12 +104,7 @@ const tooltipText = computed(() => {
     <span class="tabular-nums">{{ displayCount }}</span>
 
     <!-- burst 粒子层：liked 后从按钮中心向四面迸发 8 颗小爱心 -->
-    <span
-      v-if="burstKey > 0"
-      :key="burstKey"
-      :class="['like-burst', animating ? 'like-burst--play' : '']"
-      @animationend="onAnimationEnd"
-    >
+    <span v-if="burstKey > 0" :key="burstKey" :class="['like-burst', animating ? 'like-burst--play' : '']" @animationend="onAnimationEnd">
       <span v-for="i in 8" :key="i" :class="`like-burst__p${i}`" />
     </span>
   </button>
@@ -174,21 +164,101 @@ const tooltipText = computed(() => {
 }
 
 /* 8 个方向用各自 keyframe 角度 + 距离，错峰形成迸发感 */
-.like-burst--play .like-burst__p1 { animation: like-burst-1 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
-.like-burst--play .like-burst__p2 { animation: like-burst-2 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
-.like-burst--play .like-burst__p3 { animation: like-burst-3 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
-.like-burst--play .like-burst__p4 { animation: like-burst-4 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
-.like-burst--play .like-burst__p5 { animation: like-burst-5 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
-.like-burst--play .like-burst__p6 { animation: like-burst-6 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
-.like-burst--play .like-burst__p7 { animation: like-burst-7 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
-.like-burst--play .like-burst__p8 { animation: like-burst-8 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
+.like-burst--play .like-burst__p1 {
+  animation: like-burst-1 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+.like-burst--play .like-burst__p2 {
+  animation: like-burst-2 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+.like-burst--play .like-burst__p3 {
+  animation: like-burst-3 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+.like-burst--play .like-burst__p4 {
+  animation: like-burst-4 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+.like-burst--play .like-burst__p5 {
+  animation: like-burst-5 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+.like-burst--play .like-burst__p6 {
+  animation: like-burst-6 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+.like-burst--play .like-burst__p7 {
+  animation: like-burst-7 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+.like-burst--play .like-burst__p8 {
+  animation: like-burst-8 0.7s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
 
-@keyframes like-burst-1 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(-22px, -16px) scale(0.5); } }
-@keyframes like-burst-2 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -22px) scale(0.5); } }
-@keyframes like-burst-3 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(22px, -16px) scale(0.5); } }
-@keyframes like-burst-4 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(-26px, 4px) scale(0.5); } }
-@keyframes like-burst-5 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, 4px) scale(0.5); } }
-@keyframes like-burst-6 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(-22px, 20px) scale(0.5); } }
-@keyframes like-burst-7 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(0, 26px) scale(0.5); } }
-@keyframes like-burst-8 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(22px, 20px) scale(0.5); } }
+@keyframes like-burst-1 {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-22px, -16px) scale(0.5);
+  }
+}
+@keyframes like-burst-2 {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, -22px) scale(0.5);
+  }
+}
+@keyframes like-burst-3 {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(22px, -16px) scale(0.5);
+  }
+}
+@keyframes like-burst-4 {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-26px, 4px) scale(0.5);
+  }
+}
+@keyframes like-burst-5 {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(26px, 4px) scale(0.5);
+  }
+}
+@keyframes like-burst-6 {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-22px, 20px) scale(0.5);
+  }
+}
+@keyframes like-burst-7 {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 26px) scale(0.5);
+  }
+}
+@keyframes like-burst-8 {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(22px, 20px) scale(0.5);
+  }
+}
 </style>

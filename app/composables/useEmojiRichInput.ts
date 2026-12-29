@@ -358,13 +358,7 @@ export function useEmojiRichInput(opts: UseEmojiRichInputOptions): EmojiRichInpu
   function hasSelection() {
     const editor = editorRef.value;
     const sel = window.getSelection();
-    return !!(
-      editor &&
-      sel &&
-      !sel.isCollapsed &&
-      sel.rangeCount > 0 &&
-      editor.contains(sel.getRangeAt(0).commonAncestorContainer)
-    );
+    return !!(editor && sel && !sel.isCollapsed && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer));
   }
 
   // —— 拖拽（enhanced）：框内选中文字/表情拖动移动 + 接受外部纯文本拖入；图片/文件禁。
@@ -378,12 +372,7 @@ export function useEmojiRichInput(opts: UseEmojiRichInputOptions): EmojiRichInpu
 
     // 情况一：编辑器内有非折叠选区 → 拖动选区内容（文字/多张表情/混合）整体移动。
     // 外部拖入不会触发编辑器的 dragstart，故只要选区在编辑器内即可认定内部拖拽。
-    if (
-      sel &&
-      !sel.isCollapsed &&
-      sel.rangeCount > 0 &&
-      editor.contains(sel.getRangeAt(0).commonAncestorContainer)
-    ) {
+    if (sel && !sel.isCollapsed && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
       internalDrag = true;
       const range = sel.getRangeAt(0);
       const tmp = document.createElement("div");
@@ -477,11 +466,7 @@ export function useEmojiRichInput(opts: UseEmojiRichInputOptions): EmojiRichInpu
     // 用户从未聚焦编辑器 / 点按钮使选区漂移到按钮 → 视为未定位，落末尾追加；
     // 用户已聚焦并定位光标 → 用当前选区，插到光标处。
     const selBefore = window.getSelection();
-    const wasInEditor = !!(
-      selBefore &&
-      selBefore.rangeCount > 0 &&
-      editor.contains(selBefore.getRangeAt(0).commonAncestorContainer)
-    );
+    const wasInEditor = !!(selBefore && selBefore.rangeCount > 0 && editor.contains(selBefore.getRangeAt(0).commonAncestorContainer));
 
     editor.focus();
 

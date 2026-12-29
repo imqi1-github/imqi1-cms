@@ -26,18 +26,11 @@ const buildHash = genBuildHash();
 // 仅生产用 hash 作 CDN 资产目录;开发模式 buildHashDir 为空(资产走本地 _nuxt/,与旧版无 hash 文件一致)
 const buildHashDir = isProduction ? `/static/${buildHash}` : "";
 
-const hasCdn =
-  siteConfig.site.cdnUrl && siteConfig.site.cdnUrl.startsWith("http");
-const cdnURL =
-  isProduction && hasCdn
-    ? `${siteConfig.site.cdnUrl}${buildHashDir}`
-    : siteConfig.site.cdnUrl;
+const hasCdn = siteConfig.site.cdnUrl && siteConfig.site.cdnUrl.startsWith("http");
+const cdnURL = isProduction && hasCdn ? `${siteConfig.site.cdnUrl}${buildHashDir}` : siteConfig.site.cdnUrl;
 // 绝对 URL 原样返回，避免调用点对「定义处已带前缀」的值二次拼接
 const ABSOLUTE_RE = /^(https?:)?\/\//i;
-const publicCdnAsset = (p: string) =>
-  isProduction && hasCdn && !ABSOLUTE_RE.test(p)
-    ? `${siteConfig.site.cdnUrl}${p}`
-    : p;
+const publicCdnAsset = (p: string) => (isProduction && hasCdn && !ABSOLUTE_RE.test(p) ? `${siteConfig.site.cdnUrl}${p}` : p);
 const nitroIgnore = siteConfig.features.miniApi ? [] : ["api/mini/**"];
 const redisConfig = getRedisConfig();
 const SEARCH_PAGE_CACHE_SECONDS = 60 * 5;
@@ -110,13 +103,7 @@ export default defineNuxtConfig({
     public: {},
   },
 
-  modules: [
-    "shadcn-nuxt",
-    "@nuxt/icon",
-    "@nuxtjs/color-mode",
-    "@vite-pwa/nuxt",
-    "@nuxt/eslint",
-  ],
+  modules: ["shadcn-nuxt", "@nuxt/icon", "@nuxtjs/color-mode", "@vite-pwa/nuxt", "@nuxt/eslint"],
 
   icon: {
     serverBundle: "local",
@@ -444,11 +431,7 @@ export default defineNuxtConfig({
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (
-              id.includes("node_modules/vue/") ||
-              id.includes("node_modules/@vue/runtime-")
-            )
-              return "vue";
+            if (id.includes("node_modules/vue/") || id.includes("node_modules/@vue/runtime-")) return "vue";
             if (
               id.includes("node_modules/reka-ui") ||
               id.includes("node_modules/lucide-vue-next") ||
@@ -531,12 +514,7 @@ export default defineNuxtConfig({
         const { mkdirSync, copyFileSync, existsSync, cpSync, readdirSync } = await import("fs");
         const { join } = await import("path");
         const assetsDir = join(process.cwd(), "server", "runtime-assets");
-        const targetDir = join(
-          process.cwd(),
-          ".output",
-          "server",
-          "runtime-assets",
-        );
+        const targetDir = join(process.cwd(), ".output", "server", "runtime-assets");
         const runtimeFiles = [
           {
             source: join(assetsDir, "qqwry.ipdb"),
@@ -549,12 +527,7 @@ export default defineNuxtConfig({
             label: "captcha font",
           },
           {
-            source: join(
-              process.cwd(),
-              "node_modules",
-              "svg2png-wasm",
-              "svg2png_wasm_bg.wasm",
-            ),
+            source: join(process.cwd(), "node_modules", "svg2png-wasm", "svg2png_wasm_bg.wasm"),
             target: join(targetDir, "svg2png_wasm_bg.wasm"),
             label: "svg2png WASM",
           },
@@ -571,9 +544,7 @@ export default defineNuxtConfig({
             continue;
           }
           copyFileSync(file.source, file.target);
-          console.log(
-            `✓ Copied ${file.label} to .output/server/runtime-assets/`,
-          );
+          console.log(`✓ Copied ${file.label} to .output/server/runtime-assets/`);
         }
 
         // nft 偶尔漏拷 runtime 依赖(动态 import / polyfill / driver-adapter)。
@@ -659,9 +630,7 @@ export default defineNuxtConfig({
     "/search": {
       ...(isProduction
         ? {
-            ...(redisConfig
-              ? { cache: { maxAge: SEARCH_PAGE_CACHE_SECONDS, base: "redis" } }
-              : {}),
+            ...(redisConfig ? { cache: { maxAge: SEARCH_PAGE_CACHE_SECONDS, base: "redis" } } : {}),
             headers: { "Cache-Control": `public, max-age=0, s-maxage=${siteConfig.build.searchCacheSeconds}` },
           }
         : {}),
@@ -695,12 +664,7 @@ export default defineNuxtConfig({
     // 列表类/计数类（home-data、comments、likes/counts…）变化快，不进缓存，避免前台看到滞后数据。
     // Redis 与文件两种后端都要挂：否则配了 Redis 时这些接口没有源站缓存，边缘预刷新会直接打 DB。
     ...(isProduction
-      ? Object.fromEntries(
-          PUBLIC_STATIC_API_ROUTES.map(path => [
-            path,
-            { cache: { maxAge: 60, base: redisConfig ? "redis" : "cache" } },
-          ]),
-        )
+      ? Object.fromEntries(PUBLIC_STATIC_API_ROUTES.map(path => [path, { cache: { maxAge: 60, base: redisConfig ? "redis" : "cache" } }]))
       : {}),
 
     // 登录页面禁用 SSR，避免 hydration 不匹配；登录页绝不能进 CDN 缓存
@@ -742,9 +706,7 @@ export default defineNuxtConfig({
     "/api/agent/**": {
       ...(isProduction ? { headers: { "Cache-Control": "no-store" } } : {}),
     },
-    ...(isProduction &&
-    siteConfig.site.cdnUrl &&
-    siteConfig.site.cdnUrl.startsWith("http")
+    ...(isProduction && siteConfig.site.cdnUrl && siteConfig.site.cdnUrl.startsWith("http")
       ? {
           "/favicon.ico": {
             redirect: {
@@ -804,8 +766,7 @@ export default defineNuxtConfig({
             "X-Frame-Options": "DENY",
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "strict-origin-when-cross-origin",
-            "Permissions-Policy":
-              "geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=()",
+            "Permissions-Policy": "geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=()",
             "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
             "X-XSS-Protection": "1; mode=block",
           }

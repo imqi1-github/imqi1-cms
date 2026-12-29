@@ -67,9 +67,6 @@ void mainImage(out vec4 O, vec2 F)
 
 <template>
   <div :class="cn(`absolute inset-0`, props.class)">
-    <ShaderToy
-      :shader-code="shader"
-      v-bind="props"
-    />
+    <ShaderToy :shader-code="shader" v-bind="props" />
   </div>
 </template>

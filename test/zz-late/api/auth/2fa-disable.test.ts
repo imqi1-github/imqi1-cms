@@ -49,14 +49,23 @@ const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
 
 describe("2fa/disable.post:鉴权与前置", () => {
   test("未登录 → 401", async () => {
-    const { event } = makeAuthEvent({ method: "POST", peer: nextIp(), body: { csrfToken: CSRF_TOKEN, password: TEST_PASSWORD } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer: nextIp(),
+      body: { csrfToken: CSRF_TOKEN, password: TEST_PASSWORD },
+    });
     await expect(disableHandler(event)).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("CSRF 缺失 → 403", async () => {
     patchUser(1, { totp_secret: RFC_SECRET, totp_enabled: true });
     const session = await loginSessionCookie();
-    const { event } = makeAuthEvent({ method: "POST", peer: nextIp(), cookie: session, body: { password: TEST_PASSWORD } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer: nextIp(),
+      cookie: session,
+      body: { password: TEST_PASSWORD },
+    });
     await expect(disableHandler(event)).rejects.toMatchObject({ statusCode: 403 });
   });
 
@@ -77,7 +86,10 @@ describe("2fa/disable.post:确认方式", () => {
     patchUser(1, { totp_secret: RFC_SECRET, totp_enabled: true });
     const { event } = await authedEvent({ body: { code: currentTotpCode(RFC_SECRET) } });
     await expect(disableHandler(event)).resolves.toEqual({ enabled: false });
-    const db = await sharedFake.prisma.users.findUnique({ where: { uid: 1 }, select: { totp_enabled: true, totp_secret: true } });
+    const db = await sharedFake.prisma.users.findUnique({
+      where: { uid: 1 },
+      select: { totp_enabled: true, totp_secret: true },
+    });
     expect(db?.totp_enabled).toBe(false);
     expect(db?.totp_secret).toBeNull();
   });
@@ -98,7 +110,10 @@ describe("2fa/disable.post:确认方式", () => {
 describe("2fa/disable.post:副作用", () => {
   test("停用时删除 trusted_device cookie", async () => {
     patchUser(1, { totp_secret: RFC_SECRET, totp_enabled: true });
-    const { event, setCookies } = await authedEvent({ body: { password: TEST_PASSWORD }, cookie: "trusted_device=dev-live" });
+    const { event, setCookies } = await authedEvent({
+      body: { password: TEST_PASSWORD },
+      cookie: "trusted_device=dev-live",
+    });
     await disableHandler(event);
     // deleteCookie 走 Max-Age=0 / 过期
     const trust = setCookies.find(c => c.toLowerCase().startsWith("trusted_device="));

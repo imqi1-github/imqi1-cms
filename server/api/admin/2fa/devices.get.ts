@@ -18,13 +18,7 @@ export default defineEventHandler(async event => {
 
   // 仅对有 IP 的记录查归属地；空 IP 跳过（qqwry 对 null 也会返回 null，但省一次异步调用）
   const locationMap = new Map<string, { location: string; isp: string } | null>();
-  const uniqueIps = Array.from(
-    new Set(
-      devices
-        .map(d => d.ip)
-        .filter((ip): ip is string => typeof ip === "string" && ip.length > 0),
-    ),
-  );
+  const uniqueIps = Array.from(new Set(devices.map(d => d.ip).filter((ip): ip is string => typeof ip === "string" && ip.length > 0)));
 
   const locationEntries = await Promise.all(
     uniqueIps.map(async ip => {

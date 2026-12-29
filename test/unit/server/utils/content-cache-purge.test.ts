@@ -59,10 +59,7 @@ mock.module("#server/utils/prisma", () => ({
           slug: "hello",
           type: 0,
           create_time: new Date("2026-01-01T00:00:00Z"),
-          contentrelations: [
-            { metas: { mid: 1, slug: "note", type: "category" } },
-            { metas: { mid: 9, slug: "js", type: "tag" } },
-          ],
+          contentrelations: [{ metas: { mid: 1, slug: "note", type: "category" } }, { metas: { mid: 9, slug: "js", type: "tag" } }],
         },
       ],
     },
@@ -182,26 +179,17 @@ describe("源站缓存失效粒度", () => {
   }, 15_000);
 
   test("内容变更仍按路由清（含 /content/** 整组），保证旧路径/列表页一起失效", async () => {
-    storageKeys.push(
-      "nitro:routes:_:contentnotehello.aaaa.json",
-      "nitro:routes:_:contentlifeworld.bbbb.json",
-    );
+    storageKeys.push("nitro:routes:_:contentnotehello.aaaa.json", "nitro:routes:_:contentlifeworld.bbbb.json");
     await invalidateContentCaches({
       routes: ["/", "/category/**", "/content/**"],
       contentCids: [1024],
     });
     await wait();
-    expect(removedKeys.sort()).toEqual([
-      "nitro:routes:_:contentlifeworld.bbbb.json",
-      "nitro:routes:_:contentnotehello.aaaa.json",
-    ]);
+    expect(removedKeys.sort()).toEqual(["nitro:routes:_:contentlifeworld.bbbb.json", "nitro:routes:_:contentnotehello.aaaa.json"]);
   }, 15_000);
 
   test("边缘刷了哪条，源站就清了哪条（否则回源 304 → 旧内容复活）", async () => {
-    storageKeys.push(
-      keyOf("/content/note/hello"),
-      keyOf("/category/tech"),
-    );
+    storageKeys.push(keyOf("/content/note/hello"), keyOf("/category/tech"));
     await invalidateContentCaches({
       scopes: ["article", "card"],
       contentCids: [1024],

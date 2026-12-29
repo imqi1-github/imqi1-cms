@@ -5,12 +5,7 @@ import { describe, expect, mock, test } from "bun:test";
 // redis 置 null → 全走内存兜底分支(Redis 优先路径另有 try/catch,此处聚焦兜底语义)
 mock.module("#server/utils/redis", () => ({ redis: null }));
 
-const {
-  checkLoginRateLimit,
-  recordLoginFailure,
-  resetLoginAttempts,
-  hasRecentFailures,
-} = await import("#server/utils/login-rate-limit");
+const { checkLoginRateLimit, recordLoginFailure, resetLoginAttempts, hasRecentFailures } = await import("#server/utils/login-rate-limit");
 
 describe("login-rate-limit(内存兜底分支)", () => {
   test("初始状态:未锁定、无近期失败", async () => {

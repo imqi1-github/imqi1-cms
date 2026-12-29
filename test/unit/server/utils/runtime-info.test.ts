@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 // getBuildHash 依赖 Nitro 自动导入的 useRuntimeConfig,nitro-globals 未含它,此处给桩
 const g = globalThis as unknown as Record<string, unknown>;
-g.useRuntimeConfig = (() => ({ buildHash: "unit-test-hash" }));
+g.useRuntimeConfig = () => ({ buildHash: "unit-test-hash" });
 
 const { getBuildHash, detectDocker } = await import("#server/utils/runtime-info");
 
@@ -18,7 +18,7 @@ describe("runtime-info", () => {
       expect(await detectDocker()).toBe(false);
     } else {
       // 非 Windows 不假设环境,只验证不抛
-      expect(typeof await detectDocker()).toBe("boolean");
+      expect(typeof (await detectDocker())).toBe("boolean");
     }
   });
 });

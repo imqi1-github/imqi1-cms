@@ -4,8 +4,6 @@ import { describe, expect, test } from "bun:test";
 
 import { mockSharedPrisma, sharedFake } from "#test/helpers/fake-prisma";
 
-
-
 // prisma 假件:文章(1 篇正常 + 1 篇无 slug)/页面(1 个自定义 + 1 个硬编码 slug)/分类/标签
 const fake = sharedFake;
 fake.on("contents", "findMany", (args: { where: { type: number } }) => {
@@ -69,7 +67,7 @@ describe("sitemap.xml.get(集成:prisma/siteSettings 假件 → sitemap 管线)"
   });
 
   test("XML 骨架与 baseUrl 去尾斜杠", () => {
-    expect(xml).toContain("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(xml).toContain("http://www.sitemaps.org/schemas/sitemap/0.9");
     expect(xml).toContain("<loc>https://example.com/</loc>");
     expect(xml).not.toContain("example.com//");

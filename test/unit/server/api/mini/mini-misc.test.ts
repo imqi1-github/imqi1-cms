@@ -40,7 +40,10 @@ beforeEach(() => {
 
 describe("mini/archive", () => {
   test("按月分组、组内按时间倒序、day 两位补零", async () => {
-    const r = (await archiveHandler(ev("10.9.7.1"))) as unknown as { success: boolean; data: Array<{ title: string; items: Array<{ id: number; day: string }> }> };
+    const r = (await archiveHandler(ev("10.9.7.1"))) as unknown as {
+      success: boolean;
+      data: Array<{ title: string; items: Array<{ id: number; day: string }> }>;
+    };
     expect(r.success).toBe(true);
     expect(r.data).toHaveLength(2);
     expect(r.data[0]!.title).toBe("2026 年 03 月");
@@ -58,8 +61,12 @@ describe("mini/archive", () => {
 
 describe("mini/repo(上游 API 代理)", () => {
   test("参数校验:platform 非法/缺 owner/repo → 400", async () => {
-    await expect(repoHandler(ev("10.9.7.3", "/api/mini/repo?platform=gitlab&owner=a&repo=b"))).rejects.toMatchObject({ statusCode: 400 });
-    await expect(repoHandler(ev("10.9.7.4", "/api/mini/repo?platform=github&owner=&repo=b"))).rejects.toMatchObject({ statusCode: 400 });
+    await expect(repoHandler(ev("10.9.7.3", "/api/mini/repo?platform=gitlab&owner=a&repo=b"))).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    await expect(repoHandler(ev("10.9.7.4", "/api/mini/repo?platform=github&owner=&repo=b"))).rejects.toMatchObject({
+      statusCode: 400,
+    });
     await expect(repoHandler(ev("10.9.7.5", "/api/mini/repo"))).rejects.toMatchObject({ statusCode: 400 });
   });
 
@@ -67,10 +74,20 @@ describe("mini/repo(上游 API 代理)", () => {
     const seen: Array<{ url: string; opts: unknown }> = [];
     fetchImpl = async (url, opts) => {
       seen.push({ url, opts });
-      return { full_name: "imqi1/imqi1-cms", description: "站点", stargazers_count: 12, forks_count: 3, language: "TypeScript", updated_at: "2026-01-01T00:00:00Z" };
+      return {
+        full_name: "imqi1/imqi1-cms",
+        description: "站点",
+        stargazers_count: 12,
+        forks_count: 3,
+        language: "TypeScript",
+        updated_at: "2026-01-01T00:00:00Z",
+      };
     };
 
-    const r = (await repoHandler(ev("10.9.7.6", "/api/mini/repo?platform=github&owner=imqi1&repo=imqi1-cms"))) as unknown as { success: boolean; data: Record<string, unknown> };
+    const r = (await repoHandler(ev("10.9.7.6", "/api/mini/repo?platform=github&owner=imqi1&repo=imqi1-cms"))) as unknown as {
+      success: boolean;
+      data: Record<string, unknown>;
+    };
     expect(r.success).toBe(true);
     expect(seen[0]!.url).toBe("https://api.github.com/repos/imqi1/imqi1-cms");
     // 拒绝重定向(SSRF 防护) + GitHub 必带 User-Agent
@@ -80,6 +97,8 @@ describe("mini/repo(上游 API 代理)", () => {
     fetchImpl = async () => {
       throw new Error("upstream down");
     };
-    await expect(repoHandler(ev("10.9.7.7", "/api/mini/repo?platform=gitee&owner=a&repo=b"))).rejects.toMatchObject({ statusCode: 502 });
+    await expect(repoHandler(ev("10.9.7.7", "/api/mini/repo?platform=gitee&owner=a&repo=b"))).rejects.toMatchObject({
+      statusCode: 502,
+    });
   });
 });

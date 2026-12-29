@@ -307,7 +307,8 @@ onMounted(() => {
               <Select
                 id="status-filter"
                 v-model="selectedStatus"
-                @update:model-value="(v: AcceptableValue) => filterByStatus(v == null ? null : Number(v))">
+                @update:model-value="(v: AcceptableValue) => filterByStatus(v == null ? null : Number(v))"
+              >
                 <SelectTrigger class="w-35">
                   <SelectValue placeholder="全部状态" />
                 </SelectTrigger>
@@ -459,7 +460,8 @@ onMounted(() => {
           v-for="page in pages"
           :key="page.cid"
           class="border rounded-lg p-4 space-y-3 transition-colors"
-          :class="{ 'bg-muted/50 border-primary': selectedIds.includes(page.cid) }">
+          :class="{ 'bg-muted/50 border-primary': selectedIds.includes(page.cid) }"
+        >
           <div class="flex items-start gap-3">
             <Checkbox :model-value="selectedIds.includes(page.cid)" class="mt-1" @update:model-value="toggleSelect(page.cid)" />
             <div class="flex-1 min-w-0">
@@ -508,7 +510,9 @@ onMounted(() => {
       <!-- 分页 - 桌面端 -->
       <div v-if="!loading && pagination.total > 0" class="hidden lg:flex items-center justify-between pt-4 pb-2 border-t">
         <div class="flex items-center gap-3">
-          <p class="text-sm text-muted-foreground">共 {{ pagination.total }} 个页面，第 {{ pagination.page }} / {{ pagination.totalPages }} 页</p>
+          <p class="text-sm text-muted-foreground">
+            共 {{ pagination.total }} 个页面，第 {{ pagination.page }} / {{ pagination.totalPages }} 页
+          </p>
           <AdminPageSizeSelect v-model="pageSize" />
         </div>
         <div v-if="pagination.totalPages > 1" class="flex items-center gap-2">
@@ -524,7 +528,8 @@ onMounted(() => {
               size="sm"
               :disabled="page === '...'"
               :class="{ 'pointer-events-none': page === '...' }"
-              @click="typeof page === 'number' && goToPage(page)">
+              @click="typeof page === 'number' && goToPage(page)"
+            >
               {{ page }}
             </Button>
           </div>
@@ -538,7 +543,8 @@ onMounted(() => {
       <!-- 分页 - 移动端 -->
       <div
         v-if="!loading && pagination.total > 0"
-        class="lg:hidden flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 pb-2 border-t">
+        class="lg:hidden flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 pb-2 border-t"
+      >
         <p class="text-sm text-muted-foreground text-center sm:text-left">
           第 {{ pagination.page }} / {{ pagination.totalPages }} 页，共 {{ pagination.total }} 个
         </p>

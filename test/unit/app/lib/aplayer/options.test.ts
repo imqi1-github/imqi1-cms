@@ -118,10 +118,7 @@ describe("resolveOptions audio 处理", () => {
   test("audio 缺 url → 过滤掉(避免 <audio src=undefined>)", () => {
     const r = resolveOptions({
       container: document.createElement("div"),
-      audio: [
-        { name: "with url", url: "u" },
-        { name: "no url" },
-      ],
+      audio: [{ name: "with url", url: "u" }, { name: "no url" }],
     });
     expect(r.audio).toHaveLength(1);
     expect(r.audio[0]?.name).toBe("with url");
@@ -141,10 +138,7 @@ describe("resolveOptions loop 修正", () => {
   test("audio > 1 + loop='one' → 保留 loop='one'", () => {
     const r = resolveOptions({
       container: document.createElement("div"),
-      audio: [
-        { url: "u1" },
-        { url: "u2" },
-      ],
+      audio: [{ url: "u1" }, { url: "u2" }],
       loop: "one",
     });
     expect(r.loop).toBe("one");

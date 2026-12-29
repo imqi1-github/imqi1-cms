@@ -77,7 +77,10 @@ function galleryToImagePlaceholders(contentLines: string[]): string {
     if (t === "" || CONTAINER_CLOSE_RE.test(t) || CONTAINER_OPEN_RE.test(t)) continue;
     const sep = t.indexOf(" | ");
     const url = (sep >= 0 ? t.slice(0, sep) : t).trim();
-    const title = (sep >= 0 ? t.slice(sep + 3) : "").trim().replace(/\[live\]/gi, "").trim();
+    const title = (sep >= 0 ? t.slice(sep + 3) : "")
+      .trim()
+      .replace(/\[live\]/gi, "")
+      .trim();
     const isLive = /#live\b/i.test(url) || /\[live\]/i.test(t);
     const kind = isLive ? "实况照片" : "图片";
     parts.push(title ? `<${kind}：${title}>` : `<${kind}>`);
@@ -228,7 +231,8 @@ function stripContainers(md: string): string {
       } else {
         // 未闭合：开启行与代码行都回退为普通文本
         out.push(line, ...codeLines);
-      }      continue;
+      }
+      continue;
     }
 
     // —— 容器开启行 ——
@@ -331,7 +335,7 @@ const IMG_TAG_RE = /<img\b[^>]*>/gi;
 const attrRe = (name: string) => new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i");
 
 function imagesToPlaceholders(html: string): string {
-  return html.replace(IMG_TAG_RE, (tag) => {
+  return html.replace(IMG_TAG_RE, tag => {
     const altM = tag.match(attrRe("alt"));
     const alt = altM?.[2] ?? altM?.[3] ?? "";
     const titleM = tag.match(attrRe("title"));
@@ -340,7 +344,10 @@ function imagesToPlaceholders(html: string): string {
     const src = srcM?.[2] ?? srcM?.[3] ?? "";
     const isLive = /#live\b/i.test(src) || /\[live\]/i.test(alt) || /\[live\]/i.test(title);
     const kind = isLive ? "实况照片" : "图片";
-    const label = (alt || title).trim().replace(/\[live\]/gi, "").trim();
+    const label = (alt || title)
+      .trim()
+      .replace(/\[live\]/gi, "")
+      .trim();
     return label ? `&lt;${kind}：${label}&gt;` : `&lt;${kind}&gt;`;
   });
 }

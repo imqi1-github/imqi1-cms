@@ -16,23 +16,29 @@ describe("admin/comments/[id].patch catch 路径", () => {
       throw e;
     });
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "PATCH",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      params: { id: "1" },
-      body: { csrfToken: CSRF_TOKEN, content: "x" },
-    })).rejects.toThrow(/已被删除/);
+    await expect(
+      callAdmin(handler, {
+        method: "PATCH",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        params: { id: "1" },
+        body: { csrfToken: CSRF_TOKEN, content: "x" },
+      }),
+    ).rejects.toThrow(/已被删除/);
   });
 
   test("非 statusCode 非 P2025 异常 → 500", async () => {
     sharedFake.on("comments", "findUnique", async () => ({ coid: 1, cid: 10, status: 1 }));
-    sharedFake.on("comments", "update", async () => { throw new Error("db boom"); });
+    sharedFake.on("comments", "update", async () => {
+      throw new Error("db boom");
+    });
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "PATCH",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      params: { id: "1" },
-      body: { csrfToken: CSRF_TOKEN, content: "x" },
-    })).rejects.toMatchObject({ statusCode: 500 });
+    await expect(
+      callAdmin(handler, {
+        method: "PATCH",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        params: { id: "1" },
+        body: { csrfToken: CSRF_TOKEN, content: "x" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 500 });
   });
 });

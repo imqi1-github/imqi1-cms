@@ -148,16 +148,16 @@ export default defineEventHandler(async event => {
     });
 
     // 评论（含数）变更 → 立即失效首页/分类/标签/详情/归档 ISR 缓存（best-effort）
-    void invalidateContentCaches({ routes: COMMENT_CACHE_ROUTES, contentCids: [comment.cid], countOnly: true }).catch(err => console.error("[cache] 评论审核失效缓存失败", err));
+    void invalidateContentCaches({ routes: COMMENT_CACHE_ROUTES, contentCids: [comment.cid], countOnly: true }).catch(err =>
+      console.error("[cache] 评论审核失效缓存失败", err),
+    );
 
     await logAdminAudit({
-
       actor: { uid: user.uid, name: user.name },
 
       action: "comment.approve",
 
       target: { type: "comment", id: coid },
-
     });
 
     return {
@@ -165,7 +165,7 @@ export default defineEventHandler(async event => {
       data: comment,
     };
   } catch (error) {
-    if (error instanceof Error && 'statusCode' in error) throw error;
+    if (error instanceof Error && "statusCode" in error) throw error;
     console.error(error);
     // 计数 update 时文章已被删 / 评论更新竞态被删 → P2025 → 404 而非 500
     if (isPrismaNotFoundError(error)) {

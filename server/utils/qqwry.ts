@@ -7,7 +7,6 @@ import IPDB from "ipdb";
 
 import type { CachedLocation, IpdbData, IpDetail } from "#server/types/utils/qqwry";
 
-
 const DB_FILE = "qqwry.ipdb";
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 const MAX_CACHE = 20000;
@@ -40,10 +39,7 @@ function getDbPaths(): string[] {
     // import.meta.url 尚为占位符（模块顶层执行）时忽略，走下方 cwd 回退
   }
 
-  paths.push(
-    join(process.cwd(), "server", "runtime-assets", DB_FILE),
-    join(process.cwd(), "runtime-assets", DB_FILE),
-  );
+  paths.push(join(process.cwd(), "server", "runtime-assets", DB_FILE), join(process.cwd(), "runtime-assets", DB_FILE));
   return paths.filter(Boolean);
 }
 

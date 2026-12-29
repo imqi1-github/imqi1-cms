@@ -1,5 +1,5 @@
 import { prisma } from "#server/utils/prisma";
-import { CHANGELOG_MAX_BYTES, CHANGELOG_CACHE_ROUTES  } from "#shared/constants";
+import { CHANGELOG_MAX_BYTES, CHANGELOG_CACHE_ROUTES } from "#shared/constants";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { validateChangelogData } from "#server/utils/validation";

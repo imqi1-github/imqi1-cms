@@ -1,9 +1,4 @@
-import type {
-  AutosaveDraft,
-  EditorAutosaveOptions,
-  SaveResult,
-  SaveStatus,
-} from "~/types/composables/editor-autosave";
+import type { AutosaveDraft, EditorAutosaveOptions, SaveResult, SaveStatus } from "~/types/composables/editor-autosave";
 import { CSRF_TOKEN_ENDPOINT } from "#shared/constants";
 
 /**
@@ -48,10 +43,7 @@ export function useEditorAutosave(opts: EditorAutosaveOptions) {
 
   function backup() {
     try {
-      localStorage.setItem(
-        opts.recoveryKey(),
-        JSON.stringify({ fields: opts.serialize(), savedAt: Date.now() } satisfies AutosaveDraft),
-      );
+      localStorage.setItem(opts.recoveryKey(), JSON.stringify({ fields: opts.serialize(), savedAt: Date.now() } satisfies AutosaveDraft));
     } catch {
       /* localStorage 不可用（隐私模式/被禁），跳过备份 */
     }

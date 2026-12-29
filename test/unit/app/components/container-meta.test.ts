@@ -12,18 +12,7 @@ import { CONTAINER_META, UNKNOWN_CONTAINER_META, deriveCalloutVariant } from "~/
 
 describe("CONTAINER_META:10 种容器全覆盖", () => {
   test("所有期望的容器都登记了元信息", () => {
-    const expected = [
-      "live-photo",
-      "video",
-      "callout",
-      "card",
-      "simple-card",
-      "swiper",
-      "waterfall",
-      "repo",
-      "music",
-      "details",
-    ];
+    const expected = ["live-photo", "video", "callout", "card", "simple-card", "swiper", "waterfall", "repo", "music", "details"];
     for (const t of expected) {
       expect(CONTAINER_META[t as keyof typeof CONTAINER_META]).toBeDefined();
       const meta = CONTAINER_META[t as keyof typeof CONTAINER_META];

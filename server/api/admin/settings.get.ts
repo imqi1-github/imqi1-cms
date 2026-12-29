@@ -1,5 +1,15 @@
 import { getUser } from "#server/lib/auth";
-import { DEFAULT_COMMENT_AVATAR_SERVICE, DEFAULT_COMMENT_PAGE_SIZE, DEFAULT_COMMENT_MAX_LEVEL, DEFAULT_COMMENT_INTERVAL, DEFAULT_FEED_CACHE_INTERVAL, CONTENT_PAGE_SIZE_DEFAULT, DEFAULT_SMTP_PORT, DEFAULT_UPLOAD_LOCATION, DEFAULT_SESSION_STORE_TYPE } from "#shared/constants";
+import {
+  DEFAULT_COMMENT_AVATAR_SERVICE,
+  DEFAULT_COMMENT_PAGE_SIZE,
+  DEFAULT_COMMENT_MAX_LEVEL,
+  DEFAULT_COMMENT_INTERVAL,
+  DEFAULT_FEED_CACHE_INTERVAL,
+  CONTENT_PAGE_SIZE_DEFAULT,
+  DEFAULT_SMTP_PORT,
+  DEFAULT_UPLOAD_LOCATION,
+  DEFAULT_SESSION_STORE_TYPE,
+} from "#shared/constants";
 import { prisma } from "#server/utils/prisma";
 import { siteConfig } from "~~/site.config";
 
@@ -69,7 +79,7 @@ export default defineEventHandler(async event => {
     const settings: Record<string, string | number | boolean> = { ...defaults };
 
     // 从数据库覆盖值
-    meta.forEach((meta) => {
+    meta.forEach(meta => {
       if (!Object.hasOwn(settings, meta.key)) return;
 
       const value = meta.value;

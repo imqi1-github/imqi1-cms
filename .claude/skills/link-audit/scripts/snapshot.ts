@@ -211,7 +211,20 @@ async function snapshotLink(link: TargetLink): Promise<TargetManifest> {
 
   if (home.ok) {
     const file = join(dir, "00-home.txt");
-    await writeText(file, snapshotBody({ kind: "page", target: `link ${link.id}`, name: link.name, url: finalUrl, title: homeTitle, status: home.status }, homeText));
+    await writeText(
+      file,
+      snapshotBody(
+        {
+          kind: "page",
+          target: `link ${link.id}`,
+          name: link.name,
+          url: finalUrl,
+          title: homeTitle,
+          status: home.status,
+        },
+        homeText,
+      ),
+    );
     files.push(file);
     pages.push({ url: finalUrl, file, status: home.status, title: homeTitle, chars: homeText.length });
     for (const d of extractOutboundDomains(home.text, finalUrl, 60)) outbound.add(d);
@@ -229,7 +242,10 @@ async function snapshotLink(link: TargetLink): Promise<TargetManifest> {
     const text = mask ? stripHtml(mask.html) : "";
     const title = res.ok ? extractTitle(res.text) : "";
     const file = join(dir, `${String(index + 1).padStart(2, "0")}-page.txt`);
-    await writeText(file, snapshotBody({ kind: "page", target: `link ${link.id}`, name: link.name, url: res.finalUrl, title, status: res.status }, text));
+    await writeText(
+      file,
+      snapshotBody({ kind: "page", target: `link ${link.id}`, name: link.name, url: res.finalUrl, title, status: res.status }, text),
+    );
     return { res, text, title, file, mask };
   });
 
@@ -239,7 +255,13 @@ async function snapshotLink(link: TargetLink): Promise<TargetManifest> {
       continue;
     }
     files.push(item.file);
-    pages.push({ url: item.res.finalUrl, file: item.file, status: item.res.status, title: item.title, chars: item.text.length });
+    pages.push({
+      url: item.res.finalUrl,
+      file: item.file,
+      status: item.res.status,
+      title: item.title,
+      chars: item.text.length,
+    });
     for (const d of extractOutboundDomains(item.res.text, item.res.finalUrl, 60)) outbound.add(d);
     for (const t of extractEmbeddedTargets(item.res.text)) embedded.add(t);
   }
@@ -251,7 +273,9 @@ async function snapshotLink(link: TargetLink): Promise<TargetManifest> {
   const sectionTotal = (homeMask?.friendSections ?? 0) + inner.reduce((sum, item) => sum + (item.mask?.friendSections ?? 0), 0);
   const commentTotal = (homeMask?.commentBlocks ?? 0) + inner.reduce((sum, item) => sum + (item.mask?.commentBlocks ?? 0), 0);
   if (offsiteTotal || sectionTotal || commentTotal) {
-    notes.push(`审查范围已收窄：屏蔽站外链接条目 ${offsiteTotal} 处、友链/导航板块 ${sectionTotal} 个、留言区 ${commentTotal} 个（只审该站自己的内容）`);
+    notes.push(
+      `审查范围已收窄：屏蔽站外链接条目 ${offsiteTotal} 处、友链/导航板块 ${sectionTotal} 个、留言区 ${commentTotal} 个（只审该站自己的内容）`,
+    );
   }
 
   return {
@@ -283,7 +307,10 @@ async function snapshotSubscribe(subscribe: TargetSubscribe, posts: TargetPost[]
   const infoFile = join(dir, "00-info.txt");
   await writeText(
     infoFile,
-    snapshotBody({ kind: "meta", target: `subscribe ${subscribe.id}`, name: subscribe.name, url: subscribe.url }, `【本站展示的订阅源名称】${subscribe.name}`),
+    snapshotBody(
+      { kind: "meta", target: `subscribe ${subscribe.id}`, name: subscribe.name, url: subscribe.url },
+      `【本站展示的订阅源名称】${subscribe.name}`,
+    ),
   );
   files.push(infoFile);
 
@@ -343,18 +370,39 @@ async function snapshotSubscribe(subscribe: TargetSubscribe, posts: TargetPost[]
   // 3) live feed 条目（本地模式：feed 里有而库里没有的最新内容）
   const liveFiles: string[] = [];
   for (const [index, item] of liveItems.slice(0, 20).entries()) {
-    const parts = [`【标题】${item.title}`, item.description ? `【摘要】${item.description}` : "", item.content ? `【正文】${item.content}` : ""]
+    const parts = [
+      `【标题】${item.title}`,
+      item.description ? `【摘要】${item.description}` : "",
+      item.content ? `【正文】${item.content}` : "",
+    ]
       .filter(Boolean)
       .join("\n\n");
     const text = stripHtml(parts).slice(0, maxPostChars);
     if (!text.trim()) continue;
     const file = join(dir, `live-${String(index + 1).padStart(3, "0")}.txt`);
-    await writeText(file, snapshotBody({ kind: "post", target: `subscribe ${subscribe.id}`, name: subscribe.name, url: item.link, title: item.title, origin: "live", pubDate: item.pubDate }, text));
+    await writeText(
+      file,
+      snapshotBody(
+        {
+          kind: "post",
+          target: `subscribe ${subscribe.id}`,
+          name: subscribe.name,
+          url: item.link,
+          title: item.title,
+          origin: "live",
+          pubDate: item.pubDate,
+        },
+        text,
+      ),
+    );
     liveFiles.push(file);
   }
   files.push(...liveFiles);
 
-  if (posts.length) notes.push(`站内缓存文章 ${posts.length} 篇，本次落盘最近 ${recentPosts.length} 篇（本站 /subscribes 渲染每源最新 10 篇、全站最新 30 篇）`);
+  if (posts.length)
+    notes.push(
+      `站内缓存文章 ${posts.length} 篇，本次落盘最近 ${recentPosts.length} 篇（本站 /subscribes 渲染每源最新 10 篇、全站最新 30 篇）`,
+    );
   if (maskedEntries) notes.push(`审查范围已收窄：屏蔽文章内站外链接条目 ${maskedEntries} 处`);
   if (liveFiles.length) notes.push(`feed 实时条目 ${liveFiles.length} 条`);
 
@@ -402,4 +450,6 @@ await writeJson(join(workDir, "manifest.json"), manifest);
 
 const totalFiles = manifest.targets.reduce((sum, t) => sum + t.files.length, 0);
 const unreachable = manifest.targets.filter(t => !t.reachable).length;
-console.log(`[snapshot] 完成：目标 ${manifest.targets.length} 个，快照 ${totalFiles} 份，不可达 ${unreachable} 个 → ${join(workDir, "manifest.json")}`);
+console.log(
+  `[snapshot] 完成：目标 ${manifest.targets.length} 个，快照 ${totalFiles} 份，不可达 ${unreachable} 个 → ${join(workDir, "manifest.json")}`,
+);

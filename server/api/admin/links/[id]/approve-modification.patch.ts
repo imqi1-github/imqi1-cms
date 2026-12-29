@@ -107,13 +107,11 @@ export default defineEventHandler(async event => {
       void invalidateContentCaches({ routes: LINKS_CACHE_ROUTES }).catch(err => console.error("[cache] 友链审批失效缓存失败", err));
 
       await logAdminAudit({
-
         actor: { uid: user.uid, name: user.name },
 
         action: "link.approve",
 
         target: { type: "link", id: id },
-
       });
 
       return {

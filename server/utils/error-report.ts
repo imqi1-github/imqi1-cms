@@ -129,10 +129,14 @@ async function sendErrorNotification(input: ErrorReportInput): Promise<boolean> 
         <tr><td style="padding:6px 0;color:#6b7280;">客户端 IP</td><td style="padding:6px 0;">${escapeHtml(input.ip ?? "(未知)")}</td></tr>
         <tr><td style="padding:6px 0;color:#6b7280;">UA</td><td style="padding:6px 0;">${escapeHtml((input.userAgent ?? "").slice(0, 200))}</td></tr>
       </table>
-      ${input.context ? `
+      ${
+        input.context
+          ? `
       <h3 style="margin:18px 0 6px;font-size:14px;color:#374151;">上下文</h3>
       ${contextBlock}
-      ` : ""}
+      `
+          : ""
+      }
       <h3 style="margin:18px 0 6px;font-size:14px;color:#374151;">堆栈</h3>
       ${stackBlock}
       <p style="margin-top:20px;color:#9ca3af;font-size:12px;border-top:1px solid #e5e7eb;padding-top:12px;">
@@ -152,10 +156,5 @@ function todayKey(): string {
 }
 
 function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }

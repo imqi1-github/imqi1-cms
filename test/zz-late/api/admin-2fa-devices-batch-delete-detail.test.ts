@@ -34,74 +34,88 @@ async function withCsrfCookie(): Promise<string> {
 
 describe("admin/2fa/devices/batch-delete(批量撤回信任设备)", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      url: URL,
-      cookie: `csrf_token=${CSRF_TOKEN}`,
-      body: { ids: [1], csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        url: URL,
+        cookie: `csrf_token=${CSRF_TOKEN}`,
+        body: { ids: [1], csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("CSRF 缺失 → 403", async () => {
     const cookie = await withCsrfCookie();
-    await expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      url: URL,
-      cookie,
-      body: { ids: [1] },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        url: URL,
+        cookie,
+        body: { ids: [1] },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
     expect(seenWheres).toHaveLength(0);
   });
 
   test("CSRF 不匹配 → 403", async () => {
     const cookie = await withCsrfCookie();
-    await expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      url: URL,
-      cookie,
-      body: { ids: [1], csrfToken: "wrong-token-xxxxxxxxxxxxxxxxxx" },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        url: URL,
+        cookie,
+        body: { ids: [1], csrfToken: "wrong-token-xxxxxxxxxxxxxxxxxx" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
     expect(seenWheres).toHaveLength(0);
   });
 
   test("ids 缺省 → 400", async () => {
     const cookie = await withCsrfCookie();
-    await expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      url: URL,
-      cookie,
-      body: { csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        url: URL,
+        cookie,
+        body: { csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("ids 非数组 → 400", async () => {
     const cookie = await withCsrfCookie();
-    await expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      url: URL,
-      cookie,
-      body: { ids: "1", csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        url: URL,
+        cookie,
+        body: { ids: "1", csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("ids 空数组 → 400", async () => {
     const cookie = await withCsrfCookie();
-    await expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      url: URL,
-      cookie,
-      body: { ids: [], csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        url: URL,
+        cookie,
+        body: { ids: [], csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("ids 全非法 → 400", async () => {
     const cookie = await withCsrfCookie();
-    await expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      url: URL,
-      cookie,
-      body: { ids: [0, -1, 1.5, "2", null, true], csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        url: URL,
+        cookie,
+        body: { ids: [0, -1, 1.5, "2", null, true], csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
     expect(seenWheres).toHaveLength(0);
   });
 
@@ -121,12 +135,14 @@ describe("admin/2fa/devices/batch-delete(批量撤回信任设备)", () => {
   test("revoke 返 0(不存在/非本人)→ 404", async () => {
     deleteCount = 0;
     const cookie = await withCsrfCookie();
-    await expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      url: URL,
-      cookie,
-      body: { ids: [999], csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        url: URL,
+        cookie,
+        body: { ids: [999], csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("未知异常 → 500", async () => {
@@ -134,11 +150,13 @@ describe("admin/2fa/devices/batch-delete(批量撤回信任设备)", () => {
       throw new Error("db boom");
     });
     const cookie = await withCsrfCookie();
-    await expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      url: URL,
-      cookie,
-      body: { ids: [1], csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 500 });
+    await expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        url: URL,
+        cookie,
+        body: { ids: [1], csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 500 });
   });
 });

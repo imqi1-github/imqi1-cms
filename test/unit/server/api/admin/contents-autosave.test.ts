@@ -49,15 +49,28 @@ async function cookie(): Promise<string> {
 
 describe("admin/contents/[cid]/autosave.patch", () => {
   test("未登录 → 401;CSRF 缺失 → 403;非法 cid → 400", async () => {
-    await expect(callAdmin(handler, { method: "PATCH", params: { cid: "10" }, body: { content: "x" } })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(callAdmin(handler, { method: "PATCH", params: { cid: "10" }, body: { content: "x" } })).rejects.toMatchObject({
+      statusCode: 401,
+    });
     const session = await loginSessionCookie();
-    await expect(callAdmin(handler, { method: "PATCH", params: { cid: "10" }, cookie: session, body: { content: "x" } })).rejects.toMatchObject({ statusCode: 403 });
-    await expect(callAdmin(handler, { method: "PATCH", params: { cid: "abc" }, cookie: await cookie(), body: { content: "x", csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(handler, { method: "PATCH", params: { cid: "10" }, cookie: session, body: { content: "x" } }),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "PATCH",
+        params: { cid: "abc" },
+        cookie: await cookie(),
+        body: { content: "x", csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("草稿(status=0)同步正文 → 成功;只写 content+update_time,不碰 status", async () => {
     const r = (await callAdmin(handler, {
-      method: "PATCH", params: { cid: "10" }, cookie: await cookie(),
+      method: "PATCH",
+      params: { cid: "10" },
+      cookie: await cookie(),
       body: { content: "新稿正文", csrfToken: CSRF_TOKEN },
     })) as { success: boolean; data: { cid: number } };
     expect(r.success).toBe(true);
@@ -69,17 +82,23 @@ describe("admin/contents/[cid]/autosave.patch", () => {
   });
 
   test("回归:已发布(status=1)→ 409 拒绝,正文不被覆盖", async () => {
-    await expect(callAdmin(handler, {
-      method: "PATCH", params: { cid: "20" }, cookie: await cookie(),
-      body: { content: "半成品", csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 409 });
+    await expect(
+      callAdmin(handler, {
+        method: "PATCH",
+        params: { cid: "20" },
+        cookie: await cookie(),
+        body: { content: "半成品", csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
     expect(updateCalls.length).toBe(0);
     expect(rows.find(r => r.cid === 20)!.content).toBe("线上正文");
   });
 
   test("content 缺省(null/undefined)→ 只推进 update_time,不覆盖正文", async () => {
     const r = (await callAdmin(handler, {
-      method: "PATCH", params: { cid: "10" }, cookie: await cookie(),
+      method: "PATCH",
+      params: { cid: "10" },
+      cookie: await cookie(),
       body: { content: null, csrfToken: CSRF_TOKEN },
     })) as { success: boolean };
     expect(r.success).toBe(true);
@@ -88,16 +107,24 @@ describe("admin/contents/[cid]/autosave.patch", () => {
   });
 
   test("content 非字符串 → 400", async () => {
-    await expect(callAdmin(handler, {
-      method: "PATCH", params: { cid: "10" }, cookie: await cookie(),
-      body: { content: 123, csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(handler, {
+        method: "PATCH",
+        params: { cid: "10" },
+        cookie: await cookie(),
+        body: { content: 123, csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("文章不存在 → 404", async () => {
-    await expect(callAdmin(handler, {
-      method: "PATCH", params: { cid: "999" }, cookie: await cookie(),
-      body: { content: "x", csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(handler, {
+        method: "PATCH",
+        params: { cid: "999" },
+        cookie: await cookie(),
+        body: { content: "x", csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 });

@@ -9,7 +9,7 @@ import { canonicalSearch, isCdnCachedPage } from "#shared/cache-routes";
  * 而刷新只提交裸 URL → 带参链接的内容永远不更新（内容页边缘 TTL）。
  * 这里把不影响 SSR 的参数剥掉并 301 到规范 URL，边缘只存一条缓存，精确刷新即可覆盖。
  */
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async event => {
   if (process.env.NODE_ENV !== "production") return;
   if (event.method !== "GET" && event.method !== "HEAD") return;
 

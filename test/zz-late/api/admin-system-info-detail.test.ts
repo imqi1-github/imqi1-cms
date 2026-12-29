@@ -30,8 +30,10 @@ describe("admin/system-info.get(系统信息)", () => {
 
   test("成功 → node/platform/db/attachments 全字段返回", async () => {
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(handler, { method: "GET", cookie }) as {
-      nodeVersion: string; platform: string; arch: string;
+    const r = (await callAdmin(handler, { method: "GET", cookie })) as {
+      nodeVersion: string;
+      platform: string;
+      arch: string;
       database: { version: string };
       attachments: { count: number; totalSize: number };
     };
@@ -45,13 +47,17 @@ describe("admin/system-info.get(系统信息)", () => {
   test("attachments 空 → totalSize = 0", async () => {
     attachments.length = 0;
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(handler, { method: "GET", cookie }) as { attachments: { count: number; totalSize: number } };
+    const r = (await callAdmin(handler, { method: "GET", cookie })) as {
+      attachments: { count: number; totalSize: number };
+    };
     expect(r.attachments.count).toBe(0);
     expect(r.attachments.totalSize).toBe(0);
   });
 
   test("DB 异常 → 500(泛化文案)", async () => {
-    sharedFake.on("attachments", "findMany", async () => { throw new Error("db down"); });
+    sharedFake.on("attachments", "findMany", async () => {
+      throw new Error("db down");
+    });
     const cookie = await loginSessionCookie();
     await expect(callAdmin(handler, { method: "GET", cookie })).rejects.toMatchObject({ statusCode: 500 });
   });

@@ -135,7 +135,10 @@ describe("site-settings.server plugin", () => {
     g.__testAsServer = true;
     stateMap.set("site:settings", { value: { siteName: "preset" } });
     let called = 0;
-    g.__testGetSiteSettingsImpl = async () => { called++; return {}; };
+    g.__testGetSiteSettingsImpl = async () => {
+      called++;
+      return {};
+    };
     await plugin({});
     expect(called).toBe(0);
     // 已存在的值不被覆盖
@@ -151,10 +154,14 @@ describe("site-settings.server plugin", () => {
 
   test("服务端:getSiteSettings 抛错 → catch 兜底(console.error 调用一次),不外抛", async () => {
     g.__testAsServer = true;
-    g.__testGetSiteSettingsImpl = async () => { throw new Error("db down"); };
+    g.__testGetSiteSettingsImpl = async () => {
+      throw new Error("db down");
+    };
     const origErr = console.error;
     const errs: unknown[] = [];
-    console.error = (...args) => { errs.push(args); };
+    console.error = (...args) => {
+      errs.push(args);
+    };
     try {
       await expect(plugin({})).resolves.toBeUndefined();
       expect(errs).toHaveLength(1);

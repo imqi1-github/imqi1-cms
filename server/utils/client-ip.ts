@@ -72,8 +72,5 @@ export function resolveClientIp(rawPeer: string | null | undefined, readHeader: 
 }
 
 export function getClientIp(event: H3Event): string {
-  return resolveClientIp(
-    event.context.clientAddress ?? event.node.req.socket.remoteAddress,
-    name => getHeader(event, name),
-  );
+  return resolveClientIp(event.context.clientAddress ?? event.node.req.socket.remoteAddress, name => getHeader(event, name));
 }

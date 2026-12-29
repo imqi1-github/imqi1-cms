@@ -51,9 +51,15 @@ describe("sitemap DB page slug 与硬编码路由去重(真实 DB)", () => {
     // 创建 type=1 (页面) + slug 与硬编码冲突
     await db.contents.create({
       data: {
-        title: "我的留言页", slug: "messages", content: "page content",
-        status: 1, type: 1, comment_num: 0, uid: 1,
-        update_time: new Date(), create_time: new Date(),
+        title: "我的留言页",
+        slug: "messages",
+        content: "page content",
+        status: 1,
+        type: 1,
+        comment_num: 0,
+        uid: 1,
+        update_time: new Date(),
+        create_time: new Date(),
       },
     });
     const xml = await getXml();
@@ -65,9 +71,15 @@ describe("sitemap DB page slug 与硬编码路由去重(真实 DB)", () => {
     const db = await getDb();
     await db.contents.create({
       data: {
-        title: "我的协议页", slug: "agreement", content: "x",
-        status: 1, type: 1, comment_num: 0, uid: 1,
-        update_time: new Date(), create_time: new Date(),
+        title: "我的协议页",
+        slug: "agreement",
+        content: "x",
+        status: 1,
+        type: 1,
+        comment_num: 0,
+        uid: 1,
+        update_time: new Date(),
+        create_time: new Date(),
       },
     });
     const xml = await getXml();
@@ -79,9 +91,15 @@ describe("sitemap DB page slug 与硬编码路由去重(真实 DB)", () => {
     const db = await getDb();
     await db.contents.create({
       data: {
-        title: "关于", slug: "about", content: "x",
-        status: 1, type: 1, comment_num: 0, uid: 1,
-        update_time: new Date(), create_time: new Date(),
+        title: "关于",
+        slug: "about",
+        content: "x",
+        status: 1,
+        type: 1,
+        comment_num: 0,
+        uid: 1,
+        update_time: new Date(),
+        create_time: new Date(),
       },
     });
     const xml = await getXml();
@@ -93,9 +111,15 @@ describe("sitemap DB page slug 与硬编码路由去重(真实 DB)", () => {
     const db = await getDb();
     await db.contents.create({
       data: {
-        title: "独立页面", slug: "新页面", content: "x",
-        status: 1, type: 1, comment_num: 0, uid: 1,
-        update_time: new Date(), create_time: new Date(),
+        title: "独立页面",
+        slug: "新页面",
+        content: "x",
+        status: 1,
+        type: 1,
+        comment_num: 0,
+        uid: 1,
+        update_time: new Date(),
+        create_time: new Date(),
       },
     });
     const xml = await getXml();
@@ -107,9 +131,15 @@ describe("sitemap DB page slug 与硬编码路由去重(真实 DB)", () => {
     const db = await getDb();
     await db.contents.create({
       data: {
-        title: "无 slug 页", slug: "", content: "x",
-        status: 1, type: 1, comment_num: 0, uid: 1,
-        update_time: new Date(), create_time: new Date(),
+        title: "无 slug 页",
+        slug: "",
+        content: "x",
+        status: 1,
+        type: 1,
+        comment_num: 0,
+        uid: 1,
+        update_time: new Date(),
+        create_time: new Date(),
       },
     });
     const xml = await getXml();
@@ -127,9 +157,15 @@ describe("sitemap DB page slug 与硬编码路由去重(真实 DB)", () => {
     const db = await getDb();
     await db.contents.create({
       data: {
-        title: "草稿页", slug: "draft-page", content: "x",
-        status: 0, type: 1, comment_num: 0, uid: 1,
-        update_time: new Date(), create_time: new Date(),
+        title: "草稿页",
+        slug: "draft-page",
+        content: "x",
+        status: 0,
+        type: 1,
+        comment_num: 0,
+        uid: 1,
+        update_time: new Date(),
+        create_time: new Date(),
       },
     });
     const xml = await getXml();
@@ -142,11 +178,61 @@ describe("sitemap DB page slug 与硬编码路由去重(真实 DB)", () => {
     // 同时插入 3 个冲突 + 2 个独立
     await db.contents.createMany({
       data: [
-        { title: "A1", slug: "messages", content: "x", status: 1, type: 1, comment_num: 0, uid: 1, update_time: new Date(), create_time: new Date() },
-        { title: "A2", slug: "links", content: "x", status: 1, type: 1, comment_num: 0, uid: 1, update_time: new Date(), create_time: new Date() },
-        { title: "A3", slug: "feed", content: "x", status: 1, type: 1, comment_num: 0, uid: 1, update_time: new Date(), create_time: new Date() },
-        { title: "B1", slug: "about-me", content: "x", status: 1, type: 1, comment_num: 0, uid: 1, update_time: new Date(), create_time: new Date() },
-        { title: "B2", slug: "projects", content: "x", status: 1, type: 1, comment_num: 0, uid: 1, update_time: new Date(), create_time: new Date() },
+        {
+          title: "A1",
+          slug: "messages",
+          content: "x",
+          status: 1,
+          type: 1,
+          comment_num: 0,
+          uid: 1,
+          update_time: new Date(),
+          create_time: new Date(),
+        },
+        {
+          title: "A2",
+          slug: "links",
+          content: "x",
+          status: 1,
+          type: 1,
+          comment_num: 0,
+          uid: 1,
+          update_time: new Date(),
+          create_time: new Date(),
+        },
+        {
+          title: "A3",
+          slug: "feed",
+          content: "x",
+          status: 1,
+          type: 1,
+          comment_num: 0,
+          uid: 1,
+          update_time: new Date(),
+          create_time: new Date(),
+        },
+        {
+          title: "B1",
+          slug: "about-me",
+          content: "x",
+          status: 1,
+          type: 1,
+          comment_num: 0,
+          uid: 1,
+          update_time: new Date(),
+          create_time: new Date(),
+        },
+        {
+          title: "B2",
+          slug: "projects",
+          content: "x",
+          status: 1,
+          type: 1,
+          comment_num: 0,
+          uid: 1,
+          update_time: new Date(),
+          create_time: new Date(),
+        },
       ],
     });
     const xml = await getXml();

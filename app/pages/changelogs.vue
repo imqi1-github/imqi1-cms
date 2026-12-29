@@ -1,30 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 
-import {
-    CHANGELOG_META,
-    CHANGELOG_TYPES,
-    getChangelogMeta,
-    isChangelogType,
-} from "#shared/changelog";
+import { CHANGELOG_META, CHANGELOG_TYPES, getChangelogMeta, isChangelogType } from "#shared/changelog";
 import { useScrollFadeMask } from "~/composables/useScrollFadeMask";
 import type { ChangelogEntry, ChangelogGroup } from "~/types/apis/changelogs";
 import { siteConfig } from "~~/site.config";
 
 // 离场淡出：旧页在新页数据就绪前完整淡出（Suspense 挂起时长覆盖 fadeDuration），SSR/水合为 no-op
 await useFadeOutOnNavigate();
-const { data, pending, error } = await useFetch<{ data: ChangelogGroup[] }>(
-  "/api/changelogs",
-  {
-    headers: getInternalRequestHeaders(),
-  },
-);
+const { data, pending, error } = await useFetch<{ data: ChangelogGroup[] }>("/api/changelogs", {
+  headers: getInternalRequestHeaders(),
+});
 
 // 使用全局站点设置
 const { siteSettings } = useSiteSettings();
-const siteName = computed(
-  () => siteSettings.value?.siteName || siteConfig.site.name,
-);
+const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.name);
 
 // 使用全局认证状态
 const { isLoggedIn, isLoadingAuth } = useAuth();
@@ -53,21 +43,12 @@ const { atStart, atEnd } = useScrollFadeMask(sidebarRef);
 // 处理左侧边栏的滚轮事件
 function handleSidebarWheel(event: WheelEvent) {
   const sidebar = sidebarRef.value;
-  if (
-    sidebar &&
-    event.target instanceof Node &&
-    sidebar.contains(event.target)
-  ) {
+  if (sidebar && event.target instanceof Node && sidebar.contains(event.target)) {
     const delta = event.deltaY;
     // 仅当侧栏真正可滚动、且当前方向还能再滚时才拦截；否则放行让页面滚动（否则悬停左侧窄条会吞掉整页滚轮）
     const canScroll =
       sidebar.scrollHeight > sidebar.clientHeight + 1 &&
-      !(
-        (delta > 0 &&
-          sidebar.scrollTop + sidebar.clientHeight >=
-            sidebar.scrollHeight - 1) ||
-        (delta < 0 && sidebar.scrollTop <= 1)
-      );
+      !((delta > 0 && sidebar.scrollTop + sidebar.clientHeight >= sidebar.scrollHeight - 1) || (delta < 0 && sidebar.scrollTop <= 1));
     if (!canScroll) return;
 
     event.preventDefault();
@@ -79,7 +60,7 @@ function handleSidebarWheel(event: WheelEvent) {
 // 所有分类类型（全部 + 7 类）
 const classTypes = [
   { type: null, label: "全部", icon: "lucide:layout-grid" },
-  ...CHANGELOG_TYPES.map((t) => ({
+  ...CHANGELOG_TYPES.map(t => ({
     type: t,
     label: CHANGELOG_META[t].label,
     icon: CHANGELOG_META[t].icon,
@@ -93,21 +74,17 @@ const filteredData = computed(() => {
   if (!selectedType.value) return data.value.data;
 
   return data.value.data
-    .map((group) => ({
+    .map(group => ({
       ...group,
-      logs: group.logs.filter(
-        (log) =>
-          Array.isArray(log.content) &&
-          log.content.some((c) => c.type === selectedType.value),
-      ),
+      logs: group.logs.filter(log => Array.isArray(log.content) && log.content.some(c => c.type === selectedType.value)),
     }))
-    .filter((group) => group.logs.length > 0);
+    .filter(group => group.logs.length > 0);
 });
 
 // 当前记录下需要展示的条目（筛选时只显示命中类型的条目）
 function visibleEntries(content: ChangelogEntry[] | undefined) {
   if (!selectedType.value) return content || [];
-  return (content || []).filter((c) => c.type === selectedType.value);
+  return (content || []).filter(c => c.type === selectedType.value);
 }
 
 // 选择类型
@@ -181,9 +158,7 @@ usePageSeo({
     <!-- 页面标题 -->
     <header v-scroll-reveal class="mb-8">
       <h1 class="text-[3em] font-extrabold mb-2.5">更新日志</h1>
-      <p class="text-[0.8em] text-slate-600 dark:text-slate-400">
-        记录每一次迭代与改进
-      </p>
+      <p class="text-[0.8em] text-slate-600 dark:text-slate-400">记录每一次迭代与改进</p>
       <NuxtLink
         v-if="isLoggedIn && !isLoadingAuth"
         to="/admin/changelogs"
@@ -197,18 +172,13 @@ usePageSeo({
 
     <!-- 加载状态 -->
     <div v-if="pending" class="flex items-center justify-center py-20">
-      <div
-        class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"
-      />
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
       <p class="ml-3 text-slate-500">加载中...</p>
     </div>
 
     <!-- 错误状态 -->
     <div v-else-if="error" v-scroll-reveal class="py-20 text-center">
-      <Icon
-        name="lucide:alert-circle"
-        class="size-12 text-red-500 mx-auto mb-4"
-      />
+      <Icon name="lucide:alert-circle" class="size-12 text-red-500 mx-auto mb-4" />
       <h2 class="text-xl font-bold mb-2">加载失败</h2>
       <p class="text-slate-500">获取更新日志时出错，请稍后再试。</p>
     </div>
@@ -216,26 +186,18 @@ usePageSeo({
     <!-- 主内容区 -->
     <div v-else-if="data?.data && data.data.length > 0">
       <!-- 窄屏专属筛选：标题下方、首个日志上方，正常流式排版（≥md 用左侧栏） -->
-      <div
-        v-scroll-reveal
-        class="md:hidden mb-6 flex flex-wrap items-center gap-2"
-        role="tablist"
-        aria-label="更新日志筛选"
-      >
+      <div v-scroll-reveal class="md:hidden mb-6 flex flex-wrap items-center gap-2" role="tablist" aria-label="更新日志筛选">
         <button
           v-for="classType in classTypes"
           :key="classType.label"
           v-tooltip="classType.label"
           :class="[
             'inline-flex items-center gap-1.5 px-3 h-10 rounded-xl text-sm font-medium transition-all duration-300 border-2 cursor-pointer',
-            (selectedType === null && classType.type === null) ||
-            selectedType === classType.type
+            (selectedType === null && classType.type === null) || selectedType === classType.type
               ? 'bg-blue-600 text-white shadow shadow-blue-600/30 border-blue-400'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700',
           ]"
-          @click="
-            classType.type === null ? clearFilter() : selectType(classType.type)
-          "
+          @click="classType.type === null ? clearFilter() : selectType(classType.type)"
         >
           <Icon :name="classType.icon" class="size-4" />
           {{ classType.label }}
@@ -256,16 +218,11 @@ usePageSeo({
               v-tooltip.right="classType.label"
               :class="[
                 'flex items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg transition-all duration-300 border-2 cursor-pointer',
-                (selectedType === null && classType.type === null) ||
-                selectedType === classType.type
+                (selectedType === null && classType.type === null) || selectedType === classType.type
                   ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 border-blue-400'
                   : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700',
               ]"
-              @click="
-                classType.type === null
-                  ? clearFilter()
-                  : selectType(classType.type)
-              "
+              @click="classType.type === null ? clearFilter() : selectType(classType.type)"
             >
               <Icon :name="classType.icon" class="size-4 lg:size-5" />
             </button>
@@ -275,30 +232,17 @@ usePageSeo({
         <!-- 右侧日志列表 -->
         <main class="flex-1 min-w-0">
           <div :key="animationKey" class="space-y-8">
-            <section
-              v-for="group in filteredData"
-              :key="`${group.year}-${group.month}`"
-              v-scroll-reveal
-            >
+            <section v-for="group in filteredData" :key="`${group.year}-${group.month}`" v-scroll-reveal>
               <!-- 月份标题 -->
               <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
-                <Icon
-                  name="lucide:calendar"
-                  class="size-5 text-blue-600 dark:text-blue-400"
-                />
+                <Icon name="lucide:calendar" class="size-5 text-blue-600 dark:text-blue-400" />
                 {{ group.year }}年{{ group.month }}月
               </h2>
 
               <!-- 日志列表（桌面版含左侧时间线；窄屏去时间线、条目标题下不挤徽标） -->
-              <div
-                class="relative md:border-l-2 md:border-slate-200 dark:border-slate-700 md:pl-6 space-y-3"
-              >
+              <div class="relative md:border-l-2 md:border-slate-200 dark:border-slate-700 md:pl-6 space-y-3">
                 <!-- 每条日志 -->
-                <div
-                  v-for="log in group.logs"
-                  :key="log.id"
-                  class="relative group"
-                >
+                <div v-for="log in group.logs" :key="log.id" class="relative group">
                   <!-- 时间线节点（仅桌面 ≥ md） -->
                   <div
                     class="hidden md:block absolute -left-8.25 top-4.5 size-4 rounded-full bg-blue-600 dark:bg-blue-400 border-4 border-white dark:border-slate-900 group-hover:scale-125 transition-transform"
@@ -318,17 +262,12 @@ usePageSeo({
 
                     <!-- 条目列表（一条记录可含多个更新条目；筛选时只显示命中类型） -->
                     <div class="space-y-2">
-                      <div
-                        v-for="(entry, i) in visibleEntries(log.content)"
-                        :key="i"
-                      >
+                      <div v-for="(entry, i) in visibleEntries(log.content)" :key="i">
                         <!-- 类型徽标：宽屏与首页一致——徽标居左、与文本第一行对齐；
                            窄屏保留原状——徽标下移到文本下方（max-sm:flex-col + order-2）。
                            items-baseline 让徽标 inline-flow baseline 与 prose 第一行 baseline 对齐，
                            抵消徽标 py-1 vs prose 行高差导致的视觉偏移 -->
-                        <div
-                          class="flex items-baseline gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-1"
-                        >
+                        <div class="flex items-baseline gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
                           <div
                             :class="[
                               // 徽标：宽屏胶囊样式（对齐首页）/ 窄屏保留圆角方块（原状）
@@ -337,10 +276,7 @@ usePageSeo({
                               getChangelogMeta(entry.type).color,
                             ]"
                           >
-                            <Icon
-                              :name="getChangelogMeta(entry.type).icon"
-                              class="size-3"
-                            />
+                            <Icon :name="getChangelogMeta(entry.type).icon" class="size-3" />
                             {{ getChangelogMeta(entry.type).label }}
                           </div>
                           <!-- 条目内容：max-sm 默认 order-0（在上）；宽屏 flex-1 占右列 -->
@@ -357,15 +293,8 @@ usePageSeo({
             </section>
 
             <!-- 筛选后无结果 -->
-            <div
-              v-if="filteredData.length === 0 && selectedType"
-              v-scroll-reveal
-              class="text-center py-12"
-            >
-              <Icon
-                name="lucide:file-question"
-                class="size-12 text-slate-300 dark:text-slate-600 mx-auto mb-3"
-              />
+            <div v-if="filteredData.length === 0 && selectedType" v-scroll-reveal class="text-center py-12">
+              <Icon name="lucide:file-question" class="size-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
               <p class="text-slate-500 dark:text-slate-400">该分类暂无日志</p>
             </div>
           </div>
@@ -375,10 +304,7 @@ usePageSeo({
 
     <!-- 空状态 -->
     <div v-else v-scroll-reveal class="py-20 text-center">
-      <Icon
-        name="lucide:file-text"
-        class="size-16 text-slate-300 dark:text-slate-600 mx-auto mb-4"
-      />
+      <Icon name="lucide:file-text" class="size-16 text-slate-300 dark:text-slate-600 mx-auto mb-4" />
       <p class="text-slate-500 dark:text-slate-400">暂无更新日志</p>
     </div>
   </div>
@@ -409,13 +335,7 @@ usePageSeo({
     #000 calc(100% - var(--fade-bottom)),
     transparent 100%
   );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--fade-top),
-    #000 calc(100% - var(--fade-bottom)),
-    transparent 100%
-  );
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
   transition:
     --fade-top 0s ease,
     --fade-bottom 0s ease;

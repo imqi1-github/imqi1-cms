@@ -1,14 +1,7 @@
 import { defineWebSocketHandler } from "h3";
 
 import { resolveClientIp } from "#server/utils/client-ip";
-import {
-  hasPeer,
-  registerPeer,
-  sendSnapshot,
-  sendToPeer,
-  touchPeer,
-  unregisterPeer,
-} from "#server/utils/realtime";
+import { hasPeer, registerPeer, sendSnapshot, sendToPeer, touchPeer, unregisterPeer } from "#server/utils/realtime";
 import type { RealtimeUpgradeRequest } from "#server/types/utils/realtime";
 
 // 只接受浏览器同源页面发起的连接；无 Origin 的客户端（脚本）放行由限流兜底

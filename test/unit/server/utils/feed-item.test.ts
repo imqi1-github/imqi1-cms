@@ -20,9 +20,7 @@ describe("buildContentRssItem media:content 属性", () => {
         desc: null,
         content: "正文",
         create_time: new Date("2026-01-01T00:00:00Z"),
-        covers: JSON.stringify([
-          { url: "/uploads/a.jpg", desc: "封面", width: '100" onload="x', height: "abc" },
-        ]),
+        covers: JSON.stringify([{ url: "/uploads/a.jpg", desc: "封面", width: '100" onload="x', height: "abc" }]),
         authorNickname: null,
         authorName: "admin",
         categorySlug: "note",
@@ -38,10 +36,16 @@ describe("buildContentRssItem media:content 属性", () => {
   test("width/height 缺失 → 不输出属性;正常数字照常输出", () => {
     const without = buildContentRssItem(
       {
-        cid: 1, title: "t", slug: "s", desc: null, content: "正文",
+        cid: 1,
+        title: "t",
+        slug: "s",
+        desc: null,
+        content: "正文",
         create_time: new Date("2026-01-01T00:00:00Z"),
         covers: JSON.stringify([{ url: "/uploads/a.jpg" }]),
-        authorNickname: null, authorName: "admin", categorySlug: "note",
+        authorNickname: null,
+        authorName: "admin",
+        categorySlug: "note",
       },
       BASE,
     );
@@ -51,10 +55,16 @@ describe("buildContentRssItem media:content 属性", () => {
 
     const withDims = buildContentRssItem(
       {
-        cid: 1, title: "t", slug: "s", desc: null, content: "正文",
+        cid: 1,
+        title: "t",
+        slug: "s",
+        desc: null,
+        content: "正文",
         create_time: new Date("2026-01-01T00:00:00Z"),
         covers: JSON.stringify([{ url: "/uploads/a.jpg", width: 100.4, height: 50 }]),
-        authorNickname: null, authorName: "admin", categorySlug: "note",
+        authorNickname: null,
+        authorName: "admin",
+        categorySlug: "note",
       },
       BASE,
     );

@@ -16,12 +16,50 @@ sharedFake.on("informations", "findUnique", (args: { where: { key: string } }) =
   return null;
 });
 sharedFake.on("comments", "findMany", () => [
-  { coid: 10, cid: 1, name: "根评论者", mail: "a@b.c", link: "https://x.com", content: "根评论", create_time: new Date("2026-01-01T00:00:00Z"), status: 1, parent_id: null, agent: "Mozilla/5.0 Chrome/120.0", ip: "1.2.3.4" },
-  { coid: 11, cid: 1, name: "子评论者", mail: null, link: null, content: "子评论", create_time: new Date("2026-01-02T00:00:00Z"), status: 1, parent_id: 10, agent: "MicroMessenger/8.0", ip: null },
-  { coid: 12, cid: 1, name: "孤儿", mail: null, link: null, content: "父已删", create_time: new Date("2026-01-03T00:00:00Z"), status: 1, parent_id: 999, agent: "", ip: null },
+  {
+    coid: 10,
+    cid: 1,
+    name: "根评论者",
+    mail: "a@b.c",
+    link: "https://x.com",
+    content: "根评论",
+    create_time: new Date("2026-01-01T00:00:00Z"),
+    status: 1,
+    parent_id: null,
+    agent: "Mozilla/5.0 Chrome/120.0",
+    ip: "1.2.3.4",
+  },
+  {
+    coid: 11,
+    cid: 1,
+    name: "子评论者",
+    mail: null,
+    link: null,
+    content: "子评论",
+    create_time: new Date("2026-01-02T00:00:00Z"),
+    status: 1,
+    parent_id: 10,
+    agent: "MicroMessenger/8.0",
+    ip: null,
+  },
+  {
+    coid: 12,
+    cid: 1,
+    name: "孤儿",
+    mail: null,
+    link: null,
+    content: "父已删",
+    create_time: new Date("2026-01-03T00:00:00Z"),
+    status: 1,
+    parent_id: 999,
+    agent: "",
+    ip: null,
+  },
 ]);
 
-const handler = (await import("#server/api/comments.get")).default as unknown as (e: unknown) => Promise<{ code: number; data: unknown[]; pagination: Record<string, unknown> }>;
+const handler = (await import("#server/api/comments.get")).default as unknown as (
+  e: unknown,
+) => Promise<{ code: number; data: unknown[]; pagination: Record<string, unknown> }>;
 
 function call(url: string) {
   return handler({ path: url, node: { req: { url, headers: {} } } });
@@ -48,7 +86,11 @@ describe("comments.get:评论树与分页", () => {
 
   test("子评论挂进 parent.children 并带 parent_name", async () => {
     const r = await call("/api/comments?cid=1&page=1&pageSize=10");
-    const roots = r.data as Array<{ coid: number; children: Array<{ coid: number; parent_name: string | null }>; parent_name: unknown }>;
+    const roots = r.data as Array<{
+      coid: number;
+      children: Array<{ coid: number; parent_name: string | null }>;
+      parent_name: unknown;
+    }>;
     const root = roots.find(c => c.coid === 10);
     expect(root?.children.map(c => c.coid)).toEqual([11]);
     expect(root?.children[0]?.parent_name).toBe("根评论者");

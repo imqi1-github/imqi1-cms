@@ -7,17 +7,20 @@ import { cn } from "@/lib/utils";
 // 来源: https://inspira-ui.com/docs/en/components/backgrounds/interactive-grid-pattern
 // 用 SVG 绘制网格，鼠标悬停的格子高亮，纯 CSS 过渡，无第三方依赖（仅用项目内 cn）
 
-const props = withDefaults(defineProps<{
-  className?: HTMLAttributes["class"];
-  squaresClassName?: HTMLAttributes["class"];
-  width?: number;
-  height?: number;
-  squares?: [number, number];
-}>(), {
-  width: 40,
-  height: 40,
-  squares: () => [24, 24],
-});
+const props = withDefaults(
+  defineProps<{
+    className?: HTMLAttributes["class"];
+    squaresClassName?: HTMLAttributes["class"];
+    width?: number;
+    height?: number;
+    squares?: [number, number];
+  }>(),
+  {
+    width: 40,
+    height: 40,
+    squares: () => [24, 24],
+  },
+);
 
 const horizontal = computed(() => props.squares[0]);
 const vertical = computed(() => props.squares[1]);
@@ -37,9 +40,7 @@ function getY(index: number) {
   return Math.floor(index / horizontal.value) * props.height;
 }
 
-const svgClass = computed(() =>
-  cn("absolute inset-0 h-full w-full border border-gray-400/30", props.className),
-);
+const svgClass = computed(() => cn("absolute inset-0 h-full w-full border border-gray-400/30", props.className));
 
 function getRectClass(index: number) {
   return cn(
@@ -59,11 +60,7 @@ function handleMouseLeave() {
 </script>
 
 <template>
-  <svg
-    :width.attr="gridWidth"
-    :height.attr="gridHeight"
-    :class="svgClass"
-  >
+  <svg :width.attr="gridWidth" :height.attr="gridHeight" :class="svgClass">
     <rect
       v-for="(_, index) in totalSquares"
       :key="index"

@@ -65,13 +65,11 @@ export default defineEventHandler(async event => {
     });
 
     await logAdminAudit({
-
       actor: { uid: user.uid, name: user.name },
 
       action: "content.autosave",
 
       target: { type: "content", id: cid },
-
     });
 
     return {

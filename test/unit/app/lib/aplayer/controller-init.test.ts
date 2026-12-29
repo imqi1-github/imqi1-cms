@@ -13,12 +13,34 @@ let origEl: typeof HTMLElement;
 
 // 全 template 字段(从 app/lib/aplayer/template.ts class Template 抄)
 const TEMPLATE_FIELDS = [
-  "lrc", "lrcWrap", "ptime", "info", "time", "barWrap", "body",
-  "list", "listCurs", "played", "loaded", "thumb",
-  "volume", "volumeBar", "volumeButton", "volumeBarWrap",
-  "loop", "order", "menu", "pic", "title", "author",
-  "dtime", "notice", "miniSwitcher",
-  "skipBackButton", "skipForwardButton", "skipPlayButton",
+  "lrc",
+  "lrcWrap",
+  "ptime",
+  "info",
+  "time",
+  "barWrap",
+  "body",
+  "list",
+  "listCurs",
+  "played",
+  "loaded",
+  "thumb",
+  "volume",
+  "volumeBar",
+  "volumeButton",
+  "volumeBarWrap",
+  "loop",
+  "order",
+  "menu",
+  "pic",
+  "title",
+  "author",
+  "dtime",
+  "notice",
+  "miniSwitcher",
+  "skipBackButton",
+  "skipForwardButton",
+  "skipPlayButton",
   "lrcButton",
 ] as const;
 
@@ -29,14 +51,17 @@ function mkPlayerStubs(): {
   calls: Record<string, unknown[]>;
 } {
   const calls: Record<string, unknown[]> = {};
-  const spy = (name: string) => (...args: unknown[]) => {
-    (calls[name] ??= []).push(args);
-  };
+  const spy =
+    (name: string) =>
+    (...args: unknown[]) => {
+      (calls[name] ??= []).push(args);
+    };
 
   // 创建所有 template 元素的真实 DOM 节点(代替 plain object stub)
   const template: Record<string, unknown> = {};
   for (const f of TEMPLATE_FIELDS) {
-    if (f === "listCurs") template[f] = win.document.querySelectorAll("*"); // NodeListOf
+    if (f === "listCurs")
+      template[f] = win.document.querySelectorAll("*"); // NodeListOf
     else template[f] = win.document.createElement("div");
   }
   // listCurs 是 NodeListOf<HTMLElement>,补一个真实 node list

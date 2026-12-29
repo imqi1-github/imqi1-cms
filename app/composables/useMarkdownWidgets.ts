@@ -11,11 +11,7 @@ import MarkdownSwiper from "~/components/markdown/MarkdownSwiper.vue";
 import MarkdownVideo from "~/components/markdown/MarkdownVideo.vue";
 import MarkdownWaterfall from "~/components/markdown/MarkdownWaterfall.vue";
 import { parseImageLine, safeDecodeURIComponent } from "~/utils/markdownWidgets";
-import type {
-  MarkdownSlide,
-  MarkdownWaterfallImage,
-  UseMarkdownWidgetsOptions,
-} from "~/types/composables/markdown-widgets";
+import type { MarkdownSlide, MarkdownWaterfallImage, UseMarkdownWidgetsOptions } from "~/types/composables/markdown-widgets";
 
 const METEING_LIVE_PHOTO_PROPS = {
   hoverPlay: false,
@@ -96,7 +92,9 @@ export function useMarkdownWidgets(root: HTMLElement, opts: UseMarkdownWidgetsOp
 
   // —— 外链卡片 ——
   document.querySelectorAll<HTMLElement>(".markdown-card-wrapper").forEach(wrapper => {
-    const parts = safeDecodeURIComponent(wrapper.getAttribute("data-params") || "").split("|").map(p => p.trim());
+    const parts = safeDecodeURIComponent(wrapper.getAttribute("data-params") || "")
+      .split("|")
+      .map(p => p.trim());
     mountReplace(
       MarkdownCard,
       { url: parts[0] || "", title: parts[1] || "标题", description: parts[2] || "", image: parts[3] || "" },
@@ -106,13 +104,18 @@ export function useMarkdownWidgets(root: HTMLElement, opts: UseMarkdownWidgetsOp
 
   // —— 简单外链卡片 ——
   document.querySelectorAll<HTMLElement>(".markdown-simple-card-wrapper").forEach(wrapper => {
-    const parts = safeDecodeURIComponent(wrapper.getAttribute("data-params") || "").split("|").map(p => p.trim());
+    const parts = safeDecodeURIComponent(wrapper.getAttribute("data-params") || "")
+      .split("|")
+      .map(p => p.trim());
     mountReplace(MarkdownSimpleCard, { url: parts[0] || "", title: parts[1] || "链接标题" }, wrapper);
   });
 
   // —— 轮播图（内部含 .markdown-live-photo-mount，稍后统一 hydrate）——
   document.querySelectorAll<HTMLElement>(".markdown-swiper-wrapper").forEach((wrapper, i) => {
-    const lines = (wrapper.textContent || "").split("\n").map(l => l.trim()).filter(Boolean);
+    const lines = (wrapper.textContent || "")
+      .split("\n")
+      .map(l => l.trim())
+      .filter(Boolean);
     const slides: MarkdownSlide[] = [];
     for (const line of lines) {
       const parts = line.split("|").map(s => s.trim());
@@ -135,7 +138,10 @@ export function useMarkdownWidgets(root: HTMLElement, opts: UseMarkdownWidgetsOp
 
   // —— 瀑布流（内部含 .markdown-live-photo-mount，稍后统一 hydrate）——
   document.querySelectorAll<HTMLElement>(".markdown-waterfall-wrapper").forEach(wrapper => {
-    const lines = (wrapper.textContent || "").split("\n").map(l => l.trim()).filter(Boolean);
+    const lines = (wrapper.textContent || "")
+      .split("\n")
+      .map(l => l.trim())
+      .filter(Boolean);
     const images: MarkdownWaterfallImage[] = [];
     for (const line of lines) {
       const parts = line.split("|").map(s => s.trim());

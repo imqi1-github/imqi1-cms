@@ -22,29 +22,39 @@ async function cookie(): Promise<string> {
   return `${await loginSessionCookie()}; ${CSRF_COOKIE}`;
 }
 
-function setupMetasFakes(seed: Array<{ mid: number; name: string; slug: string | null; desc: string | null; type: "tag" | "category" }> = []) {
+function setupMetasFakes(
+  seed: Array<{ mid: number; name: string; slug: string | null; desc: string | null; type: "tag" | "category" }> = [],
+) {
   const rows = seed.map(r => ({ ...r }));
   const reg = () => {
-    sharedFake.on("metas", "findFirst", async ({ where }: { where: { mid?: number | { not?: number }; type?: string; name?: string; slug?: string } }) => {
-      const r = rows.find(m => {
-        if (where.mid !== undefined && where.mid !== null) {
-          if (typeof where.mid === "object" && where.mid !== null) {
-            if ("not" in where.mid && where.mid.not !== undefined && m.mid === where.mid.not) return false;
-          } else if (m.mid !== where.mid) return false;
-        }
-        if (where.type !== undefined && m.type !== where.type) return false;
-        if (where.name !== undefined && m.name !== where.name) return false;
-        if (where.slug !== undefined && m.slug !== where.slug) return false;
-        return true;
-      });
-      return r ? { ...r } : null;
-    });
-    sharedFake.on("metas", "update", async ({ where, data }: { where: { mid: number }; data: Partial<{ name: string; slug: string | null; desc: string | null }> }) => {
-      const r = rows.find(m => m.mid === where.mid);
-      if (!r) throw Object.assign(new Error("P2025"), { code: "P2025" });
-      Object.assign(r, data);
-      return { ...r };
-    });
+    sharedFake.on(
+      "metas",
+      "findFirst",
+      async ({ where }: { where: { mid?: number | { not?: number }; type?: string; name?: string; slug?: string } }) => {
+        const r = rows.find(m => {
+          if (where.mid !== undefined && where.mid !== null) {
+            if (typeof where.mid === "object" && where.mid !== null) {
+              if ("not" in where.mid && where.mid.not !== undefined && m.mid === where.mid.not) return false;
+            } else if (m.mid !== where.mid) return false;
+          }
+          if (where.type !== undefined && m.type !== where.type) return false;
+          if (where.name !== undefined && m.name !== where.name) return false;
+          if (where.slug !== undefined && m.slug !== where.slug) return false;
+          return true;
+        });
+        return r ? { ...r } : null;
+      },
+    );
+    sharedFake.on(
+      "metas",
+      "update",
+      async ({ where, data }: { where: { mid: number }; data: Partial<{ name: string; slug: string | null; desc: string | null }> }) => {
+        const r = rows.find(m => m.mid === where.mid);
+        if (!r) throw Object.assign(new Error("P2025"), { code: "P2025" });
+        Object.assign(r, data);
+        return { ...r };
+      },
+    );
   };
   reg();
   return rows;
@@ -53,48 +63,58 @@ function setupMetasFakes(seed: Array<{ mid: number; name: string; slug: string |
 describe("admin/categories/[id].put 类型与必填校验", () => {
   test("name 非字符串 → 400", async () => {
     setupMetasFakes([{ mid: 2, name: "分类甲", slug: "cat-a", desc: null, type: "category" }]);
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: 12345 },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "分类名称格式错误" });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: 12345 },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "分类名称格式错误" });
   });
 
   test("slug 非字符串 → 400", async () => {
     setupMetasFakes([{ mid: 2, name: "分类甲", slug: "cat-a", desc: null, type: "category" }]);
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: "分类甲", slug: 999 },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "分类标识格式错误" });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: "分类甲", slug: 999 },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "分类标识格式错误" });
   });
 
   test("desc 非字符串 → 400", async () => {
     setupMetasFakes([{ mid: 2, name: "分类甲", slug: "cat-a", desc: null, type: "category" }]);
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: "分类甲", desc: { evil: true } },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "分类描述格式错误" });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: "分类甲", desc: { evil: true } },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "分类描述格式错误" });
   });
 
   test("name 空字符串 / 纯空白 → 400", async () => {
     setupMetasFakes([{ mid: 2, name: "分类甲", slug: "cat-a", desc: null, type: "category" }]);
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: "" },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "分类名称不能为空" });
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: "   " },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "分类名称不能为空" });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: "" },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "分类名称不能为空" });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: "   " },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "分类名称不能为空" });
   });
 });
 
@@ -104,12 +124,14 @@ describe("admin/categories/[id].put 唯一性", () => {
       { mid: 2, name: "分类甲", slug: "cat-a", desc: null, type: "category" },
       { mid: 3, name: "分类乙", slug: "cat-b", desc: null, type: "category" },
     ]);
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: "分类乙" },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "分类名称已存在" });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: "分类乙" },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "分类名称已存在" });
   });
 
   test("slug 被其他分类占用 → 400", async () => {
@@ -117,12 +139,14 @@ describe("admin/categories/[id].put 唯一性", () => {
       { mid: 2, name: "分类甲", slug: "cat-a", desc: null, type: "category" },
       { mid: 3, name: "分类乙", slug: "cat-b", desc: null, type: "category" },
     ]);
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: "分类甲改名", slug: "cat-b" },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "分类标识已存在" });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: "分类甲改名", slug: "cat-b" },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "分类标识已存在" });
   });
 
   test("自己用自己原 name/slug(未改)→ 不报冲突", async () => {
@@ -140,22 +164,26 @@ describe("admin/categories/[id].put 唯一性", () => {
 describe("admin/categories/[id].put:存在性/类型守卫", () => {
   test("mid 不存在 → 404", async () => {
     setupMetasFakes([]);
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "999" },
-      body: { csrfToken: CSRF_TOKEN, name: "x" },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "999" },
+        body: { csrfToken: CSRF_TOKEN, name: "x" },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("mid 对应 type='tag'(非分类)→ 404(防误改 tag 为 category)", async () => {
     setupMetasFakes([{ mid: 2, name: "标签甲", slug: "tag-a", desc: null, type: "tag" }]);
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: "试图改成分类" },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: "试图改成分类" },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 });
 
@@ -181,12 +209,14 @@ describe("admin/categories/[id].put:并发兜底", () => {
     sharedFake.on("metas", "update", async () => {
       throw Object.assign(new Error("not found"), { code: "P2025" });
     });
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: "新名" },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: "新名" },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("并发唯一约束冲突(P2002)→ 400 而非 500", async () => {
@@ -201,12 +231,14 @@ describe("admin/categories/[id].put:并发兜底", () => {
     sharedFake.on("metas", "update", async () => {
       throw Object.assign(new Error("unique"), { code: "P2002" });
     });
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "2" },
-      body: { csrfToken: CSRF_TOKEN, name: "新名字P2002" },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "分类名称或标识(slug)已存在" });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "2" },
+        body: { csrfToken: CSRF_TOKEN, name: "新名字P2002" },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "分类名称或标识(slug)已存在" });
   });
 });
 
@@ -220,12 +252,12 @@ describe("admin/categories/[id].put:部分更新语义", () => {
       cookie: await cookie(),
     });
     // 后续再读 — 由 setupMetasFakes 共享 rows
-    const r = await callAdmin(handler, {
+    const r = (await callAdmin(handler, {
       method: "PUT",
       params: { id: "2" },
       body: { csrfToken: CSRF_TOKEN, name: "再改" },
       cookie: await cookie(),
-    }) as { data: { name: string; slug: string | null; desc: string | null } };
+    })) as { data: { name: string; slug: string | null; desc: string | null } };
     expect(r.data.name).toBe("再改");
     expect(r.data.slug).toBe("cat-a"); // 未传 → 保留
     expect(r.data.desc).toBe("原 desc"); // 未传 → 保留

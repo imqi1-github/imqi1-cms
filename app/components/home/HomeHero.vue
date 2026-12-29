@@ -31,9 +31,7 @@ useHeroMotion(root);
 
 const { siteSettings } = useSiteSettings();
 
-const announce = computed(
-  () => siteSettings.value?.homeCustomText || siteConfig.pages.homeCustomText,
-);
+const announce = computed(() => siteSettings.value?.homeCustomText || siteConfig.pages.homeCustomText);
 
 const homeLinks = siteConfig.pages.homeLinks;
 
@@ -42,7 +40,7 @@ const BAND_COPIES = 8;
 
 /** 第一排：分类 */
 const categoryBand = computed<MarqueeItem[]>(() =>
-  props.payload.categories.map((category) => ({
+  props.payload.categories.map(category => ({
     text: category.name,
     to: `/category/${category.slug}`,
   })),
@@ -52,8 +50,8 @@ const categoryBand = computed<MarqueeItem[]>(() =>
 const tagBand = computed<MarqueeItem[]>(() => {
   const map = new Map<string, MarqueeItem>();
   const collect = (contents: { tags?: { name: string; slug: string }[] }[]) => {
-    contents.forEach((content) => {
-      (content.tags ?? []).forEach((tag) => {
+    contents.forEach(content => {
+      (content.tags ?? []).forEach(tag => {
         if (tag.slug && !map.has(tag.slug)) {
           map.set(tag.slug, { text: tag.name, to: `/tag/${tag.slug}` });
         }
@@ -61,27 +59,18 @@ const tagBand = computed<MarqueeItem[]>(() => {
     });
   };
   collect(props.payload.recentContents);
-  props.payload.categoryRecentContents.forEach((block) =>
-    collect(block.contents),
-  );
+  props.payload.categoryRecentContents.forEach(block => collect(block.contents));
   return [...map.values()];
 });
 
 /** 每排内容复制若干份再接起来，轨道整体位移 -100%/copies 即无缝循环 */
 const bands = computed<MarqueeItem[][]>(() =>
-  [categoryBand.value, tagBand.value].map((band) =>
-    Array.from({ length: BAND_COPIES }, () => band).flat(),
-  ),
+  [categoryBand.value, tagBand.value].map(band => Array.from({ length: BAND_COPIES }, () => band).flat()),
 );
 </script>
 
 <template>
-  <div
-    ref="root"
-    data-hero-root
-    class="relative"
-    :class="reduced ? 'h-svh' : 'h-[calc(170svh-5rem)]'"
-  >
+  <div ref="root" data-hero-root class="relative" :class="reduced ? 'h-svh' : 'h-[calc(170svh-5rem)]'">
     <div class="sticky top-0 h-svh overflow-hidden">
       <!-- ── 词带背景 ───────────────────────────────────────────── -->
       <div class="absolute inset-0 z-0">
@@ -97,17 +86,9 @@ const bands = computed<MarqueeItem[][]>(() =>
           class="marquee-band absolute left-0 w-full overflow-hidden"
           :class="bandIndex === 0 ? 'top-[18%]' : 'bottom-[18%]'"
         >
-          <div
-            class="marquee-track"
-            :class="bandIndex % 2 === 1 ? 'marquee-band-reverse' : ''"
-          >
+          <div class="marquee-track" :class="bandIndex % 2 === 1 ? 'marquee-band-reverse' : ''">
             <template v-for="(item, index) in band" :key="index">
-              <NuxtLink
-                v-if="item.to"
-                :to="item.to"
-                class="marquee-word marquee-word-link"
-                >{{ item.text }}</NuxtLink
-              >
+              <NuxtLink v-if="item.to" :to="item.to" class="marquee-word marquee-word-link">{{ item.text }}</NuxtLink>
               <span v-else class="marquee-word">{{ item.text }}</span>
             </template>
           </div>
@@ -115,27 +96,19 @@ const bands = computed<MarqueeItem[][]>(() =>
       </div>
 
       <!-- ── 标题 ───────────────────────────────────────────────── -->
-      <div
-        class="gallery-title pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 px-5 text-center"
-      >
+      <div class="gallery-title pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 px-5 text-center">
         <!-- 描述文字 -->
-        <p
-          class="max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400"
-        >
+        <p class="max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
           {{ siteConfig.seo.description }}
         </p>
 
         <!-- 站名取自站点信息 -->
-        <h1
-          class="text-[clamp(3rem,12vw,9rem)] leading-[0.9] font-black tracking-tighter text-slate-900 dark:text-white"
-        >
+        <h1 class="text-[clamp(3rem,12vw,9rem)] leading-[0.9] font-black tracking-tighter text-slate-900 dark:text-white">
           IM<span class="text-blue-600 dark:text-blue-500">QI1</span>
         </h1>
 
         <!-- 联系/入口图标行 -->
-        <div
-          class="mt-2 flex flex-wrap items-center justify-center gap-1 pointer-events-auto"
-        >
+        <div class="mt-2 flex flex-wrap items-center justify-center gap-1 pointer-events-auto">
           <template v-for="link in homeLinks" :key="link.name">
             <SiteQrcodeButton v-if="link.qrcode" :link="link" />
             <a
@@ -154,20 +127,15 @@ const bands = computed<MarqueeItem[][]>(() =>
       </div>
 
       <!-- ── 前景：头像 + 签名 ──────────────────────────────────── -->
-      <div
-        class="gallery-front absolute inset-x-0 bottom-0 z-20 px-5 pb-10 md:px-10 md:pb-12"
-      >
+      <div class="gallery-front absolute inset-x-0 bottom-0 z-20 px-5 pb-10 md:px-10 md:pb-12">
         <div class="flex items-center gap-4 justify-center pointer-events-none">
           <img
             :src="publicAsset(siteConfig.site.avatarPath)"
             alt="头像"
             fetchpriority="high"
             class="size-14 shrink-0 rounded-full object-cover shadow-lg ring-2 ring-white/70 md:size-16 dark:ring-white/10"
-          >
-          <div
-            class="max-w-sm text-[0.9rem] leading-relaxed text-slate-600 dark:text-slate-400 pointer-events-auto"
-            v-html="announce"
           />
+          <div class="max-w-sm text-[0.9rem] leading-relaxed text-slate-600 dark:text-slate-400 pointer-events-auto" v-html="announce" />
         </div>
       </div>
     </div>
@@ -234,20 +202,12 @@ const bands = computed<MarqueeItem[][]>(() =>
 
 /* 标题层：小幅上浮（比页面更快 ⇒ 更近） */
 .gallery-title {
-  transform: translate3d(
-    calc(var(--px, 0) * 20px),
-    calc(var(--p, 0) * -160px + var(--py, 0) * 26px),
-    0
-  );
+  transform: translate3d(calc(var(--px, 0) * 20px), calc(var(--p, 0) * -160px + var(--py, 0) * 26px), 0);
 }
 
 /* 前景层：大幅上浮并淡出，最先离场 */
 .gallery-front {
-  transform: translate3d(
-    calc(var(--px, 0) * 26px),
-    calc(var(--p, 0) * -360px + var(--py, 0) * 32px),
-    0
-  );
+  transform: translate3d(calc(var(--px, 0) * 26px), calc(var(--p, 0) * -360px + var(--py, 0) * 32px), 0);
   opacity: calc(1 - var(--p, 0) * 1.5);
 }
 

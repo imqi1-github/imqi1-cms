@@ -25,9 +25,7 @@ const isHomePage = computed(() => route.path === "/");
 // 地图中心页：页脚透明浮于全屏地图之上（地图底色非白即黑，主题色文字可直接显示）
 const isTravelPage = computed(() => route.path === "/map");
 
-const siteName = computed(
-  () => siteSettings.value?.siteName || siteConfig.site.name,
-);
+const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.name);
 const siteIcp = computed(() => siteSettings.value?.siteIcp || "");
 const musicId = computed(() => siteSettings.value?.musicPlaylistId);
 
@@ -66,9 +64,7 @@ const travelBg =
   "bg-linear-to-b from-white/60 to-white/85 dark:from-black/60 dark:to-black/85 backdrop-blur-[20px] text-slate-900 dark:text-slate-100";
 const travelBtnShell = `border-transparent ${travelBg}`;
 const footerBtnShell = computed(() =>
-  isTravelPage.value
-    ? travelBtnShell
-    : "border border-gray-200 dark:border-gray-700 bg-white dark:bg-slate-800",
+  isTravelPage.value ? travelBtnShell : "border border-gray-200 dark:border-gray-700 bg-white dark:bg-slate-800",
 );
 const toggleBtnShell = computed(() => {
   if (isTravelPage.value) {
@@ -92,10 +88,7 @@ const handleClick = async (event: MouseEvent) => {
 
   const x = event.clientX;
   const y = event.clientY;
-  const radius = Math.hypot(
-    Math.max(x, window.innerWidth - x),
-    Math.max(y, window.innerHeight - y),
-  );
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
   // 判断当前是否为暗色模式：用「实际解析模式」而非存储偏好（preference 可=system），
   // 与按钮 isDarkMode（colorMode.value）同源，保证切换方向始终与所示示意一致。
@@ -156,9 +149,7 @@ const handleClick = async (event: MouseEvent) => {
         duration: 350,
         easing: "cubic-bezier(0.4, 0.0, 0.2, 1)",
         fill: "forwards",
-        pseudoElement: isToDark
-          ? "::view-transition-old(root)"
-          : "::view-transition-new(root)",
+        pseudoElement: isToDark ? "::view-transition-old(root)" : "::view-transition-new(root)",
       },
     ).finished;
   } catch (error) {
@@ -178,9 +169,7 @@ const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * 12;
 // 滚动进度：连续值由 rAF 写入，三段显示状态由 computed 派生，减少每帧响应式写入
 const scrollProgress = ref(0);
 const roundedProgress = computed(() => Math.round(scrollProgress.value));
-const showProgress = computed(
-  () => scrollProgress.value >= 10 && scrollProgress.value < 90,
-);
+const showProgress = computed(() => scrollProgress.value >= 10 && scrollProgress.value < 90);
 const showBackToTop = computed(() => scrollProgress.value >= 90);
 
 const updateScrollProgress = (scrollY: number, innerHeight: number) => {
@@ -231,7 +220,7 @@ onMounted(() => {
           to="https://github.com/imqi1-github/imqi1-cms"
           target="_blank"
           class="max-md:hidden group inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 px-2 py-0.5 text-[0.92em] font-medium text-slate-600 transition-all duration-300 hover:border-slate-300 hover:bg-slate-200/80 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700/70 dark:hover:text-slate-100"
-          >
+        >
           <Icon name="ri:github-fill" aria-hidden="true" class="size-3.5 shrink-0 transition-colors duration-300" />
           主题
         </NuxtLink>
@@ -240,35 +229,18 @@ onMounted(() => {
           to="https://docs.qi1.website"
           target="_blank"
           class="max-md:hidden group inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 px-2 py-0.5 text-[0.92em] font-medium text-slate-600 transition-all duration-300 hover:border-slate-300 hover:bg-slate-200/80 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700/70 dark:hover:text-slate-100"
-          >
+        >
           <Icon name="ri:book-open-line" aria-hidden="true" class="size-3.5 shrink-0 transition-colors duration-300" />
           文档
         </NuxtLink>
         <span v-if="siteIcp && isHomePage" class="max-md:hidden"
-          >│
-          <NuxtLink
-            class="hover:underline"
-            to="https://beian.miit.gov.cn/"
-            target="_blank"
-            >{{ siteIcp }}</NuxtLink
-          ></span
+          >│ <NuxtLink class="hover:underline" to="https://beian.miit.gov.cn/" target="_blank">{{ siteIcp }}</NuxtLink></span
         >
       </div>
-      <div
-        class="**:fill-slate-600 dark:**:fill-slate-400 flex gap-2 items-center"
-      >
+      <div class="**:fill-slate-600 dark:**:fill-slate-400 flex gap-2 items-center">
         <ClientOnly>
-          <NuxtLink
-            v-tooltip="'RSS订阅'"
-            to="/feed"
-            target="_blank"
-            aria-label="RSS订阅"
-          >
-            <Icon
-              name="ri:rss-fill"
-              aria-hidden="true"
-              class="size-4.5 hover:text-blue-600 dark:hover:text-gray-200 duration-300"
-            />
+          <NuxtLink v-tooltip="'RSS订阅'" to="/feed" target="_blank" aria-label="RSS订阅">
+            <Icon name="ri:rss-fill" aria-hidden="true" class="size-4.5 hover:text-blue-600 dark:hover:text-gray-200 duration-300" />
           </NuxtLink>
           <NuxtLink
             v-tooltip="'本站内容采用CC BY-NC-ND 4.0协议授权'"
@@ -299,10 +271,7 @@ onMounted(() => {
             />
           </NuxtLink>
           <!-- 技术栈图标 -->
-          <div
-            aria-hidden="true"
-            class="border border-gray-300 dark:border-gray-600 h-3"
-          />
+          <div aria-hidden="true" class="border border-gray-300 dark:border-gray-600 h-3" />
           <template v-for="iconItem in blogStackIcons" :key="iconItem.name">
             <NuxtLink
               v-tooltip="iconItem.title"
@@ -311,20 +280,14 @@ onMounted(() => {
               :aria-label="iconItem.title"
               class="no-underline"
             >
-              <Icon
-                :name="iconItem.icon"
-                aria-hidden="true"
-                class="text-lg hover:text-blue-600 dark:hover:text-gray-200 duration-300"
-              />
+              <Icon :name="iconItem.icon" aria-hidden="true" class="text-lg hover:text-blue-600 dark:hover:text-gray-200 duration-300" />
             </NuxtLink>
           </template>
         </ClientOnly>
       </div>
     </div>
     <!-- 右下角按钮组 -->
-    <div
-      class="fixed bottom-8 right-8 z-9999 flex flex-col gap-3 items-end max-md:gap-1 max-md:bottom-4 max-md:right-4"
-    >
+    <div class="fixed bottom-8 right-8 z-9999 flex flex-col gap-3 items-end max-md:gap-1 max-md:bottom-4 max-md:right-4">
       <!-- PC端：页面加载图标 -->
       <ClientOnly>
         <Transition name="fade">
@@ -337,11 +300,7 @@ onMounted(() => {
             class="cursor-pointer rounded-full p-1.5 flex items-center justify-center transition-all duration-300 aspect-square size-7.5 max-md:hidden"
             :class="footerBtnShell"
           >
-            <Icon
-              name="lucide:loader-2"
-              aria-hidden="true"
-              class="size-4 text-gray-600 dark:text-gray-300 animate-spin"
-            />
+            <Icon name="lucide:loader-2" aria-hidden="true" class="size-4 text-gray-600 dark:text-gray-300 animate-spin" />
           </button>
         </Transition>
       </ClientOnly>
@@ -353,11 +312,7 @@ onMounted(() => {
             v-if="showProgress || showBackToTop"
             v-tooltip="'返回顶部'"
             type="button"
-            :aria-label="
-              showProgress
-                ? `返回顶部，当前阅读进度 ${roundedProgress}%`
-                : '返回顶部'
-            "
+            :aria-label="showProgress ? `返回顶部，当前阅读进度 ${roundedProgress}%` : '返回顶部'"
             data-glow="pill"
             class="group cursor-pointer relative rounded-full p-1.5 flex items-center justify-center transition-all duration-300 aspect-square size-7.5 max-md:hidden"
             :class="footerBtnShell"
@@ -367,14 +322,9 @@ onMounted(() => {
             <span
               aria-hidden="true"
               class="absolute inset-0 flex items-center justify-center transition-opacity duration-300"
-              :class="
-                showProgress ? 'opacity-100 group-hover:opacity-0' : 'opacity-0'
-              "
+              :class="showProgress ? 'opacity-100 group-hover:opacity-0' : 'opacity-0'"
             >
-              <svg
-                class="absolute inset-0 w-full h-full -rotate-90"
-                viewBox="0 0 28 28"
-              >
+              <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 28 28">
                 <circle
                   cx="14"
                   cy="14"
@@ -385,32 +335,18 @@ onMounted(() => {
                   stroke-linecap="round"
                   class="text-gray-900 dark:text-gray-100"
                   :stroke-dasharray="PROGRESS_CIRCUMFERENCE"
-                  :stroke-dashoffset="
-                    PROGRESS_CIRCUMFERENCE -
-                    (PROGRESS_CIRCUMFERENCE * scrollProgress) / 100
-                  "
+                  :stroke-dashoffset="PROGRESS_CIRCUMFERENCE - (PROGRESS_CIRCUMFERENCE * scrollProgress) / 100"
                 />
               </svg>
-              <span
-                class="text-[10px] font-medium text-gray-600 dark:text-gray-300"
-                >{{ roundedProgress }}</span
-              >
+              <span class="text-[10px] font-medium text-gray-600 dark:text-gray-300">{{ roundedProgress }}</span>
             </span>
             <!-- 箭头层：悬浮时淡入（进度到底时常驻显示） -->
             <span
               aria-hidden="true"
               class="absolute inset-0 flex items-center justify-center transition-all duration-300"
-              :class="
-                showBackToTop
-                  ? 'opacity-100'
-                  : 'opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100'
-              "
+              :class="showBackToTop ? 'opacity-100' : 'opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100'"
             >
-              <Icon
-                name="ri:arrow-up-line"
-                aria-hidden="true"
-                class="size-4 text-gray-600 dark:text-gray-300"
-              />
+              <Icon name="ri:arrow-up-line" aria-hidden="true" class="size-4 text-gray-600 dark:text-gray-300" />
             </span>
           </button>
         </Transition>
@@ -427,11 +363,7 @@ onMounted(() => {
             class="rounded-full p-2 flex items-center justify-center md:hidden"
             :class="footerBtnShell"
           >
-            <Icon
-              name="lucide:loader-2"
-              aria-hidden="true"
-              class="size-5 text-gray-600 dark:text-gray-300 animate-spin"
-            />
+            <Icon name="lucide:loader-2" aria-hidden="true" class="size-5 text-gray-600 dark:text-gray-300 animate-spin" />
           </button>
         </Transition>
       </ClientOnly>
@@ -448,11 +380,7 @@ onMounted(() => {
             :class="footerBtnShell"
             @click="scrollToTop"
           >
-            <Icon
-              name="ri:arrow-up-line"
-              aria-hidden="true"
-              class="size-5 text-gray-600 dark:text-gray-300"
-            />
+            <Icon name="ri:arrow-up-line" aria-hidden="true" class="size-5 text-gray-600 dark:text-gray-300" />
           </button>
         </Transition>
       </ClientOnly>
@@ -465,27 +393,13 @@ onMounted(() => {
             v-tooltip="isDarkMode ? '亮色模式' : '暗色模式'"
             type="button"
             :aria-pressed="isDarkMode"
-            :aria-label="
-              isDarkMode
-                ? '当前为暗色模式，点击切换为亮色模式'
-                : '当前为亮色模式，点击切换为暗色模式'
-            "
+            :aria-label="isDarkMode ? '当前为暗色模式，点击切换为亮色模式' : '当前为亮色模式，点击切换为暗色模式'"
             class="rounded-full p-2 flex items-center justify-center md:hidden"
             :class="footerBtnShell"
             @click="handleClick"
           >
-            <Icon
-              v-if="!isDarkMode"
-              name="ri:sun-line"
-              aria-hidden="true"
-              class="size-5 text-gray-600 dark:text-gray-300"
-            />
-            <Icon
-              v-else
-              name="ri:moon-line"
-              aria-hidden="true"
-              class="size-5 text-gray-100 dark:text-gray-300"
-            />
+            <Icon v-if="!isDarkMode" name="ri:sun-line" aria-hidden="true" class="size-5 text-gray-600 dark:text-gray-300" />
+            <Icon v-else name="ri:moon-line" aria-hidden="true" class="size-5 text-gray-100 dark:text-gray-300" />
           </button>
         </Transition>
       </ClientOnly>
@@ -502,11 +416,7 @@ onMounted(() => {
             :class="footerBtnShell"
             @click="goToAdmin"
           >
-            <Icon
-              name="lucide:layout-dashboard"
-              aria-hidden="true"
-              class="size-5 text-gray-600 dark:text-gray-300"
-            />
+            <Icon name="lucide:layout-dashboard" aria-hidden="true" class="size-5 text-gray-600 dark:text-gray-300" />
           </button>
         </Transition>
       </ClientOnly>
@@ -531,28 +441,14 @@ onMounted(() => {
           v-tooltip="isDarkMode ? '亮色模式' : '暗色模式'"
           type="button"
           :aria-pressed="isDarkMode"
-          :aria-label="
-            isDarkMode
-              ? '当前为暗色模式，点击切换为亮色模式'
-              : '当前为亮色模式，点击切换为暗色模式'
-          "
+          :aria-label="isDarkMode ? '当前为暗色模式，点击切换为亮色模式' : '当前为亮色模式，点击切换为暗色模式'"
           data-glow="pill"
           class="cursor-pointer rounded-full p-1.5 flex items-center justify-center transition-all duration-300 size-7.5 max-md:hidden"
           :class="footerBtnShell"
           @click="handleClick"
         >
-          <Icon
-            v-if="!isDarkMode"
-            name="ri:sun-line"
-            aria-hidden="true"
-            class="size-4 text-gray-600 dark:text-gray-300"
-          />
-          <Icon
-            v-else
-            name="ri:moon-line"
-            aria-hidden="true"
-            class="size-4 text-gray-100 dark:text-gray-300"
-          />
+          <Icon v-if="!isDarkMode" name="ri:sun-line" aria-hidden="true" class="size-4 text-gray-600 dark:text-gray-300" />
+          <Icon v-else name="ri:moon-line" aria-hidden="true" class="size-4 text-gray-100 dark:text-gray-300" />
         </button>
       </ClientOnly>
 
@@ -568,11 +464,7 @@ onMounted(() => {
           :class="footerBtnShell"
           @click="goToAdmin"
         >
-          <Icon
-            name="lucide:layout-dashboard"
-            aria-hidden="true"
-            class="size-4 text-gray-600 dark:text-gray-300"
-          />
+          <Icon name="lucide:layout-dashboard" aria-hidden="true" class="size-4 text-gray-600 dark:text-gray-300" />
         </button>
       </ClientOnly>
 
@@ -582,11 +474,7 @@ onMounted(() => {
       </div>
 
       <!-- 站主状态：放在音乐胶囊下方；移动端收进右下角抽屉，展开时才显示 -->
-      <OwnerStatusWidget
-        v-if="!isTravelPage"
-        class="owner-status-drawer"
-        :class="isMobileButtonsOpen ? 'is-open' : ''"
-      />
+      <OwnerStatusWidget v-if="!isTravelPage" class="owner-status-drawer" :class="isMobileButtonsOpen ? 'is-open' : ''" />
 
       <!-- 移动端：菜单切换按钮 -->
       <ClientOnly>
@@ -596,10 +484,7 @@ onMounted(() => {
           :class="toggleBtnShell"
           @click="toggleMobileButtons"
         >
-          <Icon
-            :name="isMobileButtonsOpen ? 'ri:close-large-line' : 'ri:menu-line'"
-            class="size-5 text-gray-600 dark:text-gray-300"
-          />
+          <Icon :name="isMobileButtonsOpen ? 'ri:close-large-line' : 'ri:menu-line'" class="size-5 text-gray-600 dark:text-gray-300" />
         </button>
       </ClientOnly>
     </div>

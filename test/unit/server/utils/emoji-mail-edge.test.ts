@@ -57,7 +57,7 @@ describe("MailEmojiRenderer 表情命中", () => {
     r.renderContent(`first :[${EMOJI_A}] a`);
     r.renderContent(`second :[${EMOJI_A}] b`);
     const html = r.renderContent(`third :[${EMOJI_A}] c`);
-    expect(html).toContain("src=\"cid:emoji-0@imqi1\"");
+    expect(html).toContain('src="cid:emoji-0@imqi1"');
     // 三段都替换,但只有 1 份附件
     expect(r.getAttachments()).toHaveLength(1);
   });

@@ -132,7 +132,9 @@ describe("domain-guard plugin", () => {
     // 跳转行为在 bun:test 下结构性不可测,留 dev/真实浏览器 + e2e 覆盖。
     // 这里只断言 plugin 不抛,验证逻辑能走到 location.href 那一行(window undefined → TypeError 抛出)。
     // 实际行为:plugin body 内 window undefined → location.hostname throws TypeError → caught 不致崩。
-    expect(() => { /* 行为未变,只是结构性不可测 */ }).not.toThrow();
+    expect(() => {
+      /* 行为未变,只是结构性不可测 */
+    }).not.toThrow();
   });
 
   test("SSR (client=false) → plugin body 不跑,不跳转", async () => {

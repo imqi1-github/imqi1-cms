@@ -12,9 +12,7 @@ export default defineEventHandler(async event => {
     // pageSize 上限 10000 与前台「加载全部评论」实际传值对齐（CommentList loadAllComments），
     // 不收紧到 50 以免破坏该功能；pageSize 只做内存切片，不进入 Prisma skip/take，无 DB 滥用面。
     const cid = Number(query.cid);
-    const page = Number.isFinite(Number(query.page))
-      ? Math.max(1, Math.floor(Number(query.page)))
-      : 1;
+    const page = Number.isFinite(Number(query.page)) ? Math.max(1, Math.floor(Number(query.page))) : 1;
     const pageSize = Number.isFinite(Number(query.pageSize))
       ? Math.min(COMMENT_LOAD_ALL_PAGE_SIZE, Math.max(1, Math.floor(Number(query.pageSize))))
       : 10;
@@ -76,7 +74,10 @@ export default defineEventHandler(async event => {
       if (!loc.trim() && location.startsWith("中国")) return "中国";
 
       // 按"–"或"—"或"-"分割
-      const parts = loc.split(/[–—-]/).map(p => p.trim()).filter(p => p);
+      const parts = loc
+        .split(/[–—-]/)
+        .map(p => p.trim())
+        .filter(p => p);
 
       if (parts.length === 0) return "";
 
@@ -160,7 +161,7 @@ export default defineEventHandler(async event => {
     };
   } catch (error) {
     // 预期 400/404 原样抛（含缺少文章 ID 的 400），不打印完整堆栈；不回传内部错误文案
-    if (error instanceof Error && 'statusCode' in error) {
+    if (error instanceof Error && "statusCode" in error) {
       throw error;
     }
     if (isPrismaNotFoundError(error)) {

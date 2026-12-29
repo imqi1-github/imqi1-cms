@@ -23,23 +23,39 @@ mock.module("#server/utils/mini", () => ({
 }));
 
 const contents = [
-  { cid: 1, title: "文章一", covers: JSON.stringify([{ url: "/imgs/a.webp" }]), create_time: new Date("2026-03-01T00:00:00Z") },
+  {
+    cid: 1,
+    title: "文章一",
+    covers: JSON.stringify([{ url: "/imgs/a.webp" }]),
+    create_time: new Date("2026-03-01T00:00:00Z"),
+  },
   { cid: 2, title: "文章二", covers: "[]", create_time: new Date("2026-02-01T00:00:00Z") },
 ];
 
 sharedFake.on("contents", "findMany", async () => contents.map(c => ({ ...c })));
 
 const metas = [
-  { mid: 1, name: "笔记", slug: "note", desc: "笔记分类", type: "category", latest: { title: "文章一", covers: JSON.stringify([{ url: "/imgs/a.webp" }]) } },
+  {
+    mid: 1,
+    name: "笔记",
+    slug: "note",
+    desc: "笔记分类",
+    type: "category",
+    latest: { title: "文章一", covers: JSON.stringify([{ url: "/imgs/a.webp" }]) },
+  },
   { mid: 2, name: "空分类", slug: "empty", desc: null, type: "category", latest: null },
 ];
 sharedFake.on("metas", "findMany", async ({ where }: { where: { type: string } }) =>
   metas
     .filter(m => m.type === where.type)
     .map(m => ({
-      mid: m.mid, name: m.name, slug: m.slug, desc: m.desc,
+      mid: m.mid,
+      name: m.name,
+      slug: m.slug,
+      desc: m.desc,
       contentrelations: m.latest ? [{ content: m.latest }] : [],
-    })));
+    })),
+);
 sharedFake.on("contentrelations", "groupBy", async () => [{ mid: 1, _count: { _all: 3 } }]);
 
 const latestHandler = (await import("#server/api/mini/latest-contents.get")).default;
@@ -56,7 +72,10 @@ beforeEach(() => {
 
 describe("mini/latest-contents", () => {
   test("返回最新文章:封面补绝对地址、时间为相对文案", async () => {
-    const r = (await latestHandler(ev("10.9.6.1"))) as unknown as { success: boolean; data: Array<Record<string, unknown>> };
+    const r = (await latestHandler(ev("10.9.6.1"))) as unknown as {
+      success: boolean;
+      data: Array<Record<string, unknown>>;
+    };
     expect(r.success).toBe(true);
     expect(r.data).toHaveLength(2);
     expect(r.data[0]!.id).toBe(1);

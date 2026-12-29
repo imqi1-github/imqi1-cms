@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type {AcceptableValue} from "reka-ui";
+import type { AcceptableValue } from "reka-ui";
 
-import type {AdminContent, AdminContentListResponse, Category, Tag} from "~/types/apis/admin/contents";
+import type { AdminContent, AdminContentListResponse, Category, Tag } from "~/types/apis/admin/contents";
 import type { CsrfResponse } from "~/types/apis/admin/categories";
 import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "~/components/ui/dialog";
@@ -27,7 +27,9 @@ const likesCountMap = ref<Record<number, number>>({});
 const likesDialogOpen = ref(false);
 const likesDialogCid = ref<number | null>(null);
 const likesDialogTitle = ref("");
-const likesDialogItems = ref<Array<{ id: number; fingerprint: string; ip: string | null; user_agent: string | null; create_time: string }>>([]);
+const likesDialogItems = ref<Array<{ id: number; fingerprint: string; ip: string | null; user_agent: string | null; create_time: string }>>(
+  [],
+);
 const likesDialogLoading = ref(false);
 const likesDialogTotal = ref(0);
 const likesDialogDeleting = ref<number | null>(null);
@@ -308,7 +310,10 @@ async function fetchLikesDialog(page = 1) {
   likesDialogLoading.value = true;
   try {
     const url = `/api/admin/likes/${likesDialogCid.value}?page=${page}`;
-    const res = await $fetch<{ success: boolean; data: { items: typeof likesDialogItems.value; pagination: { total: number } } }>(url);
+    const res = await $fetch<{
+      success: boolean;
+      data: { items: typeof likesDialogItems.value; pagination: { total: number } };
+    }>(url);
     if (res.success) {
       likesDialogItems.value = res.data.items;
       likesDialogTotal.value = res.data.pagination.total;
@@ -336,7 +341,10 @@ async function deleteLike(id: number) {
   }
   likesDialogDeleting.value = id;
   try {
-    await $fetch(`/api/admin/likes/${likesDialogCid.value}/${id}`, { method: "DELETE", headers: { [CSRF_HEADER]: csrfToken.value } });
+    await $fetch(`/api/admin/likes/${likesDialogCid.value}/${id}`, {
+      method: "DELETE",
+      headers: { [CSRF_HEADER]: csrfToken.value },
+    });
     toast.success({ message: "点赞已删除" });
     // 删除后刷新明细 + 顶上的点赞数 map
     await fetchLikesDialog();
@@ -438,17 +446,13 @@ onMounted(() => {
       <DialogContent class="max-w-3xl!">
         <DialogHeader>
           <DialogTitle>点赞明细</DialogTitle>
-          <DialogDescription>
-            {{ likesDialogTitle }} · 共 {{ likesDialogTotal }} 个赞
-          </DialogDescription>
+          <DialogDescription> {{ likesDialogTitle }} · 共 {{ likesDialogTotal }} 个赞 </DialogDescription>
         </DialogHeader>
         <div v-if="likesDialogLoading" class="flex items-center justify-center py-8 text-muted-foreground">
           <Icon name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
           加载中...
         </div>
-        <div v-else-if="likesDialogItems.length === 0" class="py-8 text-center text-muted-foreground">
-          暂无点赞
-        </div>
+        <div v-else-if="likesDialogItems.length === 0" class="py-8 text-center text-muted-foreground">暂无点赞</div>
         <Table v-else>
           <TableHeader>
             <TableRow>
@@ -465,7 +469,9 @@ onMounted(() => {
               <TableCell class="font-mono text-xs text-muted-foreground">#{{ row.id }}</TableCell>
               <TableCell class="font-mono text-xs">{{ row.fingerprint.slice(0, 12) }}…</TableCell>
               <TableCell class="font-mono text-xs">{{ row.ip || "-" }}</TableCell>
-              <TableCell class="font-mono text-xs text-muted-foreground">{{ row.user_agent ? row.user_agent.slice(0, 40) + (row.user_agent.length > 40 ? "…" : "") : "-" }}</TableCell>
+              <TableCell class="font-mono text-xs text-muted-foreground">{{
+                row.user_agent ? row.user_agent.slice(0, 40) + (row.user_agent.length > 40 ? "…" : "") : "-"
+              }}</TableCell>
               <TableCell class="text-xs whitespace-nowrap">{{ formatDate(row.create_time) }}</TableCell>
               <TableCell class="text-right">
                 <Button
@@ -514,7 +520,11 @@ onMounted(() => {
           <div class="flex items-center gap-2">
             <Label for="category-filter">分类:</Label>
             <ClientOnly>
-              <Select id="category-filter" v-model="selectedCategory" @update:model-value="(v: AcceptableValue) => filterByCategory(v == null ? null : Number(v))">
+              <Select
+                id="category-filter"
+                v-model="selectedCategory"
+                @update:model-value="(v: AcceptableValue) => filterByCategory(v == null ? null : Number(v))"
+              >
                 <SelectTrigger class="w-45">
                   <SelectValue placeholder="全部分类" />
                 </SelectTrigger>
@@ -533,13 +543,19 @@ onMounted(() => {
           <div class="flex items-center gap-2">
             <Label for="tag-filter">标签:</Label>
             <ClientOnly>
-              <Select id="tag-filter" v-model="selectedTag" @update:model-value="(v: AcceptableValue) => filterByTag(v == null ? null : Number(v))">
+              <Select
+                id="tag-filter"
+                v-model="selectedTag"
+                @update:model-value="(v: AcceptableValue) => filterByTag(v == null ? null : Number(v))"
+              >
                 <SelectTrigger class="w-45">
                   <SelectValue placeholder="全部标签" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem :value="null">全部标签</SelectItem>
-                  <SelectItem v-for="tag in tags" :key="tag.mid ?? tag.name" :value="tag.mid"> {{ tag.name }} ({{ tag.contentCount }}) </SelectItem>
+                  <SelectItem v-for="tag in tags" :key="tag.mid ?? tag.name" :value="tag.mid">
+                    {{ tag.name }} ({{ tag.contentCount }})
+                  </SelectItem>
                 </SelectContent>
               </Select>
               <template #fallback>
@@ -550,7 +566,11 @@ onMounted(() => {
           <div class="flex items-center gap-2">
             <Label for="status-filter">状态:</Label>
             <ClientOnly>
-              <Select id="status-filter" v-model="selectedStatus" @update:model-value="(v: AcceptableValue) => filterByStatus(v == null ? null : Number(v))">
+              <Select
+                id="status-filter"
+                v-model="selectedStatus"
+                @update:model-value="(v: AcceptableValue) => filterByStatus(v == null ? null : Number(v))"
+              >
                 <SelectTrigger class="w-35">
                   <SelectValue placeholder="全部状态" />
                 </SelectTrigger>
@@ -580,7 +600,7 @@ onMounted(() => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead class="w-12"/>
+              <TableHead class="w-12" />
               <TableHead>标题</TableHead>
               <TableHead>Slug</TableHead>
               <TableHead>分类</TableHead>
@@ -690,7 +710,13 @@ onMounted(() => {
                 <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="editContent(content.cid)">
                   <Icon name="lucide:pencil" class="size-4" />
                 </Button>
-                <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" title="删除" @click="deleteContent(content.cid)">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="size-8 text-destructive hover:text-destructive"
+                  title="删除"
+                  @click="deleteContent(content.cid)"
+                >
                   <Icon name="lucide:trash-2" class="size-4" />
                 </Button>
               </div>
@@ -739,7 +765,8 @@ onMounted(() => {
           v-for="content in contents"
           :key="content.cid"
           class="border rounded-lg p-4 space-y-3 transition-colors"
-          :class="{ 'bg-muted/50 border-primary': selectedIds.includes(content.cid) }">
+          :class="{ 'bg-muted/50 border-primary': selectedIds.includes(content.cid) }"
+        >
           <div class="flex items-start gap-3">
             <Checkbox :model-value="selectedIds.includes(content.cid)" class="mt-1" @update:model-value="toggleSelect(content.cid)" />
             <div class="flex-1 min-w-0">
@@ -772,7 +799,13 @@ onMounted(() => {
               <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="editContent(content.cid)">
                 <Icon name="lucide:pencil" class="size-4" />
               </Button>
-              <Button variant="ghost" size="icon" class="size-8 text-destructive hover:text-destructive" title="删除" @click="deleteContent(content.cid)">
+              <Button
+                variant="ghost"
+                size="icon"
+                class="size-8 text-destructive hover:text-destructive"
+                title="删除"
+                @click="deleteContent(content.cid)"
+              >
                 <Icon name="lucide:trash-2" class="size-4" />
               </Button>
             </div>
@@ -793,7 +826,9 @@ onMounted(() => {
       <!-- 分页 - 桌面端 -->
       <div v-if="!loading && pagination.total > 0" class="hidden min-[1175px]:flex items-center justify-between pt-4 pb-2 border-t">
         <div class="flex items-center gap-3">
-          <p class="text-sm text-muted-foreground">共 {{ pagination.total }} 篇文章，第 {{ pagination.page }} / {{ pagination.totalPages }} 页</p>
+          <p class="text-sm text-muted-foreground">
+            共 {{ pagination.total }} 篇文章，第 {{ pagination.page }} / {{ pagination.totalPages }} 页
+          </p>
           <AdminPageSizeSelect v-model="pageSize" />
         </div>
         <div v-if="pagination.totalPages > 1" class="flex items-center gap-2">
@@ -809,7 +844,8 @@ onMounted(() => {
               size="sm"
               :disabled="page === '...'"
               :class="{ 'pointer-events-none': page === '...' }"
-              @click="typeof page === 'number' && goToPage(page)">
+              @click="typeof page === 'number' && goToPage(page)"
+            >
               {{ page }}
             </Button>
           </div>
@@ -823,7 +859,8 @@ onMounted(() => {
       <!-- 分页 - 移动端 -->
       <div
         v-if="!loading && pagination.total > 0"
-        class="min-[1175px]:hidden flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 pb-2 border-t">
+        class="min-[1175px]:hidden flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 pb-2 border-t"
+      >
         <p class="text-sm text-muted-foreground text-center sm:text-left">
           第 {{ pagination.page }} / {{ pagination.totalPages }} 页，共 {{ pagination.total }} 篇
         </p>

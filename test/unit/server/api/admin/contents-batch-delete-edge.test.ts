@@ -43,51 +43,63 @@ async function cookie(): Promise<string> {
 
 describe("admin/contents/batch-delete.post 边界补测", () => {
   test("ids 缺省 → 400", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "请选择要删除的文章" });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "请选择要删除的文章" });
   });
 
   test("ids 非数组(字符串) → 400", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN, ids: "1,2,3" },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN, ids: "1,2,3" },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("ids 空数组 → 400(避免「删 0 篇」歧义)", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN, ids: [] },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "请选择要删除的文章" });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN, ids: [] },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "请选择要删除的文章" });
   });
 
   test("ids 含 0 / 负数 / 非整数 → 过滤后空 → 400", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN, ids: [0, -1, 1.5] },
-      cookie: await cookie(),
-    })).rejects.toMatchObject({ statusCode: 400, message: "文章 ID 无效" });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN, ids: [0, -1, 1.5] },
+        cookie: await cookie(),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "文章 ID 无效" });
   });
 
   test("ids 含非数字类型(字符串/null/对象)→ 被过滤", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN, ids: ["abc", null, {}, 5] },
-      cookie: await cookie(),
-    })).resolves.toMatchObject({ success: true, count: 1 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN, ids: ["abc", null, {}, 5] },
+        cookie: await cookie(),
+      }),
+    ).resolves.toMatchObject({ success: true, count: 1 });
   });
 
   test("ids 含重复 id 自动去重(Set)", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN, ids: [1, 2, 1, 2, 1] },
-      cookie: await cookie(),
-    })).resolves.toMatchObject({ success: true, count: 2 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN, ids: [1, 2, 1, 2, 1] },
+        cookie: await cookie(),
+      }),
+    ).resolves.toMatchObject({ success: true, count: 2 });
   });
 
   test("成功 → 返回 success/count/message,deleteOrphanAttachments 被调", async () => {

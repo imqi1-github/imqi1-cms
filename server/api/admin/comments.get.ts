@@ -28,7 +28,10 @@ function formatLocation(location: string): string {
   if (!loc.trim() && location.startsWith("中国")) return "中国";
 
   // 按"–"或"—"或"-"分割
-  const parts = loc.split(/[–—-]/).map(p => p.trim()).filter(p => p);
+  const parts = loc
+    .split(/[–—-]/)
+    .map(p => p.trim())
+    .filter(p => p);
 
   if (parts.length === 0) return "";
 
@@ -126,9 +129,7 @@ export default defineEventHandler(async event => {
     // IP 归属地缓存：先收集不重复的 IP，再并行查询（避免逐条串行 await）
     const ipLocationCache = new Map<string, { location: string; isp: string }>();
     const uniqueIps = [...new Set(comments.map(c => c.ip).filter((ip): ip is string => Boolean(ip)))];
-    const ipResults = await Promise.all(
-      uniqueIps.map(async ip => [ip, (await getIpLocation(ip)) || { location: "", isp: "" }] as const)
-    );
+    const ipResults = await Promise.all(uniqueIps.map(async ip => [ip, (await getIpLocation(ip)) || { location: "", isp: "" }] as const));
     for (const [ip, location] of ipResults) {
       ipLocationCache.set(ip, location);
     }

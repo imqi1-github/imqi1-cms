@@ -51,7 +51,7 @@ export default defineEventHandler(async event => {
     } satisfies MiniLatestContentsResponse;
   } catch (error) {
     // 预期 4xx 原样抛，不打印完整堆栈
-    if (error instanceof Error && 'statusCode' in error) {
+    if (error instanceof Error && "statusCode" in error) {
       throw error;
     }
     console.error(error);

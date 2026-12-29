@@ -41,7 +41,14 @@ interface ModerationTarget {
 interface Moderation {
   generatedAt: string;
   credentialSource: string;
-  summary: { items: number; targets: number; flaggedTargets: number; failed: number; auditFailedTargets?: number; byConclusion: Record<string, number> };
+  summary: {
+    items: number;
+    targets: number;
+    flaggedTargets: number;
+    failed: number;
+    auditFailedTargets?: number;
+    byConclusion: Record<string, number>;
+  };
   targets: ModerationTarget[];
 }
 
@@ -76,7 +83,23 @@ function confidenceOf(conclusionType: number): number {
 }
 
 /** 高危子类：命中这些才值得优先看（其余多为博客口语/日常词造成的误报）。 */
-const HIGH_RISK_LABELS = ["涉黄", "色情", "性行为", "赌博", "涉赌", "毒品", "涉恐", "恐怖", "枪支", "暴力", "涉政", "领导人", "诈骗", "刷单", "木马"];
+const HIGH_RISK_LABELS = [
+  "涉黄",
+  "色情",
+  "性行为",
+  "赌博",
+  "涉赌",
+  "毒品",
+  "涉恐",
+  "恐怖",
+  "枪支",
+  "暴力",
+  "涉政",
+  "领导人",
+  "诈骗",
+  "刷单",
+  "木马",
+];
 
 function isHighRisk(target: ModerationTarget): boolean {
   return target.hits.some(hit => {
@@ -140,7 +163,15 @@ try {
 
 let manual: Record<string, ManualVerdict> = {};
 try {
-  const verdicts = await readJson<{ findings?: Array<{ targetKind?: string; targetId?: number; verdict?: string; recommendation?: string; basis?: string }> }>(verdictsPath);
+  const verdicts = await readJson<{
+    findings?: Array<{
+      targetKind?: string;
+      targetId?: number;
+      verdict?: string;
+      recommendation?: string;
+      basis?: string;
+    }>;
+  }>(verdictsPath);
   for (const finding of verdicts.findings ?? []) {
     const key = `${finding.targetKind}:${finding.targetId}`;
     manual[key] = { verdict: finding.verdict, recommendation: finding.recommendation, note: finding.basis };
@@ -169,15 +200,23 @@ lines.push("");
 lines.push(`- 判定引擎：百度内容审核（自定义文本审核 v2）｜凭证来源：${moderation.credentialSource}`);
 lines.push(`- 审查时间：${moderation.generatedAt}`);
 if (manifest) {
-  lines.push(`- 覆盖目标：${manifest.targets.length} 个（友链 ${manifest.targets.filter(t => t.kind === "link").length} / 订阅源 ${manifest.targets.filter(t => t.kind === "subscribe").length}）`);
+  lines.push(
+    `- 覆盖目标：${manifest.targets.length} 个（友链 ${manifest.targets.filter(t => t.kind === "link").length} / 订阅源 ${manifest.targets.filter(t => t.kind === "subscribe").length}）`,
+  );
 }
-lines.push(`- 机审覆盖：${moderation.summary.items} 份快照 / ${moderation.summary.targets} 个目标，审核失败 ${moderation.summary.failed} 份${moderation.summary.auditFailedTargets ? `（涉及 ${moderation.summary.auditFailedTargets} 个目标，结论不完整需重审）` : ""}`);
+lines.push(
+  `- 机审覆盖：${moderation.summary.items} 份快照 / ${moderation.summary.targets} 个目标，审核失败 ${moderation.summary.failed} 份${moderation.summary.auditFailedTargets ? `（涉及 ${moderation.summary.auditFailedTargets} 个目标，结论不完整需重审）` : ""}`,
+);
 lines.push(`- 需处置：${flagged.length} 个目标（机审判定为不合规或疑似）`);
 lines.push(`- 其中命中高危子类（涉黄/赌博/毒品/涉恐等）：${flagged.filter(isHighRisk).length} 个，优先复核`);
 lines.push("");
-lines.push("> 判定为机审原始结论；**「疑似」「不合规」不等于违规成立**——博客语境下机审常把站点名、友链区等普通表述判为风险，处置前请按「命中词 + 风险子类 + 上下文」逐条过目。");
+lines.push(
+  "> 判定为机审原始结论；**「疑似」「不合规」不等于违规成立**——博客语境下机审常把站点名、友链区等普通表述判为风险，处置前请按「命中词 + 风险子类 + 上下文」逐条过目。",
+);
 lines.push(">");
-lines.push("> 审查范围：**只判各友链/订阅源自己的内容**。对方页面里的友链区、外链聚合、留言板已在抓取阶段屏蔽（那些是他们自己的责任，不记到本站头上）。");
+lines.push(
+  "> 审查范围：**只判各友链/订阅源自己的内容**。对方页面里的友链区、外链聚合、留言板已在抓取阶段屏蔽（那些是他们自己的责任，不记到本站头上）。",
+);
 lines.push("");
 
 lines.push(section("需处置清单"));
@@ -250,7 +289,9 @@ if (dismissed.length) {
   for (const target of dismissed) {
     const kind = target.targetKind === "subscribe" ? "订阅" : "友链";
     const manualVerdict = manual[`${target.targetKind}:${target.targetId}`];
-    lines.push(`| ${kind} | ${target.name} | ${target.url || "—"} | ${target.conclusion} | ${manualVerdict?.verdict ?? "误报"} | ${manualVerdict?.recommendation ?? "保留观察"} |`);
+    lines.push(
+      `| ${kind} | ${target.name} | ${target.url || "—"} | ${target.conclusion} | ${manualVerdict?.verdict ?? "误报"} | ${manualVerdict?.recommendation ?? "保留观察"} |`,
+    );
   }
   lines.push("");
 }

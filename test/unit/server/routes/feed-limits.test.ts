@@ -17,25 +17,41 @@ sharedFake.on("informations", "findMany", () => [{ key: "siteUrl", value: "https
 sharedFake.on("metas", "findFirst", async ({ where }: { where: { slug: string; type: string } }) =>
   where.type === "category"
     ? { mid: 7, name: "分类甲", slug: where.slug, desc: "" }
-    : { mid: 8, name: "标签甲", slug: where.slug, desc: "" });
+    : { mid: 8, name: "标签甲", slug: where.slug, desc: "" },
+);
 sharedFake.on("contents", "findMany", async (args: Record<string, unknown>) => {
   capturedContentFindMany.push(args);
-  return [{
-    cid: 1, slug: "hello", title: "你好", desc: "摘要", content: "正文",
-    create_time: new Date("2026-01-01T00:00:00Z"), covers: null,
-    user: { nickname: "阿棋", name: "admin" },
-    contentrelations: [{ metas: { slug: "cat" } }],
-  }];
+  return [
+    {
+      cid: 1,
+      slug: "hello",
+      title: "你好",
+      desc: "摘要",
+      content: "正文",
+      create_time: new Date("2026-01-01T00:00:00Z"),
+      covers: null,
+      user: { nickname: "阿棋", name: "admin" },
+      contentrelations: [{ metas: { slug: "cat" } }],
+    },
+  ];
 });
 sharedFake.on("contents", "findFirst", async () => ({
-  cid: 1, slug: "hello", title: "你好",
+  cid: 1,
+  slug: "hello",
+  title: "你好",
   contentrelations: [{ metas: { slug: "cat" } }],
 }));
 sharedFake.on("comments", "findMany", async (args: Record<string, unknown>) => {
   capturedCommentsFindMany.push(args);
-  return [{
-    coid: 1, cid: 1, name: "访客", content: "留言", create_time: new Date("2026-01-02T00:00:00Z"),
-  }];
+  return [
+    {
+      coid: 1,
+      cid: 1,
+      name: "访客",
+      content: "留言",
+      create_time: new Date("2026-01-02T00:00:00Z"),
+    },
+  ];
 });
 
 beforeEach(() => {

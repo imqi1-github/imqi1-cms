@@ -49,7 +49,10 @@ describe("resolveAmapClientConfig", () => {
 
   test("/api/amap/config key 为 null → 兜底为空串", async () => {
     const origFetch2 = (globalThis as { $fetch: typeof globalThis.$fetch }).$fetch;
-    (globalThis as { $fetch: typeof globalThis.$fetch }).$fetch = (async () => ({ key: null, securityCode: undefined })) as unknown as typeof globalThis.$fetch;
+    (globalThis as { $fetch: typeof globalThis.$fetch }).$fetch = (async () => ({
+      key: null,
+      securityCode: undefined,
+    })) as unknown as typeof globalThis.$fetch;
     try {
       const cfg = await resolveAmapClientConfig();
       expect(cfg.key).toBe("");
@@ -62,19 +65,23 @@ describe("resolveAmapClientConfig", () => {
 
 describe("loadAmap 入口守卫", () => {
   test("直连模式缺 key → 抛 'key and securityJsCode are required'", async () => {
-    await expect(loadAmap({
-      useProxy: false,
-      key: "",
-      securityJsCode: "",
-    })).rejects.toThrow(/key and securityJsCode are required/);
+    await expect(
+      loadAmap({
+        useProxy: false,
+        key: "",
+        securityJsCode: "",
+      }),
+    ).rejects.toThrow(/key and securityJsCode are required/);
   });
 
   test("直连模式缺 securityJsCode → 同样抛", async () => {
-    await expect(loadAmap({
-      useProxy: false,
-      key: "k",
-      securityJsCode: "",
-    })).rejects.toThrow(/key and securityJsCode are required/);
+    await expect(
+      loadAmap({
+        useProxy: false,
+        key: "k",
+        securityJsCode: "",
+      }),
+    ).rejects.toThrow(/key and securityJsCode are required/);
   });
 
   test("SSR(无 window/document)→ 抛 'AMap can only be loaded in the browser'", async () => {
@@ -174,7 +181,8 @@ describe("loadAmap script 回调边界(模拟 callback/error)", () => {
     const promise = loadAmap({ useProxy: true });
     await new Promise<void>(r => setTimeout(r, 0));
     // 模拟 script 节点 onerror 触发
-    const script = win.document.querySelectorAll("script")[win.document.querySelectorAll("script").length - 1] as unknown as HTMLScriptElement | undefined;
+    const script = win.document.querySelectorAll("script")[win.document.querySelectorAll("script").length - 1] as unknown as
+      HTMLScriptElement | undefined;
     if (script && typeof script.onerror === "function") {
       script.onerror(new Event("error"));
     }

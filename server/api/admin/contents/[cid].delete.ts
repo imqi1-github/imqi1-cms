@@ -73,9 +73,7 @@ export default defineEventHandler(async event => {
     await deleteOrphanAttachments(affectedAttachments.map(attachment => attachment.aid));
 
     // 删除后 cid 已查不到，URL 必须删除前算好，避免退回目录刷新
-    const contentPaths = target
-      ? [...contentUrlPaths(target), `/api/related-contents/${contentId}`, ...relatedPages]
-      : relatedPages;
+    const contentPaths = target ? [...contentUrlPaths(target), `/api/related-contents/${contentId}`, ...relatedPages] : relatedPages;
     // 删除文章 → 后续文章页码整体位移 → 刷整个列表目录
     void invalidateContentCaches({
       scopes: ["article", "card", "related", "listDir"],
@@ -87,7 +85,12 @@ export default defineEventHandler(async event => {
       action: "content.delete",
       target: { type: "content", id: contentId },
       diff: target
-        ? { title: target.title.slice(0, 30), status: target.status, type: target.type, attachments: affectedAttachments.length }
+        ? {
+            title: target.title.slice(0, 30),
+            status: target.status,
+            type: target.type,
+            attachments: affectedAttachments.length,
+          }
         : { attachments: affectedAttachments.length },
     });
 

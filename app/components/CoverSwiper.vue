@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import {onMounted, onUnmounted, ref, useTemplateRef, watch} from "vue";
-import {Mousewheel, Navigation, Pagination} from "swiper/modules";
+import { onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
+import { Mousewheel, Navigation, Pagination } from "swiper/modules";
 
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
-import type {Props, SwiperType} from "~/types/components/cover-swiper";
+import type { Props, SwiperType } from "~/types/components/cover-swiper";
 
 // swiper 主体（Swiper 类，~156kB）懒加载，避免静态打包进共享 chunk、拖累首屏。
 // 3 个模块用静态具名 import：能 tree-shake 只留用到的 3 个（合计 ~45kB），
@@ -132,30 +132,30 @@ watch(
 <template>
   <div ref="lightboxContainer">
     <div ref="swiperContainer" class="swiper-container">
-    <div :class="['swiper-wrapper', !isPhotoCategory && 'noneed']">
-      <div v-for="(cover, index) in covers" :key="cover.url || index" data-glow data-glow-image class="swiper-slide">
-        <LivePhoto
-          :src="cover.url"
-          :alt="cover.desc || '封面'"
-          :aspect-ratio="cover.width && cover.height ? `${cover.width} / ${cover.height}` : undefined"
-          :hover-play="false"
-          class="swiper-img"
-          data-lightbox="gallery"
-          :data-caption="cover.desc || '封面'"
-          loading="lazy"
-        />
-        <div v-if="cover.desc" class="swiper-slide-title">
-          {{ cover.desc }}
+      <div :class="['swiper-wrapper', !isPhotoCategory && 'noneed']">
+        <div v-for="(cover, index) in covers" :key="cover.url || index" data-glow data-glow-image class="swiper-slide">
+          <LivePhoto
+            :src="cover.url"
+            :alt="cover.desc || '封面'"
+            :aspect-ratio="cover.width && cover.height ? `${cover.width} / ${cover.height}` : undefined"
+            :hover-play="false"
+            class="swiper-img"
+            data-lightbox="gallery"
+            :data-caption="cover.desc || '封面'"
+            loading="lazy"
+          />
+          <div v-if="cover.desc" class="swiper-slide-title">
+            {{ cover.desc }}
+          </div>
         </div>
       </div>
-    </div>
-    <div class="flex justify-between items-center h-8">
-      <div class="swiper-pagination"/>
-      <div class="swiper-buttons absolute right-0 mt-1.5">
-        <div class="swiper-button-prev"/>
-        <div class="swiper-button-next"/>
+      <div class="flex justify-between items-center h-8">
+        <div class="swiper-pagination" />
+        <div class="swiper-buttons absolute right-0 mt-1.5">
+          <div class="swiper-button-prev" />
+          <div class="swiper-button-next" />
+        </div>
       </div>
-    </div>
     </div>
   </div>
 </template>
@@ -169,7 +169,7 @@ watch(
 }
 
 .swiper-container:not(.swiper-initialized) > .swiper-wrapper {
-  gap: 20px
+  gap: 20px;
 }
 
 /* Swiper 包装器 - 关键：使用 slidesPerView: 'auto' 实现横向填充 */

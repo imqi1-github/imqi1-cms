@@ -25,7 +25,7 @@ afterEach(() => {
 // 替换为可控 mock:记录每次调用,默认 CSRF 刷新返回空 data(沿用旧 token)。
 const fetchCalls: Array<{ url: string; opts: { credentials?: string } }> = [];
 const origFetch = globalThis.$fetch;
-((globalThis as unknown) as { $fetch: typeof globalThis.$fetch }).$fetch = (async (url: string, opts: { credentials?: string } = {}) => {
+(globalThis as unknown as { $fetch: typeof globalThis.$fetch }).$fetch = (async (url: string, opts: { credentials?: string } = {}) => {
   fetchCalls.push({ url, opts });
   if (url === "/api/csrf/token") return { data: {} };
   return undefined;
@@ -33,7 +33,7 @@ const origFetch = globalThis.$fetch;
 
 afterEach(() => {
   fetchCalls.length = 0;
-  ((globalThis as unknown) as { $fetch: typeof globalThis.$fetch }).$fetch = origFetch;
+  (globalThis as unknown as { $fetch: typeof globalThis.$fetch }).$fetch = origFetch;
   // 清 confirm / useConfirm 单例避免跨测试污染
   localStorage.clear();
   useState<unknown>("confirm-dialog", () => null).value = null;
@@ -104,7 +104,7 @@ describe("useEditorAutosave saveNow", () => {
 
     const p = saveNow("manual");
     // 等待 confirm 弹出但暂不响应
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     // 备份应已写入(同步部分)
     const raw = localStorage.getItem("content:draft:test");
     expect(raw).not.toBeNull();
@@ -156,7 +156,10 @@ describe("useEditorAutosave saveNow", () => {
 
   test("busy 状态:并发的第二次 saveNow 直接 return,save 只调一次", async () => {
     let release!: () => void;
-    const saveImpl = () => new Promise<{ status: "saved" }>((r) => { release = () => r({ status: "saved" }); });
+    const saveImpl = () =>
+      new Promise<{ status: "saved" }>(r => {
+        release = () => r({ status: "saved" });
+      });
     const { opts } = makeOpts({ save: mock(saveImpl) as unknown as Parameters<typeof useEditorAutosave>[0]["save"] });
     const r = useEditorAutosave(opts);
     const saveStatus = r.saveStatus as Ref<typeof r.saveStatus.value>;
@@ -166,7 +169,7 @@ describe("useEditorAutosave saveNow", () => {
     const p1 = saveNow("manual");
     const p2 = saveNow("manual"); // busy → 立即 return
     // 等待 refreshCsrf 内部 + 链上多个 await 微任务全部跑完(save 才会被调到)
-    await new Promise<void>((r) => setTimeout(r, 10));
+    await new Promise<void>(r => setTimeout(r, 10));
     release();
     await Promise.all([p1, p2]);
     expect(opts.save).toHaveBeenCalledTimes(1);
@@ -215,10 +218,13 @@ describe("useEditorAutosave checkRecovery", () => {
   });
 
   test("本地草稿与当前一致:清掉,不弹 confirm", async () => {
-    localStorage.setItem("content:draft:test", JSON.stringify({
-      fields: { title: "T", body: "B" },
-      savedAt: Date.now(),
-    }));
+    localStorage.setItem(
+      "content:draft:test",
+      JSON.stringify({
+        fields: { title: "T", body: "B" },
+        savedAt: Date.now(),
+      }),
+    );
     const { opts } = makeOpts({ serialize: () => ({ title: "T", body: "B" }) });
     const { checkRecovery } = useEditorAutosave(opts);
     await checkRecovery();
@@ -229,18 +235,23 @@ describe("useEditorAutosave checkRecovery", () => {
     // 注:checkRecovery 确认分支只 applyRecovered + markChanged,不主动 clearBackup。
     // 取消分支才会清。看源码:
     //   if (yes) { applyRecovered(fields); markChanged(); } else { clearBackup(); }
-    localStorage.setItem("content:draft:test", JSON.stringify({
-      fields: { title: "RECOVERED" },
-      savedAt: Date.now(),
-    }));
+    localStorage.setItem(
+      "content:draft:test",
+      JSON.stringify({
+        fields: { title: "RECOVERED" },
+        savedAt: Date.now(),
+      }),
+    );
     let applied: Record<string, unknown> | null = null;
     const { opts } = makeOpts({
       serialize: () => ({ title: "CURRENT" }),
-      applyRecovered: (f) => { applied = f; },
+      applyRecovered: f => {
+        applied = f;
+      },
     });
     const { checkRecovery, saveStatus } = useEditorAutosave(opts);
     const p = checkRecovery();
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     useConfirm().answer(true);
     await p;
     expect(applied!).toEqual({ title: "RECOVERED" });
@@ -248,18 +259,23 @@ describe("useEditorAutosave checkRecovery", () => {
   });
 
   test("用户点取消:不清应用,但清掉备份", async () => {
-    localStorage.setItem("content:draft:test", JSON.stringify({
-      fields: { title: "X" },
-      savedAt: Date.now(),
-    }));
+    localStorage.setItem(
+      "content:draft:test",
+      JSON.stringify({
+        fields: { title: "X" },
+        savedAt: Date.now(),
+      }),
+    );
     let applied = false;
     const { opts } = makeOpts({
       serialize: () => ({ title: "CURRENT" }),
-      applyRecovered: () => { applied = true; },
+      applyRecovered: () => {
+        applied = true;
+      },
     });
     const { checkRecovery } = useEditorAutosave(opts);
     const p = checkRecovery();
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     useConfirm().answer(false);
     await p;
     expect(applied).toBe(false);
@@ -267,26 +283,32 @@ describe("useEditorAutosave checkRecovery", () => {
   });
 
   test("kind=content 时弹窗标题为「文章」;kind=page 时为「页面」", async () => {
-    localStorage.setItem("content:draft:test", JSON.stringify({
-      fields: { title: "X" },
-      savedAt: Date.now(),
-    }));
+    localStorage.setItem(
+      "content:draft:test",
+      JSON.stringify({
+        fields: { title: "X" },
+        savedAt: Date.now(),
+      }),
+    );
     const { opts: optsC } = makeOpts({
       kind: "content",
       serialize: () => ({ a: 1 }),
     });
     const { checkRecovery: checkC } = useEditorAutosave(optsC);
     const pc = checkC();
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     expect(useState<{ title: string } | null>("confirm-dialog", () => null).value?.title).toContain("文章");
     useConfirm().answer(false);
     await pc;
     localStorage.clear();
 
-    localStorage.setItem("page:draft:test", JSON.stringify({
-      fields: { title: "Y" },
-      savedAt: Date.now(),
-    }));
+    localStorage.setItem(
+      "page:draft:test",
+      JSON.stringify({
+        fields: { title: "Y" },
+        savedAt: Date.now(),
+      }),
+    );
     const { opts: optsP } = makeOpts({
       kind: "page",
       recoveryKey: () => "page:draft:test",
@@ -294,7 +316,7 @@ describe("useEditorAutosave checkRecovery", () => {
     });
     const { checkRecovery: checkP } = useEditorAutosave(optsP);
     const pp = checkP();
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     expect(useState<{ title: string } | null>("confirm-dialog", () => null).value?.title).toContain("页面");
     useConfirm().answer(false);
     await pp;
@@ -303,7 +325,7 @@ describe("useEditorAutosave checkRecovery", () => {
 
 describe("useEditorAutosave refreshCsrf 兜底", () => {
   test("CSRF 接口抛错 → 不抛、沿用旧 token", async () => {
-    ((globalThis as unknown) as { $fetch: typeof globalThis.$fetch }).$fetch = (async () => {
+    (globalThis as unknown as { $fetch: typeof globalThis.$fetch }).$fetch = (async () => {
       throw new Error("csrf 500");
     }) as unknown as typeof globalThis.$fetch;
     const { opts, csrfToken } = makeOpts();
@@ -315,7 +337,7 @@ describe("useEditorAutosave refreshCsrf 兜底", () => {
   });
 
   test("CSRF 成功返回 token → 写入 csrfToken", async () => {
-    ((globalThis as unknown) as { $fetch: typeof globalThis.$fetch }).$fetch = (async (url: string) => {
+    (globalThis as unknown as { $fetch: typeof globalThis.$fetch }).$fetch = (async (url: string) => {
       if (url === "/api/csrf/token") return { data: { token: "fresh" } };
       return undefined;
     }) as typeof globalThis.$fetch;
@@ -334,13 +356,13 @@ describe("useEditorAutosave 过期提示", () => {
       serialize: () => ({ x: 1 }),
     });
     const navCalls: Array<{ path?: string; query?: Record<string, string> }> = [];
-    ((globalThis as unknown) as { navigateTo: typeof navigateTo }).navigateTo = (async (to: unknown) => {
+    (globalThis as unknown as { navigateTo: typeof navigateTo }).navigateTo = (async (to: unknown) => {
       navCalls.push(to as { path?: string; query?: Record<string, string> });
       return undefined;
     }) as typeof navigateTo;
     const { saveNow } = useEditorAutosave(opts);
     const p = saveNow("manual");
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     useConfirm().answer(true);
     await p;
     expect(navCalls[0]?.path).toBe("/login");
@@ -353,13 +375,13 @@ describe("useEditorAutosave 过期提示", () => {
       serialize: () => ({ x: 1 }),
     });
     let called = 0;
-    ((globalThis as unknown) as { navigateTo: typeof navigateTo }).navigateTo = (async () => {
+    (globalThis as unknown as { navigateTo: typeof navigateTo }).navigateTo = (async () => {
       called++;
       return undefined;
     }) as typeof navigateTo;
     const { saveNow } = useEditorAutosave(opts);
     const p = saveNow("manual");
-    await new Promise<void>((r) => setTimeout(r, 0));
+    await new Promise<void>(r => setTimeout(r, 0));
     useConfirm().answer(false);
     await p;
     expect(called).toBe(0);

@@ -11,15 +11,7 @@ import {
 
 describe("CHANGELOG_TYPES", () => {
   test("包含 7 个类别(顺序也是展示顺序)", () => {
-    expect(CHANGELOG_TYPES).toEqual([
-      "功能",
-      "优化",
-      "修复",
-      "删除",
-      "设计",
-      "新增",
-      "其他",
-    ]);
+    expect(CHANGELOG_TYPES).toEqual(["功能", "优化", "修复", "删除", "设计", "新增", "其他"]);
   });
 
   test("只读数组类型", () => {

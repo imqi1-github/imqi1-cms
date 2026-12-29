@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type {
-    CategoryCreateResponse,
-    CategoryDeleteResponse,
-    CategoryItem,
-    CategoryUpdateResponse,
-    CsrfResponse,
+  CategoryCreateResponse,
+  CategoryDeleteResponse,
+  CategoryItem,
+  CategoryUpdateResponse,
+  CsrfResponse,
 } from "~/types/apis/admin/categories";
 import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 
@@ -248,7 +248,8 @@ onMounted(() => {
                 class="flex items-center gap-1 text-sm hover:text-primary transition-colors"
                 :class="{ 'text-muted-foreground': category.contentCount === 0 }"
                 :disabled="category.contentCount === 0"
-                @click="viewCategoryContents(category)">
+                @click="viewCategoryContents(category)"
+              >
                 <Icon name="lucide:file-text" class="size-4" />
                 <span>{{ category.contentCount }}</span>
               </button>
@@ -261,7 +262,8 @@ onMounted(() => {
                   class="size-8"
                   title="查看文章"
                   :disabled="category.contentCount === 0"
-                  @click="viewCategoryContents(category)">
+                  @click="viewCategoryContents(category)"
+                >
                   <Icon name="lucide:list" class="size-4" />
                 </Button>
                 <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="openEditModal(category)">
@@ -273,7 +275,8 @@ onMounted(() => {
                   class="size-8 text-destructive hover:text-destructive"
                   title="删除"
                   :disabled="categories.length <= 1"
-                  @click="deleteCategory(category.mid)">
+                  @click="deleteCategory(category.mid)"
+                >
                   <Icon name="lucide:trash-2" class="size-4" />
                 </Button>
               </div>
@@ -315,7 +318,8 @@ onMounted(() => {
               class="flex items-center gap-1 text-sm hover:text-primary transition-colors"
               :class="{ 'text-muted-foreground': category.contentCount === 0 }"
               :disabled="category.contentCount === 0"
-              @click="viewCategoryContents(category)">
+              @click="viewCategoryContents(category)"
+            >
               <Icon name="lucide:file-text" class="size-3" />
               <span>{{ category.contentCount }} 篇</span>
             </button>
@@ -328,7 +332,8 @@ onMounted(() => {
               class="size-8"
               title="查看文章"
               :disabled="category.contentCount === 0"
-              @click="viewCategoryContents(category)">
+              @click="viewCategoryContents(category)"
+            >
               <Icon name="lucide:list" class="size-4" />
             </Button>
             <Button variant="ghost" size="icon" class="size-8" title="编辑" @click="openEditModal(category)">
@@ -340,7 +345,8 @@ onMounted(() => {
               class="size-8 text-destructive hover:text-destructive"
               title="删除"
               :disabled="categories.length <= 1"
-              @click="deleteCategory(category.mid)">
+              @click="deleteCategory(category.mid)"
+            >
               <Icon name="lucide:trash-2" class="size-4" />
             </Button>
           </div>

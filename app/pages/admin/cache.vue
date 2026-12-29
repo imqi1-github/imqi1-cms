@@ -78,7 +78,7 @@ async function postClear(body: CacheClearBody, successMsg: string) {
   return $fetch<CacheClearResponse>("/api/admin/cache/clear", {
     method: "POST",
     body,
-  }).then((res) => {
+  }).then(res => {
     if (!res.success) {
       toast.warning({ message: successMsg, description: res.message });
       return;
@@ -183,7 +183,7 @@ async function postCdnPurge(body: Omit<CdnPurgeBody, "csrfToken">, successMsg: s
   return $fetch<CdnPurgeResponse>("/api/admin/cache/cdn-purge", {
     method: "POST",
     body: { ...body, csrfToken: csrfToken.value },
-  }).then((res) => {
+  }).then(res => {
     if (!res.success) {
       toast.warning({ message: successMsg, description: res.message });
       return;
@@ -331,8 +331,9 @@ async function checkCdnStatus() {
                 </template>
                 <template v-else>
                   未配置 CDN 刷新凭证（<code>EDGEONE_ZONE_ID</code> / <code>EDGEONE_SECRET_ID</code> /
-                  <code>EDGEONE_SECRET_KEY</code>），以下按钮不可用。页面仍由边缘缓存，内容靠 TTL +
-                  缓存预刷新自动更新；<strong>与 Redis 是否配置无关</strong>。
+                  <code>EDGEONE_SECRET_KEY</code>），以下按钮不可用。页面仍由边缘缓存，内容靠 TTL + 缓存预刷新自动更新；<strong
+                    >与 Redis 是否配置无关</strong
+                  >。
                 </template>
               </p>
             </div>
@@ -343,9 +344,15 @@ async function checkCdnStatus() {
               class="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border bg-muted/40 px-4 py-3 text-sm"
             >
               <span class="text-muted-foreground">今日剩余刷新额度</span>
-              <span>精确 URL：<code>{{ quotaText(cacheStatus.cdn.quota.url) }}</code></span>
-              <span>目录：<code>{{ quotaText(cacheStatus.cdn.quota.prefix) }}</code></span>
-              <span v-if="cacheStatus.cdn.quota.all">整站：<code>{{ quotaText(cacheStatus.cdn.quota.all) }}</code></span>
+              <span
+                >精确 URL：<code>{{ quotaText(cacheStatus.cdn.quota.url) }}</code></span
+              >
+              <span
+                >目录：<code>{{ quotaText(cacheStatus.cdn.quota.prefix) }}</code></span
+              >
+              <span v-if="cacheStatus.cdn.quota.all"
+                >整站：<code>{{ quotaText(cacheStatus.cdn.quota.all) }}</code></span
+              >
               <span v-if="cacheStatus.cdn.quotaExhausted" class="text-destructive">
                 额度已耗尽，当天不再自动刷新，内容将在边缘缓存 TTL 到期后自动更新
               </span>
@@ -379,11 +386,7 @@ async function checkCdnStatus() {
                   :title="cat.desc"
                   @click="purgeRoute(cat.route, cat.label)"
                 >
-                  <Icon
-                    v-if="purgingRoute === cat.route"
-                    name="lucide:loader-2"
-                    class="animate-spin"
-                  />
+                  <Icon v-if="purgingRoute === cat.route" name="lucide:loader-2" class="animate-spin" />
                   <Icon v-else :name="cat.icon" />
                   <span>{{ purgingRoute === cat.route ? "提交中" : cat.label }}</span>
                 </Button>
@@ -408,7 +411,8 @@ async function checkCdnStatus() {
 
             <div v-if="lastCdnJobId" class="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
               <p>
-                最近一次刷新任务号：<code>{{ lastCdnJobId }}</code>（EdgeOne 异步执行，可查执行状态）
+                最近一次刷新任务号：<code>{{ lastCdnJobId }}</code
+                >（EdgeOne 异步执行，可查执行状态）
               </p>
               <Button variant="outline" size="sm" :disabled="!cdnReady || checkingStatus" @click="checkCdnStatus">
                 <Icon
@@ -454,8 +458,9 @@ async function checkCdnStatus() {
         >
           <Icon name="lucide:info" class="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <p>
-            未配置 Redis：页面缓存落在文件缓存（<code>.nitro/cache</code>），搜索/足迹等短期缓存落在进程内内存，
-            下面的清理依然可用；<strong>CDN 边缘缓存请用上方「CDN 边缘缓存」分组刷新</strong>。
+            未配置 Redis：页面缓存落在文件缓存（<code>.nitro/cache</code>），搜索/足迹等短期缓存落在进程内内存， 下面的清理依然可用；<strong
+              >CDN 边缘缓存请用上方「CDN 边缘缓存」分组刷新</strong
+            >。
           </p>
         </div>
 
@@ -472,7 +477,8 @@ async function checkCdnStatus() {
             <div class="flex items-center gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-4">
               <Icon name="lucide:alert-triangle" class="size-5 shrink-0 text-destructive" />
               <div class="text-sm text-muted-foreground">
-                此操作会清空<strong class="text-destructive">所有</strong> Redis 数据，包括页面缓存、搜索缓存、图标缓存等。图标与页面在访问后会自动重建，但操作不可撤销，请谨慎。
+                此操作会清空<strong class="text-destructive">所有</strong> Redis
+                数据，包括页面缓存、搜索缓存、图标缓存等。图标与页面在访问后会自动重建，但操作不可撤销，请谨慎。
               </div>
             </div>
             <Button variant="destructive" :disabled="clearingAll" @click="showAllDialog = true">
@@ -490,9 +496,7 @@ async function checkCdnStatus() {
         <Card>
           <CardHeader>
             <CardTitle>自定义缓存（非 ISR）</CardTitle>
-            <CardDescription>
-              前台各接口自己写入、非 Nuxt 页面缓存的缓存：搜索关键词结果、足迹地理位置
-            </CardDescription>
+            <CardDescription> 前台各接口自己写入、非 Nuxt 页面缓存的缓存：搜索关键词结果、足迹地理位置 </CardDescription>
           </CardHeader>
           <CardContent class="space-y-4">
             <!-- 搜索关键词结果缓存 -->
@@ -517,9 +521,7 @@ async function checkCdnStatus() {
             <div class="flex items-center justify-between gap-4">
               <div class="space-y-0.5">
                 <p class="font-medium">足迹地理位置</p>
-                <p class="text-sm text-muted-foreground">
-                  访客分布聚合（<code>custom:footprint</code>），访客分布更新后清除
-                </p>
+                <p class="text-sm text-muted-foreground">访客分布聚合（<code>custom:footprint</code>），访客分布更新后清除</p>
               </div>
               <Button variant="outline" :disabled="clearingFootprint" @click="clearFootprint">
                 <Icon
@@ -537,9 +539,7 @@ async function checkCdnStatus() {
         <Card>
           <CardHeader>
             <CardTitle>按类别清理</CardTitle>
-            <CardDescription>
-              只清理某一类前台页面的源站缓存，不影响其他类别
-            </CardDescription>
+            <CardDescription> 只清理某一类前台页面的源站缓存，不影响其他类别 </CardDescription>
           </CardHeader>
           <CardContent>
             <div class="flex flex-wrap gap-3">
@@ -551,11 +551,7 @@ async function checkCdnStatus() {
                 :title="cat.desc"
                 @click="clearPreset(cat.keyword, cat.label, cat.route)"
               >
-                <Icon
-                  v-if="clearingPreset === cat.keyword"
-                  name="lucide:loader-2"
-                  class="animate-spin"
-                />
+                <Icon v-if="clearingPreset === cat.keyword" name="lucide:loader-2" class="animate-spin" />
                 <Icon v-else :name="cat.icon" />
                 <span>{{ clearingPreset === cat.keyword ? "清理中" : cat.label }}</span>
               </Button>
@@ -567,17 +563,11 @@ async function checkCdnStatus() {
         <Card>
           <CardHeader>
             <CardTitle>自定义关键词</CardTitle>
-            <CardDescription>
-              按键名子串匹配删除（类似宝塔面板搜键），会删除所有键名包含该词的缓存
-            </CardDescription>
+            <CardDescription> 按键名子串匹配删除（类似宝塔面板搜键），会删除所有键名包含该词的缓存 </CardDescription>
           </CardHeader>
           <CardContent>
             <div class="flex gap-3">
-              <Input
-                v-model="customKeyword"
-                placeholder="例如 sitemap、content、about"
-                @keyup.enter="clearKeyword"
-              />
+              <Input v-model="customKeyword" placeholder="例如 sitemap、content、about" @keyup.enter="clearKeyword" />
               <Button :disabled="clearingKeyword" @click="clearKeyword">
                 <Icon
                   :name="clearingKeyword ? 'lucide:loader-2' : 'lucide:search'"
@@ -604,11 +594,7 @@ async function checkCdnStatus() {
         <DialogFooter>
           <Button variant="outline" @click="showAllDialog = false">取消</Button>
           <Button variant="destructive" :disabled="clearingAll" @click="clearAll">
-            <Icon
-              :name="clearingAll ? 'lucide:loader-2' : 'lucide:trash-2'"
-              :class="{ 'animate-spin': clearingAll }"
-              class="mr-2 size-4"
-            />
+            <Icon :name="clearingAll ? 'lucide:loader-2' : 'lucide:trash-2'" :class="{ 'animate-spin': clearingAll }" class="mr-2 size-4" />
             确认清空
           </Button>
         </DialogFooter>

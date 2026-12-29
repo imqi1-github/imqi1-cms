@@ -30,7 +30,7 @@ async function callPut(opts: { id?: string; body?: Record<string, unknown>; cook
     method: "PUT",
     params,
     body: { csrfToken: CSRF_TOKEN, ...(opts.body ?? {}) },
-    cookie: opts.cookie ?? await cookie(),
+    cookie: opts.cookie ?? (await cookie()),
   });
 }
 
@@ -41,12 +41,14 @@ describe("admin/tags/[id].put 守卫", () => {
 
   test("CSRF 缺失 → 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "1" },
-      body: { name: "x" },
-      cookie: session,
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { name: "x" },
+        cookie: session,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("id 缺省 → 400", async () => {
@@ -75,11 +77,17 @@ describe("admin/tags/[id].put 类型与必填", () => {
   });
 
   test("slug 非字符串 → 400", async () => {
-    await expect(callPut({ id: "1", body: { name: "x", slug: 999 } })).rejects.toMatchObject({ statusCode: 400, message: "标签标识格式错误" });
+    await expect(callPut({ id: "1", body: { name: "x", slug: 999 } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "标签标识格式错误",
+    });
   });
 
   test("desc 非字符串 → 400", async () => {
-    await expect(callPut({ id: "1", body: { name: "x", desc: ["x"] } })).rejects.toMatchObject({ statusCode: 400, message: "标签描述格式错误" });
+    await expect(callPut({ id: "1", body: { name: "x", desc: ["x"] } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "标签描述格式错误",
+    });
   });
 
   test("name 超 100 字符 → 400", async () => {
@@ -87,18 +95,25 @@ describe("admin/tags/[id].put 类型与必填", () => {
   });
 
   test("slug 超 100 字符 → 400", async () => {
-    await expect(callPut({ id: "1", body: { name: "x", slug: "s".repeat(101) } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPut({ id: "1", body: { name: "x", slug: "s".repeat(101) } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("desc 超 191 字符 → 400", async () => {
-    await expect(callPut({ id: "1", body: { name: "x", desc: "d".repeat(192) } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPut({ id: "1", body: { name: "x", desc: "d".repeat(192) } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });
 
 describe("admin/tags/[id].put 业务逻辑", () => {
   test("mid 不存在 → 404(updateMany count=0)", async () => {
     sharedFake.on("metas", "updateMany", async () => ({ count: 0 }));
-    await expect(callPut({ id: "999", body: { name: "新名" } })).rejects.toMatchObject({ statusCode: 404, message: "标签不存在" });
+    await expect(callPut({ id: "999", body: { name: "新名" } })).rejects.toMatchObject({
+      statusCode: 404,
+      message: "标签不存在",
+    });
   });
 
   test("mid 是分类(非 tag)→ updateMany 限定 type='tag' 不命中 → 404(防误改 category)", async () => {
@@ -108,7 +123,13 @@ describe("admin/tags/[id].put 业务逻辑", () => {
 
   test("成功 → 返回白名单字段(mid/name/slug/desc/type)", async () => {
     sharedFake.on("metas", "updateMany", async () => ({ count: 1 }));
-    sharedFake.on("metas", "findUnique", async () => ({ mid: 1, name: "新名", slug: "new-slug", desc: "新 desc", type: "tag" }));
+    sharedFake.on("metas", "findUnique", async () => ({
+      mid: 1,
+      name: "新名",
+      slug: "new-slug",
+      desc: "新 desc",
+      type: "tag",
+    }));
     const r = (await callPut({ id: "1", body: { name: "新名" } })) as Record<string, unknown>;
     expect(Object.keys(r).sort()).toEqual(["desc", "mid", "name", "slug", "type"]);
     expect(r.type).toBe("tag");
@@ -135,7 +156,10 @@ describe("admin/tags/[id].put:并发兜底", () => {
     sharedFake.on("metas", "updateMany", async () => {
       throw Object.assign(new Error("unique"), { code: "P2002" });
     });
-    await expect(callPut({ id: "1", body: { name: "冲突名" } })).rejects.toMatchObject({ statusCode: 400, message: "标签名称或标识(slug)已存在" });
+    await expect(callPut({ id: "1", body: { name: "冲突名" } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "标签名称或标识(slug)已存在",
+    });
   });
 
   test("未知错误 → 500 而非泄漏 message", async () => {

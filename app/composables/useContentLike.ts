@@ -1,10 +1,6 @@
 import { computed, onMounted, ref } from "vue";
 
-import type {
-  ContentLikeState,
-  LikeStateResponse,
-  LikeToggleResponse,
-} from "~/types/apis/content/likes";
+import type { ContentLikeState, LikeStateResponse, LikeToggleResponse } from "~/types/apis/content/likes";
 
 /**
  * 文章点赞 composable。
@@ -55,11 +51,7 @@ function writeLocalLiked(cid: number, liked: boolean): void {
   }
 }
 
-export function useContentLike(
-  cid: number,
-  initialLiked: boolean,
-  initialCount: number,
-) {
+export function useContentLike(cid: number, initialLiked: boolean, initialCount: number) {
   const count = ref(initialCount);
   // liked 服务端值仅作初值：客户端首帧后再合流 localStorage（防 IP 漂移丢）
   const liked = ref(initialLiked);

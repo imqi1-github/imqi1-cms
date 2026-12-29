@@ -29,8 +29,8 @@ async function callDel(opts: { id?: string; cookie?: string; headers?: Record<st
     method: "DELETE",
     params,
     body: {},
-    cookie: opts.cookie ?? await sessionCookie(),
-    headers: { ...({ [CSRF_HEADER]: CSRF_TOKEN }), ...(opts.headers ?? {}) },
+    cookie: opts.cookie ?? (await sessionCookie()),
+    headers: { ...{ [CSRF_HEADER]: CSRF_TOKEN }, ...(opts.headers ?? {}) },
   });
 }
 
@@ -90,7 +90,7 @@ describe("admin/tags/[id].delete 业务逻辑", () => {
       }
       return opsOrFn;
     });
-    const r = await callDel({ id: "1" }) as { success: boolean };
+    const r = (await callDel({ id: "1" })) as { success: boolean };
     expect(r.success).toBe(true);
     expect(relDeletes).toEqual([{ mid: 1 }]);
     expect(metaDeletes).toEqual([{ mid: 1 }]);

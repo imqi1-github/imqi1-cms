@@ -59,11 +59,20 @@ describe("GET /api/repo", () => {
   });
 
   test("首次回源 → 归一化白名单字段,URL 拼接正确", async () => {
-    const r = (await handler(repoEvent("?p=github&owner=a&repo=b"))) as unknown as { success: boolean; data: Record<string, unknown> };
+    const r = (await handler(repoEvent("?p=github&owner=a&repo=b"))) as unknown as {
+      success: boolean;
+      data: Record<string, unknown>;
+    };
     expect(r.success).toBe(true);
     expect(r.data).toEqual({
-      platform: "github", owner: "a", repo: "b",
-      fullName: "a/b", description: "desc", language: "TypeScript", stars: 12, forks: 3,
+      platform: "github",
+      owner: "a",
+      repo: "b",
+      fullName: "a/b",
+      description: "desc",
+      language: "TypeScript",
+      stars: 12,
+      forks: 3,
     });
     expect(Object.keys(r.data)).not.toContain("network_count");
     expect(upstreamCalls).toEqual(["https://api.github.com/repos/a/b"]);

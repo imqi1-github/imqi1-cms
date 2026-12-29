@@ -26,12 +26,14 @@ describe("admin/categories/[id].delete 500 fallback", () => {
       throw Object.assign(new Error("not found"), { code: "P2025" });
     });
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "DELETE",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      params: { id: "2" },
-      headers: { "x-csrf-token": CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(handler, {
+        method: "DELETE",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        params: { id: "2" },
+        headers: { "x-csrf-token": CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("非 Prisma 未知异常 → 500", async () => {
@@ -41,13 +43,17 @@ describe("admin/categories/[id].delete 500 fallback", () => {
       return null;
     });
     sharedFake.on("contentrelations", "findMany", async () => []);
-    sharedFake.on("metas", "delete", async () => { throw new Error("db boom"); });
+    sharedFake.on("metas", "delete", async () => {
+      throw new Error("db boom");
+    });
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "DELETE",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      params: { id: "2" },
-      headers: { "x-csrf-token": CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 500 });
+    await expect(
+      callAdmin(handler, {
+        method: "DELETE",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        params: { id: "2" },
+        headers: { "x-csrf-token": CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 500 });
   });
 });

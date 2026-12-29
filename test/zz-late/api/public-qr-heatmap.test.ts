@@ -10,24 +10,30 @@ const heatmapHandler = (await import("#server/api/heatmap.get")).default;
 
 describe("qr.get(通用二维码)", () => {
   test("text 缺省 → 400", async () => {
-    await expect(callAdmin(qrHandler, {
-      method: "GET",
-      url: "/api/qr",
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(qrHandler, {
+        method: "GET",
+        url: "/api/qr",
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("text 超长(>1000)→ 400", async () => {
-    await expect(callAdmin(qrHandler, {
-      method: "GET",
-      url: "/api/qr?text=" + "x".repeat(1001),
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(qrHandler, {
+        method: "GET",
+        url: "/api/qr?text=" + "x".repeat(1001),
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("text 含控制字符 → 400", async () => {
-    await expect(callAdmin(qrHandler, {
-      method: "GET",
-      url: "/api/qr?text=hello%01world", // \x01 控制字符
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(qrHandler, {
+        method: "GET",
+        url: "/api/qr?text=hello%01world", // \x01 控制字符
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("成功 → 返回 Buffer", async () => {
@@ -65,13 +71,22 @@ describe("heatmap.get(站点热力图)", () => {
       if (where?.status !== undefined && c.status !== where.status) return false;
       if (where?.cid?.in !== undefined && !where.cid.in.includes(c.cid)) return false;
       return true;
-    }));
+    }),
+  );
 
   test("无 category/tag 过滤 → 聚合全部已发布文章/已审核评论", async () => {
-    const r = await callAdmin(heatmapHandler, {
+    const r = (await callAdmin(heatmapHandler, {
       method: "GET",
       url: "/api/heatmap",
-    }) as { success: boolean, data: { totalArticles: number, totalComments: number, years: number[], days: Record<string, { articles: number; comments: number }> } };
+    })) as {
+      success: boolean;
+      data: {
+        totalArticles: number;
+        totalComments: number;
+        years: number[];
+        days: Record<string, { articles: number; comments: number }>;
+      };
+    };
     expect(r.success).toBe(true);
     expect(r.data.totalArticles).toBe(2);
     expect(r.data.totalComments).toBe(2); // cid=2 status=0 不计入
@@ -79,10 +94,10 @@ describe("heatmap.get(站点热力图)", () => {
   });
 
   test("category 过滤 → 通过 contentrelations.some 过滤(占位返回空)", async () => {
-    const r = await callAdmin(heatmapHandler, {
+    const r = (await callAdmin(heatmapHandler, {
       method: "GET",
       url: "/api/heatmap?category=test",
-    }) as { data: { totalArticles: number, totalComments: number } };
+    })) as { data: { totalArticles: number; totalComments: number } };
     // mock 内容不含 contentrelations.some 过滤,mock 返回全部 contents
     // 仅验证返回结构正确
     expect(r.data.totalArticles).toBeGreaterThanOrEqual(0);

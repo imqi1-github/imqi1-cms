@@ -30,8 +30,8 @@ async function callDel(opts: { id?: string; cookie?: string; headers?: Record<st
     method: "DELETE",
     params,
     body: {},
-    cookie: opts.cookie ?? await sessionCookie(),
-    headers: { ...({ [CSRF_HEADER]: CSRF_TOKEN }), ...(opts.headers ?? {}) },
+    cookie: opts.cookie ?? (await sessionCookie()),
+    headers: { ...{ [CSRF_HEADER]: CSRF_TOKEN }, ...(opts.headers ?? {}) },
   });
 }
 
@@ -92,7 +92,7 @@ describe("admin/categories/[id].delete 业务逻辑", () => {
       if (typeof arg === "function") return await (arg as (tx: unknown) => Promise<unknown>)(sharedFake.prisma);
       return arg;
     });
-    const r = await callDel({ id: "1" }) as { success: boolean };
+    const r = (await callDel({ id: "1" })) as { success: boolean };
     expect(r.success).toBe(true);
     expect(metaDeleted).toBe(true);
   });

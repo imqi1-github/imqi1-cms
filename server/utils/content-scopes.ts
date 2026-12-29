@@ -18,17 +18,36 @@ import type { ContentScope } from "#server/types/utils/content-cache";
  * - 改类型 → 文章与独立页面互换 → 进出列表（页码位移）+ 独立页的固定页要刷。
  */
 export function contentUpdateScopes(
-  existing: { title: string; desc: string | null; slug: string | null; covers: unknown; many_covers: boolean | null; status: number; type: number; create_time: Date | null },
-  next: { title?: unknown; desc?: unknown; slug?: unknown; covers?: unknown; manyCovers?: unknown; statusNum?: number; typeNum?: number; publishDate?: unknown },
+  existing: {
+    title: string;
+    desc: string | null;
+    slug: string | null;
+    covers: unknown;
+    many_covers: boolean | null;
+    status: number;
+    type: number;
+    create_time: Date | null;
+  },
+  next: {
+    title?: unknown;
+    desc?: unknown;
+    slug?: unknown;
+    covers?: unknown;
+    manyCovers?: unknown;
+    statusNum?: number;
+    typeNum?: number;
+    publishDate?: unknown;
+  },
 ): ContentScope[] {
   const scopes = new Set<ContentScope>(["article"]);
-  const changed = (before: unknown, after: unknown): boolean =>
-    after !== undefined && after !== null && before !== after;
+  const changed = (before: unknown, after: unknown): boolean => after !== undefined && after !== null && before !== after;
 
-  if (changed(existing.title, next.title)
-    || changed(existing.desc, next.desc)
-    || changed(existing.covers, next.covers)
-    || changed(existing.many_covers, next.manyCovers)) {
+  if (
+    changed(existing.title, next.title) ||
+    changed(existing.desc, next.desc) ||
+    changed(existing.covers, next.covers) ||
+    changed(existing.many_covers, next.manyCovers)
+  ) {
     scopes.add("card");
     scopes.add("related");
   }

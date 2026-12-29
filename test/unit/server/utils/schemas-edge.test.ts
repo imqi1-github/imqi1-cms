@@ -20,7 +20,7 @@ import {
 import { MAX_COMMENT_LENGTH } from "#shared/constants";
 
 describe("SearchTypeSchema 枚举", () => {
-  test.each(["content", "subscribe", "comment", "subscribepost"])("%s 是合法 type", (t) => {
+  test.each(["content", "subscribe", "comment", "subscribepost"])("%s 是合法 type", t => {
     expect(SearchTypeSchema.parse(t)).toBe(t);
   });
 

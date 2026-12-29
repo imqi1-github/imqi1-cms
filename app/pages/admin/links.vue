@@ -288,7 +288,9 @@ onMounted(() => {
                     <span class="font-medium">{{ link.name }}</span>
                     <Badge v-if="link.isModification" variant="outline" class="text-xs"> 修改申请 </Badge>
                   </div>
-                  <div v-if="link.isModification && link.originalLink" class="text-xs text-muted-foreground">替代: {{ link.originalLink.name }}</div>
+                  <div v-if="link.isModification && link.originalLink" class="text-xs text-muted-foreground">
+                    替代: {{ link.originalLink.name }}
+                  </div>
                 </div>
               </div>
             </TableCell>
@@ -365,7 +367,8 @@ onMounted(() => {
           v-for="link in links"
           :key="link.id"
           :class="{ 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800': link.isModification }"
-          class="border rounded-lg p-4 space-y-3">
+          class="border rounded-lg p-4 space-y-3"
+        >
           <div class="flex items-center gap-3">
             <Avatar class="size-8">
               <AvatarImage v-if="link.avatar" :src="link.avatar" />
@@ -379,7 +382,9 @@ onMounted(() => {
               <a :href="link.link" target="_blank" class="text-xs text-primary hover:underline truncate block">
                 {{ link.link }}
               </a>
-              <div v-if="link.isModification && link.originalLink" class="text-xs text-muted-foreground">替代: {{ link.originalLink.name }}</div>
+              <div v-if="link.isModification && link.originalLink" class="text-xs text-muted-foreground">
+                替代: {{ link.originalLink.name }}
+              </div>
             </div>
           </div>
 

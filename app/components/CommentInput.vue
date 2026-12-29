@@ -130,17 +130,14 @@ onMounted(() => {
   }
 });
 
-watch(
-  [() => isLoadingAuth.value, () => isLoggedIn.value, () => currentUser.value, () => siteSettings.value?.siteUrl],
-  () => {
-    if (!import.meta.client) return;
+watch([() => isLoadingAuth.value, () => isLoggedIn.value, () => currentUser.value, () => siteSettings.value?.siteUrl], () => {
+  if (!import.meta.client) return;
 
-    fillCommentUserInfo();
-    if (showGuestFields.value && !captchaUrl.value) {
-      refreshCaptcha();
-    }
-  },
-);
+  fillCommentUserInfo();
+  if (showGuestFields.value && !captchaUrl.value) {
+    refreshCaptcha();
+  }
+});
 
 // 监听评论内容变化，自动保存到 localStorage
 watch(
@@ -293,7 +290,15 @@ async function submitComment() {
   } catch (error: unknown) {
     // 提取错误消息 - 网络错误或其他异常
     let errorMessage = "网络错误，请稍后重试";
-    if (error && typeof error === "object" && "data" in error && error.data && typeof error.data === "object" && "message" in error.data && typeof error.data.message === "string") {
+    if (
+      error &&
+      typeof error === "object" &&
+      "data" in error &&
+      error.data &&
+      typeof error.data === "object" &&
+      "message" in error.data &&
+      typeof error.data.message === "string"
+    ) {
       errorMessage = error.data.message;
     } else if (error instanceof Error && !error.message.includes("[POST]")) {
       errorMessage = error.message;
@@ -311,7 +316,6 @@ async function submitComment() {
     submitting.value = false;
   }
 }
-
 </script>
 
 <template>
@@ -324,12 +328,18 @@ async function submitComment() {
         v-if="isReply"
         type="button"
         class="cursor-pointer rounded border-0 bg-transparent px-2 py-1 text-[0.875em] text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-        @click="cancelReply">
+        @click="cancelReply"
+      >
         取消回复
       </button>
     </div>
     <div class="mb-3.75 text-[0.875em] text-slate-500">
-      评论即代表你已阅读并同意<a href="/agreement#评论相关" class="text-blue-600 underline underline-offset-2 hover:text-blue-700" target="_blank">评论协议</a>。
+      评论即代表你已阅读并同意<a
+        href="/agreement#评论相关"
+        class="text-blue-600 underline underline-offset-2 hover:text-blue-700"
+        target="_blank"
+        >评论协议</a
+      >。
     </div>
 
     <div data-glow="field" class="mb-2.5 w-full rounded">
@@ -339,7 +349,8 @@ async function submitComment() {
         v-model="formData.content"
         placeholder="评论内容 *"
         :enhanced="true"
-        :hover-border="false" />
+        :hover-border="false"
+      />
     </div>
 
     <!-- 蜜罐字段：仅未登录用户渲染。
@@ -347,36 +358,35 @@ async function submitComment() {
          但简单机器人可能会无差别填充隐藏 input，从而被蜜罐拦截。
          登录用户已通过身份认证，无需蜜罐；同时避免自动填充/密码管理器误填蜜罐导致提交被拦截。
          字段名刻意避开 website/url 等自动填充关键词，降低误填概率。 -->
-    <div v-if="showGuestFields" class="pointer-events-none absolute -left-2499.75 -top-2499.75 size-px overflow-hidden opacity-0" aria-hidden="true">
+    <div
+      v-if="showGuestFields"
+      class="pointer-events-none absolute -left-2499.75 -top-2499.75 size-px overflow-hidden opacity-0"
+      aria-hidden="true"
+    >
       <label for="comment-hp">附加信息</label>
-      <input id="comment-hp" v-model="honeypot" type="text" name="hp_field" tabindex="-1" autocomplete="off" >
+      <input id="comment-hp" v-model="honeypot" type="text" name="hp_field" tabindex="-1" autocomplete="off" />
     </div>
 
     <div class="mb-2.5 flex w-full flex-wrap gap-2.5">
       <template v-if="isLoggedIn">
-        <input v-model="formData.name" type="hidden" name="name" >
-        <input v-model="formData.mail" type="hidden" name="mail" >
-        <input v-model="formData.link" type="hidden" name="link" >
+        <input v-model="formData.name" type="hidden" name="name" />
+        <input v-model="formData.mail" type="hidden" name="mail" />
+        <input v-model="formData.link" type="hidden" name="link" />
         <div class="flex h-8 flex-1 items-center gap-2 text-[0.875em] text-slate-700 dark:text-slate-300">
           <span class="overflow-hidden text-ellipsis whitespace-nowrap">已登录用户：</span>
           <img
             v-if="currentUser?.avatar"
             :src="currentUser.avatar"
             :alt="loggedInDisplayName"
-            class="size-5.5 shrink-0 rounded-full border border-[rgb(229,224,224)] bg-slate-200 object-cover" >
+            class="size-5.5 shrink-0 rounded-full border border-[rgb(229,224,224)] bg-slate-200 object-cover"
+          />
           <span v-else>{{ loggedInDisplayName }}</span>
         </div>
       </template>
       <template v-else-if="showGuestFields">
         <div class="min-w-37.5 flex-1 max-sm:min-w-full">
           <div data-glow="field" class="rounded">
-            <FloatingInput
-              id="comment-input-name"
-              v-model="formData.name"
-              size="sm"
-              label="昵称 *"
-              :hover-border="false"
-              required />
+            <FloatingInput id="comment-input-name" v-model="formData.name" size="sm" label="昵称 *" :hover-border="false" required />
           </div>
         </div>
         <div class="min-w-37.5 flex-1 max-sm:min-w-full">
@@ -387,7 +397,8 @@ async function submitComment() {
               type="email"
               size="sm"
               :hover-border="false"
-              :label="requireMail ? '邮箱 *' : '邮箱'" />
+              :label="requireMail ? '邮箱 *' : '邮箱'"
+            />
           </div>
         </div>
         <div class="min-w-37.5 flex-1 max-sm:min-w-full">
@@ -398,7 +409,8 @@ async function submitComment() {
               type="url"
               size="sm"
               :hover-border="false"
-              :label="requireLink ? '链接 *' : '链接'" />
+              :label="requireLink ? '链接 *' : '链接'"
+            />
           </div>
         </div>
       </template>
@@ -414,7 +426,8 @@ async function submitComment() {
               :hover-border="false"
               maxlength="6"
               autocomplete="off"
-              required />
+              required
+            />
           </div>
         </div>
         <img
@@ -424,7 +437,8 @@ async function submitComment() {
           alt="验证码"
           title="点击刷新验证码"
           loading="lazy"
-          @click="refreshCaptcha" >
+          @click="refreshCaptcha"
+        />
       </div>
 
       <div class="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:justify-end">
@@ -433,7 +447,8 @@ async function submitComment() {
           type="button"
           class="flex h-7 cursor-pointer items-center justify-center rounded-md border-0 bg-blue-600 px-3 text-[0.875em] font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
           :disabled="submitting"
-          @click="submitComment">
+          @click="submitComment"
+        >
           {{ submitting ? "提交中..." : "提交评论" }}
         </button>
       </div>

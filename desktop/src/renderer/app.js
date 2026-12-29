@@ -1,5 +1,5 @@
 const api = window.ownerAgent;
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 const STATE_LABELS = {
   online: "在线",
@@ -117,7 +117,7 @@ function buildControls() {
       // 可多选：再次点击移除，多项用 " + " 连接
       const parts = els.activityInput.value
         .split(" + ")
-        .map((part) => part.trim())
+        .map(part => part.trim())
         .filter(Boolean);
       const index = parts.indexOf(preset);
       if (index >= 0) parts.splice(index, 1);
@@ -227,10 +227,10 @@ function bindEvents() {
   $("quit-app").addEventListener("click", () => {
     if (window.confirm("退出后网站会显示站主离线，确定退出？")) void api.quit();
   });
-  els.activityInput.addEventListener("keydown", (event) => {
+  els.activityInput.addEventListener("keydown", event => {
     if (event.key === "Enter") void saveStatus(true);
   });
-  els.serverUrl.addEventListener("keydown", (event) => {
+  els.serverUrl.addEventListener("keydown", event => {
     if (event.key === "Enter") void saveSettings();
   });
 }

@@ -21,7 +21,10 @@ mock.module("#server/utils/mini", () => ({ ...realMini, getPhotoCategoryMid: asy
 
 // 分类文章列表的数据源
 let category: { mid: number; name: string; slug: string; desc: string | null } | null = {
-  mid: 5, name: "笔记", slug: "note", desc: "笔记分类",
+  mid: 5,
+  name: "笔记",
+  slug: "note",
+  desc: "笔记分类",
 };
 let relations: Array<{ content: Record<string, unknown> }> = [];
 sharedFake.on("metas", "findUnique", async () => category);
@@ -31,7 +34,13 @@ sharedFake.on("contentrelations", "findMany", async () => relations.map(r => ({ 
 const handler = (await import("#server/api/mini/category/[slug]/contents.get")).default;
 
 function ev(peer: string, slug = "note", query = "") {
-  return makeAuthEvent({ method: "GET", peer, params: { slug }, url: `/api/mini/category/${slug}/contents${query}`, headers: { host: "imqi1.com" } }).event;
+  return makeAuthEvent({
+    method: "GET",
+    peer,
+    params: { slug },
+    url: `/api/mini/category/${slug}/contents${query}`,
+    headers: { host: "imqi1.com" },
+  }).event;
 }
 
 beforeEach(() => {
@@ -39,7 +48,8 @@ beforeEach(() => {
   relations = [
     {
       content: {
-        cid: 1, title: "文章一",
+        cid: 1,
+        title: "文章一",
         covers: JSON.stringify([{ url: "/imgs/a.webp" }]),
         create_time: new Date("2026-03-01T00:00:00Z"),
         attachments: [],
@@ -47,7 +57,8 @@ beforeEach(() => {
     },
     {
       content: {
-        cid: 2, title: "无封面",
+        cid: 2,
+        title: "无封面",
         covers: "[]",
         create_time: new Date("2026-02-01T00:00:00Z"),
         attachments: [],
@@ -83,19 +94,25 @@ describe("mini/category/[slug]/contents", () => {
     relations = [
       {
         content: {
-          cid: 3, title: "带附件", covers: JSON.stringify([{ url: "/uploads/x.jpg" }]),
+          cid: 3,
+          title: "带附件",
+          covers: JSON.stringify([{ url: "/uploads/x.jpg" }]),
           create_time: new Date("2026-03-01T00:00:00Z"),
           attachments: [{ attachment: { url: "/uploads/x.jpg", metadata: { width: 800, height: 600, size: 1, format: "jpg" } } }],
         },
       },
     ];
-    const r = (await handler(ev("10.9.8.3"))) as unknown as { data: { contents: Array<{ coverWidth: number; coverHeight: number }> } };
+    const r = (await handler(ev("10.9.8.3"))) as unknown as {
+      data: { contents: Array<{ coverWidth: number; coverHeight: number }> };
+    };
     expect(r.data.contents[0]!.coverWidth).toBe(800);
     expect(r.data.contents[0]!.coverHeight).toBe(600);
   });
 
   test("分页参数钳制(page 负数回 1,pageSize 越界回落)", async () => {
-    const r = (await handler(ev("10.9.8.4", "note", "?page=-5&pageSize=99999"))) as unknown as { data: { pagination: Record<string, number> } };
+    const r = (await handler(ev("10.9.8.4", "note", "?page=-5&pageSize=99999"))) as unknown as {
+      data: { pagination: Record<string, number> };
+    };
     expect(r.data.pagination.page).toBe(1);
     expect(r.data.pagination.pageSize).toBeLessThanOrEqual(50);
   });

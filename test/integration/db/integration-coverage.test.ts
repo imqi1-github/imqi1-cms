@@ -27,8 +27,13 @@ if (skipIfNoDb()) {
     test("select 投影:不指定字段 → 返回完整行", async () => {
       const c = await db.contents.create({
         data: {
-          title: "all", slug: "all", status: 1, type: 0, uid: 1,
-          content: "正文内容", desc: "简介",
+          title: "all",
+          slug: "all",
+          status: 1,
+          type: 0,
+          uid: 1,
+          content: "正文内容",
+          desc: "简介",
           update_time: new Date(),
         },
       });
@@ -40,8 +45,13 @@ if (skipIfNoDb()) {
     test("select 投影:白名单 → 仅返回指定字段", async () => {
       const c = await db.contents.create({
         data: {
-          title: "white", slug: "white", status: 1, type: 0, uid: 1,
-          content: "不返回", desc: "不返回",
+          title: "white",
+          slug: "white",
+          status: 1,
+          type: 0,
+          uid: 1,
+          content: "不返回",
+          desc: "不返回",
           update_time: new Date(),
         },
       });
@@ -59,7 +69,12 @@ if (skipIfNoDb()) {
     test("update + select:复合查询一次性完成", async () => {
       const c = await db.contents.create({
         data: {
-          title: "combo", slug: "combo", status: 0, type: 0, uid: 1, update_time: new Date(),
+          title: "combo",
+          slug: "combo",
+          status: 0,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       // update 并返回 select 的字段
@@ -76,7 +91,12 @@ if (skipIfNoDb()) {
       for (let i = 0; i < 3; i++) {
         await db.contents.create({
           data: {
-            title: `del-${i}`, slug: `del-${i}`, status: 1, type: 0, uid: 1, update_time: new Date(),
+            title: `del-${i}`,
+            slug: `del-${i}`,
+            status: 1,
+            type: 0,
+            uid: 1,
+            update_time: new Date(),
           },
         });
       }
@@ -109,7 +129,12 @@ if (skipIfNoDb()) {
     test("嵌套 include:where 过滤 + 一并取关联", async () => {
       const article = await db.contents.create({
         data: {
-          title: "nested", slug: "nested", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "nested",
+          slug: "nested",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       const tag = await db.metas.create({ data: { name: "t1", slug: "t1", type: "tag" } });
@@ -132,7 +157,9 @@ if (skipIfNoDb()) {
     test("JSON 字段查询:path 语法", async () => {
       await db.attachments.create({
         data: {
-          type: "image", title: "x", url: "/x.jpg",
+          type: "image",
+          title: "x",
+          url: "/x.jpg",
           storage: "local",
           metadata: { width: 1920, height: 1080, format: "jpeg" } as never,
         },

@@ -25,7 +25,7 @@ if (skipIfNoDb()) {
     });
 
     test("$transaction 原子性:成功 → 全部提交", async () => {
-      const result = await db.$transaction(async (tx) => {
+      const result = await db.$transaction(async tx => {
         const tag = await tx.metas.create({
           data: { name: "tx-tag", slug: "tx-tag", type: "tag" },
         });
@@ -47,7 +47,7 @@ if (skipIfNoDb()) {
       });
 
       try {
-        await db.$transaction(async (tx) => {
+        await db.$transaction(async tx => {
           await tx.metas.create({
             data: { name: "rollback-2", slug: "rollback-2", type: "tag" },
           });
@@ -87,9 +87,9 @@ if (skipIfNoDb()) {
     test("savepoint:嵌套事务外层失败不影响内层", async () => {
       let innerResult: number | null = null;
       try {
-        await db.$transaction(async (tx) => {
+        await db.$transaction(async tx => {
           // 内层事务:应独立提交
-          await tx.$transaction(async (tx2) => {
+          await tx.$transaction(async tx2 => {
             const m = await tx2.metas.create({
               data: { name: "inner-tx", slug: "inner-tx", type: "tag" },
             });
@@ -110,7 +110,12 @@ if (skipIfNoDb()) {
     test("并发更新同一行:后写者赢(PG last-write-wins)", async () => {
       const article = await db.contents.create({
         data: {
-          title: "v1", slug: "t", status: 0, type: 0, uid: 1, update_time: new Date(),
+          title: "v1",
+          slug: "t",
+          status: 0,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       // 并发模拟:两个 update 串行执行(Prisma 不支持真正的并行)

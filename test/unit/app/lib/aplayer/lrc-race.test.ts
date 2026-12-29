@@ -69,8 +69,12 @@ function installFakeXhr(_opts: { abortOn: number[] } = { abortOn: [] }) {
       this.url = "";
       instances.push(this as unknown as (typeof instances)[number]);
     }
-    open(method: string, url: string) { this.url = url; }
-    send() { /* 不触发 onreadystatechange,保持 readyState=1 在途 */ }
+    open(method: string, url: string) {
+      this.url = url;
+    }
+    send() {
+      /* 不触发 onreadystatechange,保持 readyState=1 在途 */
+    }
     abort() {
       this.aborted = true;
       this.readyState = 4;
@@ -89,7 +93,7 @@ function installFakeXhr(_opts: { abortOn: number[] } = { abortOn: [] }) {
   }
 
   (globalThis as unknown as { XMLHttpRequest: unknown }).XMLHttpRequest = FakeXhr;
-  return { instances, FakeXhr: FakeXhr as unknown as { new(): FakeXhr } & typeof FakeXhr };
+  return { instances, FakeXhr: FakeXhr as unknown as { new (): FakeXhr } & typeof FakeXhr };
 }
 
 function makeContainer() {
@@ -189,7 +193,10 @@ describe("lrc 结果总是落缓存,仅当前曲才刷 DOM", () => {
   test("XHR 完成时若 index !== player.list.index → parsed 被写,但 DOM 不刷", async () => {
     const { instances } = installFakeXhr();
     const container = makeContainer();
-    const player = makeFakePlayer({ audios: [{ lrc: "https://x.com/a.lrc" }, { lrc: "https://x.com/b.lrc" }], index: 1 });
+    const player = makeFakePlayer({
+      audios: [{ lrc: "https://x.com/a.lrc" }, { lrc: "https://x.com/b.lrc" }],
+      index: 1,
+    });
     const lrc = new Lrc({ container: container as unknown as HTMLElement, async: true, player: player as never });
 
     lrc.switch(0); // 切到 index 0,XHR 在途

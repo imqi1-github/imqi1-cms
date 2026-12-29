@@ -7,24 +7,24 @@
 
 /** 单张表的备份规格：表名、导入顺序、需要在导入时还原为 Date 的字段。 */
 export interface DataTableSpec {
-	/** Prisma 模型名，同时也是数据库物理表名（schema 未使用 @@map）。 */
-	model: string;
-	/** 需在导入时由 ISO 字符串还原为 Date 的字段。 */
-	dateFields: string[];
+  /** Prisma 模型名，同时也是数据库物理表名（schema 未使用 @@map）。 */
+  model: string;
+  /** 需在导入时由 ISO 字符串还原为 Date 的字段。 */
+  dateFields: string[];
 }
 
 /** 导出文件（也是导入所接收）的载荷结构。 */
 export interface DataTransferPayload {
-	/** 备份格式版本，用于导入时的兼容性校验。 */
-	version: number;
-	/** 导出时间（ISO 字符串）。 */
-	exportedAt: string;
-	/** 各表数据：key 为模型名，value 为该表所有行。 */
-	tables: Record<string, Record<string, unknown>[]>;
+  /** 备份格式版本，用于导入时的兼容性校验。 */
+  version: number;
+  /** 导出时间（ISO 字符串）。 */
+  exportedAt: string;
+  /** 各表数据：key 为模型名，value 为该表所有行。 */
+  tables: Record<string, Record<string, unknown>[]>;
 }
 
 /** Prisma 委托的最小结构，避免对每个模型逐一写联合类型。 */
 export interface PrismaModelDelegate {
-	findMany: (args?: unknown) => Promise<Record<string, unknown>[]>;
-	createMany: (args: { data: Record<string, unknown>[] }) => Promise<{ count: number }>;
+  findMany: (args?: unknown) => Promise<Record<string, unknown>[]>;
+  createMany: (args: { data: Record<string, unknown>[] }) => Promise<{ count: number }>;
 }

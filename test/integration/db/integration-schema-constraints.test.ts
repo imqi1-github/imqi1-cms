@@ -49,8 +49,13 @@ if (skipIfNoDb()) {
       const bigContent = "x".repeat(100_000); // 100KB
       const c = await db.contents.create({
         data: {
-          title: "big", slug: "big", content: bigContent,
-          status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "big",
+          slug: "big",
+          content: bigContent,
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       expect(c.content?.length).toBe(100_000);
@@ -71,10 +76,12 @@ if (skipIfNoDb()) {
     });
 
     test("changelogs.content (Text):超长 OK", async () => {
-      const longJson = JSON.stringify(Array.from({ length: 100 }, () => ({
-        type: "修复",
-        value: "x".repeat(1000),
-      })));
+      const longJson = JSON.stringify(
+        Array.from({ length: 100 }, () => ({
+          type: "修复",
+          value: "x".repeat(1000),
+        })),
+      );
       const log = await db.changelogs.create({ data: { content: longJson } });
       expect(log.content.length).toBeGreaterThan(100_000);
     });
@@ -86,7 +93,10 @@ if (skipIfNoDb()) {
           camera: { make: "Apple", model: "iPhone 15", lens: { focal: 26, aperture: 1.6 } },
           settings: { iso: 100, shutter: "1/100" },
         },
-        gps: [{ lat: 31, lng: 121 }, { lat: 32, lng: 122 }],
+        gps: [
+          { lat: 31, lng: 121 },
+          { lat: 32, lng: 122 },
+        ],
       };
       const att = await db.attachments.create({
         data: { type: "image", title: "deep.jpg", url: "/x.jpg", storage: "local", metadata: nested as never },
@@ -143,15 +153,23 @@ if (skipIfNoDb()) {
     test("users.name @unique:并发 name 重复 → P2002", async () => {
       await db.users.create({
         data: {
-          name: "race", mail: "r1@x.com",
-          password: "", auth_code: "", totp_secret: null, totp_enabled: false,
+          name: "race",
+          mail: "r1@x.com",
+          password: "",
+          auth_code: "",
+          totp_secret: null,
+          totp_enabled: false,
         },
       });
       try {
         await db.users.create({
           data: {
-            name: "race", mail: "r2@x.com",
-            password: "", auth_code: "", totp_secret: null, totp_enabled: false,
+            name: "race",
+            mail: "r2@x.com",
+            password: "",
+            auth_code: "",
+            totp_secret: null,
+            totp_enabled: false,
           },
         });
         expect.unreachable();

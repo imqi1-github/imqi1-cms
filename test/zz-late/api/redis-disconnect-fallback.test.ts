@@ -20,20 +20,44 @@ mockSharedPrisma();
 // mock 模拟真实 Redis 断开:每次操作抛 connection error
 const realRedisLike = {
   status: "ready" as string,
-  on() { /* noop */ },
+  on() {
+    /* noop */
+  },
   off() {},
   disconnect() {},
-  get: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  setex: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  scan: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  del: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  unlink: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  ttl: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  incr: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  expire: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  set: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  getdel: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
-  ping: async () => { throw new Error("Redis connection lost (ECONNRESET)"); },
+  get: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  setex: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  scan: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  del: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  unlink: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  ttl: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  incr: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  expire: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  set: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  getdel: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
+  ping: async () => {
+    throw new Error("Redis connection lost (ECONNRESET)");
+  },
 };
 
 mock.module("#server/utils/redis", () => ({ redis: realRedisLike }));
@@ -62,7 +86,10 @@ describe("Redis 断开 → handler 应 fallback 不外泄 Redis 内部错误", (
     sharedFake.on("comments", "findMany", async () => []);
 
     let redisCalled = false;
-    realRedisLike.get = async () => { redisCalled = true; throw new Error("Redis connection lost (ECONNRESET)"); };
+    realRedisLike.get = async () => {
+      redisCalled = true;
+      throw new Error("Redis connection lost (ECONNRESET)");
+    };
 
     const r = await searchHandler(makeGetEvent() as never);
     expect(redisCalled).toBe(true);
@@ -99,14 +126,28 @@ describe("Redis 断开 → handler 应 fallback 不外泄 Redis 内部错误", (
 
   test("search.get:redis.setex 抛错 → catch 兜底,响应 200", async () => {
     sharedFake.on("contents", "findMany", async () => [
-      { cid: 1, title: "T", slug: "t", desc: null, content: "x", create_time: new Date(), _count: { likes: 0 }, contentrelations: [], status: 1 },
+      {
+        cid: 1,
+        title: "T",
+        slug: "t",
+        desc: null,
+        content: "x",
+        create_time: new Date(),
+        _count: { likes: 0 },
+        contentrelations: [],
+        status: 1,
+      },
     ]);
     sharedFake.on("subscribes", "findMany", async () => []);
     sharedFake.on("links", "findMany", async () => []);
     sharedFake.on("subscribeposts", "findMany", async () => []);
     sharedFake.on("comments", "findMany", async () => []);
-    realRedisLike.get = async () => { throw new Error("Redis ECONNRESET on get"); };
-    realRedisLike.setex = async () => { throw new Error("Redis ECONNRESET on setex"); };
+    realRedisLike.get = async () => {
+      throw new Error("Redis ECONNRESET on get");
+    };
+    realRedisLike.setex = async () => {
+      throw new Error("Redis ECONNRESET on setex");
+    };
     const r = await searchHandler(makeGetEvent("/api/search?q=hit") as never);
     const json = JSON.stringify(r);
     expect(json).not.toMatch(/ECONNRESET/);

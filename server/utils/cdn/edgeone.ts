@@ -291,7 +291,9 @@ export class EdgeOneCdnProvider extends CdnProviderBase {
     const notes: string[] = [];
     if (jobIds.length > 1) notes.push(`分 ${batches.length} 批提交`);
     if (truncated > 0) {
-      notes.push(`今日额度不足，仅刷新 ${submitTargets.length} 个目标（${truncated} 个未提交，将由 TTL 自然更新；已轮转，下次变更优先刷未提交过的目标）`);
+      notes.push(
+        `今日额度不足，仅刷新 ${submitTargets.length} 个目标（${truncated} 个未提交，将由 TTL 自然更新；已轮转，下次变更优先刷未提交过的目标）`,
+      );
     }
 
     return {

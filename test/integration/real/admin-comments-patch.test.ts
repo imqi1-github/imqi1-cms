@@ -5,7 +5,6 @@ import { describe, expect, test } from "bun:test";
 
 import { setupTestEnv } from "./_setup";
 
-
 const CSRF_TOKEN = "test-csrf-token-1234567890";
 
 await setupTestEnv();
@@ -22,7 +21,8 @@ async function seedComment(overrides: Partial<{ cid?: number; status: number; co
     data: {
       title: "测试文",
       slug: "test-post-for-comment",
-      status: 1, type: 0,
+      status: 1,
+      type: 0,
       content: "x",
       update_time: new Date(),
       create_time: new Date(),
@@ -43,11 +43,13 @@ describe("admin/comments/[id].patch(真实 DB)", () => {
   test("成功 → status 真实更新(0 待审核 → 1 已通过)", async () => {
     const com = await seedComment({ status: 0 });
     const cookie = await loginDbCookie();
-    const r = await callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      cookie, params: { id: String(com.coid) },
+    const r = (await callDbAdmin(handler, {
+      method: "PATCH",
+      url: `/api/admin/comments/${com.coid}`,
+      cookie,
+      params: { id: String(com.coid) },
       body: { csrfToken: CSRF_TOKEN, status: 1 },
-    }) as { success: boolean; data: { coid: number; status: number } };
+    })) as { success: boolean; data: { coid: number; status: number } };
     expect(r.success).toBe(true);
     expect(r.data.status).toBe(1);
 
@@ -59,42 +61,54 @@ describe("admin/comments/[id].patch(真实 DB)", () => {
   test("已通过 → 反向(1 → 0)允许(撤回到待审核,真实 DB 更新 + 计数-1)", async () => {
     const com = await seedComment({ status: 1 });
     const cookie = await loginDbCookie();
-    const r = await callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      cookie, params: { id: String(com.coid) },
+    const r = (await callDbAdmin(handler, {
+      method: "PATCH",
+      url: `/api/admin/comments/${com.coid}`,
+      cookie,
+      params: { id: String(com.coid) },
       body: { csrfToken: CSRF_TOKEN, status: 0 },
-    }) as { success: boolean; data: { status: number } };
+    })) as { success: boolean; data: { status: number } };
     expect(r.success).toBe(true);
     expect(r.data.status).toBe(0);
   });
 
   test("coid 不存在 → 404", async () => {
     const cookie = await loginDbCookie();
-    await expect(callDbAdmin(handler, {
-      method: "PATCH", url: "/api/admin/comments/9999",
-      cookie, params: { id: "9999" },
-      body: { csrfToken: CSRF_TOKEN, status: 1 },
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callDbAdmin(handler, {
+        method: "PATCH",
+        url: "/api/admin/comments/9999",
+        cookie,
+        params: { id: "9999" },
+        body: { csrfToken: CSRF_TOKEN, status: 1 },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("status 非法值(3) → 400(0/1/2 之外)", async () => {
     const com = await seedComment({ status: 0 });
     const cookie = await loginDbCookie();
-    await expect(callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      cookie, params: { id: String(com.coid) },
-      body: { csrfToken: CSRF_TOKEN, status: 3 },
-    })).rejects.toMatchObject({ statusCode: 400, message: "评论状态非法" });
+    await expect(
+      callDbAdmin(handler, {
+        method: "PATCH",
+        url: `/api/admin/comments/${com.coid}`,
+        cookie,
+        params: { id: String(com.coid) },
+        body: { csrfToken: CSRF_TOKEN, status: 3 },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "评论状态非法" });
   });
 
   test("status=2(spam)→ 允许(写入 spam 状态)", async () => {
     const com = await seedComment({ status: 0 });
     const cookie = await loginDbCookie();
-    const r = await callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      cookie, params: { id: String(com.coid) },
+    const r = (await callDbAdmin(handler, {
+      method: "PATCH",
+      url: `/api/admin/comments/${com.coid}`,
+      cookie,
+      params: { id: String(com.coid) },
       body: { csrfToken: CSRF_TOKEN, status: 2 },
-    }) as { success: boolean; data: { status: number } };
+    })) as { success: boolean; data: { status: number } };
     expect(r.success).toBe(true);
     expect(r.data.status).toBe(2);
   });
@@ -102,11 +116,15 @@ describe("admin/comments/[id].patch(真实 DB)", () => {
   test("CSRF 缺 → 403", async () => {
     const com = await seedComment({ status: 0 });
     const cookie = await loginDbCookie();
-    await expect(callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      cookie, params: { id: String(com.coid) },
-      body: { status: 1 },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callDbAdmin(handler, {
+        method: "PATCH",
+        url: `/api/admin/comments/${com.coid}`,
+        cookie,
+        params: { id: String(com.coid) },
+        body: { status: 1 },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
 
     const db = await getDb();
     const row = await db.comments.findUnique({ where: { coid: com.coid } });
@@ -115,10 +133,13 @@ describe("admin/comments/[id].patch(真实 DB)", () => {
 
   test("未登录 → 401", async () => {
     const com = await seedComment({ status: 0 });
-    await expect(callDbAdmin(handler, {
-      method: "PATCH", url: `/api/admin/comments/${com.coid}`,
-      params: { id: String(com.coid) },
-      body: { csrfToken: CSRF_TOKEN, status: 1 },
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callDbAdmin(handler, {
+        method: "PATCH",
+        url: `/api/admin/comments/${com.coid}`,
+        params: { id: String(com.coid) },
+        body: { csrfToken: CSRF_TOKEN, status: 1 },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 });

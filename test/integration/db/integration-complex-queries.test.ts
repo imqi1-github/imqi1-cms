@@ -28,7 +28,12 @@ if (skipIfNoDb()) {
     test("include 多层关系:文章 → 作者 user + 标签 metas", async () => {
       const article = await db.contents.create({
         data: {
-          title: "t", slug: "t", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "t",
+          slug: "t",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       const tag = await db.metas.create({ data: { name: "t1", slug: "t1", type: "tag" } });
@@ -138,12 +143,22 @@ if (skipIfNoDb()) {
     test("findFirst vs findUnique:where 匹配首条", async () => {
       const article = await db.contents.create({
         data: {
-          title: "a", slug: "first", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "a",
+          slug: "first",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       await db.contents.create({
         data: {
-          title: "b", slug: "second", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "b",
+          slug: "second",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       const first = await db.contents.findFirst({
@@ -158,12 +173,22 @@ if (skipIfNoDb()) {
       const t2 = await db.metas.create({ data: { name: "t2", slug: "t2", type: "tag" } });
       const a1 = await db.contents.create({
         data: {
-          title: "a1", slug: "a1", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "a1",
+          slug: "a1",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       const a2 = await db.contents.create({
         data: {
-          title: "a2", slug: "a2", status: 1, type: 0, uid: 1, update_time: new Date(),
+          title: "a2",
+          slug: "a2",
+          status: 1,
+          type: 0,
+          uid: 1,
+          update_time: new Date(),
         },
       });
       // t1 关联两篇文章,t2 不关联

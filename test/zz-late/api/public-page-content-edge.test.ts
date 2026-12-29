@@ -38,13 +38,55 @@ sharedFake.on("contents", "findFirst", async ({ where }: { where?: Record<string
 beforeEach(() => {
   pageRows.length = 0;
   pageRows.push(
-    { cid: 200, slug: "about", title: "关于", status: 1, type: 1, desc: null, covers: "[]", content: "# 关于", create_time: new Date(Date.UTC(2026, 0, 1)) },
-    { cid: 201, slug: "draft-page", title: "草稿", status: 0, type: 1, desc: null, covers: "[]", content: "x", create_time: new Date() },
+    {
+      cid: 200,
+      slug: "about",
+      title: "关于",
+      status: 1,
+      type: 1,
+      desc: null,
+      covers: "[]",
+      content: "# 关于",
+      create_time: new Date(Date.UTC(2026, 0, 1)),
+    },
+    {
+      cid: 201,
+      slug: "draft-page",
+      title: "草稿",
+      status: 0,
+      type: 1,
+      desc: null,
+      covers: "[]",
+      content: "x",
+      create_time: new Date(),
+    },
   );
   contentRows.length = 0;
   contentRows.push(
-    { cid: 100, slug: "post-a", title: "文A", status: 1, type: 0, desc: "d", covers: "[]", content: "正文 A", create_time: new Date(Date.UTC(2026, 2, 10)), update_time: new Date(Date.UTC(2026, 2, 10)) },
-    { cid: 101, slug: "post-b", title: "文B", status: 0, type: 0, desc: null, covers: "[]", content: "正文 B", create_time: new Date(Date.UTC(2026, 2, 11)), update_time: new Date(Date.UTC(2026, 2, 11)) },
+    {
+      cid: 100,
+      slug: "post-a",
+      title: "文A",
+      status: 1,
+      type: 0,
+      desc: "d",
+      covers: "[]",
+      content: "正文 A",
+      create_time: new Date(Date.UTC(2026, 2, 10)),
+      update_time: new Date(Date.UTC(2026, 2, 10)),
+    },
+    {
+      cid: 101,
+      slug: "post-b",
+      title: "文B",
+      status: 0,
+      type: 0,
+      desc: null,
+      covers: "[]",
+      content: "正文 B",
+      create_time: new Date(Date.UTC(2026, 2, 11)),
+      update_time: new Date(Date.UTC(2026, 2, 11)),
+    },
   );
 });
 
@@ -64,11 +106,13 @@ describe("/api/page/[slug].get:白名单字段", () => {
   });
 
   test("草稿页 → 404(status=0 不返)", async () => {
-    await expect(callAdmin(pageHandler, {
-      method: "GET",
-      params: { slug: "draft-page" },
-      url: "/api/page/draft-page",
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(pageHandler, {
+        method: "GET",
+        params: { slug: "draft-page" },
+        url: "/api/page/draft-page",
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("页面 content 为空 → renderedContent 空串(不抛)", async () => {
@@ -119,11 +163,13 @@ describe("/api/contents/[category]/[slug].get:白名单字段", () => {
 
   test("草稿文章 → 404(status=0 不返)", async () => {
     setupContentDetail();
-    await expect(callAdmin(contentDetailHandler, {
-      method: "GET",
-      params: { category: "note", slug: "post-b" },
-      url: "/api/contents/note/post-b",
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(contentDetailHandler, {
+        method: "GET",
+        params: { category: "note", slug: "post-b" },
+        url: "/api/contents/note/post-b",
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("已发布文章 → 返回成功(具体响应 shape 由源码决定)", async () => {

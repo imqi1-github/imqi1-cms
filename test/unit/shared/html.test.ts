@@ -11,8 +11,7 @@ describe("escapeHtml", () => {
   test("转义全部 5 个 HTML 特殊字符", () => {
     // 输入: <script>alert("xss'")&</script>
     const input =
-      chr(60) + "script" + chr(62) + "alert(" + chr(34) + "xss" + chr(39) + chr(34) + ")" +
-      chr(38) + chr(60) + "/script" + chr(62);
+      chr(60) + "script" + chr(62) + "alert(" + chr(34) + "xss" + chr(39) + chr(34) + ")" + chr(38) + chr(60) + "/script" + chr(62);
     const AMP = chr(38);
     const ltEntity = AMP + "lt;";
     const gtEntity = AMP + "gt;";
@@ -20,8 +19,19 @@ describe("escapeHtml", () => {
     const aposEntity = AMP + "#39;";
     const ampEntity = AMP + "amp;";
     const expected =
-      ltEntity + "script" + gtEntity + "alert(" + quotEntity + "xss" + aposEntity +
-      quotEntity + ")" + ampEntity + ltEntity + "/script" + gtEntity;
+      ltEntity +
+      "script" +
+      gtEntity +
+      "alert(" +
+      quotEntity +
+      "xss" +
+      aposEntity +
+      quotEntity +
+      ")" +
+      ampEntity +
+      ltEntity +
+      "/script" +
+      gtEntity;
     expect(escapeHtml(input)).toBe(expected);
   });
 
@@ -57,14 +67,13 @@ describe("sanitizeHtml", () => {
   });
 
   test("保留安全标签与白名单属性 (target/rel/loading/class/style)", () => {
-    const html =
-      '<a href="/x" target="_blank" rel="noopener" class="link" style="color:red" loading="lazy">ok</a>';
+    const html = '<a href="/x" target="_blank" rel="noopener" class="link" style="color:red" loading="lazy">ok</a>';
     const r = sanitizeHtml(html);
-    expect(r).toContain("href=\"/x\"");
-    expect(r).toContain("target=\"_blank\"");
-    expect(r).toContain("rel=\"noopener\"");
-    expect(r).toContain("class=\"link\"");
-    expect(r).toContain("loading=\"lazy\"");
+    expect(r).toContain('href="/x"');
+    expect(r).toContain('target="_blank"');
+    expect(r).toContain('rel="noopener"');
+    expect(r).toContain('class="link"');
+    expect(r).toContain('loading="lazy"');
     expect(r).toContain("ok");
   });
 
@@ -73,10 +82,10 @@ describe("sanitizeHtml", () => {
   });
 
   test("data-summary / data-url 等扩展 data-* 属性被保留(显式加进 ADD_ATTR)", () => {
-    const html = "<p data-summary=\"abc\" data-url=\"/x\">hello</p>";
+    const html = '<p data-summary="abc" data-url="/x">hello</p>';
     const r = sanitizeHtml(html);
-    expect(r).toContain("data-summary=\"abc\"");
-    expect(r).toContain("data-url=\"/x\"");
+    expect(r).toContain('data-summary="abc"');
+    expect(r).toContain('data-url="/x"');
   });
 
   test("剥离事件处理器 onerror / onclick", () => {
@@ -88,9 +97,7 @@ describe("sanitizeHtml", () => {
 describe("decodeEntities", () => {
   test("解码常见命名实体", () => {
     const AMP = chr(38);
-    expect(decodeEntities(`A ${AMP}amp; B ${AMP}lt;6${AMP}gt; ${AMP}quot;q${AMP}quot; ${AMP}#39;s${AMP}#39;`)).toBe(
-      `A & B <6> "q" 's'`,
-    );
+    expect(decodeEntities(`A ${AMP}amp; B ${AMP}lt;6${AMP}gt; ${AMP}quot;q${AMP}quot; ${AMP}#39;s${AMP}#39;`)).toBe(`A & B <6> "q" 's'`);
   });
 
   test("非递归:&amp;lt; 只解一次成 &lt;", () => {

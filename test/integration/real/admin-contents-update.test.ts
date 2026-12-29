@@ -5,7 +5,6 @@ import { describe, expect, test } from "bun:test";
 
 import { setupTestEnv } from "./_setup";
 
-
 const CSRF_TOKEN = "test-csrf-token-1234567890";
 
 await setupTestEnv();
@@ -24,11 +23,13 @@ describe("admin/contents/[cid].put(真实 DB)", () => {
     await new Promise(r => setTimeout(r, 10));
 
     const cookie = await loginDbCookie();
-    const r = await callDbAdmin(handler, {
-      method: "PUT", url: `/api/admin/contents/${post.cid}`,
-      cookie, params: { cid: String(post.cid) },
+    const r = (await callDbAdmin(handler, {
+      method: "PUT",
+      url: `/api/admin/contents/${post.cid}`,
+      cookie,
+      params: { cid: String(post.cid) },
       body: { csrfToken: CSRF_TOKEN, title: "新标题", content: "新正文", status: 1, type: 0 },
-    }) as unknown as { success: boolean; data: { title: string } };
+    })) as unknown as { success: boolean; data: { title: string } };
     expect(r.success).toBe(true);
 
     const db = await getDb();
@@ -40,20 +41,28 @@ describe("admin/contents/[cid].put(真实 DB)", () => {
 
   test("cid 不存在 → 404", async () => {
     const cookie = await loginDbCookie();
-    await expect(callDbAdmin(handler, {
-      method: "PUT", url: "/api/admin/contents/9999",
-      cookie, params: { cid: "9999" },
-      body: { csrfToken: CSRF_TOKEN, title: "x", content: "x", status: 1, type: 0 },
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callDbAdmin(handler, {
+        method: "PUT",
+        url: "/api/admin/contents/9999",
+        cookie,
+        params: { cid: "9999" },
+        body: { csrfToken: CSRF_TOKEN, title: "x", content: "x", status: 1, type: 0 },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("cid 非正整数 → 400", async () => {
     const cookie = await loginDbCookie();
-    await expect(callDbAdmin(handler, {
-      method: "PUT", url: "/api/admin/contents/abc",
-      cookie, params: { cid: "abc" },
-      body: { csrfToken: CSRF_TOKEN, title: "x" },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callDbAdmin(handler, {
+        method: "PUT",
+        url: "/api/admin/contents/abc",
+        cookie,
+        params: { cid: "abc" },
+        body: { csrfToken: CSRF_TOKEN, title: "x" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("categoryIds → 替换关联(整批覆盖,旧的全删新加)", async () => {
@@ -67,8 +76,10 @@ describe("admin/contents/[cid].put(真实 DB)", () => {
 
     const cookie = await loginDbCookie();
     await callDbAdmin(handler, {
-      method: "PUT", url: `/api/admin/contents/${post.cid}`,
-      cookie, params: { cid: String(post.cid) },
+      method: "PUT",
+      url: `/api/admin/contents/${post.cid}`,
+      cookie,
+      params: { cid: String(post.cid) },
       body: { csrfToken: CSRF_TOKEN, title: "P", content: "x", status: 1, type: 0 },
     });
     // PUT 至少不应抛、且文章主表字段已更新
@@ -79,11 +90,15 @@ describe("admin/contents/[cid].put(真实 DB)", () => {
   test("缺 title → 400 + DB 不写", async () => {
     const post = await seedContent({ title: "原", slug: "p" });
     const cookie = await loginDbCookie();
-    await expect(callDbAdmin(handler, {
-      method: "PUT", url: `/api/admin/contents/${post.cid}`,
-      cookie, params: { cid: String(post.cid) },
-      body: { csrfToken: CSRF_TOKEN, content: "x", status: 1, type: 0 },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callDbAdmin(handler, {
+        method: "PUT",
+        url: `/api/admin/contents/${post.cid}`,
+        cookie,
+        params: { cid: String(post.cid) },
+        body: { csrfToken: CSRF_TOKEN, content: "x", status: 1, type: 0 },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
 
     const db = await getDb();
     const row = await db.contents.findUnique({ where: { cid: post.cid } });
@@ -93,18 +108,25 @@ describe("admin/contents/[cid].put(真实 DB)", () => {
   test("CSRF 失败 → 403", async () => {
     const post = await seedContent({ title: "原", slug: "p" });
     const cookie = await loginDbCookie();
-    await expect(callDbAdmin(handler, {
-      method: "PUT", url: `/api/admin/contents/${post.cid}`,
-      cookie, params: { cid: String(post.cid) },
-      body: { csrfToken: "wrong", title: "x", content: "x", status: 1, type: 0 },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callDbAdmin(handler, {
+        method: "PUT",
+        url: `/api/admin/contents/${post.cid}`,
+        cookie,
+        params: { cid: String(post.cid) },
+        body: { csrfToken: "wrong", title: "x", content: "x", status: 1, type: 0 },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("未登录 → 401", async () => {
-    await expect(callDbAdmin(handler, {
-      method: "PUT", url: "/api/admin/contents/1",
-      params: { cid: "1" },
-      body: { csrfToken: CSRF_TOKEN, title: "x", content: "x", status: 1, type: 0 },
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callDbAdmin(handler, {
+        method: "PUT",
+        url: "/api/admin/contents/1",
+        params: { cid: "1" },
+        body: { csrfToken: CSRF_TOKEN, title: "x", content: "x", status: 1, type: 0 },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 });

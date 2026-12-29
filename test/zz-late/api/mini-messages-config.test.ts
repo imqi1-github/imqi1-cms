@@ -39,8 +39,11 @@ describe("mini/messages-config.get", () => {
     isMiniFakeDataImpl = () => true;
     miniCommentsEnabledImpl = () => false;
     let findUniqueCalls = 0;
-    sharedFake.on("informations", "findUnique", async () => { findUniqueCalls++; return null; });
-    const res = await call() as { success: boolean; data: { contentId: number | null; commentEnabled: boolean } };
+    sharedFake.on("informations", "findUnique", async () => {
+      findUniqueCalls++;
+      return null;
+    });
+    const res = (await call()) as { success: boolean; data: { contentId: number | null; commentEnabled: boolean } };
     expect(res.success).toBe(true);
     expect(res.data.contentId).toBeNull();
     expect(res.data.commentEnabled).toBe(false);
@@ -51,7 +54,7 @@ describe("mini/messages-config.get", () => {
     isMiniFakeDataImpl = () => false;
     miniCommentsEnabledImpl = () => true;
     sharedFake.on("informations", "findUnique", async () => ({ value: "123" }));
-    const res = await call() as { data: { contentId: number; commentEnabled: boolean } };
+    const res = (await call()) as { data: { contentId: number; commentEnabled: boolean } };
     expect(res.data.contentId).toBe(123);
     expect(res.data.commentEnabled).toBe(true);
   });
@@ -61,7 +64,7 @@ describe("mini/messages-config.get", () => {
     miniCommentsEnabledImpl = () => true;
     sharedFake.on("informations", "findUnique", async () => null);
     sharedFake.on("contents", "findFirst", async () => ({ cid: 8 }));
-    const res = await call() as { data: { contentId: number } };
+    const res = (await call()) as { data: { contentId: number } };
     expect(res.data.contentId).toBe(8);
   });
 
@@ -70,7 +73,7 @@ describe("mini/messages-config.get", () => {
     miniCommentsEnabledImpl = () => true;
     sharedFake.on("informations", "findUnique", async () => null);
     sharedFake.on("contents", "findFirst", async () => null);
-    const res = await call() as { data: { contentId: number | null; commentEnabled: boolean } };
+    const res = (await call()) as { data: { contentId: number | null; commentEnabled: boolean } };
     expect(res.data.contentId).toBeNull();
     expect(res.data.commentEnabled).toBe(true);
   });

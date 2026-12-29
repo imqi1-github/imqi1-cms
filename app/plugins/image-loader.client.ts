@@ -34,7 +34,9 @@ export default defineNuxtPlugin(() => {
     const wrapper = document.createElement("div");
     const preservedClasses = img.className
       .split(/\s+/)
-      .filter(cls => /^(?:size-|w-|h-|min-w-|min-h-|max-w-|max-h-|aspect-|shrink|grow|basis-|flex-|self-|place-self-|rounded|overflow-)/.test(cls));
+      .filter(cls =>
+        /^(?:size-|w-|h-|min-w-|min-h-|max-w-|max-h-|aspect-|shrink|grow|basis-|flex-|self-|place-self-|rounded|overflow-)/.test(cls),
+      );
     wrapper.className = [WRAPPER_CLASS, ...preservedClasses].join(" ");
 
     const imgStyle = window.getComputedStyle(img);
@@ -245,11 +247,7 @@ export default defineNuxtPlugin(() => {
       // 节点移除时停止观察，避免游离 img 强引用 + 闭包常驻到关页（SPA 导航时旧页 img 会被 Vue 移出 DOM）
       for (const node of m.removedNodes) {
         const removedImgs =
-          node instanceof HTMLImageElement
-            ? [node]
-            : node instanceof Element
-              ? Array.from(node.querySelectorAll("img"))
-              : [];
+          node instanceof HTMLImageElement ? [node] : node instanceof Element ? Array.from(node.querySelectorAll("img")) : [];
         for (const img of removedImgs) {
           cleanupImage(img);
         }
@@ -283,4 +281,3 @@ export default defineNuxtPlugin(() => {
   window.addEventListener(CLEANUP_EVENT, cleanupPlugin, { once: true });
   window.addEventListener("beforeunload", cleanupPlugin, { once: true });
 });
-

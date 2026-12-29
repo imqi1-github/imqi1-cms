@@ -58,7 +58,7 @@ afterEach(() => {
 const { generateMiniProgramCode } = await import("#server/utils/wechat-mini");
 
 describe("isConfigured 守门", () => {
-  test("WECHAT_MINI_APPID/SECRET 都没配 → 抛\"未配置微信小程序凭据\"", async () => {
+  test('WECHAT_MINI_APPID/SECRET 都没配 → 抛"未配置微信小程序凭据"', async () => {
     await expect(generateMiniProgramCode("cid=1", "pages/article")).rejects.toThrow(/未配置微信小程序凭据/);
     expect(fetchUrls).toHaveLength(0);
   });
@@ -177,7 +177,13 @@ describe("二维码 API 响应", () => {
 
   test("微信返 JSON 错误(content-type=application/json)→ 抛错,带 errcode", async () => {
     tokenResponses.push(() => new Response(JSON.stringify({ access_token: "tok", expires_in: 7200 }), { status: 200 }));
-    qrResponses.push(() => new Response(JSON.stringify({ errcode: 45009, errmsg: "reach max api daily quota" }), { status: 200, headers: { "content-type": "application/json" } }));
+    qrResponses.push(
+      () =>
+        new Response(JSON.stringify({ errcode: 45009, errmsg: "reach max api daily quota" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
     await expect(generateMiniProgramCode("a", "p")).rejects.toThrow(/45009/);
   });
 

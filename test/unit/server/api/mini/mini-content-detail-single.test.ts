@@ -20,13 +20,22 @@ sharedFake.on("contents", "findFirst", async () => content);
 const handler = (await import("#server/api/mini/content/[id].get")).default;
 
 function ev(peer: string, id: string) {
-  return makeAuthEvent({ method: "GET", peer, params: { id }, url: `/api/mini/content/${id}`, headers: { host: "imqi1.com" } }).event;
+  return makeAuthEvent({
+    method: "GET",
+    peer,
+    params: { id },
+    url: `/api/mini/content/${id}`,
+    headers: { host: "imqi1.com" },
+  }).event;
 }
 
 beforeEach(() => {
   fakeDataEnabled = false;
   content = {
-    cid: 10, title: "文章标题", desc: "简介", content: "# Markdown 原文",
+    cid: 10,
+    title: "文章标题",
+    desc: "简介",
+    content: "# Markdown 原文",
     covers: JSON.stringify([{ url: "/imgs/a.webp", title: "封面一" }, { url: "/imgs/b.webp" }]),
     create_time: new Date("2026-03-01T00:00:00Z"),
     contentrelations: [{ metas: { mid: 5, name: "笔记", slug: "note" } }, { metas: null }],
@@ -44,7 +53,9 @@ describe("mini/content/[id].get", () => {
     const r = (await handler(ev("10.9.11.3", "10"))) as unknown as {
       success: boolean;
       data: {
-        id: number; content: string; cover: string;
+        id: number;
+        content: string;
+        cover: string;
         covers: Array<{ url: string; title: string }>;
         categories: Array<{ mid: number; slug: string }>;
       };

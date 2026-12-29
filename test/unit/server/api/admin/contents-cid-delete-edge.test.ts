@@ -91,21 +91,25 @@ describe("admin/contents/[cid].delete 边界补测", () => {
 describe("admin/contents/[cid].delete:CSRF 走 DELETE 头路径", () => {
   test("CSRF 缺失(无 header)→ 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "DELETE",
-      params: { cid: "1" },
-      cookie: session,
-      body: {},
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "DELETE",
+        params: { cid: "1" },
+        cookie: session,
+        body: {},
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("未登录 + CSRF 错误 → 401 优先于 403", async () => {
-    await expect(callAdmin(handler, {
-      method: "DELETE",
-      params: { cid: "1" },
-      cookie: CSRF_COOKIE,
-      body: {},
-      headers: { "x-csrf-token": CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(handler, {
+        method: "DELETE",
+        params: { cid: "1" },
+        cookie: CSRF_COOKIE,
+        body: {},
+        headers: { "x-csrf-token": CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 });

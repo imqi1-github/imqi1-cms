@@ -7,11 +7,7 @@ import { CSRF_HEADER } from "#shared/constants";
 // 注:admin-handler 调真实 validateCsrfToken(import 具名),它依赖 event.node.req.headers.cookie。
 // 我们构造最小 h3 event mock,设 csrf_token cookie + 设 csrf header / body 让验证路径走通。
 
-function makeEvent(opts: {
-  csrfCookie?: string;
-  body?: Record<string, unknown>;
-  header?: string;
-}): {
+function makeEvent(opts: { csrfCookie?: string; body?: Record<string, unknown>; header?: string }): {
   node: {
     req: { headers: Record<string, string> };
     res: { setHeader: (k: string, v: string) => void };

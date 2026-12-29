@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import { useConfirm } from "~/composables/useConfirm";
 
-beforeEach(() => useState<unknown>("confirm-dialog", () => null).value = null);
+beforeEach(() => (useState<unknown>("confirm-dialog", () => null).value = null));
 
 describe("useConfirm", () => {
   test("answer(true) 让对应 confirm 解析为 true", async () => {

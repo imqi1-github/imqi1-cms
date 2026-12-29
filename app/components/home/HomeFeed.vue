@@ -27,8 +27,7 @@ const { format } = useHydratedDate();
 const visibleEntries = computed(() => {
   const log = props.changelogs[0];
   if (!log) return [];
-  if (props.maxChangelogEntries > 0)
-    return log.content.slice(0, props.maxChangelogEntries);
+  if (props.maxChangelogEntries > 0) return log.content.slice(0, props.maxChangelogEntries);
   return log.content;
 });
 
@@ -45,13 +44,8 @@ const hiddenEntryCount = computed(() => {
     <!-- 订阅源 -->
     <div>
       <div class="flex items-center justify-between gap-3">
-        <h3 class="text-lg font-black text-slate-900 dark:text-white">
-          我在读
-        </h3>
-        <NuxtLink
-          to="/subscribes"
-          class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
-        >
+        <h3 class="text-lg font-black text-slate-900 dark:text-white">我在读</h3>
+        <NuxtLink to="/subscribes" class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400">
           全部订阅源
         </NuxtLink>
       </div>
@@ -66,19 +60,11 @@ const hiddenEntryCount = computed(() => {
             class="group relative flex items-start gap-3 overflow-hidden rounded-xl border border-slate-200 p-4 transition-colors duration-300 dark:border-gray-700"
           >
             <Avatar class="size-9 shrink-0">
-              <AvatarImage
-                v-if="post.subscribeAvatar"
-                :src="post.subscribeAvatar"
-                :alt="post.subscribeName"
-              />
-              <AvatarFallback>{{
-                post.subscribeName?.charAt(0) || "?"
-              }}</AvatarFallback>
+              <AvatarImage v-if="post.subscribeAvatar" :src="post.subscribeAvatar" :alt="post.subscribeName" />
+              <AvatarFallback>{{ post.subscribeName?.charAt(0) || "?" }}</AvatarFallback>
             </Avatar>
             <div class="min-w-0 flex-1">
-              <div
-                class="flex items-center gap-2 text-[0.7rem] text-slate-500 dark:text-slate-400"
-              >
+              <div class="flex items-center gap-2 text-[0.7rem] text-slate-500 dark:text-slate-400">
                 <span class="font-medium">{{ post.subscribeName }}</span>
                 <span v-if="post.pubDate">· {{ format(post.pubDate) }}</span>
               </div>
@@ -87,37 +73,22 @@ const hiddenEntryCount = computed(() => {
               >
                 {{ post.title }}
               </h4>
-              <p
-                v-if="post.description"
-                class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
-              >
+              <p v-if="post.description" class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                 {{ post.description }}
               </p>
             </div>
-            <Icon
-              name="lucide:external-link"
-              class="mt-1 size-4 shrink-0 text-slate-400 transition-colors group-hover:text-blue-500"
-            />
+            <Icon name="lucide:external-link" class="mt-1 size-4 shrink-0 text-slate-400 transition-colors group-hover:text-blue-500" />
           </a>
         </li>
       </ul>
-      <p v-else class="mt-5 text-sm text-slate-400 dark:text-slate-600">
-        暂无订阅内容
-      </p>
+      <p v-else class="mt-5 text-sm text-slate-400 dark:text-slate-600">暂无订阅内容</p>
     </div>
 
     <!-- 更新日志 -->
     <div>
       <div class="flex items-center justify-between gap-3">
-        <h3 class="text-lg font-black text-slate-900 dark:text-white">
-          改了什么
-        </h3>
-        <NuxtLink
-          to="/changelogs"
-          class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
-        >
-          全部日志
-        </NuxtLink>
+        <h3 class="text-lg font-black text-slate-900 dark:text-white">改了什么</h3>
+        <NuxtLink to="/changelogs" class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"> 全部日志 </NuxtLink>
       </div>
 
       <div v-if="changelogs.length" class="mt-5 space-y-3">
@@ -131,19 +102,12 @@ const hiddenEntryCount = computed(() => {
             {{ formatAbsoluteDate(log.create_time) }}
           </div>
           <div class="space-y-2.5">
-            <div
-              v-for="(entry, index) in visibleEntries"
-              :key="index"
-              class="flex items-start gap-3"
-            >
+            <div v-for="(entry, index) in visibleEntries" :key="index" class="flex items-start gap-3">
               <span
                 class="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[0.68rem] font-medium"
                 :class="getChangelogMeta(entry.type).color"
               >
-                <Icon
-                  :name="getChangelogMeta(entry.type).icon"
-                  class="size-3"
-                />
+                <Icon :name="getChangelogMeta(entry.type).icon" class="size-3" />
                 {{ getChangelogMeta(entry.type).label }}
               </span>
               <div
@@ -162,9 +126,7 @@ const hiddenEntryCount = computed(() => {
           </p>
         </div>
       </div>
-      <p v-else class="mt-5 text-sm text-slate-400 dark:text-slate-600">
-        暂无更新记录
-      </p>
+      <p v-else class="mt-5 text-sm text-slate-400 dark:text-slate-600">暂无更新记录</p>
     </div>
   </div>
 </template>

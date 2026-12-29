@@ -24,6 +24,13 @@ export default withNuxt(
       "vue/component-name-in-template-casing": ["error", "PascalCase"],
       "vue/padding-line-between-blocks": ["error", "always"],
       "vue/require-default-prop": "off",
+      "vue/html-self-closing": [
+        "warn",
+        {
+          html: { void: "always", normal: "any", component: "any" },
+          svg: "any",
+        },
+      ],
 
       // =========================
       // TypeScript 规范

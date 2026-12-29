@@ -5,9 +5,7 @@ import { deriveContainerType, splitMarkdown } from "~/utils/markdownSplit";
 // md 段的字段名是 text(容器段才是 raw)
 describe("splitMarkdown:基础切分", () => {
   test("纯 markdown 无容器 → 单个 md 段", () => {
-    expect(splitMarkdown("# 标题\n\n正文")).toEqual([
-      { kind: "md", text: "# 标题\n\n正文" },
-    ]);
+    expect(splitMarkdown("# 标题\n\n正文")).toEqual([{ kind: "md", text: "# 标题\n\n正文" }]);
   });
 
   test("空串返回空数组", () => {

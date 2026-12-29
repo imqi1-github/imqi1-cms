@@ -25,9 +25,7 @@ beforeEach(() => {
       slug: "hello",
       desc: "desc-x",
       covers: "[]",
-      contentrelations: [
-        { cid: 42, mid: 7, metas: { mid: 7, name: "技术", slug: "tech" } },
-      ],
+      contentrelations: [{ cid: 42, mid: 7, metas: { mid: 7, name: "技术", slug: "tech" } }],
       travels: [{ travel_id: 1 }, { travel_id: 2 }],
     },
   ]);
@@ -50,7 +48,7 @@ function callHandler(): Promise<unknown> {
 describe("random-content.get.ts 公开接口白名单", () => {
   test("count=0 → {success:false, data:null}(静默,不抛 404)", async () => {
     sharedFake.on("contents", "count", async () => 0);
-    const res = await callHandler() as { success: boolean; data: unknown };
+    const res = (await callHandler()) as { success: boolean; data: unknown };
     expect(res.success).toBe(false);
     expect(res.data).toBeNull();
   });
@@ -58,13 +56,13 @@ describe("random-content.get.ts 公开接口白名单", () => {
   test("findMany 返 [] 但 count>0(skip 越界)→ 静默 false", async () => {
     sharedFake.on("contents", "count", async () => 3);
     sharedFake.on("contents", "findMany", async () => []);
-    const res = await callHandler() as { success: boolean; data: unknown };
+    const res = (await callHandler()) as { success: boolean; data: unknown };
     expect(res.success).toBe(false);
     expect(res.data).toBeNull();
   });
 
   test("正常返回:响应字段精确白名单(无 password/mail/authCode/content 等)", async () => {
-    const res = await callHandler() as { success: boolean; data: Record<string, unknown> };
+    const res = (await callHandler()) as { success: boolean; data: Record<string, unknown> };
     expect(res.success).toBe(true);
     const keys = Object.keys(res.data).sort();
     // 必出字段(cid/title/slug/desc/covers/travelCount/category)
@@ -76,43 +74,55 @@ describe("random-content.get.ts 公开接口白名单", () => {
   });
 
   test("category = {name, slug} 从 contentrelations[0].metas 取", async () => {
-    const res = await callHandler() as { data: { category: { name: string; slug: string } } };
+    const res = (await callHandler()) as { data: { category: { name: string; slug: string } } };
     expect(res.data.category).toEqual({ name: "技术", slug: "tech" });
   });
 
   test("无分类(contentrelations 空)→ category=null,不抛错", async () => {
     sharedFake.on("contents", "findMany", async () => [
       {
-        cid: 1, title: "t", slug: "s", desc: "d", covers: "[]",
+        cid: 1,
+        title: "t",
+        slug: "s",
+        desc: "d",
+        covers: "[]",
         contentrelations: [],
         travels: [],
       },
     ]);
-    const res = await callHandler() as { data: { category: unknown } };
+    const res = (await callHandler()) as { data: { category: unknown } };
     expect(res.data.category).toBeNull();
   });
 
   test("travelCount = travels.length", async () => {
     sharedFake.on("contents", "findMany", async () => [
       {
-        cid: 1, title: "t", slug: "s", desc: "d", covers: "[]",
+        cid: 1,
+        title: "t",
+        slug: "s",
+        desc: "d",
+        covers: "[]",
         contentrelations: [],
         travels: [{ travel_id: 1 }, { travel_id: 2 }, { travel_id: 3 }],
       },
     ]);
-    const res = await callHandler() as { data: { travelCount: number } };
+    const res = (await callHandler()) as { data: { travelCount: number } };
     expect(res.data.travelCount).toBe(3);
   });
 
   test("covers 走 parseCovers(covers 字段)", async () => {
     sharedFake.on("contents", "findMany", async () => [
       {
-        cid: 1, title: "t", slug: "s", desc: "d", covers: '[{"src":"a.jpg"}]',
+        cid: 1,
+        title: "t",
+        slug: "s",
+        desc: "d",
+        covers: '[{"src":"a.jpg"}]',
         contentrelations: [],
         travels: [],
       },
     ]);
-    const res = await callHandler() as { data: { covers: unknown } };
+    const res = (await callHandler()) as { data: { covers: unknown } };
     // covers 解析后应是数组或 null(由 parseCovers 决定);断言类型非字符串
     expect(typeof res.data.covers).not.toBe("string");
   });
@@ -124,7 +134,9 @@ describe("random-content.get.ts 公开接口白名单", () => {
     let caught: unknown;
     try {
       await callHandler();
-    } catch (e) { caught = e; }
+    } catch (e) {
+      caught = e;
+    }
     expect(caught).toBeDefined();
     const err = caught as { statusCode?: number; message?: string };
     expect(err.statusCode).toBe(500);

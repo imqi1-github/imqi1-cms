@@ -283,8 +283,7 @@ function processTable(table: HTMLTableElement, currentInstanceId: number, allowT
   //       且仅 allowTranspose(窄屏)才转置,桌面端只做 overflow 包装、不转置。
   const ROW_HEAVY_THRESHOLD = 10;
   const isRowHeavy = rowCount >= ROW_HEAVY_THRESHOLD;
-  const canTranspose =
-    allowTranspose && !hasComplexSpan && rowCount >= 2 && colCount >= 2 && (isOverflowing || isRowHeavy);
+  const canTranspose = allowTranspose && !hasComplexSpan && rowCount >= 2 && colCount >= 2 && (isOverflowing || isRowHeavy);
 
   let current: HTMLElement = table;
   if (canTranspose) {
@@ -295,11 +294,7 @@ function processTable(table: HTMLTableElement, currentInstanceId: number, allowT
     table.replaceWith(transposed);
     requestAnimationFrame(() => {
       transposed.classList.remove("markdown-table-just-transposed");
-      transposed.addEventListener(
-        "transitionend",
-        () => transposed.classList.remove("markdown-table-just-transposed"),
-        { once: true },
-      );
+      transposed.addEventListener("transitionend", () => transposed.classList.remove("markdown-table-just-transposed"), { once: true });
     });
     current = transposed;
     // 首次转置提示气泡:仅在该表从未转置过且本次确实是首次时显示一次。
@@ -364,9 +359,7 @@ function restoreOne(entry: Entry) {
     return;
   }
   // 还原目标优先取外层 shell（外框/glow 壳与 wrap 一并移除），无 shell 时退回 wrap
-  const shell = wrap.parentElement?.classList.contains("markdown-table-shell")
-    ? wrap.parentElement
-    : null;
+  const shell = wrap.parentElement?.classList.contains("markdown-table-shell") ? wrap.parentElement : null;
   const host = shell ?? wrap;
   // 1) 优先处理"被转置"的情况:不论是否被 wrap 包,只要当前节点含 data-table-transposed
   //    就必须用原 outerHTML 重建,否则窄屏转置后的表会在切回宽屏时残留为转置态。
@@ -460,7 +453,7 @@ export const useMarkdownTableTranspose = () => {
   }
 
   return { mount, cleanup };
-}
+};
 
 /** 断点变化(change / resize 兜底都走这):先还原,再按当前断点重建。
  * 幂等:多次快速进入会每次都 restoreAll(此时元表都被清空),幂等无害。
@@ -475,4 +468,4 @@ function applyBreakpoint(root: ParentNode, currentInstanceId: number) {
   restoreAll();
   // 还原后按当前断点重建:窄屏转置、桌面包装,均需重跑。
   scheduleRebuild(root, currentInstanceId);
-};
+}

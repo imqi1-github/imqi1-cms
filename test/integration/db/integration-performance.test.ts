@@ -85,7 +85,12 @@ if (skipIfNoDb()) {
 
     test("count(*) 全表:100 条数据下 < 50ms", async () => {
       const data = Array.from({ length: 100 }, (_, i) => ({
-        title: `c-${i}`, slug: `c-${i}`, status: 1, type: 0, uid: 1, update_time: new Date(),
+        title: `c-${i}`,
+        slug: `c-${i}`,
+        status: 1,
+        type: 0,
+        uid: 1,
+        update_time: new Date(),
       }));
       await db.contents.createMany({ data });
 
@@ -108,7 +113,12 @@ if (skipIfNoDb()) {
       for (let i = 0; i < 50; i++) {
         const a = await db.contents.create({
           data: {
-            title: `pf-art-${i}`, slug: `pf-art-${i}`, status: 1, type: 0, uid: 1, update_time: new Date(),
+            title: `pf-art-${i}`,
+            slug: `pf-art-${i}`,
+            status: 1,
+            type: 0,
+            uid: 1,
+            update_time: new Date(),
           },
         });
         await db.contentrelations.create({ data: { cid: a.cid, mid: tags[i]!.mid } });

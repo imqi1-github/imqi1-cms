@@ -17,7 +17,7 @@ export default defineEventHandler(async event => {
   try {
     // 数据库版本：$queryRaw 行形状用局部类型收窄（避免内联 as Array<{version}> 违反约定4）
     const dbVersionRows = await prisma.$queryRaw<{ version: string }[]>`SELECT version() as version`;
-    const dbVersion = dbVersionRows[0]?.version || 'Unknown';
+    const dbVersion = dbVersionRows[0]?.version || "Unknown";
 
     // 附件统计：count() 计数 + 只拉 metadata 求和（避免全量 findMany 载入所有行）
     const attachmentCount = await prisma.attachments.count();
@@ -42,7 +42,7 @@ export default defineEventHandler(async event => {
       memory: {
         used: Math.round((process.memoryUsage().heapUsed / 1024 / 1024) * 100) / 100,
         total: Math.round((process.memoryUsage().heapTotal / 1024 / 1024) * 100) / 100,
-        unit: 'MB',
+        unit: "MB",
       },
       database: {
         version: dbVersion,

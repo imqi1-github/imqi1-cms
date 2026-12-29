@@ -40,7 +40,8 @@ const counterUpdates: Array<Record<string, unknown>> = [];
 
 sharedFake.on("contents", "findUnique", async () => targetContent);
 sharedFake.on("informations", "findMany", async ({ where }: { where: { key: { in: string[] } } }) =>
-  where.key.in.filter(k => commentSettings[k] !== undefined).map(k => ({ key: k, value: commentSettings[k] })));
+  where.key.in.filter(k => commentSettings[k] !== undefined).map(k => ({ key: k, value: commentSettings[k] })),
+);
 sharedFake.on("informations", "findUnique", ({ where }: { where: { key: string } }) => {
   if (where.key === "commentModeration") return commentSettings.__moderation === "true" ? { value: "true" } : null;
   if (where.key === "sessionStoreType") return { value: "memory" };
@@ -63,7 +64,9 @@ sharedFake.on("contents", "update", async ({ data }: { data: Record<string, unkn
   counterUpdates.push(data);
   return {};
 });
-sharedFake.on("$transaction", async (fn: unknown) => (typeof fn === "function" ? await (fn as (tx: unknown) => Promise<unknown>)(sharedFake.prisma) : fn));
+sharedFake.on("$transaction", async (fn: unknown) =>
+  typeof fn === "function" ? await (fn as (tx: unknown) => Promise<unknown>)(sharedFake.prisma) : fn,
+);
 
 const handler = (await import("#server/api/comments.post")).default;
 
@@ -104,7 +107,13 @@ describe("comments.post:入口校验", () => {
   });
 
   test("CSRF 不匹配 → 403", async () => {
-    const { event } = makeAuthEvent({ method: "POST", peer: "10.7.0.2", body: { ...validBody(), csrfToken: "wrong" }, cookie: CSRF_COOKIE, url: "/api/comments" });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer: "10.7.0.2",
+      body: { ...validBody(), csrfToken: "wrong" },
+      cookie: CSRF_COOKIE,
+      url: "/api/comments",
+    });
     await expect(handler(event)).rejects.toMatchObject({ statusCode: 403 });
   });
 
@@ -116,7 +125,10 @@ describe("comments.post:入口校验", () => {
 
   test("游客验证码错误 → 400;通过则放行", async () => {
     setCaptchaAccept(false);
-    await expect(call({ ...validBody(), captcha: "bad" })).rejects.toMatchObject({ statusCode: 400, message: "验证码错误或已过期" });
+    await expect(call({ ...validBody(), captcha: "bad" })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "验证码错误或已过期",
+    });
     setCaptchaAccept(true);
     const r = await call({ ...validBody(), captcha: "ok" });
     expect(r.code).toBe(200);
@@ -140,7 +152,10 @@ describe("comments.post:站点设置", () => {
     commentSettings = { commentRequireMail: "true" };
     await expect(call(validBody())).rejects.toMatchObject({ statusCode: 400, message: "请填写邮箱" });
     commentSettings = { commentRequireLink: "true" };
-    await expect(call({ ...validBody(), mail: "a@b.c" })).rejects.toMatchObject({ statusCode: 400, message: "请填写链接" });
+    await expect(call({ ...validBody(), mail: "a@b.c" })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "请填写链接",
+    });
   });
 
   test("IP 间隔内已评论 → 响应 code 429 带剩余秒数", async () => {
@@ -161,7 +176,10 @@ describe("comments.post:站点设置", () => {
 describe("comments.post:回复层级", () => {
   test("回复的评论不存在/不属于该文章 → 400", async () => {
     parentRow = null;
-    await expect(call({ ...validBody(), parent_id: 999 })).rejects.toMatchObject({ statusCode: 400, message: "回复的评论不存在" });
+    await expect(call({ ...validBody(), parent_id: 999 })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "回复的评论不存在",
+    });
   });
 
   test("超过最大回复层级 → 400", async () => {
@@ -169,7 +187,10 @@ describe("comments.post:回复层级", () => {
     commentSettings = { commentMaxLevel: "2" };
     parentRow = { coid: 10, parent_id: 5 };
     ancestorChain = { 5: null };
-    await expect(call({ ...validBody(), parent_id: 10 })).rejects.toMatchObject({ statusCode: 400, message: "已达到最大回复层级" });
+    await expect(call({ ...validBody(), parent_id: 10 })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "已达到最大回复层级",
+    });
   });
 
   test("层级未超限:父链上溯写入成功", async () => {

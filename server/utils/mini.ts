@@ -8,9 +8,7 @@ export function toAbsoluteUrl(url: string, origin: string) {
   try {
     return new URL(url).href;
   } catch {
-    const base = process.env.NODE_ENV === "production"
-      ? siteConfig.site.cdnUrl || siteConfig.site.url
-      : origin;
+    const base = process.env.NODE_ENV === "production" ? siteConfig.site.cdnUrl || siteConfig.site.url : origin;
 
     return new URL(url.startsWith("/") ? url : `/${url}`, base).href;
   }

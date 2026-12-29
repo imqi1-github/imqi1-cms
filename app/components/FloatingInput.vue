@@ -63,64 +63,24 @@ defineExpose({
 </script>
 
 <template>
-  <div
-    class="floating-input relative"
-    :class="{ 'has-leading': leadingIcon, 'is-multiline': multiline }"
-  >
+  <div class="floating-input relative" :class="{ 'has-leading': leadingIcon, 'is-multiline': multiline }">
     <!-- 左侧装饰图标（如搜索图标） -->
-    <div
-      v-if="leadingIcon"
-      class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400 dark:text-slate-500"
-    >
-      <Icon
-        :name="leadingIcon"
-        aria-hidden="true"
-        class="size-5"
-      />
+    <div v-if="leadingIcon" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400 dark:text-slate-500">
+      <Icon :name="leadingIcon" aria-hidden="true" class="size-5" />
     </div>
-    <textarea
-      v-if="multiline"
-      :id="id"
-      ref="inputEl"
-      v-model="model"
-      placeholder=" "
-      v-bind="$attrs"
-      :class="inputClass"
-    />
-    <input
-      v-else
-      :id="id"
-      ref="inputEl"
-      v-model="model"
-      :type="type || 'text'"
-      placeholder=" "
-      v-bind="$attrs"
-      :class="inputClass"
-    >
-    <label
-      :for="id"
-      class="floating-input-label"
-    >{{ label }}</label>
+    <textarea v-if="multiline" :id="id" ref="inputEl" v-model="model" placeholder=" " v-bind="$attrs" :class="inputClass" />
+    <input v-else :id="id" ref="inputEl" v-model="model" :type="type || 'text'" placeholder=" " v-bind="$attrs" :class="inputClass" />
+    <label :for="id" class="floating-input-label">{{ label }}</label>
     <!--
       右侧：优先 #trailing 插槽(可交互，如清除按钮、验证码图)；否则用 icon 装饰图标。
       均用"满高 + flex items-center"包裹层垂直居中——不依赖 transform/translate
       (会被全局 span.iconify 规则覆盖，导致 -translate-y-1/2 失效)。
     -->
-    <div
-      v-if="slots.trailing"
-      class="absolute inset-y-0 right-3 flex items-center"
-    >
+    <div v-if="slots.trailing" class="absolute inset-y-0 right-3 flex items-center">
       <slot name="trailing" />
     </div>
-    <div
-      v-else-if="icon"
-      class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400 dark:text-slate-500"
-    >
-      <Icon
-        :name="icon"
-        aria-hidden="true"
-        class="size-5"
-      />
+    <div v-else-if="icon" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400 dark:text-slate-500">
+      <Icon :name="icon" aria-hidden="true" class="size-5" />
     </div>
   </div>
 </template>

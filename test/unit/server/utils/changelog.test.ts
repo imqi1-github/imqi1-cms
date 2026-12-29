@@ -34,9 +34,7 @@ describe("parseChangelogContent", () => {
   });
 
   test("非法 JSON → 当作单条「其他」回退(容错旧 desc 字段)", () => {
-    expect(parseChangelogContent("plain text not json")).toEqual([
-      { type: "其他", value: "plain text not json" },
-    ]);
+    expect(parseChangelogContent("plain text not json")).toEqual([{ type: "其他", value: "plain text not json" }]);
   });
 
   test("空字符串 / null / undefined → 空数组", () => {
@@ -47,21 +45,12 @@ describe("parseChangelogContent", () => {
   });
 
   test("JSON 解析成功但不是数组(对象/字符串) → 当作单条「其他」", () => {
-    expect(parseChangelogContent('{"foo":"bar"}')).toEqual([
-      { type: "其他", value: '{"foo":"bar"}' },
-    ]);
-    expect(parseChangelogContent('"just a string"')).toEqual([
-      { type: "其他", value: "just a string" },
-    ]);
+    expect(parseChangelogContent('{"foo":"bar"}')).toEqual([{ type: "其他", value: '{"foo":"bar"}' }]);
+    expect(parseChangelogContent('"just a string"')).toEqual([{ type: "其他", value: "just a string" }]);
   });
 
   test("数组含非对象条目 → 过滤掉", () => {
-    const raw = JSON.stringify([
-      { type: "功能", value: "valid" },
-      "string item",
-      null,
-      { type: "修复", value: "also valid" },
-    ]);
+    const raw = JSON.stringify([{ type: "功能", value: "valid" }, "string item", null, { type: "修复", value: "also valid" }]);
     expect(parseChangelogContent(raw)).toEqual([
       { type: "功能", value: "valid" },
       { type: "修复", value: "also valid" },
@@ -97,11 +86,7 @@ describe("normalizeChangelogEntries", () => {
   });
 
   test("数组含非对象条目 → 过滤", () => {
-    expect(normalizeChangelogEntries([
-      "x",
-      null,
-      { type: "功能", value: "valid" },
-    ])).toEqual([{ type: "功能", value: "valid" }]);
+    expect(normalizeChangelogEntries(["x", null, { type: "功能", value: "valid" }])).toEqual([{ type: "功能", value: "valid" }]);
   });
 });
 

@@ -62,8 +62,12 @@ if (skipIfNoDb()) {
       // 直接 insert 用户 2(否则 FK 失败)
       await db.users.create({
         data: {
-          name: "user-2", mail: "u2@x.com",
-          password: "", auth_code: "", totp_secret: null, totp_enabled: false,
+          name: "user-2",
+          mail: "u2@x.com",
+          password: "",
+          auth_code: "",
+          totp_secret: null,
+          totp_enabled: false,
         },
       });
 

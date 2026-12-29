@@ -6,10 +6,7 @@ import { createError, defineEventHandler, getQuery, readBody } from "h3";
  * API 定义。
  * 响应类型直接由 Nitro InternalApi 推导，不做手写校验（response 字段曾为死字段，已删）。
  */
-export interface TypedApiDefinition<
-  TQuery extends ZodType | undefined = undefined,
-  TBody extends ZodType | undefined = undefined,
-> {
+export interface TypedApiDefinition<TQuery extends ZodType | undefined = undefined, TBody extends ZodType | undefined = undefined> {
   query?: TQuery;
   body?: TBody;
   description?: string;

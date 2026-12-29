@@ -26,12 +26,16 @@ export async function loginAdmin(request: APIRequestContext): Promise<boolean> {
   });
   if (res.status() === 200) return true;
 
-  const body = (await res.json().catch(() => ({}))) as { message?: string; data?: { totpRequired?: boolean; challenge?: boolean } };
+  const body = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    data?: { totpRequired?: boolean; challenge?: boolean };
+  };
   const needsTotp = Boolean(body?.data?.totpRequired || body?.data?.challenge) || (body.message ?? "").includes("两步验证");
-  console.warn(`[e2e] admin 登录未成功(HTTP ${res.status()}${needsTotp ? ",已开启两步验证" : ",凭据不符"}),相关用例将跳过 — 可跑 bun run reset:password 重置回默认`);
+  console.warn(
+    `[e2e] admin 登录未成功(HTTP ${res.status()}${needsTotp ? ",已开启两步验证" : ",凭据不符"}),相关用例将跳过 — 可跑 bun run reset:password 重置回默认`,
+  );
   return false;
 }
-
 
 // 读取后台 settings(百度审核/SMTP 等凭证存 DB,测试进程只能经 admin 接口取)
 export async function getAdminSettings(request: APIRequestContext): Promise<Record<string, unknown>> {
@@ -86,7 +90,11 @@ export function findFirstArticle(payload: unknown): { category: string; slug: st
     if (typeof obj.slug === "string") {
       const cat = obj.category;
       const category =
-        typeof cat === "string" ? cat : cat && typeof cat === "object" && typeof (cat as { slug?: unknown }).slug === "string" ? (cat as { slug: string }).slug : null;
+        typeof cat === "string"
+          ? cat
+          : cat && typeof cat === "object" && typeof (cat as { slug?: unknown }).slug === "string"
+            ? (cat as { slug: string }).slug
+            : null;
       if (category) {
         return { category, slug: obj.slug, title: typeof obj.title === "string" ? obj.title : "" };
       }
@@ -101,7 +109,9 @@ export function findFirstArticle(payload: unknown): { category: string; slug: st
 
 // 确保 dev 库有一篇可访问文章(无分类/无文章时自动造,数据带 marker 由调用方清理)
 // 返回 created=true 时必须配对调用 cleanupArticle;凭据不可用返回 null(调用方 skip)
-export async function ensureArticle(request: APIRequestContext): Promise<{ cid: number; category: string; slug: string; title: string; created: boolean } | null> {
+export async function ensureArticle(
+  request: APIRequestContext,
+): Promise<{ cid: number; category: string; slug: string; title: string; created: boolean } | null> {
   if (!(await loginAdmin(request))) return null;
   const marker = `e2e-article-${Date.now()}`;
 
@@ -125,7 +135,13 @@ export async function ensureArticle(request: APIRequestContext): Promise<{ cid: 
 
   // 文章(响应 { success, data: { cid } },不含 slug)
   const res = await request.post("/api/admin/contents", {
-    data: { title: marker, slug: marker, content: "e2e 临时文章正文", status: 1, csrfToken: await getCsrfToken(request) },
+    data: {
+      title: marker,
+      slug: marker,
+      content: "e2e 临时文章正文",
+      status: 1,
+      csrfToken: await getCsrfToken(request),
+    },
   });
   if (res.status() !== 200) throw new Error(`创建文章失败: HTTP ${res.status()}`);
   const body = (await res.json()) as { data?: { cid?: number } };
@@ -175,7 +191,10 @@ function deepFind(payload: unknown, match: (obj: Record<string, unknown>) => boo
 }
 
 // 发评论(公开接口):服务端按 IP 60s 间隔 429(HTTP 200 包 code),自动等待重试;mail 必填
-export async function postComment(request: APIRequestContext, data: { cid: number; content: string; name?: string }): Promise<{ code: number }> {
+export async function postComment(
+  request: APIRequestContext,
+  data: { cid: number; content: string; name?: string },
+): Promise<{ code: number }> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const csrf = await getCsrfToken(request);
     const res = await request.post("/api/comments", {

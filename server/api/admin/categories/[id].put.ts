@@ -47,19 +47,19 @@ export default defineEventHandler(async event => {
   const { name, slug, desc } = updateData;
 
   // 读入字段做类型收窄：readBody 无运行时校验，非字符串直接 .trim() 会抛 TypeError（且在 try 外）
-  if (typeof name !== 'string') {
+  if (typeof name !== "string") {
     throw createError({
       statusCode: 400,
       message: "分类名称格式错误",
     });
   }
-  if (slug !== undefined && typeof slug !== 'string') {
+  if (slug !== undefined && typeof slug !== "string") {
     throw createError({
       statusCode: 400,
       message: "分类标识格式错误",
     });
   }
-  if (desc !== undefined && typeof desc !== 'string') {
+  if (desc !== undefined && typeof desc !== "string") {
     throw createError({
       statusCode: 400,
       message: "分类描述格式错误",
@@ -136,8 +136,8 @@ export default defineEventHandler(async event => {
       where: { mid },
       data: {
         name: name.trim(),
-        slug: slug === undefined ? existingCategory.slug : (slug && slug.trim() !== "" ? slug.trim() : null),
-        desc: desc === undefined ? existingCategory.desc : (desc && desc.trim() !== "" ? desc.trim() : null),
+        slug: slug === undefined ? existingCategory.slug : slug && slug.trim() !== "" ? slug.trim() : null,
+        desc: desc === undefined ? existingCategory.desc : desc && desc.trim() !== "" ? desc.trim() : null,
       },
     });
 
@@ -145,16 +145,16 @@ export default defineEventHandler(async event => {
     const paths = contentPaths ? [...contentPaths] : [];
     if (contentPaths && category.slug) paths.push(`/category/${encodeURIComponent(category.slug)}`);
     // 分类变更 → 立即失效首页/分类/内容/归档 ISR 缓存（best-effort）
-    void invalidateContentCaches({ routes: CATEGORY_CACHE_ROUTES, contentPaths: paths }).catch(err => console.error("[cache] 分类更新失效缓存失败", err));
+    void invalidateContentCaches({ routes: CATEGORY_CACHE_ROUTES, contentPaths: paths }).catch(err =>
+      console.error("[cache] 分类更新失效缓存失败", err),
+    );
 
     await logAdminAudit({
-
       actor: { uid: user.uid, name: user.name },
 
       action: "category.update",
 
       target: { type: "category", id: category.mid },
-
     });
 
     return {
@@ -168,7 +168,7 @@ export default defineEventHandler(async event => {
     };
   } catch (error) {
     // 如果是我们抛出的错误，直接传递
-    if (error instanceof Error && 'statusCode' in error) {
+    if (error instanceof Error && "statusCode" in error) {
       throw error;
     }
     // 预检（findUnique）与 update 之间存在并发窗口：记录被删时 update 抛 P2025 → 404 而非 500
@@ -180,7 +180,7 @@ export default defineEventHandler(async event => {
     }
 
     // 并发编辑/抢注时 name/slug 唯一约束冲突（P2002）→ 400 而非 500
-    if (error instanceof Error && 'code' in error && error.code === 'P2002') {
+    if (error instanceof Error && "code" in error && error.code === "P2002") {
       throw createError({
         statusCode: 400,
         message: "分类名称或标识(slug)已存在",

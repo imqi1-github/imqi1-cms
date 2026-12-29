@@ -56,19 +56,19 @@ export default defineEventHandler(async event => {
   const { name, nickname, mail, password, avatar } = updateBody;
 
   // 类型 + 空值校验：非字符串（如 name:123）会让 validateUserData 的 .length 绕过、写库抛错→500
-  if (typeof name !== 'string' || !name.trim() || typeof mail !== 'string' || !mail.trim()) {
+  if (typeof name !== "string" || !name.trim() || typeof mail !== "string" || !mail.trim()) {
     throw createError({
       statusCode: 400,
       message: "用户名和邮箱不能为空",
     });
   }
-  if (nickname !== undefined && nickname !== null && typeof nickname !== 'string') {
+  if (nickname !== undefined && nickname !== null && typeof nickname !== "string") {
     throw createError({ statusCode: 400, message: "昵称格式错误" });
   }
-  if (avatar !== undefined && avatar !== null && typeof avatar !== 'string') {
+  if (avatar !== undefined && avatar !== null && typeof avatar !== "string") {
     throw createError({ statusCode: 400, message: "头像格式错误" });
   }
-  if (password !== undefined && password !== null && typeof password !== 'string') {
+  if (password !== undefined && password !== null && typeof password !== "string") {
     throw createError({ statusCode: 400, message: "密码格式错误" });
   }
 
@@ -115,9 +115,9 @@ export default defineEventHandler(async event => {
     // 构建更新数据
     const updateData: Prisma.usersUpdateInput = {
       name,
-      nickname: typeof nickname === 'string' ? nickname : null,
+      nickname: typeof nickname === "string" ? nickname : null,
       mail,
-      avatar: typeof avatar === 'string' ? avatar : null,
+      avatar: typeof avatar === "string" ? avatar : null,
     };
 
     // 如果提供了新密码，则更新密码
@@ -150,13 +150,11 @@ export default defineEventHandler(async event => {
     void invalidateContentCaches({ routes: CONTENT_DETAIL_CACHE_ROUTES }).catch(err => console.error("[cache] 用户资料失效缓存失败", err));
 
     await logAdminAudit({
-
       actor: { uid: user.uid, name: user.name },
 
       action: "user.update",
 
       target: { type: "user", id: user.uid },
-
     });
 
     return {

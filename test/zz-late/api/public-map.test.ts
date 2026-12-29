@@ -30,7 +30,10 @@ const ipLocations: Record<string, { location: string; isp: string } | null> = {
   "2.2.2.2": { location: "亚特兰蒂斯-深海", isp: "Amazon Web Services" },
   "3.3.3.3": { location: "中国-上海-浦东", isp: "腾讯云" },
 };
-mock.module("#server/utils/qqwry", () => ({ getIpLocation: async (ip: string) => ipLocations[ip] ?? null, queryIpLocation: async () => null }));
+mock.module("#server/utils/qqwry", () => ({
+  getIpLocation: async (ip: string) => ipLocations[ip] ?? null,
+  queryIpLocation: async () => null,
+}));
 
 // ===== redis 假件:footprint 自定义缓存 =====
 const redisStore = new Map<string, string>();
@@ -54,27 +57,52 @@ sharedFake.on("informations", "findUnique", (args: { where: { key: string } }) =
 // ===== footprint 的评论行(create_time 倒序:首行最新) =====
 const baseRows = () => [
   {
-    coid: 101, ip: "1.1.1.1", name: "小明", mail: "M@X.com", link: "https://MX.com", content: "<p>你好呀</p>",
+    coid: 101,
+    ip: "1.1.1.1",
+    name: "小明",
+    mail: "M@X.com",
+    link: "https://MX.com",
+    content: "<p>你好呀</p>",
     content_ref: { title: "文章甲", slug: "post-a", status: 1, contentrelations: [{ metas: { slug: "note" } }] },
     create_time: new Date("2026-03-02T00:00:00Z"),
   },
   {
-    coid: 102, ip: "2.2.2.2", name: "小明", mail: null, link: null, content: "换IP再来",
+    coid: 102,
+    ip: "2.2.2.2",
+    name: "小明",
+    mail: null,
+    link: null,
+    content: "换IP再来",
     content_ref: { title: "文章乙", slug: "post-b", status: 1, contentrelations: [{ metas: { slug: "note" } }] },
     create_time: new Date("2026-03-01T00:00:00Z"),
   },
   {
-    coid: 103, ip: "3.3.3.3", name: "匿名", mail: null, link: null, content: "路过",
+    coid: 103,
+    ip: "3.3.3.3",
+    name: "匿名",
+    mail: null,
+    link: null,
+    content: "路过",
     content_ref: { title: "文章丙", slug: "post-c", status: 1, contentrelations: [] },
     create_time: new Date("2026-02-01T00:00:00Z"),
   },
   {
-    coid: 104, ip: "9.9.9.9", name: "海客", mail: "h@x.com", link: null, content: "海外",
+    coid: 104,
+    ip: "9.9.9.9",
+    name: "海客",
+    mail: "h@x.com",
+    link: null,
+    content: "海外",
     content_ref: { title: "文章丙", slug: "post-c", status: 1, contentrelations: [{ metas: { slug: "note" } }] },
     create_time: new Date("2026-01-02T00:00:00Z"),
   },
   {
-    coid: 105, ip: "8.8.8.8", name: "迷路人", mail: null, link: null, content: "坐标呢",
+    coid: 105,
+    ip: "8.8.8.8",
+    name: "迷路人",
+    mail: null,
+    link: null,
+    content: "坐标呢",
     content_ref: { title: "文章丙", slug: "post-c", status: 1, contentrelations: [{ metas: { slug: "note" } }] },
     create_time: new Date("2026-01-01T00:00:00Z"),
   },
@@ -102,9 +130,8 @@ sharedFake.on("comments", "findMany", async ({ where }: { where?: Record<string,
   seenFootprintWhere = where;
   // 忠实模拟 Prisma 的 to-one 关系过滤：content_ref 必须存在且 status 命中
   const rel = where?.content_ref as { status?: number } | undefined;
-  const rows = rel?.status == null
-    ? footprintRows
-    : footprintRows.filter(r => (r.content_ref as { status?: number } | null)?.status === rel.status);
+  const rows =
+    rel?.status == null ? footprintRows : footprintRows.filter(r => (r.content_ref as { status?: number } | null)?.status === rel.status);
   return rows.map(r => structuredClone(r));
 });
 
@@ -191,7 +218,10 @@ describe("footprint.get(访客分布)", () => {
   });
 
   test("缓存命中直接返回,不再查库", async () => {
-    const cached = { success: true, data: { points: [{ id: 1, name: "缓存城", count: 9, readers: [] }], overseas: 0, unknown: 0, total: 9 } };
+    const cached = {
+      success: true,
+      data: { points: [{ id: 1, name: "缓存城", count: 9, readers: [] }], overseas: 0, unknown: 0, total: 9 },
+    };
     redisStore.set("custom:footprint", JSON.stringify(cached));
     const r = (await footprintHandler(ev("10.6.0.2"))) as unknown as { data: { points: Array<{ name: string }> } };
     expect(r.data.points[0]!.name).toBe("缓存城");
@@ -199,7 +229,9 @@ describe("footprint.get(访客分布)", () => {
   });
 
   test("草稿/下架文章下的评论整条排除(where 带 content_ref.status)", async () => {
-    footprintRows = baseRows().map(r => (r.coid === 103 ? { ...r, content_ref: { ...(r.content_ref as Record<string, unknown>), status: 0 } } : r));
+    footprintRows = baseRows().map(r =>
+      r.coid === 103 ? { ...r, content_ref: { ...(r.content_ref as Record<string, unknown>), status: 0 } } : r,
+    );
     const r = (await footprintHandler(ev("10.6.0.3"))) as unknown as {
       data: { points: Array<{ name: string }>; overseas: number; unknown: number; total: number };
     };
@@ -261,7 +293,14 @@ describe("blog-network.get(博客网络)", () => {
     const r = (await blogNetworkHandler(event)) as unknown as {
       success: boolean;
       data: {
-        points: Array<{ name: string; source: string; sourceId: number; targetUrl: string | null; serverLocation: string | null; serverIsp: string | null }>;
+        points: Array<{
+          name: string;
+          source: string;
+          sourceId: number;
+          targetUrl: string | null;
+          serverLocation: string | null;
+          serverIsp: string | null;
+        }>;
         overseas: number;
         unknown: number;
         total: number;
@@ -272,7 +311,13 @@ describe("blog-network.get(博客网络)", () => {
     // 两个落点:订阅甲(北京)、友链丙(上海);友链乙境外、无坐标 unknown
     expect(r.data.points).toHaveLength(2);
     const p1 = r.data.points[0]!;
-    expect(p1).toMatchObject({ name: "订阅甲", source: "subscribe", sourceId: 1, serverLocation: "北京", serverIsp: "阿里云" });
+    expect(p1).toMatchObject({
+      name: "订阅甲",
+      source: "subscribe",
+      sourceId: 1,
+      serverLocation: "北京",
+      serverIsp: "阿里云",
+    });
     expect(p1.targetUrl).toBeNull();
     const p2 = r.data.points[1]!;
     expect(p2).toMatchObject({ name: "友链丙", source: "link", serverLocation: "上海", serverIsp: "腾讯云" });
@@ -286,7 +331,9 @@ describe("blog-network.get(博客网络)", () => {
   test("www. 前缀归一化参与去重(域名走 DNS mock)", async () => {
     bnSubscribes = [{ id: 1, url: "https://www.example-blog.com/", name: "主站", avatar: null }];
     bnLinks = [{ id: 2, link: "example-blog.com", name: "裸域", avatar: null }];
-    const r = (await blogNetworkHandler(ev("10.6.2.2"))) as unknown as { data: { total: number; points: Array<{ name: string; serverLocation: string | null }> } };
+    const r = (await blogNetworkHandler(ev("10.6.2.2"))) as unknown as {
+      data: { total: number; points: Array<{ name: string; serverLocation: string | null }> };
+    };
     expect(r.data.total).toBe(1);
     expect(r.data.points[0]!.name).toBe("主站");
     expect(r.data.points[0]!.serverLocation).toBe("北京");
@@ -297,16 +344,48 @@ describe("travels.get(公开地点)", () => {
   test("展平文章链接与封面计数;无分类文章丢弃;白名单不泄 enabled", async () => {
     travelRows = [
       {
-        id: 1, name: "西湖", desc: "景", cover: "/t.jpg", longitude: 120, latitude: 30, sort: 1, enabled: true,
+        id: 1,
+        name: "西湖",
+        desc: "景",
+        cover: "/t.jpg",
+        longitude: 120,
+        latitude: 30,
+        sort: 1,
+        enabled: true,
         contenttravels: [
-          { content: { cid: 1, title: "甲", slug: "a", covers: JSON.stringify([{ url: "/c1.jpg", width: 10, height: 10 }, { url: "/c2.jpg" }]), many_covers: 1, contentrelations: [{ metas: { slug: "note", type: "category" } }] } },
+          {
+            content: {
+              cid: 1,
+              title: "甲",
+              slug: "a",
+              covers: JSON.stringify([{ url: "/c1.jpg", width: 10, height: 10 }, { url: "/c2.jpg" }]),
+              many_covers: 1,
+              contentrelations: [{ metas: { slug: "note", type: "category" } }],
+            },
+          },
           { content: { cid: 2, title: "无分类", slug: "b", covers: "[]", many_covers: 0, contentrelations: [] } },
         ],
       },
       {
-        id: 2, name: "灵隐", desc: null, cover: null, longitude: 120.1, latitude: 30.2, sort: 2, enabled: true,
+        id: 2,
+        name: "灵隐",
+        desc: null,
+        cover: null,
+        longitude: 120.1,
+        latitude: 30.2,
+        sort: 2,
+        enabled: true,
         contenttravels: [
-          { content: { cid: 3, title: "单封", slug: "c", covers: JSON.stringify([{ url: "/c3.jpg" }]), many_covers: 1, contentrelations: [{ metas: { slug: "note", type: "category" } }] } },
+          {
+            content: {
+              cid: 3,
+              title: "单封",
+              slug: "c",
+              covers: JSON.stringify([{ url: "/c3.jpg" }]),
+              many_covers: 1,
+              contentrelations: [{ metas: { slug: "note", type: "category" } }],
+            },
+          },
         ],
       },
     ];

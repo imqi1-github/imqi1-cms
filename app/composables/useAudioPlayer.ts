@@ -207,7 +207,7 @@ export function useAudioPlayer() {
     syncPlaybackState("none");
     if (audio) {
       audio.pause();
-        detachAudioListeners(audio);
+      detachAudioListeners(audio);
       audio.removeEventListener("canplay", playWhenReady);
       audio = null; // 释放单例引用，避免已停用实例仍挂事件/被 `canplay` 残留回调复活
     }

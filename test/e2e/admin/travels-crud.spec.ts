@@ -31,7 +31,10 @@ test("旅行地点增改删", async ({ page }) => {
   await expect(editName).toBeVisible({ timeout: 10_000 });
   const renamed = `${marker}-r`;
   await editName.fill(renamed);
-  await page.getByRole("button", { name: /保存|确定/ }).last().click();
+  await page
+    .getByRole("button", { name: /保存|确定/ })
+    .last()
+    .click();
   await expect(page.getByText("更新成功")).toBeVisible({ timeout: 10_000 });
 
   // 删除(行按钮 nth(2))

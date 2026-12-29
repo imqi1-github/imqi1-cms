@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  DATA_TABLES,
-  DATA_TRANSFER_VERSION,
-  reviveRowsForImport,
-} from "#server/utils/data-transfer";
+import { DATA_TABLES, DATA_TRANSFER_VERSION, reviveRowsForImport } from "#server/utils/data-transfer";
 
 describe("DATA_TRANSFER_VERSION", () => {
   test("导出当前版本号(导入端据此校验结构兼容)", () => {
@@ -80,11 +76,13 @@ describe("reviveRowsForImport", () => {
   });
 
   test("多个 dateFields 同时处理", () => {
-    const rows = [{
-      id: 1,
-      create_time: "2024-01-01",
-      update_time: "2024-12-31",
-    }];
+    const rows = [
+      {
+        id: 1,
+        create_time: "2024-01-01",
+        update_time: "2024-12-31",
+      },
+    ];
     const out = reviveRowsForImport(rows, ["create_time", "update_time"]);
     expect(out[0]?.create_time).toBeInstanceOf(Date);
     expect(out[0]?.update_time).toBeInstanceOf(Date);

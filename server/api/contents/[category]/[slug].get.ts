@@ -7,8 +7,8 @@ import { getCachedRender, setCachedRender } from "#server/utils/render-cache";
 
 export default defineEventHandler(async event => {
   try {
-    const slug = getRouterParam(event, 'slug');
-    const categorySlug = getRouterParam(event, 'category');
+    const slug = getRouterParam(event, "slug");
+    const categorySlug = getRouterParam(event, "category");
 
     if (!slug) {
       throw createError({
@@ -114,14 +114,10 @@ export default defineEventHandler(async event => {
     });
 
     // 过滤 contentrelations，只保留分类（type = "category"）
-    const categoryRelations = content.contentrelations.filter(
-      relation => relation.metas.type === "category"
-    );
+    const categoryRelations = content.contentrelations.filter(relation => relation.metas.type === "category");
 
     // 过滤出标签关系（type = "tag"）
-    const tagRelations = content.contentrelations.filter(
-      relation => relation.metas.type === "tag"
-    );
+    const tagRelations = content.contentrelations.filter(relation => relation.metas.type === "tag");
 
     // 解析封面 - 支持 JSON 数组或换行分隔格式
     const covers = parseCovers(content.covers);

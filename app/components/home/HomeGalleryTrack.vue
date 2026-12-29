@@ -18,22 +18,25 @@ import type { HomeContent } from "~/types/pages/homepage";
  * 几何全部用算术推导（卡宽/间距在 mount 时量一次），逐帧不碰 getBoundingClientRect，
  * 避免每帧回流；resize 时几何失效重算。
  */
-const props = withDefaults(defineProps<{
-  contents: HomeContent[];
-  /** 用户要求减少动效 → 退化为普通横向滚动条 */
-  reduced?: boolean;
-  /** 章节标题 */
-  heading?: string;
-  /** 标题下的说明文字 */
-  subtitle?: string;
-  /** 锚点 id（供深链跳转） */
-  anchor?: string;
-}>(), {
-  reduced: false,
-  heading: "最近写的",
-  subtitle: "最近更新的几篇文章都在这里。",
-  anchor: undefined,
-});
+const props = withDefaults(
+  defineProps<{
+    contents: HomeContent[];
+    /** 用户要求减少动效 → 退化为普通横向滚动条 */
+    reduced?: boolean;
+    /** 章节标题 */
+    heading?: string;
+    /** 标题下的说明文字 */
+    subtitle?: string;
+    /** 锚点 id（供深链跳转） */
+    anchor?: string;
+  }>(),
+  {
+    reduced: false,
+    heading: "最近写的",
+    subtitle: "最近更新的几篇文章都在这里。",
+    anchor: undefined,
+  },
+);
 
 const sectionRef = ref<HTMLElement | null>(null);
 const containerRef = ref<HTMLElement | null>(null);
@@ -118,7 +121,7 @@ const apply = (scrollY: number) => {
 };
 
 // 滚动调度：整站共享一条 scroll 监听 + 一条 rAF（见 useScrollRaf）
-useScrollRaf((scrollY) => {
+useScrollRaf(scrollY => {
   if (props.reduced) return;
   apply(scrollY);
 });
@@ -130,34 +133,27 @@ onMounted(() => {
 });
 
 if (import.meta.client) {
-  useEventListener(window, "resize", useDebounceFn(() => {
-    measure();
-    apply(window.scrollY);
-  }, 150), { passive: true });
+  useEventListener(
+    window,
+    "resize",
+    useDebounceFn(() => {
+      measure();
+      apply(window.scrollY);
+    }, 150),
+    { passive: true },
+  );
 }
 
-const linkOf = (content: HomeContent) =>
-  `/content/${content.categories?.[0]?.slug || "content"}/${content.slug || content.cid}`;
+const linkOf = (content: HomeContent) => `/content/${content.categories?.[0]?.slug || "content"}/${content.slug || content.cid}`;
 </script>
 
 <template>
-  <div
-    :id="anchor"
-    ref="sectionRef"
-    v-scroll-reveal.no-transform
-    class="relative"
-    :class="reduced ? '' : 'h-[300vh]'"
-  >
-    <div
-      class="flex flex-col justify-center overflow-hidden"
-      :class="reduced ? 'gap-6' : 'sticky top-20 h-[calc(100svh-5rem)]'">
+  <div :id="anchor" ref="sectionRef" v-scroll-reveal.no-transform class="relative" :class="reduced ? '' : 'h-[300vh]'">
+    <div class="flex flex-col justify-center overflow-hidden" :class="reduced ? 'gap-6' : 'sticky top-20 h-[calc(100svh-5rem)]'">
       <!-- 标题 / 轨道 / 进度轨 同一容器：左右边与其它章节严格对齐。
            容器本身不带内边距，内边距下放到各块 ⇒ 卡片的裁切窗口正好等于容器边界，
            两端的渐隐落在「卡片之外」的一小段里，不会盖住卡片内容 -->
-      <div
-        ref="containerRef"
-        class="mx-auto w-full"
-        :class="reduced ? 'max-w-none' : 'max-w-6xl'">
+      <div ref="containerRef" class="mx-auto w-full" :class="reduced ? 'max-w-none' : 'max-w-6xl'">
         <div class="flex items-end justify-between gap-6 px-5">
           <div>
             <h2 class="text-3xl font-black tracking-tight text-slate-900 md:text-[2.4rem] dark:text-white">
@@ -172,26 +168,23 @@ const linkOf = (content: HomeContent) =>
         <!-- 轨道：裁在容器边界内，两端各留一段渐隐，卡片不会硬切在屏幕上 -->
         <div class="relative mt-8">
           <div :class="reduced ? 'overflow-x-auto pb-4' : 'overflow-hidden'">
-            <div
-              ref="trackRef"
-              class="flex w-max gap-5 px-5 will-change-transform pb-1">
+            <div ref="trackRef" class="flex w-max gap-5 px-5 will-change-transform pb-1">
               <div
                 v-for="content in contents"
                 :key="content.cid"
                 data-gallery-card
                 class="w-[78vw] max-w-100 shrink-0"
-                :style="reduced
-                  ? undefined
-                  : {
-                      transform: 'rotateY(var(--ry, 0deg))',
-                      transition: 'transform 140ms linear',
-                      transformStyle: 'preserve-3d',
-                    }">
-                <HomeContentCard
-                  :content="content"
-                  :link="linkOf(content)"
-                  :show-category="true"
-                  :show-tags="true" />
+                :style="
+                  reduced
+                    ? undefined
+                    : {
+                        transform: 'rotateY(var(--ry, 0deg))',
+                        transition: 'transform 140ms linear',
+                        transformStyle: 'preserve-3d',
+                      }
+                "
+              >
+                <HomeContentCard :content="content" :link="linkOf(content)" :show-category="true" :show-tags="true" />
               </div>
             </div>
           </div>
@@ -201,20 +194,19 @@ const linkOf = (content: HomeContent) =>
           <template v-if="!reduced">
             <div
               ref="leftFadeRef"
-              class="pointer-events-none absolute inset-y-0 left-0 w-4 bg-linear-to-r from-white to-transparent opacity-0 dark:from-slate-950" />
+              class="pointer-events-none absolute inset-y-0 left-0 w-4 bg-linear-to-r from-white to-transparent opacity-0 dark:from-slate-950"
+            />
             <div
               ref="rightFadeRef"
-              class="pointer-events-none absolute inset-y-0 right-0 w-4 bg-linear-to-l from-white to-transparent dark:from-slate-950" />
+              class="pointer-events-none absolute inset-y-0 right-0 w-4 bg-linear-to-l from-white to-transparent dark:from-slate-950"
+            />
           </template>
         </div>
 
         <!-- 进度轨 -->
         <div v-if="!reduced" class="mt-8 px-5">
           <div class="h-px w-full bg-slate-200 dark:bg-gray-700">
-            <div
-              ref="railRef"
-              class="h-px w-full origin-left bg-blue-600 dark:bg-blue-400"
-              style="transform: scaleX(var(--gp, 0))" />
+            <div ref="railRef" class="h-px w-full origin-left bg-blue-600 dark:bg-blue-400" style="transform: scaleX(var(--gp, 0))" />
           </div>
         </div>
       </div>

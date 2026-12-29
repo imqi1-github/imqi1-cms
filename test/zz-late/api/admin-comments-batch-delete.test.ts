@@ -9,56 +9,68 @@ const handler = (await import("#server/api/admin/comments/batch-delete.post")).d
 
 describe("admin/comments/batch-delete.post(批量删除评论)", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN, ids: [1, 2] },
-      cookie: "csrf_token=" + CSRF_TOKEN,
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN, ids: [1, 2] },
+        cookie: "csrf_token=" + CSRF_TOKEN,
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("CSRF 缺失 → 403", async () => {
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "POST",
-      cookie,
-      body: { ids: [1, 2] },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie,
+        body: { ids: [1, 2] },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("ids 缺省 → 400", async () => {
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "POST",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      body: { csrfToken: CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        body: { csrfToken: CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("ids 非数组 → 400", async () => {
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "POST",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      body: { csrfToken: CSRF_TOKEN, ids: "1,2" },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        body: { csrfToken: CSRF_TOKEN, ids: "1,2" },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("ids 空数组 → 400", async () => {
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "POST",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      body: { csrfToken: CSRF_TOKEN, ids: [] },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        body: { csrfToken: CSRF_TOKEN, ids: [] },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("ids 含非数字 → 400", async () => {
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "POST",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      body: { csrfToken: CSRF_TOKEN, ids: [1, "x"] },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        body: { csrfToken: CSRF_TOKEN, ids: [1, "x"] },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("成功 → 删除 + 返回 success + count", async () => {
@@ -75,11 +87,11 @@ describe("admin/comments/batch-delete.post(批量删除评论)", () => {
     });
     sharedFake.on("contents", "update", async () => ({}));
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(handler, {
+    const r = (await callAdmin(handler, {
       method: "POST",
       cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
       body: { csrfToken: CSRF_TOKEN, ids: [1, 2, 3] },
-    }) as { success: boolean; count: number };
+    })) as { success: boolean; count: number };
     expect(r.success).toBe(true);
     expect(r.count).toBe(3);
     expect(deletedWhere!.coid.in).toEqual([1, 2, 3]);
@@ -92,10 +104,12 @@ describe("admin/comments/batch-delete.post(批量删除评论)", () => {
       throw Object.assign(new Error("not found"), { code: "P2025" });
     });
     const cookie = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "POST",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      body: { csrfToken: CSRF_TOKEN, ids: [1] },
-    })).rejects.toMatchObject({ statusCode: 404 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        body: { csrfToken: CSRF_TOKEN, ids: [1] },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 });

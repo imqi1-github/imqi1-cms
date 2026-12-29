@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import { useLightbox } from "~/composables/useLightbox";
 
-beforeEach(() => useState<unknown>("lightbox", () => null).value = null);
+beforeEach(() => (useState<unknown>("lightbox", () => null).value = null));
 
 describe("useLightbox pure helpers (no DOM containers required)", () => {
   test("resolveTrigger:null 或非 HTMLElement 返回 null", () => {

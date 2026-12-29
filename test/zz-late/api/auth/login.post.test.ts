@@ -12,7 +12,16 @@ import "#test/helpers/nitro-globals";
 
 import { beforeEach, describe, expect, test } from "bun:test";
 
-import { CSRF_COOKIE, CSRF_TOKEN, cookieValue, makeAuthEvent, resetTrustedDevices, resetUsers, setCaptchaAccept, TEST_PASSWORD } from "#test/helpers/auth-fakes";
+import {
+  CSRF_COOKIE,
+  CSRF_TOKEN,
+  cookieValue,
+  makeAuthEvent,
+  resetTrustedDevices,
+  resetUsers,
+  setCaptchaAccept,
+  TEST_PASSWORD,
+} from "#test/helpers/auth-fakes";
 
 const loginHandler = (await import("#server/api/auth/login.post")).default;
 

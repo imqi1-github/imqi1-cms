@@ -22,11 +22,7 @@ export default defineEventHandler(async event => {
   }
 
   // 严格校验每个元素为正整数，去重后再删；非法/空数组一律 400，避免误删非目标记录
-  const idList = Array.from(
-    new Set(
-      ids.filter((id): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0),
-    ),
-  );
+  const idList = Array.from(new Set(ids.filter((id): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0)));
   if (idList.length === 0) {
     throw createError({ statusCode: 400, message: "设备 ID 无效" });
   }

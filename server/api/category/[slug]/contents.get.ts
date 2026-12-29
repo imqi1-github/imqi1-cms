@@ -5,7 +5,7 @@ import { parseCovers } from "#server/utils/covers";
 import { normalizeAttachmentMetadata } from "#server/utils/attachmentMetadata";
 
 export default defineEventHandler(async event => {
-  const categorySlug = getRouterParam(event, 'slug');
+  const categorySlug = getRouterParam(event, "slug");
   const query = getQuery(event);
 
   if (!categorySlug) {
@@ -119,7 +119,7 @@ export default defineEventHandler(async event => {
     },
     orderBy: {
       content: {
-        create_time: 'desc',
+        create_time: "desc",
       },
     },
     skip,
@@ -153,9 +153,8 @@ export default defineEventHandler(async event => {
     });
 
     // 从 contentrelations 中获取标签（只取 type="tag" 的，保留 name + slug）
-    const tags = content.contentrelations
-      ?.filter(r => r.metas?.type === "tag")
-      .map(r => ({ name: r.metas.name, slug: r.metas.slug ?? "" })) || [];
+    const tags =
+      content.contentrelations?.filter(r => r.metas?.type === "tag").map(r => ({ name: r.metas.name, slug: r.metas.slug ?? "" })) || [];
 
     return {
       cid: content.cid,

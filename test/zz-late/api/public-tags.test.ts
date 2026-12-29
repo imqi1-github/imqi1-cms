@@ -33,7 +33,8 @@ describe("tags.get", () => {
     ]);
     const { event, headers } = ev();
     const r = (await tagsHandler(event)) as unknown as {
-      code: number; data: Array<Record<string, unknown>>;
+      code: number;
+      data: Array<Record<string, unknown>>;
     };
     expect(r.code).toBe(200);
     expect(r.data).toEqual([
@@ -53,16 +54,16 @@ describe("tags.get", () => {
   });
 
   test("count 默认值 0(标签无关联文章)", async () => {
-    sharedFake.on("metas", "findMany", async () => [
-      { mid: 1, name: "孤标签", slug: "alone" },
-    ]);
+    sharedFake.on("metas", "findMany", async () => [{ mid: 1, name: "孤标签", slug: "alone" }]);
     sharedFake.on("contentrelations", "groupBy", async () => []);
     const r = (await tagsHandler(ev().event)) as unknown as { data: Array<{ count: number }> };
     expect(r.data[0]?.count).toBe(0);
   });
 
   test("DB 异常 → 500", async () => {
-    sharedFake.on("metas", "findMany", async () => { throw new Error("db down"); });
+    sharedFake.on("metas", "findMany", async () => {
+      throw new Error("db down");
+    });
     await expect(tagsHandler(ev().event)).rejects.toMatchObject({ statusCode: 500 });
   });
 });

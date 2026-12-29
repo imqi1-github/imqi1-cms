@@ -26,7 +26,7 @@ async function callInit(opts: { method?: string; body?: Record<string, unknown>;
   return callAdmin(handler, {
     method: opts.method ?? "POST",
     body: { csrfToken: CSRF_TOKEN, ...(opts.body ?? {}) },
-    cookie: opts.cookie ?? await cookie(),
+    cookie: opts.cookie ?? (await cookie()),
   });
 }
 
@@ -43,11 +43,13 @@ describe("admin/settings/init.post 守卫", () => {
 
   test("CSRF 缺失 → 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: {},
-      cookie: session,
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: {},
+        cookie: session,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 });
 
@@ -71,10 +73,22 @@ describe("admin/settings/init.post 初始化逻辑", () => {
   test("所有配置已存在 → message「已存在」,不调 createMany", async () => {
     // 返回所有默认 key,模拟「全部已初始化」
     const allDefaultKeys = [
-      "siteName", "siteUrl", "siteDesc", "siteIcp", "homeCustomText", "photoCategorySlug",
-      "commentEnabled", "commentAvatarService", "commentPageSize", "commentMaxLevel",
-      "commentInterval", "commentRequireMail", "commentRequireLink",
-      "contentPageSize", "feedCacheInterval", "uploadLocation",
+      "siteName",
+      "siteUrl",
+      "siteDesc",
+      "siteIcp",
+      "homeCustomText",
+      "photoCategorySlug",
+      "commentEnabled",
+      "commentAvatarService",
+      "commentPageSize",
+      "commentMaxLevel",
+      "commentInterval",
+      "commentRequireMail",
+      "commentRequireLink",
+      "contentPageSize",
+      "feedCacheInterval",
+      "uploadLocation",
     ];
     sharedFake.on("informations", "findMany", async () => allDefaultKeys.map(k => ({ key: k })));
     let createManyCalled = false;

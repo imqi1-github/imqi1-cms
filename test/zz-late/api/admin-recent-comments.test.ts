@@ -18,18 +18,20 @@ describe("admin/recent-comments.get(仪表盘最近评论)", () => {
   });
 
   test("成功 → 字段白名单(mail/ip/agent 不外泄),content_ref 重命名为 contents", async () => {
-    sharedFake.on("comments", "findMany", async () => [{
-      coid: 1,
-      cid: 10,
-      name: "访客",
-      content: "评论正文",
-      create_time: new Date("2026-03-01T00:00:00Z"),
-      status: 1,
-      parent_id: 0,
-      content_ref: { cid: 10, title: "文A" },
-    }]);
+    sharedFake.on("comments", "findMany", async () => [
+      {
+        coid: 1,
+        cid: 10,
+        name: "访客",
+        content: "评论正文",
+        create_time: new Date("2026-03-01T00:00:00Z"),
+        status: 1,
+        parent_id: 0,
+        content_ref: { cid: 10, title: "文A" },
+      },
+    ]);
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(handler, { method: "GET", cookie }) as Array<Record<string, unknown>>;
+    const r = (await callAdmin(handler, { method: "GET", cookie })) as Array<Record<string, unknown>>;
     expect(r).toHaveLength(1);
     const row = r[0]!;
     // 字段存在
@@ -51,12 +53,14 @@ describe("admin/recent-comments.get(仪表盘最近评论)", () => {
   test("空表 → 返回空数组(不抛 500)", async () => {
     sharedFake.on("comments", "findMany", async () => []);
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(handler, { method: "GET", cookie }) as unknown[];
+    const r = (await callAdmin(handler, { method: "GET", cookie })) as unknown[];
     expect(r).toEqual([]);
   });
 
   test("DB 异常 → 500(泛化文案)", async () => {
-    sharedFake.on("comments", "findMany", async () => { throw new Error("db down"); });
+    sharedFake.on("comments", "findMany", async () => {
+      throw new Error("db down");
+    });
     const cookie = await loginSessionCookie();
     await expect(callAdmin(handler, { method: "GET", cookie })).rejects.toMatchObject({ statusCode: 500 });
   });

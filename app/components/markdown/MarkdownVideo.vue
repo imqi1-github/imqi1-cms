@@ -9,12 +9,8 @@ const safeUrl = computed(() => props.url.replace(/^http:\/\//i, "https://"));
 
 <template>
   <div class="markdown-video-container w-full max-w-full m-auto">
-    <video
-      class="w-full aspect-video rounded-lg shadow-lg max-h-150 bg-slate-100 dark:bg-slate-800"
-      controls
-      preload="metadata"
-    >
-      <source :src="safeUrl" type="video/mp4">
+    <video class="w-full aspect-video rounded-lg shadow-lg max-h-150 bg-slate-100 dark:bg-slate-800" controls preload="metadata">
+      <source :src="safeUrl" type="video/mp4" />
       您的浏览器不支持视频播放。
     </video>
   </div>

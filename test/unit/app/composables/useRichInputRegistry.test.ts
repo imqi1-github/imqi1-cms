@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 
-import {
-  findRichInputHandle,
-  registerRichInput,
-  unregisterRichInput,
-} from "~/composables/useRichInputRegistry";
+import { findRichInputHandle, registerRichInput, unregisterRichInput } from "~/composables/useRichInputRegistry";
 import type { RichInputHandle } from "~/types/composables/rich-input";
 import { libEl } from "#test/helpers/happy-dom-cast";
 

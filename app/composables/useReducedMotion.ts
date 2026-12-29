@@ -8,6 +8,5 @@
  * 判定结果同样是 false，而测试环境可直接注入 window.matchMedia。
  */
 export function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined"
-    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

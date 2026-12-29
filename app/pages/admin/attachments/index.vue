@@ -2,7 +2,7 @@
 import type { AttachmentItem, AttachmentListResponse, ImageDimension } from "~/types/apis/admin/attachments";
 import type { PublicAttachmentUploadResponse } from "~/types/apis/attachments";
 import type { AttachmentUploadOptions } from "~/types/apis/attachments-upload";
-import { MAX_LIVE_PHOTO_BYTES, MAX_ATTACHMENT_BYTES, CSRF_TOKEN_ENDPOINT, CSRF_HEADER  } from "#shared/constants";
+import { MAX_LIVE_PHOTO_BYTES, MAX_ATTACHMENT_BYTES, CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 
 const toast = useToast();
 const { confirm } = useConfirm();
@@ -309,8 +309,8 @@ onMounted(async () => {
 
 <template>
   <AdminLayout>
-    <input ref="fileInputRef" type="file" class="hidden" accept="image/*,video/*" multiple @change="handleFileChange" >
-    <input ref="livePhotoInputRef" type="file" class="hidden" accept="image/jpeg,image/jpg" multiple @change="handleLivePhotoFileChange" >
+    <input ref="fileInputRef" type="file" class="hidden" accept="image/*,video/*" multiple @change="handleFileChange" />
+    <input ref="livePhotoInputRef" type="file" class="hidden" accept="image/jpeg,image/jpg" multiple @change="handleLivePhotoFileChange" />
 
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
       <div>
@@ -391,7 +391,8 @@ onMounted(async () => {
             <div
               v-for="item in attachments"
               :key="item.id"
-              class="group relative border rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+              class="group relative border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
+            >
               <!-- 预览图 -->
               <NuxtLink :to="detailRoute(item.id)" class="block">
                 <div class="aspect-square bg-muted flex items-center justify-center overflow-hidden">
@@ -399,7 +400,8 @@ onMounted(async () => {
                     v-if="item.type === 'image'"
                     :src="item.url"
                     :alt="item.name"
-                    class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
                   <div v-else class="flex flex-col items-center text-muted-foreground">
                     <Icon :name="getTypeIcon(item.type)" class="size-12 mb-2" />
                     <span class="text-xs">视频预览</span>
@@ -409,7 +411,8 @@ onMounted(async () => {
 
               <!-- 操作遮罩：触屏（hover:none）常显，能 hover 的设备上悬停才浮现 -->
               <div
-                class="absolute inset-0 top-[calc(100%-60px)] bg-linear-to-t from-black/60 to-transparent opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity flex items-end justify-center gap-2 pb-2">
+                class="absolute inset-0 top-[calc(100%-60px)] bg-linear-to-t from-black/60 to-transparent opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity flex items-end justify-center gap-2 pb-2"
+              >
                 <Button variant="secondary" size="sm" class="h-8" title="复制链接" @click.stop="copyLink(item.url)">
                   <Icon name="lucide:copy" class="size-4" />
                 </Button>
@@ -438,7 +441,8 @@ onMounted(async () => {
                     v-for="content in displayedContents(item)"
                     :key="content.cid"
                     :to="`/admin/contents/edit?cid=${content.cid}`"
-                    class="max-w-full truncate text-xs text-muted-foreground hover:text-foreground">
+                    class="max-w-full truncate text-xs text-muted-foreground hover:text-foreground"
+                  >
                     {{ content.title }}
                   </NuxtLink>
                   <span v-if="hiddenContentCount(item)" class="text-xs text-muted-foreground"> +{{ hiddenContentCount(item) }} </span>

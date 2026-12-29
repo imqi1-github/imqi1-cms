@@ -37,12 +37,7 @@ const MCP_RATE_WINDOW_SEC = 60;
  * content-encoding 更是只对压缩态有意义 —— SDK 那边拿到的是解压后的字节（见 decodeRequestBody），
  * 原样带过去会让它以为 body 还是压缩的。
  */
-const SKIP_REQUEST_HEADERS = new Set([
-  "content-length",
-  "content-encoding",
-  "transfer-encoding",
-  "connection",
-]);
+const SKIP_REQUEST_HEADERS = new Set(["content-length", "content-encoding", "transfer-encoding", "connection"]);
 
 /**
  * 解压请求体。
@@ -108,10 +103,7 @@ export async function writeWebResponse(event: H3Event, res: Response): Promise<v
     // （Node: "Cannot set headers after they are sent to the client"）→ 整个请求变 500，
     // 还会触发错误通知邮件。跳过并留痕，别让整个请求崩掉。
     if (event.node.res.headersSent) {
-      console.warn(
-        `[mcp] 响应已发送，跳过 header「${key}」`,
-        new Error("mcp-response-already-sent").stack,
-      );
+      console.warn(`[mcp] 响应已发送，跳过 header「${key}」`, new Error("mcp-response-already-sent").stack);
       return;
     }
     // setHeader 已是 string|number|string[] 的单参版本

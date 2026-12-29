@@ -158,5 +158,8 @@ async function runPurge(
 /** 请求体里的数组参数做运行时校验：非字符串元素直接丢弃（readBody 无类型保证） */
 function toStringList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string").map(item => item.trim()).filter(Boolean);
+  return value
+    .filter((item): item is string => typeof item === "string")
+    .map(item => item.trim())
+    .filter(Boolean);
 }

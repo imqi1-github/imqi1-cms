@@ -7,14 +7,8 @@ import { defaultTrustedDeviceSeed, resetTrustedDevices } from "#test/helpers/aut
 // trusted_devices 假件统一在 auth-fakes 注册(全仓唯一注册点),这里只复位种子
 beforeEach(() => resetTrustedDevices(defaultTrustedDeviceSeed()));
 
-const {
-  createTrustedDevice,
-  verifyTrustedDevice,
-  listTrustedDevices,
-  revokeTrustedDevice,
-  renameTrustedDevice,
-  TRUST_DAYS,
-} = await import("#server/utils/trusted-device");
+const { createTrustedDevice, verifyTrustedDevice, listTrustedDevices, revokeTrustedDevice, renameTrustedDevice, TRUST_DAYS } =
+  await import("#server/utils/trusted-device");
 
 describe("trusted-device(prisma 假件)", () => {
   test("createTrustedDevice 后该设备可信,有效期为 30 天", async () => {

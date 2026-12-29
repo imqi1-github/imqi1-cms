@@ -27,21 +27,23 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 // 单实例避免连接池耗尽
 const globalForDb = globalThis as unknown as { __db?: PrismaClient };
-export const db: PrismaClient = globalForDb.__db ?? (() => {
-  const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
-  if (!DB_HOST || !DB_PORT || !DB_USER || !DB_PASSWORD || !DB_NAME) {
-    throw new Error("[test/db] .env 缺少 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME 中的任一字段,拒绝静默用默认");
-  }
-  const port = Number(DB_PORT);
-  if (!Number.isFinite(port) || port <= 0) throw new Error(`[test/db] DB_PORT 非法:${DB_PORT}`);
-  // 强制追加 _test 后缀：与 test/integration/real/_setup.ts 对齐，永远不污染开发库 imqi1
-  const testDbName = DB_NAME.endsWith("_test") ? DB_NAME : `${DB_NAME}_test`;
-  const connectionString = `postgresql://${encodeURIComponent(DB_USER)}:${encodeURIComponent(DB_PASSWORD)}@${DB_HOST}:${port}/${testDbName}`;
-  const adapter = new PrismaPg({ connectionString });
-  const client = new PrismaClient({ adapter });
-  globalForDb.__db = client;
-  return client;
-})();
+export const db: PrismaClient =
+  globalForDb.__db ??
+  (() => {
+    const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
+    if (!DB_HOST || !DB_PORT || !DB_USER || !DB_PASSWORD || !DB_NAME) {
+      throw new Error("[test/db] .env 缺少 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME 中的任一字段,拒绝静默用默认");
+    }
+    const port = Number(DB_PORT);
+    if (!Number.isFinite(port) || port <= 0) throw new Error(`[test/db] DB_PORT 非法:${DB_PORT}`);
+    // 强制追加 _test 后缀：与 test/integration/real/_setup.ts 对齐，永远不污染开发库 imqi1
+    const testDbName = DB_NAME.endsWith("_test") ? DB_NAME : `${DB_NAME}_test`;
+    const connectionString = `postgresql://${encodeURIComponent(DB_USER)}:${encodeURIComponent(DB_PASSWORD)}@${DB_HOST}:${port}/${testDbName}`;
+    const adapter = new PrismaPg({ connectionString });
+    const client = new PrismaClient({ adapter });
+    globalForDb.__db = client;
+    return client;
+  })();
 
 /**
  * 清理业务表(seed 的 admin 保留以保证 loginSessionCookie 可用)

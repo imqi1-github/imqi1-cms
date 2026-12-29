@@ -91,10 +91,10 @@ async function resolveCredentials(): Promise<{ apiKey: string; secretKey: string
     });
     await client.connect();
     try {
-      const res = await client.query<{ key: string; value: string }>(
-        `SELECT key, value FROM informations WHERE key IN ($1, $2)`,
-        ["baiduApiKey", "baiduSecretKey"],
-      );
+      const res = await client.query<{ key: string; value: string }>(`SELECT key, value FROM informations WHERE key IN ($1, $2)`, [
+        "baiduApiKey",
+        "baiduSecretKey",
+      ]);
       const map = new Map(res.rows.map(r => [r.key, r.value]));
       const apiKey = map.get("baiduApiKey");
       const secretKey = map.get("baiduSecretKey");
@@ -271,7 +271,15 @@ function extractHits(response: BaiduResponse, blockText: string): ModerationHit[
           }
         }
         if (start < 0) continue;
-        hits.push({ keyword, charStart: start, charEnd: end, risk, detail, msg: entry.msg ?? "", prob: hit.probability ?? 0 });
+        hits.push({
+          keyword,
+          charStart: start,
+          charEnd: end,
+          risk,
+          detail,
+          msg: entry.msg ?? "",
+          prob: hit.probability ?? 0,
+        });
       }
     }
   }
@@ -307,7 +315,13 @@ console.log(`[baidu-audit] 凭证来源：${credentials.source}`);
 const token = await getAccessToken(credentials.apiKey, credentials.secretKey);
 
 /** 汇总要审的文件：manifest 的每个目标 → 其快照文件。 */
-const workItems: Array<{ file: string; targetKind: "link" | "subscribe"; targetId: number; name: string; url: string }> = [];
+const workItems: Array<{
+  file: string;
+  targetKind: "link" | "subscribe";
+  targetId: number;
+  name: string;
+  url: string;
+}> = [];
 for (const target of manifest.targets) {
   for (const file of target.files) {
     workItems.push({ file, targetKind: target.kind, targetId: target.id, name: target.name, url: target.url });
@@ -437,19 +451,22 @@ for (const item of items) {
 const failed = items.filter(i => i.auditFailed);
 
 /** 按目标聚合：一个目标（友链/订阅源）汇总其所有快照的机审结论与命中。 */
-const targetMap = new Map<string, {
-  targetKind: "link" | "subscribe";
-  targetId: number;
-  name: string;
-  url: string;
-  conclusionType: number;
-  conclusion: string;
-  chars: number;
-  files: string[];
-  hits: Array<ModerationHit & { file: string }>;
-  logIds: number[];
-  auditFailed: boolean;
-}>();
+const targetMap = new Map<
+  string,
+  {
+    targetKind: "link" | "subscribe";
+    targetId: number;
+    name: string;
+    url: string;
+    conclusionType: number;
+    conclusion: string;
+    chars: number;
+    files: string[];
+    hits: Array<ModerationHit & { file: string }>;
+    logIds: number[];
+    auditFailed: boolean;
+  }
+>();
 
 for (const item of items) {
   const key = `${item.targetKind}:${item.targetId}`;

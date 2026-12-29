@@ -74,7 +74,9 @@ mock.module("@meting/core", () => ({
 describe("mini/music(真实 meting 路径)", () => {
   test("歌单:解析可播放歌曲,丢弃非白名单域名的曲目", async () => {
     const r = (await handler(ev("10.9.12.10", "?id=123&type=playlist"))) as unknown as {
-      success: boolean; data: Record<string, unknown>; list: Array<Record<string, unknown>>;
+      success: boolean;
+      data: Record<string, unknown>;
+      list: Array<Record<string, unknown>>;
     };
     expect(r.success).toBe(true);
     // 3 首里第 2 首域名不在白名单、第 3 首无 url → 只留第 1 首

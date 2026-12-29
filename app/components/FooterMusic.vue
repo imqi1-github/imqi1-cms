@@ -25,7 +25,8 @@ const playlistConfig = computed(() => {
 });
 
 // 使用全局音频播放器状态
-const { currentSong, isPlaying, isLoaded, isDisabled, progress, initPlayer, togglePlay, cleanup, playbackFailureCount, maxFailureCount } = useAudioPlayer();
+const { currentSong, isPlaying, isLoaded, isDisabled, progress, initPlayer, togglePlay, cleanup, playbackFailureCount, maxFailureCount } =
+  useAudioPlayer();
 
 // 歌名跑马灯：与站主状态/在线人数胶囊同款——单行装不下时往返滚动
 const MARQUEE_SPEED_PX_PER_SEC = 36;
@@ -105,11 +106,13 @@ onBeforeUnmount(() => {
       v-if="isLoaded && currentSong"
       class="group relative flex items-center gap-2 rounded-full py-0.75 pr-0.75 pl-2 cursor-pointer transition-all duration-300 overflow-hidden max-w-36 h-7.5"
       :class="btnShell"
-      @click="togglePlay">
+      @click="togglePlay"
+    >
       <!-- 进度条背景（暂停时也保留，仅停在当前进度） -->
       <span
         class="absolute inset-y-0 left-0 bg-linear-to-r from-blue-500 to-purple-500 opacity-15 transition-all duration-300"
-        :style="{ width: `${progress}%` }"/>
+        :style="{ width: `${progress}%` }"
+      />
 
       <!-- 歌曲名称：溢出时跑马灯往返滚动。视口须是 flex 容器：否则 16px 高的 overflow-hidden
            会被继承来的 16px 字号撑出行盒，按基线对齐后把文字上下沿裁掉 -->
@@ -117,7 +120,8 @@ onBeforeUnmount(() => {
         <span
           class="inline-block shrink-0 text-xs font-medium leading-4 text-gray-900 whitespace-nowrap dark:text-gray-100"
           :class="{ 'music-marquee': titleOverflowing }"
-          :style="marqueeStyle">
+          :style="marqueeStyle"
+        >
           {{ currentSong.name }}
         </span>
       </span>
@@ -125,7 +129,8 @@ onBeforeUnmount(() => {
       <!-- 重试失败徽标：显示最近连续失败次数（达到上限时整颗胶囊会被隐藏） -->
       <span
         v-if="playbackFailureCount > 0"
-        class="relative z-1 shrink-0 whitespace-nowrap rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] leading-none font-medium text-white">
+        class="relative z-1 shrink-0 whitespace-nowrap rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] leading-none font-medium text-white"
+      >
         重试 {{ playbackFailureCount }}/{{ maxFailureCount }}
       </span>
 
@@ -136,24 +141,22 @@ onBeforeUnmount(() => {
         alt=""
         class="spin-slow relative z-1 aspect-square h-full shrink-0 rounded-full object-cover bg-gray-100 dark:bg-gray-700"
         :style="{ 'animation-play-state': isPlaying ? 'running' : 'paused' }"
-        loading="lazy" >
+        loading="lazy"
+      />
 
-        <span class="absolute inset-0 text-xs text-white bg-blue-600 z-2 flex items-center justify-center opacity-0 group-hover:opacity-100 duration-150 ease-in-out">
-          {{ isPlaying ? '暂停播放' : '开始播放' }}
-        </span>
+      <span
+        class="absolute inset-0 text-xs text-white bg-blue-600 z-2 flex items-center justify-center opacity-0 group-hover:opacity-100 duration-150 ease-in-out"
+      >
+        {{ isPlaying ? "暂停播放" : "开始播放" }}
+      </span>
     </button>
 
     <!-- 播放器初始化前占位：歌单拉取/建 Audio 未完成时不显示空白，先给一个加载态。
          initPlayer 延迟到空闲时段（rIC + 1200ms），故首屏停留约 1-2s，占位避免按钮位空缺。
          注意：播放器被连续失败停用（isDisabled）后不渲染任何占位，直接隐藏整颗胶囊，避免与加载态冲突。 -->
-    <div
-      v-else-if="!isDisabled"
-      class="flex items-center gap-2 rounded-full py-0.75 pr-0.75 pl-2 max-w-36 h-7.5"
-      :class="btnShell">
+    <div v-else-if="!isDisabled" class="flex items-center gap-2 rounded-full py-0.75 pr-0.75 pl-2 max-w-36 h-7.5" :class="btnShell">
       <span class="relative z-1 min-w-0 flex-1">
-        <span class="block text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">
-          音乐加载中
-        </span>
+        <span class="block text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis"> 音乐加载中 </span>
       </span>
       <span class="relative z-1 flex aspect-square h-full shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700">
         <Icon name="lucide:loader-2" class="size-3.5 animate-spin text-gray-400 dark:text-gray-500" mode="svg" />

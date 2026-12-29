@@ -1,18 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  EMOJI_CATEGORIES,
-  stripEmojiPrefix,
-  type EmojiCategoryMeta,
-} from "#shared/emoji-categories";
+import { EMOJI_CATEGORIES, stripEmojiPrefix, type EmojiCategoryMeta } from "#shared/emoji-categories";
 
 describe("EMOJI_CATEGORIES", () => {
   test("包含三个预设分类", () => {
-    expect(EMOJI_CATEGORIES.map(c => c.dataKey)).toEqual([
-      "Heo-Sticker",
-      "capoo",
-      "Cat",
-    ]);
+    expect(EMOJI_CATEGORIES.map(c => c.dataKey)).toEqual(["Heo-Sticker", "capoo", "Cat"]);
   });
 
   test("每条都满足 EmojiCategoryMeta 形状: dataKey / label / prefix 三个非空串", () => {

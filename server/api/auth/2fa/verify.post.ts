@@ -6,11 +6,7 @@ import { prisma } from "#server/utils/prisma";
 import { verifyTOTP } from "#server/utils/totp";
 import { resolveTrustedDeviceName } from "#server/utils/trusted-device-name";
 import { log } from "#server/utils/log";
-import {
-  checkLoginRateLimit,
-  recordLoginFailure,
-  resetLoginAttempts,
-} from "#server/utils/login-rate-limit";
+import { checkLoginRateLimit, recordLoginFailure, resetLoginAttempts } from "#server/utils/login-rate-limit";
 import { verifyLoginChallenge, TRUSTED_DEVICE_COOKIE } from "#server/utils/security-token";
 import { createTrustedDevice, generateDeviceId } from "#server/utils/trusted-device";
 
@@ -22,11 +18,7 @@ export default defineEventHandler(async event => {
   const body = await readBody(event);
   const { challenge, code, rememberDevice, name: rawDeviceName } = body ?? {};
 
-  if (
-    typeof challenge !== "string" ||
-    typeof code !== "string" ||
-    !/^\d{6}$/.test(code.trim())
-  ) {
+  if (typeof challenge !== "string" || typeof code !== "string" || !/^\d{6}$/.test(code.trim())) {
     throw createError({ statusCode: 400, message: "请输入 6 位动态验证码" });
   }
 

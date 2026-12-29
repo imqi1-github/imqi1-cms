@@ -21,14 +21,18 @@ sharedFake.on("contents", "findMany", async () => []);
 
 describe("admin/contents/[cid].delete 错误路径", () => {
   test("非 Prisma 未知异常 → 500", async () => {
-    sharedFake.on("contents", "delete", async () => { throw new Error("db down"); });
+    sharedFake.on("contents", "delete", async () => {
+      throw new Error("db down");
+    });
     const cookie = await loginSessionCookie();
-    expect(callAdmin(deleteOneHandler, {
-      method: "DELETE",
-      params: { cid: "1" },
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      headers: { "x-csrf-token": CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 500 });
+    expect(
+      callAdmin(deleteOneHandler, {
+        method: "DELETE",
+        params: { cid: "1" },
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        headers: { "x-csrf-token": CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 500 });
   });
 
   test("P2025 → 404", async () => {
@@ -36,61 +40,73 @@ describe("admin/contents/[cid].delete 错误路径", () => {
       throw Object.assign(new Error("not found"), { code: "P2025" });
     });
     const cookie = await loginSessionCookie();
-    expect(callAdmin(deleteOneHandler, {
-      method: "DELETE",
-      params: { cid: "999" },
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      headers: { "x-csrf-token": CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 404 });
+    expect(
+      callAdmin(deleteOneHandler, {
+        method: "DELETE",
+        params: { cid: "999" },
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        headers: { "x-csrf-token": CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   test("成功路径 → 删除 + 失效缓存", async () => {
     sharedFake.on("contents", "delete", async () => ({}));
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(deleteOneHandler, {
+    const r = (await callAdmin(deleteOneHandler, {
       method: "DELETE",
       params: { cid: "1" },
       cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
       headers: { "x-csrf-token": CSRF_TOKEN },
-    }) as { success: boolean };
+    })) as { success: boolean };
     expect(r.success).toBe(true);
   });
 
   test("id 缺省 / 非正整数 → 400", async () => {
     const cookie = await loginSessionCookie();
-    expect(callAdmin(deleteOneHandler, {
-      method: "DELETE",
-      params: { cid: "" },
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      headers: { "x-csrf-token": CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400 });
-    expect(callAdmin(deleteOneHandler, {
-      method: "DELETE",
-      params: { cid: "0" },
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      headers: { "x-csrf-token": CSRF_TOKEN },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    expect(
+      callAdmin(deleteOneHandler, {
+        method: "DELETE",
+        params: { cid: "" },
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        headers: { "x-csrf-token": CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(
+      callAdmin(deleteOneHandler, {
+        method: "DELETE",
+        params: { cid: "0" },
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        headers: { "x-csrf-token": CSRF_TOKEN },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 });
 
 describe("admin/contents/batch-delete 错误路径", () => {
   test("ids 含合法但 Set 去重后为空 → 400(防止 [true,null,-1] 之类被 Number 后看似合法)", async () => {
     const cookie = await loginSessionCookie();
-    expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      body: { csrfToken: CSRF_TOKEN, ids: [true, null, -1, 0] },
-    })).rejects.toMatchObject({ statusCode: 400 });
+    expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        body: { csrfToken: CSRF_TOKEN, ids: [true, null, -1, 0] },
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("$transaction 异常 → 500(非 statusCode 非 Prisma)", async () => {
-    sharedFake.on("$transaction", async () => { throw new Error("txn boom"); });
+    sharedFake.on("$transaction", async () => {
+      throw new Error("txn boom");
+    });
     const cookie = await loginSessionCookie();
-    expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      body: { csrfToken: CSRF_TOKEN, ids: [1, 2] },
-    })).rejects.toMatchObject({ statusCode: 500 });
+    expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        body: { csrfToken: CSRF_TOKEN, ids: [1, 2] },
+      }),
+    ).rejects.toMatchObject({ statusCode: 500 });
   });
 
   test("$transaction statusCode 异常 → 原样抛(避免吞成 500)", async () => {
@@ -98,10 +114,12 @@ describe("admin/contents/batch-delete 错误路径", () => {
       throw createError({ statusCode: 403, message: "forbidden" });
     });
     const cookie = await loginSessionCookie();
-    expect(callAdmin(batchDeleteHandler, {
-      method: "POST",
-      cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
-      body: { csrfToken: CSRF_TOKEN, ids: [1] },
-    })).rejects.toMatchObject({ statusCode: 403 });
+    expect(
+      callAdmin(batchDeleteHandler, {
+        method: "POST",
+        cookie: cookie + "; csrf_token=" + CSRF_TOKEN,
+        body: { csrfToken: CSRF_TOKEN, ids: [1] },
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 });

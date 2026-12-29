@@ -19,7 +19,7 @@ mock.module("#server/utils/rss", () => ({
   },
   getSubscriptionStats: () => ({ totalRuns: 5, lastRunAt: "2026-01-01T00:00:00.000Z", success: 4, failed: 1 }),
 }));
-const realMail = await import("#server/utils/mail").catch(() => ({} as Record<string, unknown>));
+const realMail = await import("#server/utils/mail").catch(() => ({}) as Record<string, unknown>);
 let mailResult: { success: boolean; error?: string } = { success: true };
 let mailThrows = false;
 mock.module("#server/utils/mail", () => ({
@@ -55,7 +55,9 @@ describe("admin/subscribes/update.post", () => {
 describe("admin/subscribes/stats.get", () => {
   test("未登录 → 401;已登录返回内存统计", async () => {
     await expect(callAdmin(statsHandler, {})).rejects.toMatchObject({ statusCode: 401 });
-    const r = (await callAdmin(statsHandler, { method: "GET", cookie: await loginSessionCookie() })) as { totalRuns: number };
+    const r = (await callAdmin(statsHandler, { method: "GET", cookie: await loginSessionCookie() })) as {
+      totalRuns: number;
+    };
     expect(r.totalRuns).toBe(5);
   });
 });
@@ -63,8 +65,12 @@ describe("admin/subscribes/stats.get", () => {
 describe("admin/mail/test.post", () => {
   test("CSRF 缺失 → 403;缺收件地址 → 400", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(mailHandler, { cookie: session, body: { to: "a@b.c" } })).rejects.toMatchObject({ statusCode: 403 });
-    await expect(callAdmin(mailHandler, { cookie: await cookie(), body: { csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(mailHandler, { cookie: session, body: { to: "a@b.c" } })).rejects.toMatchObject({
+      statusCode: 403,
+    });
+    await expect(callAdmin(mailHandler, { cookie: await cookie(), body: { csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("发送成功返回结果;失败时透出错误", async () => {
@@ -72,16 +78,23 @@ describe("admin/mail/test.post", () => {
     await expect(callAdmin(mailHandler, { cookie: await cookie(), body: { to: "a@b.c", csrfToken: CSRF_TOKEN } })).resolves.toBeTruthy();
 
     mailResult = { success: false, error: "SMTP 连接失败" };
-    const r = (await callAdmin(mailHandler, { cookie: await cookie(), body: { to: "a@b.c", csrfToken: CSRF_TOKEN } })) as Record<string, unknown>;
+    const r = (await callAdmin(mailHandler, {
+      cookie: await cookie(),
+      body: { to: "a@b.c", csrfToken: CSRF_TOKEN },
+    })) as Record<string, unknown>;
     expect(r.success).toBe(false);
   });
 });
 
 describe("admin/mail/test.post 分支补测", () => {
   test("未登录 → 401;缺收件人 → 400(adminEmail 兜底另测)", async () => {
-    await expect(callAdmin(mailHandler, { body: { csrfToken: CSRF_TOKEN, to: "a@b.c" } })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(callAdmin(mailHandler, { body: { csrfToken: CSRF_TOKEN, to: "a@b.c" } })).rejects.toMatchObject({
+      statusCode: 401,
+    });
     const c = await cookie();
-    await expect(callAdmin(mailHandler, { cookie: c, body: { csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(mailHandler, { cookie: c, body: { csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("to 缺失时回退 body.adminEmail;sendTestEmail 抛错 → 500", async () => {
@@ -89,17 +102,23 @@ describe("admin/mail/test.post 分支补测", () => {
     await expect(callAdmin(mailHandler, { cookie: c, body: { csrfToken: CSRF_TOKEN, adminEmail: "admin@x.com" } })).resolves.toBeTruthy();
 
     mailResult = { success: false, error: "SMTP boom" };
-    const r = (await callAdmin(mailHandler, { cookie: c, body: { csrfToken: CSRF_TOKEN, to: "a@b.c" } })) as { success: boolean };
+    const r = (await callAdmin(mailHandler, { cookie: c, body: { csrfToken: CSRF_TOKEN, to: "a@b.c" } })) as {
+      success: boolean;
+    };
     expect(r.success).toBe(false);
     mailResult = { success: true };
   });
 
   test("sendTestEmail 抛异常(未处理错误)→ 500;CSRF 缺失 → 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(mailHandler, { cookie: session, body: { to: "a@b.c" } })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(callAdmin(mailHandler, { cookie: session, body: { to: "a@b.c" } })).rejects.toMatchObject({
+      statusCode: 403,
+    });
 
     mailThrows = true;
-    await expect(callAdmin(mailHandler, { cookie: `${session}; ${CSRF_COOKIE}`, body: { csrfToken: CSRF_TOKEN, to: "a@b.c" } })).rejects.toMatchObject({ statusCode: 500 });
+    await expect(
+      callAdmin(mailHandler, { cookie: `${session}; ${CSRF_COOKIE}`, body: { csrfToken: CSRF_TOKEN, to: "a@b.c" } }),
+    ).rejects.toMatchObject({ statusCode: 500 });
     mailThrows = false;
   });
 });

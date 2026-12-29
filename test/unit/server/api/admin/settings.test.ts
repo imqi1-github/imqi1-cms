@@ -9,13 +9,18 @@ mockSharedPrisma();
 
 // informations 内存表(key→value),支持 upsert/findMany
 let infos = new Map<string, string>();
-sharedFake.on("informations", "upsert", async ({ where, create, update }: { where: { key: string }; create: { key: string; value: string }; update: { value: string } }) => {
-  infos.set(where.key, update.value);
-  return { key: where.key, value: create.value };
-});
+sharedFake.on(
+  "informations",
+  "upsert",
+  async ({ where, create, update }: { where: { key: string }; create: { key: string; value: string }; update: { value: string } }) => {
+    infos.set(where.key, update.value);
+    return { key: where.key, value: create.value };
+  },
+);
 sharedFake.on("informations", "findMany", async () => [...infos.entries()].map(([key, value]) => ({ key, value })));
 sharedFake.on("informations", "findUnique", async ({ where }: { where: { key: string } }) =>
-  infos.has(where.key) ? { key: where.key, value: infos.get(where.key)! } : null);
+  infos.has(where.key) ? { key: where.key, value: infos.get(where.key)! } : null,
+);
 
 const getHandler = (await import("#server/api/admin/settings.get")).default;
 const postHandler = (await import("#server/api/admin/settings.post")).default;
@@ -32,22 +37,33 @@ describe("admin/settings", () => {
   test("未登录 GET → 401;POST 无 CSRF → 403(先于登录判定)", async () => {
     await expect(callAdmin(getHandler, {})).rejects.toMatchObject({ statusCode: 401 });
     const session = await loginSessionCookie();
-    await expect(callAdmin(postHandler, { cookie: session, body: { siteName: "x" } })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(callAdmin(postHandler, { cookie: session, body: { siteName: "x" } })).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 
   test("POST 非标量值 → 400 格式错误", async () => {
     const c = await cookie();
-    await expect(callAdmin(postHandler, { cookie: c, body: { siteName: { nested: true }, csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(postHandler, { cookie: c, body: { siteName: { nested: true }, csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("POST 超长值 → 400(validateSettingsData)", async () => {
     const c = await cookie();
-    await expect(callAdmin(postHandler, { cookie: c, body: { siteName: "长".repeat(101), csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(postHandler, { cookie: c, body: { siteName: "长".repeat(101), csrfToken: CSRF_TOKEN } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("POST 保存后 GET 读回;布尔/数字以字符串入库", async () => {
     const c = await cookie();
-    await expect(callAdmin(postHandler, { cookie: c, body: { siteName: "新站名", commentEnabled: false, contentPageSize: 25, csrfToken: CSRF_TOKEN } })).resolves.toEqual({ success: true });
+    await expect(
+      callAdmin(postHandler, {
+        cookie: c,
+        body: { siteName: "新站名", commentEnabled: false, contentPageSize: 25, csrfToken: CSRF_TOKEN },
+      }),
+    ).resolves.toEqual({ success: true });
 
     expect(infos.get("siteName")).toBe("新站名");
     expect(infos.get("commentEnabled")).toBe("false");

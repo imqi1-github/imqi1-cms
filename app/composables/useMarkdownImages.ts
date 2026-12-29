@@ -73,15 +73,15 @@ export const useMarkdownImages = () => {
       const height = imgEl.getAttribute("height") || resolvedDimensions?.height || null;
       const numericWidth = Number(width);
       const numericHeight = Number(height);
-      const imageRatio = Number.isFinite(numericWidth) && numericWidth > 0 && Number.isFinite(numericHeight) && numericHeight > 0
-        ? numericWidth / numericHeight
-        : null;
+      const imageRatio =
+        Number.isFinite(numericWidth) && numericWidth > 0 && Number.isFinite(numericHeight) && numericHeight > 0
+          ? numericWidth / numericHeight
+          : null;
       const hasAspectRatio = imageRatio !== null;
       const aspectRatio = hasAspectRatio ? `${numericWidth} / ${numericHeight}` : undefined;
-      const wrapperStyle = [
-        aspectRatio ? `aspect-ratio: ${aspectRatio};` : "",
-        imageRatio ? `--markdown-image-ratio: ${imageRatio};` : "",
-      ].filter(Boolean).join(" ");
+      const wrapperStyle = [aspectRatio ? `aspect-ratio: ${aspectRatio};` : "", imageRatio ? `--markdown-image-ratio: ${imageRatio};` : ""]
+        .filter(Boolean)
+        .join(" ");
 
       // 检查是否为实况照片
       const isLive = src.endsWith("#live") || alt.includes("[live]");

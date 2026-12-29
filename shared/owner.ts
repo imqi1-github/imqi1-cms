@@ -1,9 +1,4 @@
-import {
-  OWNER_ACTIVITY_SOURCES,
-  OWNER_STATES,
-  type OwnerActivitySource,
-  type OwnerState,
-} from "#shared/constants";
+import { OWNER_ACTIVITY_SOURCES, OWNER_STATES, type OwnerActivitySource, type OwnerState } from "#shared/constants";
 
 /** 公开接口下发的站主状态（不包含设备等内部字段） */
 export interface PublicOwnerStatus {

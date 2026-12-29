@@ -6,8 +6,14 @@
 /** 进程名 → 活动分类（按顺序匹配，先命中先返回） */
 export const APP_PATTERNS: Array<[RegExp, string]> = [
   // Minecraft 启动器/运行时：PCL、HMCL、Prism、MultiMC、CurseForge、Modrinth 等
-  [/pcl2?$|plain ?craft ?launcher|hmcl|prism ?launcher|multimc|atlauncher|gdlauncher|curseforge|modrinth|lunarclient|badlion|minecraft/, "Gaming"],
-  [/code|devenv|idea|webstorm|pycharm|goland|clion|rider|sublime|nvim|vim|emacs|terminal|windowsterminal|wt|powershell|cmd|mintty|bash|zsh/, "Coding"],
+  [
+    /pcl2?$|plain ?craft ?launcher|hmcl|prism ?launcher|multimc|atlauncher|gdlauncher|curseforge|modrinth|lunarclient|badlion|minecraft/,
+    "Gaming",
+  ],
+  [
+    /code|devenv|idea|webstorm|pycharm|goland|clion|rider|sublime|nvim|vim|emacs|terminal|windowsterminal|wt|powershell|cmd|mintty|bash|zsh/,
+    "Coding",
+  ],
   [/obsidian|typora|notion|winword|wps|word|onenote|scrivener/, "Writing"],
   [/photoshop|lightroom|figma|illustrator|paint|affinity|snipaste/, "Editing"],
   [/qqmusic|cloudmusic|spotify|foobar|musicbee|apple ?music|netease/, "Musicing"],
@@ -51,7 +57,10 @@ export function browserHost(url: string | null): string {
     return "";
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
-  const host = parsed.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
+  const host = parsed.hostname
+    .toLowerCase()
+    .replace(/\.$/, "")
+    .replace(/^www\./, "");
   if (!host.includes(".")) return "";
   if (/^[\d.]+$/.test(host) || host.includes(":")) return "";
   if (/(?:^|\.)(?:local|internal|lan|home|corp|localhost)$/.test(host)) return "";

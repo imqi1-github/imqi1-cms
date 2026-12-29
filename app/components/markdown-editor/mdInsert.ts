@@ -19,13 +19,7 @@ export interface MdModelRef {
 export type MdTarget = HTMLTextAreaElement | null;
 
 /** 在 [start, end) 处把文本替换成 next,并把光标/选区落到 [caretStart, caretEnd),同步 model。 */
-function applyEdit(
-  ta: HTMLTextAreaElement,
-  model: MdModelRef,
-  next: string,
-  caretStart: number,
-  caretEnd: number,
-) {
+function applyEdit(ta: HTMLTextAreaElement, model: MdModelRef, next: string, caretStart: number, caretEnd: number) {
   // 先写 DOM 值与光标,再写 model:Vue 的 :value 绑定在 next 轮 patch 时看到 ta.value 已相等,
   // 不会重置选区;反过来(先 model 后 DOM)会因 Vue 写 value 触发光标跳到末尾。
   ta.value = next;
@@ -65,7 +59,7 @@ export function mdPrefixLine(ta: MdTarget, model: MdModelRef, prefix: string): v
   const block = value.slice(lineStart, lineEnd);
   const prefixed = block
     .split("\n")
-    .map((line) => prefix + line)
+    .map(line => prefix + line)
     .join("\n");
   const next = value.slice(0, lineStart) + prefixed + value.slice(lineEnd);
   // 光标落到第一个 prefix 之后,方便继续输入内容

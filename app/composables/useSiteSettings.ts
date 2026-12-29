@@ -1,5 +1,5 @@
-import type {SiteSettings} from "~/types/composables/setting";
-import {siteConfig} from "~~/site.config";
+import type { SiteSettings } from "~/types/composables/setting";
+import { siteConfig } from "~~/site.config";
 
 // 加载状态（模块级，仅客户端有意义）
 const isLoadingSettings = ref(false);

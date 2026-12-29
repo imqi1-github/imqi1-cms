@@ -34,7 +34,9 @@ const proc = Bun.spawn({
 });
 await proc.exited;
 // E2E(bun run test:e2e)凭据提示:种子账号与库不符时相关用例自动跳过而非失败
-console.warn("⚠️  提醒: E2E 测试(test:e2e)使用种子账号 admin/123456 — 若与数据库凭据不符,相关用例会自动跳过;可运行 bun run reset:password 重置");
+console.warn(
+  "⚠️  提醒: E2E 测试(test:e2e)使用种子账号 admin/123456 — 若与数据库凭据不符,相关用例会自动跳过;可运行 bun run reset:password 重置",
+);
 process.exit(proc.exitCode ?? 0);
 
 export {};

@@ -364,7 +364,7 @@ onMounted(() => {
             <TableCell>
               <div class="flex items-center gap-3">
                 <div class="size-8 rounded-md bg-muted overflow-hidden shrink-0 flex items-center justify-center">
-                  <img v-if="travel.cover" :src="travel.cover" :alt="travel.name" class="w-full h-full object-cover" >
+                  <img v-if="travel.cover" :src="travel.cover" :alt="travel.name" class="w-full h-full object-cover" />
                   <Icon v-else name="lucide:map-pin" class="size-4 text-muted-foreground" />
                 </div>
                 <div class="flex flex-col">
@@ -429,7 +429,7 @@ onMounted(() => {
         <div v-for="travel in travels" :key="travel.id" class="border rounded-lg p-4 space-y-3">
           <div class="flex items-center gap-3">
             <div class="size-8 rounded-md bg-muted overflow-hidden shrink-0 flex items-center justify-center">
-              <img v-if="travel.cover" :src="travel.cover" :alt="travel.name" class="w-full h-full object-cover" >
+              <img v-if="travel.cover" :src="travel.cover" :alt="travel.name" class="w-full h-full object-cover" />
               <Icon v-else name="lucide:map-pin" class="size-4 text-muted-foreground" />
             </div>
             <div class="flex-1 min-w-0">
@@ -514,7 +514,8 @@ onMounted(() => {
                       <Checkbox
                         :id="`add-travel-content-${p.cid}`"
                         :model-value="newTravel.cids.includes(String(p.cid))"
-                        @update:model-value="checked => toggleCid(newTravel.cids, String(p.cid), !!checked)" />
+                        @update:model-value="checked => toggleCid(newTravel.cids, String(p.cid), !!checked)"
+                      />
                       <Label :for="`add-travel-content-${p.cid}`" class="text-sm font-normal cursor-pointer flex-1 min-w-0">
                         {{ p.title }}
                       </Label>
@@ -563,7 +564,14 @@ onMounted(() => {
             <div class="grid grid-cols-2 gap-3 max-xs:grid-cols-1">
               <div class="space-y-2">
                 <Label for="editTravelLng">经度</Label>
-                <Input id="editTravelLng" v-model="editTravelForm.longitude" type="number" step="0.000001" placeholder="116.3974" required />
+                <Input
+                  id="editTravelLng"
+                  v-model="editTravelForm.longitude"
+                  type="number"
+                  step="0.000001"
+                  placeholder="116.3974"
+                  required
+                />
               </div>
               <div class="space-y-2">
                 <Label for="editTravelLat">纬度</Label>
@@ -588,12 +596,15 @@ onMounted(() => {
                     <Input v-model="editContentKeyword" placeholder="搜索文章标题或 ID" class="h-8" />
                   </div>
                   <div class="max-h-44 overflow-y-auto p-2 space-y-1 sm:max-h-64">
-                    <div v-if="filteredEditContents.length === 0" class="text-sm text-muted-foreground text-center py-3">未找到相关文章</div>
+                    <div v-if="filteredEditContents.length === 0" class="text-sm text-muted-foreground text-center py-3">
+                      未找到相关文章
+                    </div>
                     <div v-for="p in filteredEditContents" :key="p.cid" class="flex items-center space-x-2">
                       <Checkbox
                         :id="`edit-travel-content-${p.cid}`"
                         :model-value="editTravelForm.cids.includes(String(p.cid))"
-                        @update:model-value="checked => toggleCid(editTravelForm.cids, String(p.cid), !!checked)" />
+                        @update:model-value="checked => toggleCid(editTravelForm.cids, String(p.cid), !!checked)"
+                      />
                       <Label :for="`edit-travel-content-${p.cid}`" class="text-sm font-normal cursor-pointer flex-1 min-w-0">
                         {{ p.title }}
                       </Label>

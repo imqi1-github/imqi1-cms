@@ -86,10 +86,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    class="rich-input-wrap"
-    :class="{ 'is-empty': isEmpty, 'is-static': floating === false }"
-  >
+  <div class="rich-input-wrap" :class="{ 'is-empty': isEmpty, 'is-static': floating === false }">
     <div
       :id="id"
       ref="editorRef"

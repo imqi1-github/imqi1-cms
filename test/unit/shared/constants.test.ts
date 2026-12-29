@@ -198,13 +198,7 @@ describe("ISR 缓存失效路由集(改了数据 → 影响哪些前台页)", ()
   });
 
   test("COMMENT 改 → 只影响内嵌评论数的列表/统计页（边缘 TTL 短，不刷边缘）", () => {
-    expect(COMMENT_CACHE_ROUTES).toEqual([
-      "/",
-      "/category/**",
-      "/tag/**",
-      "/about",
-      "/sitemap",
-    ]);
+    expect(COMMENT_CACHE_ROUTES).toEqual(["/", "/category/**", "/tag/**", "/about", "/sitemap"]);
     // 文章详情页不在此列：评论列表由客户端实时拉 /api/comments（无缓存头 → 边缘不缓存）
     expect(COMMENT_CACHE_ROUTES).not.toContain("/content/**");
     // 归档页渲染的是点赞数（like_num）而非评论数 → 评论变更与它无关
@@ -212,12 +206,7 @@ describe("ISR 缓存失效路由集(改了数据 → 影响哪些前台页)", ()
   });
 
   test("LIKES 改 → 内嵌点赞数的页面（归档页显示 like_num）", () => {
-    expect(LIKES_CACHE_ROUTES).toEqual([
-      "/",
-      "/category/**",
-      "/tag/**",
-      "/archiving",
-    ]);
+    expect(LIKES_CACHE_ROUTES).toEqual(["/", "/category/**", "/tag/**", "/archiving"]);
     // 关于页统计项没有点赞、站点地图只列最近评论 → 点赞变更与它们无关
     expect(LIKES_CACHE_ROUTES).not.toContain("/about");
     expect(LIKES_CACHE_ROUTES).not.toContain("/sitemap");
@@ -241,27 +230,12 @@ describe("ISR 缓存失效路由集(改了数据 → 影响哪些前台页)", ()
   });
 
   test("CATEGORY 改 → 不含 /tag/**(标签不受影响)；分类 slug 改会改文章 URL → 带 /sitemap.xml", () => {
-    expect(CATEGORY_CACHE_ROUTES).toEqual([
-      "/",
-      "/category/**",
-      "/content/**",
-      "/archiving",
-      "/sitemap",
-      "/sitemap.xml",
-      "/about",
-    ]);
+    expect(CATEGORY_CACHE_ROUTES).toEqual(["/", "/category/**", "/content/**", "/archiving", "/sitemap", "/sitemap.xml", "/about"]);
     expect(CATEGORY_CACHE_ROUTES).not.toContain("/tag/**");
   });
 
   test("TAG 改 → 含 /tag/** + sitemap,不含 /category/**", () => {
-    expect(TAG_CACHE_ROUTES).toEqual([
-      "/",
-      "/tag/**",
-      "/content/**",
-      "/archiving",
-      "/sitemap",
-      "/about",
-    ]);
+    expect(TAG_CACHE_ROUTES).toEqual(["/", "/tag/**", "/content/**", "/archiving", "/sitemap", "/about"]);
     expect(TAG_CACHE_ROUTES).not.toContain("/category/**");
   });
 

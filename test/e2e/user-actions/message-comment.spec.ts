@@ -12,14 +12,20 @@ test("留言板提交留言", async ({ page }) => {
 
   // 未配置留言板 → 页面显示提示,无输入框(等 5s 排除渲染时序误判)
   const box = page.getByRole("textbox", { name: /评论内容|留言/ }).first();
-  const visible = await box.waitFor({ state: "visible", timeout: 5_000 }).then(() => true).catch(() => false);
+  const visible = await box
+    .waitFor({ state: "visible", timeout: 5_000 })
+    .then(() => true)
+    .catch(() => false);
   if (!visible) {
     test.skip(true, "留言板未配置(后台无 contentId)");
   }
   await page.waitForTimeout(5200);
   await box.click();
   await box.fill(marker);
-  await page.getByRole("button", { name: /提交评论|留言/ }).last().click();
+  await page
+    .getByRole("button", { name: /提交评论|留言/ })
+    .last()
+    .click();
   await expect(page.getByText("评论提交成功")).toBeVisible({ timeout: 15_000 });
 
   try {

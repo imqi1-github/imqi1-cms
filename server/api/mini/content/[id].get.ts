@@ -55,11 +55,10 @@ export default defineEventHandler(async event => {
 
     const requestUrl = getRequestURL(event);
     // 全部封面转绝对地址并保留标题（desc）；cover 保留首图地址，兼容仅需单封面的场景
-    const covers = parseCovers(content.covers)
-      .map(item => ({
-        url: toAbsoluteUrl(item.url, requestUrl.origin),
-        title: item.desc,
-      }));
+    const covers = parseCovers(content.covers).map(item => ({
+      url: toAbsoluteUrl(item.url, requestUrl.origin),
+      title: item.desc,
+    }));
 
     const categories = content.contentrelations
       .map(relation => relation.metas)

@@ -12,15 +12,17 @@ import { getClientIp } from "#server/utils/client-ip";
 export default defineNitroPlugin(nitroApp => {
   nitroApp.hooks.hook("error", async (error, ctx) => {
     try {
-      const statusCode
-        = error && typeof error === "object" && "statusCode" in error && typeof (error as { statusCode?: unknown }).statusCode === "number"
+      const statusCode =
+        error && typeof error === "object" && "statusCode" in error && typeof (error as { statusCode?: unknown }).statusCode === "number"
           ? (error as { statusCode: number }).statusCode
           : 500;
       if (statusCode < 500) return;
 
       const message = error instanceof Error ? error.message : String(error);
       const stack = error instanceof Error ? error.stack : null;
-      const event = (ctx as { event?: { path?: string; node?: { req?: { headers?: Record<string, unknown> } }; method?: string } } | undefined)?.event;
+      const event = (
+        ctx as { event?: { path?: string; node?: { req?: { headers?: Record<string, unknown> } }; method?: string } } | undefined
+      )?.event;
       const url = event?.path ?? null;
       const ua = (event?.node?.req?.headers?.["user-agent"] as string | undefined) ?? null;
       const ip = event ? getClientIp(event as unknown as Parameters<typeof getClientIp>[0]) : null;

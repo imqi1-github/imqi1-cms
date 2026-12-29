@@ -2,7 +2,7 @@ import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
-import { CSRF_HEADER, SUBSCRIBE_CACHE_ROUTES  } from "#shared/constants";
+import { CSRF_HEADER, SUBSCRIBE_CACHE_ROUTES } from "#shared/constants";
 
 export default defineEventHandler(async event => {
   // 验证用户登录

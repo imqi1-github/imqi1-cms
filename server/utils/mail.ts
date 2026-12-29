@@ -317,7 +317,12 @@ export async function notifyFriendLinkApplication(linkName: string, linkUrl: str
 }
 
 // 2. 新评论通知 - 通知站长（顶级评论）
-export async function notifyAdminNewComment(contentId: number, commenterName: string, commentContent: string, commentId: number): Promise<boolean> {
+export async function notifyAdminNewComment(
+  contentId: number,
+  commenterName: string,
+  commentContent: string,
+  commentId: number,
+): Promise<boolean> {
   const config = await getMailConfig();
 
   // 检查是否启用邮件通知（总开关 + 评论子开关）

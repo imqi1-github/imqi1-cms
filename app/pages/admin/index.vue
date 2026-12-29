@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import type {PopularContent, RecentComment, RecentContent, SystemInfo} from "~/types/apis/admin";
+import type { PopularContent, RecentComment, RecentContent, SystemInfo } from "~/types/apis/admin";
 import type { CsrfResponse } from "~/types/apis/admin/categories";
 import type { RealtimeVisitorDetail } from "#shared/realtime";
 import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 
-const router = useRouter()
-const toast = useToast()
-const { confirm } = useConfirm()
-const loading = ref(true)
-const csrfToken = ref("")
+const router = useRouter();
+const toast = useToast();
+const { confirm } = useConfirm();
+const loading = ref(true);
+const csrfToken = ref("");
 const stats = ref({
   contents: 0,
   comments: 0,
   categories: 0,
   users: 0,
-})
+});
 
 const detailedStats = ref({
   contents: {
@@ -45,217 +45,218 @@ const detailedStats = ref({
     total: 0,
     thisMonth: 0,
   },
-})
+});
 
 const systemInfo = ref<SystemInfo>({
-  nodeVersion: '',  platform: '',
-  architecture: '',
-  uptime: '',
-  memory: { used: 0, total: 0, unit: 'MB' },
-  database: { version: '' },
+  nodeVersion: "",
+  platform: "",
+  architecture: "",
+  uptime: "",
+  memory: { used: 0, total: 0, unit: "MB" },
+  database: { version: "" },
   attachments: { count: 0, totalSize: 0 },
-  buildHash: '',
+  buildHash: "",
   isDocker: false,
-  deploymentType: 'native',
-})
+  deploymentType: "native",
+});
 
-const recentContents = ref<RecentContent[]>([])
-const recentComments = ref<RecentComment[]>([])
-const popularContents = ref<PopularContent[]>([])
+const recentContents = ref<RecentContent[]>([]);
+const recentComments = ref<RecentComment[]>([]);
+const popularContents = ref<PopularContent[]>([]);
 
 // 在线访客明细单独轮询：主数据只在挂载时拉一次，在线名单要持续刷新
-const realtimeVisitors = ref<RealtimeVisitorDetail[]>([])
-const visitorsLoading = ref(true)
-const REALTIME_REFRESH_MS = 15_000
-let realtimeTimer: ReturnType<typeof setInterval> | null = null
-let realtimeErrorLogged = false
+const realtimeVisitors = ref<RealtimeVisitorDetail[]>([]);
+const visitorsLoading = ref(true);
+const REALTIME_REFRESH_MS = 15_000;
+let realtimeTimer: ReturnType<typeof setInterval> | null = null;
+let realtimeErrorLogged = false;
 
 // 统计卡片用 computed：值/徽章/描述随 stats、detailedStats 实时刷新。
 // 此前是 setup 顶层常量数组，value 在初始 0 时就被快照冻结，导致附加卡片（页面/草稿数量）永远显示 0。
 const statCards = computed(() => [
   {
-    title: '文章总数',
+    title: "文章总数",
     value: stats.value.contents,
-    icon: 'lucide:file-text',
-    description: '全部文章(含草稿)',
-    badge: detailedStats.value.contents.thisMonth > 0 ? `本月 +${detailedStats.value.contents.thisMonth}` : '',
+    icon: "lucide:file-text",
+    description: "全部文章(含草稿)",
+    badge: detailedStats.value.contents.thisMonth > 0 ? `本月 +${detailedStats.value.contents.thisMonth}` : "",
   },
   {
-    title: '评论总数',
+    title: "评论总数",
     value: stats.value.comments,
-    icon: 'lucide:message-square',
-    description: '所有评论',
-    badge: detailedStats.value.comments.pending > 0 ? `${detailedStats.value.comments.pending} 待审核` : '',
+    icon: "lucide:message-square",
+    description: "所有评论",
+    badge: detailedStats.value.comments.pending > 0 ? `${detailedStats.value.comments.pending} 待审核` : "",
   },
   {
-    title: '分类标签',
+    title: "分类标签",
     value: stats.value.categories,
-    icon: 'lucide:folder',
+    icon: "lucide:folder",
     description: `${detailedStats.value.categories.total} 分类 / ${detailedStats.value.tags.total} 标签`,
-    badge: '',
+    badge: "",
   },
   {
-    title: '用户数量',
+    title: "用户数量",
     value: stats.value.users,
-    icon: 'lucide:users',
-    description: '注册用户',
-    badge: '',
+    icon: "lucide:users",
+    description: "注册用户",
+    badge: "",
   },
-])
+]);
 
 const additionalStatCards = computed(() => [
   {
-    title: '页面数量',
+    title: "页面数量",
     value: detailedStats.value.pages.total,
-    icon: 'lucide:file',
-    description: '独立页面',
+    icon: "lucide:file",
+    description: "独立页面",
   },
   {
-    title: '草稿数量',
+    title: "草稿数量",
     value: detailedStats.value.contents.draft,
-    icon: 'lucide:file-edit',
-    description: '未发布文章',
+    icon: "lucide:file-edit",
+    description: "未发布文章",
   },
   {
-    title: '点赞总数',
+    title: "点赞总数",
     value: detailedStats.value.likes.total,
-    icon: 'lucide:heart',
+    icon: "lucide:heart",
     description: `本月 +${detailedStats.value.likes.thisMonth}`,
   },
-])
+]);
 
 async function fetchData() {
-  loading.value = true
+  loading.value = true;
   try {
     // 获取 CSRF token（删除文章/评论的 DELETE 请求通过 x-csrf-token 头携带）
-    const csrfRes = await $fetch<CsrfResponse>(CSRF_TOKEN_ENDPOINT, { credentials: "include" })
-    if (csrfRes?.data?.token) csrfToken.value = csrfRes.data.token
+    const csrfRes = await $fetch<CsrfResponse>(CSRF_TOKEN_ENDPOINT, { credentials: "include" });
+    if (csrfRes?.data?.token) csrfToken.value = csrfRes.data.token;
 
     const [statsRes, detailedRes, systemRes, contentsRes, commentsRes, popularRes] = await Promise.all([
-      $fetch('/api/admin/stats'),
-      $fetch('/api/admin/detailed-stats'),
-      $fetch<SystemInfo>('/api/admin/system-info'),
-      $fetch('/api/admin/recent-contents'),
-      $fetch('/api/admin/recent-comments'),
-      $fetch('/api/admin/popular-contents'),
-    ])
-    stats.value = statsRes
-    detailedStats.value = detailedRes
-    systemInfo.value = systemRes
-    recentContents.value = contentsRes
-    recentComments.value = commentsRes
-    popularContents.value = popularRes
+      $fetch("/api/admin/stats"),
+      $fetch("/api/admin/detailed-stats"),
+      $fetch<SystemInfo>("/api/admin/system-info"),
+      $fetch("/api/admin/recent-contents"),
+      $fetch("/api/admin/recent-comments"),
+      $fetch("/api/admin/popular-contents"),
+    ]);
+    stats.value = statsRes;
+    detailedStats.value = detailedRes;
+    systemInfo.value = systemRes;
+    recentContents.value = contentsRes;
+    recentComments.value = commentsRes;
+    popularContents.value = popularRes;
   } catch (error) {
-    console.error('获取数据失败:', error)
+    console.error("获取数据失败:", error);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function fetchRealtimeVisitors() {
   try {
-    const res = await $fetch<{ visitors: RealtimeVisitorDetail[] }>('/api/admin/realtime-visitors')
-    realtimeVisitors.value = res.visitors ?? []
-    realtimeErrorLogged = false
+    const res = await $fetch<{ visitors: RealtimeVisitorDetail[] }>("/api/admin/realtime-visitors");
+    realtimeVisitors.value = res.visitors ?? [];
+    realtimeErrorLogged = false;
   } catch (error) {
     // 失败保留上一次数据，只报首次，避免每 15s 刷屏
     if (!realtimeErrorLogged) {
-      console.error('获取在线访客失败:', error)
-      realtimeErrorLogged = true
+      console.error("获取在线访客失败:", error);
+      realtimeErrorLogged = true;
     }
   } finally {
-    visitorsLoading.value = false
+    visitorsLoading.value = false;
   }
 }
 
 /** 在线时长（首次出现至今） */
 function formatOnlineDuration(from: number) {
-  const seconds = Math.max(0, Math.floor((Date.now() - from) / 1000))
-  if (seconds < 60) return `${seconds} 秒`
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes} 分钟`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} 小时`
-  return `${Math.floor(hours / 24)} 天 ${hours % 24} 小时`
+  const seconds = Math.max(0, Math.floor((Date.now() - from) / 1000));
+  if (seconds < 60) return `${seconds} 秒`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} 分钟`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} 小时`;
+  return `${Math.floor(hours / 24)} 天 ${hours % 24} 小时`;
 }
 
 async function deleteContent(cid: number) {
   if (!csrfToken.value) {
-    toast.error({ message: '会话已失效，请刷新页面后重试' })
-    return
+    toast.error({ message: "会话已失效，请刷新页面后重试" });
+    return;
   }
   const confirmed = await confirm({
-    title: '删除文章',
-    description: '确定要删除这篇文章吗？',
-    variant: 'destructive',
-    confirmText: '确认删除',
-    icon: 'lucide:trash-2',
-  })
+    title: "删除文章",
+    description: "确定要删除这篇文章吗？",
+    variant: "destructive",
+    confirmText: "确认删除",
+    icon: "lucide:trash-2",
+  });
   if (confirmed) {
     try {
       await $fetch(`/api/admin/contents/${cid}`, {
-        method: 'DELETE',
+        method: "DELETE",
         headers: { [CSRF_HEADER]: csrfToken.value },
-      })
-      await fetchData()
-      toast.success({ message: '文章已删除' })
+      });
+      await fetchData();
+      toast.success({ message: "文章已删除" });
     } catch {
-      toast.error({ message: '删除失败' })
+      toast.error({ message: "删除失败" });
     }
   }
 }
 
 async function deleteComment(coid: number) {
   if (!csrfToken.value) {
-    toast.error({ message: '会话已失效，请刷新页面后重试' })
-    return
+    toast.error({ message: "会话已失效，请刷新页面后重试" });
+    return;
   }
   const confirmed = await confirm({
-    title: '删除评论',
-    description: '确定要删除这条评论吗？',
-    variant: 'destructive',
-    confirmText: '确认删除',
-    icon: 'lucide:trash-2',
-  })
+    title: "删除评论",
+    description: "确定要删除这条评论吗？",
+    variant: "destructive",
+    confirmText: "确认删除",
+    icon: "lucide:trash-2",
+  });
   if (confirmed) {
     try {
       await $fetch(`/api/admin/comments/${coid}`, {
-        method: 'DELETE',
+        method: "DELETE",
         headers: { [CSRF_HEADER]: csrfToken.value },
-      })
-      await fetchData()
-      toast.success({ message: '评论已删除' })
+      });
+      await fetchData();
+      toast.success({ message: "评论已删除" });
     } catch {
-      toast.error({ message: '删除失败' })
+      toast.error({ message: "删除失败" });
     }
   }
 }
 
 function editContent(cid: number) {
-  router.push(`/admin/contents/edit?cid=${cid}`)
+  router.push(`/admin/contents/edit?cid=${cid}`);
 }
 
 function createContent() {
-  router.push('/admin/contents/edit')
+  router.push("/admin/contents/edit");
 }
 
 function formatDate(date: string) {
-  return new Date(date).toLocaleDateString('zh-CN')
+  return new Date(date).toLocaleDateString("zh-CN");
 }
 
 function formatDateTime(date: string) {
-  return new Date(date).toLocaleString('zh-CN')
+  return new Date(date).toLocaleString("zh-CN");
 }
 
 onMounted(() => {
-  fetchData()
-  fetchRealtimeVisitors()
-  realtimeTimer = setInterval(() => void fetchRealtimeVisitors(), REALTIME_REFRESH_MS)
-})
+  fetchData();
+  fetchRealtimeVisitors();
+  realtimeTimer = setInterval(() => void fetchRealtimeVisitors(), REALTIME_REFRESH_MS);
+});
 
 onUnmounted(() => {
-  if (realtimeTimer) clearInterval(realtimeTimer)
-})
+  if (realtimeTimer) clearInterval(realtimeTimer);
+});
 </script>
 
 <template>
@@ -360,7 +361,9 @@ onUnmounted(() => {
             <div class="mt-3 pt-3 border-t">
               <div class="flex items-center justify-between text-xs gap-2">
                 <span class="text-muted-foreground shrink-0">内存使用</span>
-                <span class="font-medium truncate">{{ systemInfo.memory.used }} / {{ systemInfo.memory.total }} {{ systemInfo.memory.unit }}</span>
+                <span class="font-medium truncate"
+                  >{{ systemInfo.memory.used }} / {{ systemInfo.memory.total }} {{ systemInfo.memory.unit }}</span
+                >
               </div>
             </div>
           </CardContent>
@@ -404,7 +407,7 @@ onUnmounted(() => {
             <div class="flex-1 min-w-0">
               <p class="font-mono text-sm truncate" :title="visitor.ip">{{ visitor.ip }}</p>
               <p class="text-xs text-muted-foreground mt-0.5 truncate">
-                {{ visitor.city || '未知归属地' }}
+                {{ visitor.city || "未知归属地" }}
                 <span v-if="visitor.connections > 1"> · {{ visitor.connections }} 个标签页</span>
               </p>
             </div>
@@ -455,7 +458,7 @@ onUnmounted(() => {
                 <p class="text-sm text-muted-foreground">{{ formatDate(content.create_time) }}</p>
               </div>
               <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-                <Badge variant="outline" class="text-xs">{{ content.status === 1 ? '已发布' : '草稿' }}</Badge>
+                <Badge variant="outline" class="text-xs">{{ content.status === 1 ? "已发布" : "草稿" }}</Badge>
                 <Button variant="ghost" size="icon" class="size-8" @click="editContent(content.cid)">
                   <Icon name="lucide:pencil" class="size-4" />
                 </Button>
@@ -515,14 +518,10 @@ onUnmounted(() => {
 
           <!-- 评论列表 -->
           <div v-else-if="recentComments.length > 0" class="space-y-4">
-            <div
-              v-for="comment in recentComments"
-              :key="comment.coid"
-              class="py-3 border-b last:border-0"
-            >
+            <div v-for="comment in recentComments" :key="comment.coid" class="py-3 border-b last:border-0">
               <div class="flex items-start justify-between gap-2 mb-2">
                 <div class="flex-1 min-w-0">
-                  <p class="font-medium truncate text-sm">{{ comment.name || '匿名' }}</p>
+                  <p class="font-medium truncate text-sm">{{ comment.name || "匿名" }}</p>
                   <p class="text-xs text-muted-foreground">{{ formatDateTime(comment.create_time) }}</p>
                 </div>
                 <Button
@@ -534,7 +533,9 @@ onUnmounted(() => {
                   <Icon name="lucide:trash-2" class="size-4" />
                 </Button>
               </div>
-              <p class="text-sm text-muted-foreground line-clamp-2 mb-2"><EmojiParser :content="comment.content" size="sm" /></p>
+              <p class="text-sm text-muted-foreground line-clamp-2 mb-2">
+                <EmojiParser :content="comment.content" size="sm" />
+              </p>
               <div v-if="comment.contents" class="flex items-center gap-1 text-xs text-muted-foreground">
                 <Icon name="lucide:file-text" class="size-3 shrink-0" />
                 <span class="truncate">{{ comment.contents.title }}</span>
@@ -573,16 +574,14 @@ onUnmounted(() => {
 
           <!-- 热门文章列表 -->
           <div v-else-if="popularContents.length > 0" class="space-y-4">
-            <div
-              v-for="(content, index) in popularContents"
-              :key="content.cid"
-              class="flex items-start gap-3 py-3 border-b last:border-0"
-            >
+            <div v-for="(content, index) in popularContents" :key="content.cid" class="flex items-start gap-3 py-3 border-b last:border-0">
               <div class="shrink-0 w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
                 {{ index + 1 }}
               </div>
               <div class="flex-1 min-w-0">
-                <p class="font-medium truncate cursor-pointer hover:text-primary text-sm" @click="editContent(content.cid)">{{ content.title }}</p>
+                <p class="font-medium truncate cursor-pointer hover:text-primary text-sm" @click="editContent(content.cid)">
+                  {{ content.title }}
+                </p>
                 <div class="flex items-center flex-wrap gap-2 sm:gap-3 mt-1 text-xs text-muted-foreground">
                   <span class="flex items-center gap-1">
                     <Icon name="lucide:message-circle" class="size-3" />
@@ -625,66 +624,68 @@ onUnmounted(() => {
             </div>
           </template>
           <template v-else>
-          <!-- Node.js 信息 -->
-          <div class="space-y-2 p-3 rounded-lg bg-muted/30">
-            <div class="flex items-center gap-2 text-sm font-medium">
-              <Icon name="lucide:server" class="size-4 text-muted-foreground shrink-0" />
-              <span class="truncate">Node.js 版本</span>
+            <!-- Node.js 信息 -->
+            <div class="space-y-2 p-3 rounded-lg bg-muted/30">
+              <div class="flex items-center gap-2 text-sm font-medium">
+                <Icon name="lucide:server" class="size-4 text-muted-foreground shrink-0" />
+                <span class="truncate">Node.js 版本</span>
+              </div>
+              <p class="text-xl sm:text-2xl font-bold truncate">{{ systemInfo.nodeVersion }}</p>
+              <div class="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+                <span class="truncate">{{ systemInfo.platform }}</span>
+                <span class="shrink-0">•</span>
+                <span class="truncate">{{ systemInfo.architecture }}</span>
+              </div>
             </div>
-            <p class="text-xl sm:text-2xl font-bold truncate">{{ systemInfo.nodeVersion }}</p>
-            <div class="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-              <span class="truncate">{{ systemInfo.platform }}</span>
-              <span class="shrink-0">•</span>
-              <span class="truncate">{{ systemInfo.architecture }}</span>
-            </div>
-          </div>
 
-          <!-- 数据库信息 -->
-          <div class="space-y-2 p-3 rounded-lg bg-muted/30">
-            <div class="flex items-center gap-2 text-sm font-medium">
-              <Icon name="lucide:database" class="size-4 text-muted-foreground shrink-0" />
-              <span class="truncate">数据库版本</span>
+            <!-- 数据库信息 -->
+            <div class="space-y-2 p-3 rounded-lg bg-muted/30">
+              <div class="flex items-center gap-2 text-sm font-medium">
+                <Icon name="lucide:database" class="size-4 text-muted-foreground shrink-0" />
+                <span class="truncate">数据库版本</span>
+              </div>
+              <p class="text-lg sm:text-xl font-bold truncate">{{ systemInfo.database.version }}</p>
+              <p class="text-xs text-muted-foreground">PostgreSQL</p>
             </div>
-            <p class="text-lg sm:text-xl font-bold truncate">{{ systemInfo.database.version }}</p>
-            <p class="text-xs text-muted-foreground">PostgreSQL</p>
-          </div>
 
-          <!-- 附件信息 -->
-          <div class="space-y-2 p-3 rounded-lg bg-muted/30">
-            <div class="flex items-center gap-2 text-sm font-medium">
-              <Icon name="lucide:paperclip" class="size-4 text-muted-foreground shrink-0" />
-              <span class="truncate">附件统计</span>
+            <!-- 附件信息 -->
+            <div class="space-y-2 p-3 rounded-lg bg-muted/30">
+              <div class="flex items-center gap-2 text-sm font-medium">
+                <Icon name="lucide:paperclip" class="size-4 text-muted-foreground shrink-0" />
+                <span class="truncate">附件统计</span>
+              </div>
+              <p class="text-xl sm:text-2xl font-bold">{{ systemInfo.attachments.count }}</p>
+              <p class="text-xs text-muted-foreground truncate">总大小: {{ formatFileSize(systemInfo.attachments.totalSize) }}</p>
             </div>
-            <p class="text-xl sm:text-2xl font-bold">{{ systemInfo.attachments.count }}</p>
-            <p class="text-xs text-muted-foreground truncate">总大小: {{ formatFileSize(systemInfo.attachments.totalSize) }}</p>
-          </div>
 
-          <!-- 构建哈希 -->
-          <div class="space-y-2 p-3 rounded-lg bg-muted/30">
-            <div class="flex items-center gap-2 text-sm font-medium">
-              <Icon name="lucide:git-commit-horizontal" class="size-4 text-muted-foreground shrink-0" />
-              <span class="truncate">构建哈希</span>
+            <!-- 构建哈希 -->
+            <div class="space-y-2 p-3 rounded-lg bg-muted/30">
+              <div class="flex items-center gap-2 text-sm font-medium">
+                <Icon name="lucide:git-commit-horizontal" class="size-4 text-muted-foreground shrink-0" />
+                <span class="truncate">构建哈希</span>
+              </div>
+              <p class="text-sm font-mono truncate" :title="systemInfo.buildHash">
+                {{ systemInfo.buildHash || "未知" }}
+              </p>
+              <p class="text-xs text-muted-foreground">当前部署版本</p>
             </div>
-            <p class="text-sm font-mono truncate" :title="systemInfo.buildHash">{{ systemInfo.buildHash || '未知' }}</p>
-            <p class="text-xs text-muted-foreground">当前部署版本</p>
-          </div>
 
-          <!-- 部署方式 -->
-          <div class="space-y-2 p-3 rounded-lg bg-muted/30">
-            <div class="flex items-center gap-2 text-sm font-medium">
-              <Icon
-                :name="systemInfo.deploymentType === 'docker' ? 'lucide:container' : 'lucide:box'"
-                class="size-4 text-muted-foreground shrink-0"
-              />
-              <span class="truncate">部署方式</span>
+            <!-- 部署方式 -->
+            <div class="space-y-2 p-3 rounded-lg bg-muted/30">
+              <div class="flex items-center gap-2 text-sm font-medium">
+                <Icon
+                  :name="systemInfo.deploymentType === 'docker' ? 'lucide:container' : 'lucide:box'"
+                  class="size-4 text-muted-foreground shrink-0"
+                />
+                <span class="truncate">部署方式</span>
+              </div>
+              <p class="text-lg sm:text-xl font-bold truncate">
+                {{ systemInfo.deploymentType === "docker" ? "Docker 容器" : "原生部署" }}
+              </p>
+              <p class="text-xs text-muted-foreground truncate">
+                {{ systemInfo.deploymentType === "docker" ? "运行于容器内" : "直接运行于主机" }}
+              </p>
             </div>
-            <p class="text-lg sm:text-xl font-bold truncate">
-              {{ systemInfo.deploymentType === 'docker' ? 'Docker 容器' : '原生部署' }}
-            </p>
-            <p class="text-xs text-muted-foreground truncate">
-              {{ systemInfo.deploymentType === 'docker' ? '运行于容器内' : '直接运行于主机' }}
-            </p>
-          </div>
           </template>
         </div>
       </CardContent>

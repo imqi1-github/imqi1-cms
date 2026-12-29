@@ -95,8 +95,8 @@ export type TravelItem = {
   name: string;
   create_time: string;
   contents: {
-      cid: number;
-      title: string;
+    cid: number;
+    title: string;
   }[];
   desc: string | null;
   id: number;
@@ -106,7 +106,7 @@ export type TravelItem = {
   latitude: number;
   sort: number;
   cids: number[];
-}
+};
 
 export type ContentListItem = {
   create_time: string;
@@ -125,18 +125,18 @@ export type ContentListItem = {
   tags: string | null;
   uid: number;
   user: {
-      name: string;
-      uid: number;
-      avatar: string | null;
+    name: string;
+    uid: number;
+    avatar: string | null;
   };
   contentrelations: {
-      cid: number;
+    cid: number;
+    mid: number;
+    metas: {
+      name: string;
+      type: string;
+      slug: string | null;
       mid: number;
-      metas: {
-          name: string;
-          type: string;
-          slug: string | null;
-          mid: number;
-      };
+    };
   }[];
-}
+};

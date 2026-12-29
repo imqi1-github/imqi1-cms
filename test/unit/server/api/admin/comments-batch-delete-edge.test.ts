@@ -32,26 +32,30 @@ async function callBatch(opts: { ids?: unknown; cookie?: string }) {
   return callAdmin(handler, {
     method: "POST",
     body: { csrfToken: CSRF_TOKEN, ...(opts.ids !== undefined ? { ids: opts.ids } : {}) },
-    cookie: opts.cookie ?? await cookie(),
+    cookie: opts.cookie ?? (await cookie()),
   });
 }
 
 describe("admin/comments/batch-delete.post 守卫", () => {
   test("未登录 → 401", async () => {
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { csrfToken: CSRF_TOKEN, ids: [1] },
-      cookie: "",
-    })).rejects.toMatchObject({ statusCode: 401 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { csrfToken: CSRF_TOKEN, ids: [1] },
+        cookie: "",
+      }),
+    ).rejects.toMatchObject({ statusCode: 401 });
   });
 
   test("CSRF 缺失 → 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "POST",
-      body: { ids: [1] },
-      cookie: session,
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "POST",
+        body: { ids: [1] },
+        cookie: session,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("ids 缺省 → 400", async () => {
@@ -86,10 +90,14 @@ describe("admin/comments/batch-delete.post 业务逻辑", () => {
     ]);
     sharedFake.on("comments", "deleteMany", async () => ({ count: 3 }));
     const updates: Array<{ where: { cid: number }; data: { comment_num: { decrement: number } } }> = [];
-    sharedFake.on("contents", "update", async ({ where, data }: { where: { cid: number }; data: { comment_num: { decrement: number } } }) => {
-      updates.push({ where, data });
-      return {};
-    });
+    sharedFake.on(
+      "contents",
+      "update",
+      async ({ where, data }: { where: { cid: number }; data: { comment_num: { decrement: number } } }) => {
+        updates.push({ where, data });
+        return {};
+      },
+    );
     await callBatch({ ids: [1, 2, 3] });
     // 只 1 篇 cid=10 (1 条 status=1) + cid=20 (1 条 status=1) → 2 次 update
     expect(updates).toHaveLength(2);
@@ -106,10 +114,14 @@ describe("admin/comments/batch-delete.post 业务逻辑", () => {
     ]);
     sharedFake.on("comments", "deleteMany", async () => ({ count: 3 }));
     const updates: Array<{ where: { cid: number }; data: { comment_num: { decrement: number } } }> = [];
-    sharedFake.on("contents", "update", async ({ where, data }: { where: { cid: number }; data: { comment_num: { decrement: number } } }) => {
-      updates.push({ where, data });
-      return {};
-    });
+    sharedFake.on(
+      "contents",
+      "update",
+      async ({ where, data }: { where: { cid: number }; data: { comment_num: { decrement: number } } }) => {
+        updates.push({ where, data });
+        return {};
+      },
+    );
     await callBatch({ ids: [1, 2, 3] });
     expect(updates).toHaveLength(1);
     expect(updates[0]!.where.cid).toBe(10);

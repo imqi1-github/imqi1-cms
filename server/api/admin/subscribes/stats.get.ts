@@ -1,5 +1,5 @@
-import { getSubscriptionStats } from '#server/utils/rss';
-import { getUser } from '#server/lib/auth';
+import { getSubscriptionStats } from "#server/utils/rss";
+import { getUser } from "#server/lib/auth";
 
 export default defineEventHandler(async event => {
   // 验证用户登录
@@ -8,7 +8,7 @@ export default defineEventHandler(async event => {
   if (!user) {
     throw createError({
       statusCode: 401,
-      message: '请先登录',
+      message: "请先登录",
     });
   }
 

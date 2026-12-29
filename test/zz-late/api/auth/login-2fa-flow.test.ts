@@ -68,7 +68,9 @@ describe("login → 2fa/verify 完整链路", () => {
     const peer = nextIp();
     const challenge = await startPending2FA(peer, "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
     const { event, setCookies } = makeAuthEvent({
-      method: "POST", peer, body: { challenge, code: "000000" },
+      method: "POST",
+      peer,
+      body: { challenge, code: "000000" },
     });
     await expect(verifyHandler(event)).rejects.toMatchObject({ statusCode: 401 });
     expect(cookieValue(setCookies, "session")).toBeUndefined();
@@ -100,7 +102,9 @@ describe("login → 2fa/verify 完整链路", () => {
     const { recordLoginFailure } = await import("#server/utils/login-rate-limit");
     for (let i = 0; i < 5; i++) await recordLoginFailure(peer);
     const { event, headers } = makeAuthEvent({
-      method: "POST", peer, body: { challenge: "x", code: "123456" },
+      method: "POST",
+      peer,
+      body: { challenge: "x", code: "123456" },
     });
     await expect(verifyHandler(event)).rejects.toMatchObject({ statusCode: 429 });
     expect(Number(headers["retry-after"])).toBeGreaterThan(0);
@@ -130,12 +134,15 @@ describe("login → 2fa/verify:rememberDevice", () => {
     const secret = generateTOTPSecret();
     const challenge = await startPending2FA(peer, secret);
     const { event } = makeAuthEvent({
-      method: "POST", peer,
+      method: "POST",
+      peer,
       headers: { "user-agent": "Mozilla/5.0 Chrome/120.0" },
       body: { challenge, code: currentTotpCode(secret), rememberDevice: true, name: "我的 MacBook" },
     });
     await verifyHandler(event);
-    const rows = await import("#test/helpers/fake-prisma").then(m => m.sharedFake.prisma.trusted_devices.findMany({ where: { userId: 1 } })) as Array<{ name: string | null }>;
+    const rows = (await import("#test/helpers/fake-prisma").then(m =>
+      m.sharedFake.prisma.trusted_devices.findMany({ where: { userId: 1 } }),
+    )) as Array<{ name: string | null }>;
     expect(rows.some(r => r.name === "我的 MacBook")).toBe(true);
   });
 
@@ -144,7 +151,8 @@ describe("login → 2fa/verify:rememberDevice", () => {
     const secret = generateTOTPSecret();
     const challenge = await startPending2FA(peer, secret);
     const { event, setCookies } = makeAuthEvent({
-      method: "POST", peer,
+      method: "POST",
+      peer,
       body: { challenge, code: currentTotpCode(secret) },
     });
     await verifyHandler(event);

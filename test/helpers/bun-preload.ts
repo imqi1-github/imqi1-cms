@@ -33,8 +33,7 @@ dotenv.config({ path: join(import.meta.dirname, "..", "..", ".env"), quiet: true
 const isServerBanner = (args: unknown[]): boolean => {
   const first = args[0];
   // ISO 时间戳(可选) + [模块标签] —— 加 u flag 让 \p{L} 匹配中文标签（[认证]/[审计]）。
-  return typeof first === "string"
-    && /^(\d{4}-\d{2}-\d{2}[T ][\d:]+(?:\.\d+)?\s*)?\[\p{L}[\p{L}\w-]*\]/u.test(first);
+  return typeof first === "string" && /^(\d{4}-\d{2}-\d{2}[T ][\d:]+(?:\.\d+)?\s*)?\[\p{L}[\p{L}\w-]*\]/u.test(first);
 };
 const origLog = console.log;
 const origWarn = console.warn;
@@ -70,7 +69,7 @@ afterEach(async () => {
 const plugin: BunPlugin = {
   name: "composable-test-globals",
   setup(build) {
-    build.onLoad({ filter: /\.test\.ts$/ }, (args) => {
+    build.onLoad({ filter: /\.test\.ts$/ }, args => {
       // 仅接管 test/unit/app/composables/*.test.ts 的首行注入。
       // app/composables/*.ts 不动 — 避免污染 tsc/eslint 与 mock.module 链。
       // 该路径下的 composable 用 import.meta.client 时,实际拿到的是 bun 默认(undefined),

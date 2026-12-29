@@ -27,9 +27,7 @@ const article = {
     { cid: 11, mid: 5, metas: { mid: 5, name: "标签甲", slug: "tag-a", type: "tag" } },
   ],
   travels: [{ travel: { id: 7, name: "西湖" } }],
-  attachments: [
-    { attachment: { url: "/uploads/a.jpg", metadata: { width: 800, height: 600, size: 123, format: "jpg" } } },
-  ],
+  attachments: [{ attachment: { url: "/uploads/a.jpg", metadata: { width: 800, height: 600, size: 123, format: "jpg" } } }],
 };
 
 sharedFake.on("contents", "findFirst", async (args: { where: Record<string, unknown> }) => {
@@ -184,7 +182,9 @@ describe("文章详情 contents/[category]/[slug].get", () => {
 
   test("uncategorized:仅匹配无分类文章(contentrelations.none)", async () => {
     articleWhere = null;
-    const r = (await detailHandler(ev({ category: "uncategorized", slug: "hello" }))) as unknown as { success: boolean };
+    const r = (await detailHandler(ev({ category: "uncategorized", slug: "hello" }))) as unknown as {
+      success: boolean;
+    };
     expect(r.success).toBe(true);
     const where = articleWhere as unknown as { contentrelations: { none?: unknown; some?: unknown } };
     expect(where.contentrelations.none).toBeTruthy();
@@ -210,7 +210,10 @@ describe("文章详情 contents/[category]/[slug].get", () => {
 
 describe("category/[slug].get", () => {
   test("命中分类;uncategorized 虚拟分类不查库", async () => {
-    const r = (await categoryHandler(ev({ slug: "note" }))) as unknown as { success: boolean; data: Record<string, unknown> };
+    const r = (await categoryHandler(ev({ slug: "note" }))) as unknown as {
+      success: boolean;
+      data: Record<string, unknown>;
+    };
     expect(r.data).toEqual({ mid: 2, name: "笔记", slug: "note", desc: "笔记分类" });
 
     const r2 = (await categoryHandler(ev({ slug: "uncategorized" }))) as unknown as { data: Record<string, unknown> };
@@ -295,7 +298,10 @@ describe("tag/[slug]/contents.get", () => {
 
 describe("page/[slug].get", () => {
   test("渲染正文且不回传原始 content/内部字段", async () => {
-    const r = (await pageHandler(ev({ slug: "about" }))) as unknown as { success: boolean; data: Record<string, unknown> };
+    const r = (await pageHandler(ev({ slug: "about" }))) as unknown as {
+      success: boolean;
+      data: Record<string, unknown>;
+    };
     expect(r.success).toBe(true);
     expect(r.data.title).toBe("关于站");
     expect(String(r.data.renderedContent)).toContain("页面正文");

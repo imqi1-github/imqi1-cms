@@ -1,83 +1,78 @@
 <script setup lang="ts">
-import type {CurrentUser, UserDetail} from "~/types/apis/admin/users";
-import type {ApiError} from "~/types/error";
-import type {
-  TwoFactorStatusResponse,
-  TwoFactorSetupResponse,
-  TrustedDevicesResponse,
-  TrustedDevice,
-} from "~/types/apis/auth";
+import type { CurrentUser, UserDetail } from "~/types/apis/admin/users";
+import type { ApiError } from "~/types/error";
+import type { TwoFactorStatusResponse, TwoFactorSetupResponse, TrustedDevicesResponse, TrustedDevice } from "~/types/apis/auth";
 import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
 
-const toast = useToast()
-const { confirm } = useConfirm()
+const toast = useToast();
+const { confirm } = useConfirm();
 
-const loading = ref(true)
-const loadError = ref('')
-const saving = ref(false)
-const user = ref<UserDetail | null>(null)
-const csrfToken = ref('')
+const loading = ref(true);
+const loadError = ref("");
+const saving = ref(false);
+const user = ref<UserDetail | null>(null);
+const csrfToken = ref("");
 
 // 两步验证
-const twoFactor = ref<TwoFactorStatusResponse>({ enabled: false, pendingSetup: false })
-const twoFASetup = reactive({ secret: '', otpauthUrl: '', qrDataUrl: '' })
-const twoFACode = ref('')
-const twoFABusy = ref(false)
+const twoFactor = ref<TwoFactorStatusResponse>({ enabled: false, pendingSetup: false });
+const twoFASetup = reactive({ secret: "", otpauthUrl: "", qrDataUrl: "" });
+const twoFACode = ref("");
+const twoFABusy = ref(false);
 
 // 已信任设备（后台可列/撤/改名）
-const trustedDevices = ref<TrustedDevice[]>([])
-const devicesBusy = ref<number | null>(null)
-const renamingId = ref<number | null>(null)
-const editingName = ref('')
+const trustedDevices = ref<TrustedDevice[]>([]);
+const devicesBusy = ref<number | null>(null);
+const renamingId = ref<number | null>(null);
+const editingName = ref("");
 
 // 批量撤回选择
-const selectedIds = ref<number[]>([])
-const batchRevoking = ref(false)
-const isAllSelected = computed(() => trustedDevices.value.length > 0 && selectedIds.value.length === trustedDevices.value.length)
-const isIndeterminate = computed(() => selectedIds.value.length > 0 && selectedIds.value.length < trustedDevices.value.length)
+const selectedIds = ref<number[]>([]);
+const batchRevoking = ref(false);
+const isAllSelected = computed(() => trustedDevices.value.length > 0 && selectedIds.value.length === trustedDevices.value.length);
+const isIndeterminate = computed(() => selectedIds.value.length > 0 && selectedIds.value.length < trustedDevices.value.length);
 
 // 表单数据
 const formData = ref({
-  name: '',
-  nickname: '',
-  mail: '',
-  password: '',
-  avatar: '',
-})
+  name: "",
+  nickname: "",
+  mail: "",
+  password: "",
+  avatar: "",
+});
 
 // 获取当前账户详情和 CSRF token
 async function fetchUser() {
-  loading.value = true
+  loading.value = true;
   try {
     // 获取 CSRF token
-    const csrfRes = await $fetch(CSRF_TOKEN_ENDPOINT, { credentials: 'include' })
+    const csrfRes = await $fetch(CSRF_TOKEN_ENDPOINT, { credentials: "include" });
     if (csrfRes?.data?.token) {
-      csrfToken.value = csrfRes.data.token
+      csrfToken.value = csrfRes.data.token;
     }
 
     // 单用户：当前登录账户即要编辑的账户
-    const me = await $fetch<CurrentUser>('/api/auth/me')
-    const data = await $fetch<UserDetail>(`/api/admin/users/${me.uid}`)
-    user.value = data
-    loadError.value = ''
+    const me = await $fetch<CurrentUser>("/api/auth/me");
+    const data = await $fetch<UserDetail>(`/api/admin/users/${me.uid}`);
+    user.value = data;
+    loadError.value = "";
     formData.value = {
       name: data.name,
-      nickname: data.nickname || '',
+      nickname: data.nickname || "",
       mail: data.mail,
-      password: '',
-      avatar: data.avatar || '',
-    }
+      password: "",
+      avatar: data.avatar || "",
+    };
   } catch (rawError: unknown) {
-    const error = rawError as ApiError
-    console.error('获取账户失败:', error)
-    loadError.value = error?.data?.message || '加载失败，请稍后重试'
+    const error = rawError as ApiError;
+    console.error("获取账户失败:", error);
+    loadError.value = error?.data?.message || "加载失败，请稍后重试";
     toast.error({
-      message: '获取账户失败',
+      message: "获取账户失败",
       error: rawError,
-      description: '请稍后重试',
-    })
+      description: "请稍后重试",
+    });
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
@@ -87,11 +82,11 @@ async function saveUser() {
     toast.error({ message: "会话已失效，请刷新页面后重试" });
     return;
   }
-  saving.value = true
+  saving.value = true;
   try {
-    if (!user.value) return
+    if (!user.value) return;
     await $fetch(`/api/admin/users/${user.value.uid}`, {
-      method: 'PUT',
+      method: "PUT",
       body: {
         csrfToken: csrfToken.value,
         name: formData.value.name,
@@ -100,36 +95,36 @@ async function saveUser() {
         password: formData.value.password || undefined,
         avatar: formData.value.avatar || undefined,
       },
-    })
-    toast.success({ message: '账户更新成功' })
+    });
+    toast.success({ message: "账户更新成功" });
     // 留在本页，刷新数据
-    await fetchUser()
+    await fetchUser();
   } catch (rawError: unknown) {
-    console.error('更新失败:', rawError)
+    console.error("更新失败:", rawError);
     toast.error({
-      message: '更新失败',
+      message: "更新失败",
       error: rawError,
-      description: '请稍后重试',
-    })
+      description: "请稍后重试",
+    });
   } finally {
-    saving.value = false
+    saving.value = false;
   }
 }
 
 function formatDate(date: string) {
-  return new Date(date).toLocaleDateString('zh-CN')
+  return new Date(date).toLocaleDateString("zh-CN");
 }
 
 // ===== 两步验证 =====
 async function fetchTwoFactorStatus() {
   try {
-    const res = await $fetch<TwoFactorStatusResponse>('/api/auth/2fa/status')
-    twoFactor.value = res
+    const res = await $fetch<TwoFactorStatusResponse>("/api/auth/2fa/status");
+    twoFactor.value = res;
     if (!res.enabled) {
       // 无启用中的密钥，重置已展示的 setup 状态
-      twoFASetup.secret = ''
-      twoFASetup.otpauthUrl = ''
-      twoFASetup.qrDataUrl = ''
+      twoFASetup.secret = "";
+      twoFASetup.otpauthUrl = "";
+      twoFASetup.qrDataUrl = "";
     }
   } catch {
     // 状态获取失败不阻断页面
@@ -139,202 +134,202 @@ async function fetchTwoFactorStatus() {
 // 开始启用：生成密钥，展示 secret + otpauth 串
 async function enable2FA() {
   if (!csrfToken.value) {
-    toast.error({ message: '会话已失效，请刷新页面后重试' })
-    return
+    toast.error({ message: "会话已失效，请刷新页面后重试" });
+    return;
   }
-  twoFABusy.value = true
+  twoFABusy.value = true;
   try {
-    const res = await $fetch<TwoFactorSetupResponse>('/api/auth/2fa/setup', {
-      method: 'POST',
+    const res = await $fetch<TwoFactorSetupResponse>("/api/auth/2fa/setup", {
+      method: "POST",
       body: { csrfToken: csrfToken.value },
-    })
-    twoFASetup.secret = res.secret
-    twoFASetup.otpauthUrl = res.otpauthUrl
-    twoFASetup.qrDataUrl = res.qrDataUrl
-    twoFactor.value = { enabled: false, pendingSetup: true }
-    twoFACode.value = ''
+    });
+    twoFASetup.secret = res.secret;
+    twoFASetup.otpauthUrl = res.otpauthUrl;
+    twoFASetup.qrDataUrl = res.qrDataUrl;
+    twoFactor.value = { enabled: false, pendingSetup: true };
+    twoFACode.value = "";
   } catch (rawError: unknown) {
-    toast.error({ message: '启用失败', error: rawError, description: '请稍后重试' })
+    toast.error({ message: "启用失败", error: rawError, description: "请稍后重试" });
   } finally {
-    twoFABusy.value = false
+    twoFABusy.value = false;
   }
 }
 
 // 确认启用：用当前动态码验证
 async function confirmEnable() {
   if (!/^\d{6}$/.test(twoFACode.value.trim())) {
-    toast.error({ message: '请输入 6 位动态验证码' })
-    return
+    toast.error({ message: "请输入 6 位动态验证码" });
+    return;
   }
-  twoFABusy.value = true
+  twoFABusy.value = true;
   try {
-    await $fetch('/api/auth/2fa/enable', {
-      method: 'POST',
+    await $fetch("/api/auth/2fa/enable", {
+      method: "POST",
       body: { csrfToken: csrfToken.value, code: twoFACode.value.trim() },
-    })
-    toast.success({ message: '两步验证已启用' })
-    twoFACode.value = ''
-    await fetchTwoFactorStatus()
+    });
+    toast.success({ message: "两步验证已启用" });
+    twoFACode.value = "";
+    await fetchTwoFactorStatus();
   } catch (rawError: unknown) {
-    toast.error({ message: '确认失败', error: rawError, description: '请重新输入' })
+    toast.error({ message: "确认失败", error: rawError, description: "请重新输入" });
   } finally {
-    twoFABusy.value = false
+    twoFABusy.value = false;
   }
 }
 
 // 停用：需当前动态码（服务端亦接受账户密码回退）
 async function disable2FA() {
   if (!/^\d{6}$/.test(twoFACode.value.trim())) {
-    toast.error({ message: '请输入 6 位动态验证码' })
-    return
+    toast.error({ message: "请输入 6 位动态验证码" });
+    return;
   }
-  twoFABusy.value = true
+  twoFABusy.value = true;
   try {
-    await $fetch('/api/auth/2fa/disable', {
-      method: 'POST',
+    await $fetch("/api/auth/2fa/disable", {
+      method: "POST",
       body: { csrfToken: csrfToken.value, code: twoFACode.value.trim() },
-    })
-    toast.success({ message: '两步验证已停用' })
-    twoFACode.value = ''
-    await fetchTwoFactorStatus()
+    });
+    toast.success({ message: "两步验证已停用" });
+    twoFACode.value = "";
+    await fetchTwoFactorStatus();
   } catch (rawError: unknown) {
-    toast.error({ message: '停用失败', error: rawError, description: '请重新输入' })
+    toast.error({ message: "停用失败", error: rawError, description: "请重新输入" });
   } finally {
-    twoFABusy.value = false
+    twoFABusy.value = false;
   }
 }
 
 function copyText(text: string) {
   navigator.clipboard?.writeText(text).then(
-    () => toast.success({ message: '已复制' }),
-    () => toast.error({ message: '复制失败' }),
-  )
+    () => toast.success({ message: "已复制" }),
+    () => toast.error({ message: "复制失败" }),
+  );
 }
 
 // ===== 已信任设备管理 =====
 async function fetchTrustedDevices() {
   try {
-    const res = await $fetch<TrustedDevicesResponse>('/api/admin/2fa/devices')
-    trustedDevices.value = res.devices
+    const res = await $fetch<TrustedDevicesResponse>("/api/admin/2fa/devices");
+    trustedDevices.value = res.devices;
     // 剔除已不存在的选中项（如已单台撤回的），保持勾选态与实际列表一致
-    const valid = new Set(res.devices.map(d => d.id))
-    selectedIds.value = selectedIds.value.filter(id => valid.has(id))
+    const valid = new Set(res.devices.map(d => d.id));
+    selectedIds.value = selectedIds.value.filter(id => valid.has(id));
   } catch {
     // 失败不阻断页面
   }
 }
 
 async function revokeDevice(id: number) {
-  if (devicesBusy.value != null) return
-  devicesBusy.value = id
+  if (devicesBusy.value != null) return;
+  devicesBusy.value = id;
   try {
     await $fetch(`/api/admin/2fa/devices/${id}`, {
-      method: 'DELETE',
+      method: "DELETE",
       headers: { [CSRF_HEADER]: csrfToken.value },
-    })
-    toast.success({ message: '已撤回该设备' })
-    await fetchTrustedDevices()
+    });
+    toast.success({ message: "已撤回该设备" });
+    await fetchTrustedDevices();
   } catch (rawError: unknown) {
-    toast.error({ message: '撤回失败', error: rawError, description: '请稍后重试' })
+    toast.error({ message: "撤回失败", error: rawError, description: "请稍后重试" });
   } finally {
-    devicesBusy.value = null
+    devicesBusy.value = null;
   }
 }
 
 function toggleSelectAll() {
   if (isAllSelected.value) {
-    selectedIds.value = []
+    selectedIds.value = [];
   } else {
-    selectedIds.value = trustedDevices.value.map(d => d.id)
+    selectedIds.value = trustedDevices.value.map(d => d.id);
   }
 }
 
 function toggleSelect(id: number) {
-  const index = selectedIds.value.indexOf(id)
+  const index = selectedIds.value.indexOf(id);
   if (index > -1) {
-    selectedIds.value.splice(index, 1)
+    selectedIds.value.splice(index, 1);
   } else {
-    selectedIds.value.push(id)
+    selectedIds.value.push(id);
   }
 }
 
 async function batchRevoke() {
   if (selectedIds.value.length === 0) {
-    toast.error({ message: '请选择要撤回的设备' })
-    return
+    toast.error({ message: "请选择要撤回的设备" });
+    return;
   }
   const confirmed = await confirm({
-    title: '批量撤回设备',
+    title: "批量撤回设备",
     description: `确定要撤回选中的 ${selectedIds.value.length} 台设备吗？撤回后这些设备需重新输入动态码验证。`,
-    variant: 'destructive',
-    confirmText: '确认撤回',
-    icon: 'lucide:trash-2',
-  })
-  if (!confirmed) return
+    variant: "destructive",
+    confirmText: "确认撤回",
+    icon: "lucide:trash-2",
+  });
+  if (!confirmed) return;
   if (!csrfToken.value) {
-    toast.error({ message: '会话已失效，请刷新页面后重试' })
-    return
+    toast.error({ message: "会话已失效，请刷新页面后重试" });
+    return;
   }
-  batchRevoking.value = true
+  batchRevoking.value = true;
   try {
-    const res = await $fetch('/api/admin/2fa/devices/batch-delete', {
-      method: 'POST',
+    const res = await $fetch("/api/admin/2fa/devices/batch-delete", {
+      method: "POST",
       body: { ids: selectedIds.value, csrfToken: csrfToken.value },
-    })
-    toast.success({ message: `已撤回 ${res.count} 台设备` })
-    selectedIds.value = []
-    await fetchTrustedDevices()
+    });
+    toast.success({ message: `已撤回 ${res.count} 台设备` });
+    selectedIds.value = [];
+    await fetchTrustedDevices();
   } catch (rawError: unknown) {
-    toast.error({ message: '批量撤回失败', error: rawError, description: '请稍后重试' })
+    toast.error({ message: "批量撤回失败", error: rawError, description: "请稍后重试" });
   } finally {
-    batchRevoking.value = false
+    batchRevoking.value = false;
   }
 }
 
 function startRename(d: TrustedDevice) {
-  editingName.value = d.name || ''
-  renamingId.value = d.id
+  editingName.value = d.name || "";
+  renamingId.value = d.id;
 }
 
 function cancelRename() {
-  renamingId.value = null
-  editingName.value = ''
+  renamingId.value = null;
+  editingName.value = "";
 }
 
 async function saveRename() {
-  if (renamingId.value == null) return
-  if (devicesBusy.value != null) return
-  const id = renamingId.value
-  const newName = editingName.value.trim() || null
-  devicesBusy.value = id
+  if (renamingId.value == null) return;
+  if (devicesBusy.value != null) return;
+  const id = renamingId.value;
+  const newName = editingName.value.trim() || null;
+  devicesBusy.value = id;
   try {
     await $fetch(`/api/admin/2fa/devices/${id}`, {
-      method: 'PUT',
+      method: "PUT",
       body: { csrfToken: csrfToken.value, name: editingName.value.trim() },
-    })
-    toast.success({ message: '设备名称已更新' })
-    renamingId.value = null
-    editingName.value = ''
+    });
+    toast.success({ message: "设备名称已更新" });
+    renamingId.value = null;
+    editingName.value = "";
     // 本地先回填新名，避免 refetch 回来前旧名闪现
-    const target = trustedDevices.value.find(d => d.id === id)
-    if (target) target.name = newName
-    await fetchTrustedDevices()
+    const target = trustedDevices.value.find(d => d.id === id);
+    if (target) target.name = newName;
+    await fetchTrustedDevices();
   } catch (rawError: unknown) {
-    toast.error({ message: '重命名失败', error: rawError, description: '请稍后重试' })
+    toast.error({ message: "重命名失败", error: rawError, description: "请稍后重试" });
   } finally {
-    devicesBusy.value = null
+    devicesBusy.value = null;
   }
 }
 
 function fmtDeviceTime(iso: string) {
-  return new Date(iso).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
+  return new Date(iso).toLocaleString("zh-CN", { dateStyle: "medium", timeStyle: "short" });
 }
 
 onMounted(() => {
-  fetchUser()
-  fetchTwoFactorStatus()
-  fetchTrustedDevices()
-})
+  fetchUser();
+  fetchTwoFactorStatus();
+  fetchTrustedDevices();
+});
 </script>
 
 <template>
@@ -352,7 +347,7 @@ onMounted(() => {
             <Avatar class="size-20">
               <AvatarImage v-if="user.avatar" :src="user.avatar" />
               <AvatarFallback class="text-lg">
-                {{ user.name?.charAt(0)?.toUpperCase() || '?' }}
+                {{ user.name?.charAt(0)?.toUpperCase() || "?" }}
               </AvatarFallback>
             </Avatar>
             <div>
@@ -369,45 +364,26 @@ onMounted(() => {
             <!-- 用户名 -->
             <div class="space-y-2">
               <Label for="userName">用户名 <span class="text-destructive">*</span></Label>
-              <Input
-                id="userName"
-                v-model="formData.name"
-                placeholder="用户名"
-                required
-              />
+              <Input id="userName" v-model="formData.name" placeholder="用户名" required />
             </div>
 
             <!-- 昵称 -->
             <div class="space-y-2">
               <Label for="userNickname">昵称</Label>
-              <Input
-                id="userNickname"
-                v-model="formData.nickname"
-                placeholder="显示名称"
-              />
+              <Input id="userNickname" v-model="formData.nickname" placeholder="显示名称" />
               <p class="text-xs text-muted-foreground">留空则使用用户名</p>
             </div>
 
             <!-- 邮箱 -->
             <div class="space-y-2">
               <Label for="userMail">邮箱 <span class="text-destructive">*</span></Label>
-              <Input
-                id="userMail"
-                v-model="formData.mail"
-                type="email"
-                placeholder="邮箱地址"
-                required
-              />
+              <Input id="userMail" v-model="formData.mail" type="email" placeholder="邮箱地址" required />
             </div>
 
             <!-- 头像URL -->
             <div class="space-y-2">
               <Label for="userAvatar">头像 URL</Label>
-              <Input
-                id="userAvatar"
-                v-model="formData.avatar"
-                placeholder="头像图片地址"
-              />
+              <Input id="userAvatar" v-model="formData.avatar" placeholder="头像图片地址" />
               <p class="text-xs text-muted-foreground">留空则使用默认头像</p>
             </div>
           </div>
@@ -415,12 +391,7 @@ onMounted(() => {
           <!-- 密码 -->
           <div class="space-y-2">
             <Label for="userPassword">新密码</Label>
-            <Input
-              id="userPassword"
-              v-model="formData.password"
-              type="password"
-              placeholder="留空则不修改密码"
-            />
+            <Input id="userPassword" v-model="formData.password" type="password" placeholder="留空则不修改密码" />
             <p class="text-xs text-muted-foreground">如需修改密码请输入新密码，否则留空</p>
           </div>
 
@@ -429,12 +400,8 @@ onMounted(() => {
           <!-- 操作按钮 -->
           <div class="flex justify-end gap-3">
             <Button type="submit" :disabled="saving">
-              <Icon
-                v-if="saving"
-                name="lucide:loader-2"
-                class="mr-2 size-4 animate-spin"
-              />
-              {{ saving ? '保存中...' : '保存' }}
+              <Icon v-if="saving" name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
+              {{ saving ? "保存中..." : "保存" }}
             </Button>
           </div>
         </div>
@@ -442,13 +409,7 @@ onMounted(() => {
     </Card>
 
     <!-- 加载状态：预览账户资料、表单和安全设置的页面结构，避免只显示居中的 loading 图标。 -->
-    <div
-      v-else-if="loading"
-      data-testid="account-settings-skeleton"
-      aria-busy="true"
-      aria-label="正在加载账户设置"
-      class="space-y-6"
-    >
+    <div v-else-if="loading" data-testid="account-settings-skeleton" aria-busy="true" aria-label="正在加载账户设置" class="space-y-6">
       <Card class="p-6 sm:p-8">
         <div class="flex items-center gap-6">
           <div class="size-20 shrink-0 rounded-full bg-muted animate-pulse" />
@@ -546,7 +507,10 @@ onMounted(() => {
         <!-- 已启用 -->
         <div v-if="twoFactor.enabled" class="space-y-4">
           <div class="flex items-center gap-2 text-sm">
-            <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">已启用</span>
+            <span
+              class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+              >已启用</span
+            >
             <span class="text-muted-foreground">登录时除密码外还需认证器动态码</span>
           </div>
           <div class="flex items-end gap-2 max-w-sm">
@@ -576,7 +540,7 @@ onMounted(() => {
                   :src="twoFASetup.qrDataUrl"
                   alt="两步验证二维码"
                   class="size-44 rounded-md border bg-white p-1"
-                >
+                />
               </div>
               <div class="space-y-1.5 rounded-md border bg-muted/40 p-3">
                 <p class="text-xs text-muted-foreground">密钥（手动输入）</p>
@@ -617,12 +581,7 @@ onMounted(() => {
             <Checkbox :model-value="isAllSelected" :indeterminate="isIndeterminate" @update:model-value="toggleSelectAll" />
             全选
           </label>
-          <Button
-            v-if="selectedIds.length > 0"
-            size="sm"
-            variant="destructive"
-            :disabled="batchRevoking"
-            @click="batchRevoke">
+          <Button v-if="selectedIds.length > 0" size="sm" variant="destructive" :disabled="batchRevoking" @click="batchRevoke">
             <Icon name="lucide:trash-2" class="mr-1.5 size-4" />
             {{ batchRevoking ? "撤回中..." : `批量撤回 (${selectedIds.length})` }}
           </Button>
@@ -633,45 +592,39 @@ onMounted(() => {
             <div class="flex min-w-0 flex-1 items-start gap-3">
               <Checkbox :model-value="selectedIds.includes(d.id)" class="mt-1" @update:model-value="toggleSelect(d.id)" />
               <div class="min-w-0 flex-1 space-y-0.5">
-              <template v-if="renamingId === d.id">
-                <div class="flex items-center gap-2">
-                  <Input
-                    v-model="editingName"
-                    maxlength="100"
-                    placeholder="设备名称"
-                    class="h-8 flex-1"
-                    @keyup.enter="saveRename"
-                  />
-                  <Button size="sm" :disabled="devicesBusy != null" @click="saveRename">
-                    {{ devicesBusy === d.id ? '保存中...' : '保存' }}
-                  </Button>
-                  <Button size="sm" variant="ghost" :disabled="devicesBusy != null" @click="cancelRename">
-                    取消
-                  </Button>
-                </div>
-              </template>
-              <template v-else>
-                <div class="flex items-center gap-1.5">
-                  <p class="truncate text-sm font-medium" :title="d.name || ''">{{ d.name || '未知设备' }}</p>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    class="h-6 px-2 text-muted-foreground"
-                    :disabled="devicesBusy != null"
-                    title="重命名"
-                    @click="startRename(d)"
-                  >
-                    <Icon name="lucide:pencil" class="size-3.5" />
-                  </Button>
-                </div>
-              </template>
-              <p class="text-xs text-muted-foreground">
-                IP {{ d.ip || '-' }}<template v-if="d.location"> · {{ d.location }}</template><template v-if="d.isp"> · {{ d.isp }}</template> · 最近登录 {{ fmtDeviceTime(d.lastUsedAt) }} · 到期 {{ fmtDeviceTime(d.expiresAt) }}
-              </p>
+                <template v-if="renamingId === d.id">
+                  <div class="flex items-center gap-2">
+                    <Input v-model="editingName" maxlength="100" placeholder="设备名称" class="h-8 flex-1" @keyup.enter="saveRename" />
+                    <Button size="sm" :disabled="devicesBusy != null" @click="saveRename">
+                      {{ devicesBusy === d.id ? "保存中..." : "保存" }}
+                    </Button>
+                    <Button size="sm" variant="ghost" :disabled="devicesBusy != null" @click="cancelRename"> 取消 </Button>
+                  </div>
+                </template>
+                <template v-else>
+                  <div class="flex items-center gap-1.5">
+                    <p class="truncate text-sm font-medium" :title="d.name || ''">{{ d.name || "未知设备" }}</p>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      class="h-6 px-2 text-muted-foreground"
+                      :disabled="devicesBusy != null"
+                      title="重命名"
+                      @click="startRename(d)"
+                    >
+                      <Icon name="lucide:pencil" class="size-3.5" />
+                    </Button>
+                  </div>
+                </template>
+                <p class="text-xs text-muted-foreground">
+                  IP {{ d.ip || "-" }}<template v-if="d.location"> · {{ d.location }}</template
+                  ><template v-if="d.isp"> · {{ d.isp }}</template> · 最近登录 {{ fmtDeviceTime(d.lastUsedAt) }} · 到期
+                  {{ fmtDeviceTime(d.expiresAt) }}
+                </p>
               </div>
             </div>
             <Button size="sm" variant="destructive" :disabled="devicesBusy != null" @click="revokeDevice(d.id)">
-              {{ devicesBusy === d.id ? '撤回中...' : '撤回' }}
+              {{ devicesBusy === d.id ? "撤回中..." : "撤回" }}
             </Button>
           </li>
         </ul>

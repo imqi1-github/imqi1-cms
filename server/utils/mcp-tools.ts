@@ -21,7 +21,6 @@ import { McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-
 import { prisma } from "./prisma";
 import { markdownToPlainText } from "./markdownToPlainText";
 import { normalizeAttachmentMetadata } from "./attachmentMetadata";
@@ -43,7 +42,8 @@ function opsEnabled(): boolean {
   return Boolean(process.env.MCP_OPS_TOKEN?.trim());
 }
 
-const BASE_INSTRUCTIONS = "只读检索 imqi1.com 个人博客的公开内容：搜索/阅读文章、归档目录、旅行足迹、热门文章、分类/标签/最新文章、评论与友链。";
+const BASE_INSTRUCTIONS =
+  "只读检索 imqi1.com 个人博客的公开内容：搜索/阅读文章、归档目录、旅行足迹、热门文章、分类/标签/最新文章、评论与友链。";
 
 /** 站点根地址（informations.siteUrl 优先，复用 feed 的 getSiteBaseUrl）；失败降级空串不阻塞工具 */
 async function siteUrlOrEmpty(): Promise<string> {
@@ -86,7 +86,8 @@ export function createImqi1McpServer(): McpServer {
   server.registerTool(
     "search_content",
     {
-      description: "搜索已发布的文章（标题/摘要/正文全文匹配）。支持按分类/标签/时间窗过滤；返回标题、摘要、链接、发布时间与评论/点赞数；不含正文。",
+      description:
+        "搜索已发布的文章（标题/摘要/正文全文匹配）。支持按分类/标签/时间窗过滤；返回标题、摘要、链接、发布时间与评论/点赞数；不含正文。",
       inputSchema: z.object({
         q: z.string().min(1).describe("搜索关键词（中英文均可）"),
         limit: z.number().int().min(1).max(20).default(10).describe("返回条数上限，1~20"),
@@ -158,11 +159,7 @@ export function createImqi1McpServer(): McpServer {
         content: [
           {
             type: "text",
-            text: JSON.stringify(
-              { site_url: await siteUrlOrEmpty(), q, offset, has_more: hasMore, count: items.length, items },
-              null,
-              2,
-            ),
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), q, offset, has_more: hasMore, count: items.length, items }, null, 2),
           },
         ],
       };
@@ -173,7 +170,8 @@ export function createImqi1McpServer(): McpServer {
   server.registerTool(
     "get_content",
     {
-      description: "取一篇文章或独立页面的完整正文。cid 与 slug 二选一；独立页面（type=page）只能 slug 直查。默认返回纯文本（Markdown 源码转换），raw=true 返回原始 Markdown；长文用 offset/maxChars 分页续读。",
+      description:
+        "取一篇文章或独立页面的完整正文。cid 与 slug 二选一；独立页面（type=page）只能 slug 直查。默认返回纯文本（Markdown 源码转换），raw=true 返回原始 Markdown；长文用 offset/maxChars 分页续读。",
       inputSchema: z.object({
         cid: z.number().int().positive().optional().describe("文章 cid（与 slug 二选一）"),
         slug: z.string().min(1).optional().describe("slug 直查（与 cid 二选一；独立页面须配 type=page）"),
@@ -187,7 +185,10 @@ export function createImqi1McpServer(): McpServer {
     // 解构默认兜底直调（测试绕过 zod）；线上流量由 inputSchema 补默认
     async ({ cid, slug, type = "post", raw = false, offset = 0, maxChars = 8192 }) => {
       if (cid != null && slug != null) {
-        return { content: [{ type: "text", text: JSON.stringify({ error: "cid_slug_exclusive", note: "cid 与 slug 二选一" }) }], isError: true };
+        return {
+          content: [{ type: "text", text: JSON.stringify({ error: "cid_slug_exclusive", note: "cid 与 slug 二选一" }) }],
+          isError: true,
+        };
       }
       if (cid == null && !slug) {
         return { content: [{ type: "text", text: JSON.stringify({ error: "cid_or_slug_required" }) }], isError: true };
@@ -213,7 +214,12 @@ export function createImqi1McpServer(): McpServer {
 
       if (!row) {
         return {
-          content: [{ type: "text", text: JSON.stringify({ error: "article_not_found", ...(cid != null ? { cid } : { slug }) }) }],
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({ error: "article_not_found", ...(cid != null ? { cid } : { slug }) }),
+            },
+          ],
           isError: true,
         };
       }
@@ -226,9 +232,12 @@ export function createImqi1McpServer(): McpServer {
       const categories = row.contentrelations.filter(r => r.metas?.type === "category").map(r => r.metas!.slug);
       const tags = row.contentrelations.filter(r => r.metas?.type === "tag").map(r => r.metas!.slug);
       // 页面无分类维度；messages 页面前台走独立路由（与 list_pages 同口径）
-      const url = typeNum === 1
-        ? (row.slug === "messages" ? "/messages" : `/page/${row.slug ?? row.cid}`)
-        : `/content/${categories[0] ?? "uncategorized"}/${row.slug ?? row.cid}`;
+      const url =
+        typeNum === 1
+          ? row.slug === "messages"
+            ? "/messages"
+            : `/page/${row.slug ?? row.cid}`
+          : `/content/${categories[0] ?? "uncategorized"}/${row.slug ?? row.cid}`;
 
       return {
         content: [
@@ -255,9 +264,8 @@ export function createImqi1McpServer(): McpServer {
                 has_more: hasMore,
                 ...(hasMore ? { next_offset: offset + slice.length } : {}),
                 ...(slice.length === 0 && offset > 0 ? { note: "offset 超出正文长度，正文为空" } : {}),
-                [raw ? "markdown" : "plain_text"]: hasMore && slice.length > 0
-                  ? `${slice}\n\n[已截断，用 offset=${offset + slice.length} 续读]`
-                  : slice,
+                [raw ? "markdown" : "plain_text"]:
+                  hasMore && slice.length > 0 ? `${slice}\n\n[已截断，用 offset=${offset + slice.length} 续读]` : slice,
               },
               null,
               2,
@@ -317,7 +325,12 @@ export function createImqi1McpServer(): McpServer {
       }));
 
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -369,7 +382,12 @@ export function createImqi1McpServer(): McpServer {
         comment_num: r.comment_num,
       }));
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), sort, count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), sort, count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -415,7 +433,12 @@ export function createImqi1McpServer(): McpServer {
         latest_article_at: row.contentrelations[0]?.content?.create_time?.toISOString() ?? null,
       }));
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -457,7 +480,12 @@ export function createImqi1McpServer(): McpServer {
         }))
         .sort((a, b) => (sort === "count" ? b.content_count - a.content_count : a.name.localeCompare(b.name)));
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -487,7 +515,12 @@ export function createImqi1McpServer(): McpServer {
         updated_at: row.update_time.toISOString(),
       }));
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -498,8 +531,7 @@ export function createImqi1McpServer(): McpServer {
     {
       description: "随机返回一篇已发布文章。可按分类 slug 限定范围。",
       inputSchema: z.object({
-        categorySlug: z.string().min(1).optional()
-          .describe("限定到某分类下的随机文章（slug 来自 list_categories）"),
+        categorySlug: z.string().min(1).optional().describe("限定到某分类下的随机文章（slug 来自 list_categories）"),
       }),
       annotations: { readOnlyHint: true },
     },
@@ -518,7 +550,10 @@ export function createImqi1McpServer(): McpServer {
         },
       } as const;
       const toItem = (row: {
-        cid: number; title: string; desc: string | null; slug: string | null;
+        cid: number;
+        title: string;
+        desc: string | null;
+        slug: string | null;
         contentrelations: Array<{ metas: { slug: string | null } }>;
       }) => ({
         cid: row.cid,
@@ -536,10 +571,15 @@ export function createImqi1McpServer(): McpServer {
           select: listSelect,
         });
         if (rows.length === 0) {
-          return { content: [{ type: "text", text: JSON.stringify({ error: "no_article_in_category", categorySlug }) }], isError: true };
+          return {
+            content: [{ type: "text", text: JSON.stringify({ error: "no_article_in_category", categorySlug }) }],
+            isError: true,
+          };
         }
         const picked = rows[Math.floor(Math.random() * rows.length)]!;
-        return { content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), ...toItem(picked) }, null, 2) }] };
+        return {
+          content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), ...toItem(picked) }, null, 2) }],
+        };
       }
       const total = await prisma.contents.count({ where });
       if (total === 0) {
@@ -552,7 +592,9 @@ export function createImqi1McpServer(): McpServer {
         take: 1,
         select: listSelect,
       });
-      return { content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), ...toItem(row!) }, null, 2) }] };
+      return {
+        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), ...toItem(row!) }, null, 2) }],
+      };
     },
   );
 
@@ -594,12 +636,13 @@ export function createImqi1McpServer(): McpServer {
       });
       // 父评论作者名（parent_id 是裸外键无关系导航，二次查询补齐回复上下文）
       const parentIds = [...new Set(rows.map(r => r.parent_id).filter((v): v is number => v != null))];
-      const parents = parentIds.length > 0
-        ? await prisma.comments.findMany({
-            where: { coid: { in: parentIds } },
-            select: { coid: true, name: true },
-          })
-        : [];
+      const parents =
+        parentIds.length > 0
+          ? await prisma.comments.findMany({
+              where: { coid: { in: parentIds } },
+              select: { coid: true, name: true },
+            })
+          : [];
       const parentName = new Map(parents.map(p => [p.coid, p.name]));
       const items = rows
         .filter(r => r.content_ref?.slug && r.content_ref.contentrelations.length > 0)
@@ -619,7 +662,12 @@ export function createImqi1McpServer(): McpServer {
           };
         });
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -687,7 +735,10 @@ export function createImqi1McpServer(): McpServer {
         }),
       ]);
       if (!content) {
-        return { content: [{ type: "text", text: JSON.stringify({ error: "article_not_found", cid }) }], isError: true };
+        return {
+          content: [{ type: "text", text: JSON.stringify({ error: "article_not_found", cid }) }],
+          isError: true,
+        };
       }
       const items = [
         ...parseCovers(content.covers).map(c => ({
@@ -711,7 +762,12 @@ export function createImqi1McpServer(): McpServer {
         }),
       ].slice(0, limit);
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), cid, count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), cid, count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -833,7 +889,12 @@ export function createImqi1McpServer(): McpServer {
         }),
       }));
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -860,7 +921,10 @@ export function createImqi1McpServer(): McpServer {
         },
       });
       if (!me) {
-        return { content: [{ type: "text", text: JSON.stringify({ error: "article_not_found", cid }) }], isError: true };
+        return {
+          content: [{ type: "text", text: JSON.stringify({ error: "article_not_found", cid }) }],
+          isError: true,
+        };
       }
       const tagMids = me.contentrelations.map(r => r.mid);
       if (tagMids.length === 0) {
@@ -873,7 +937,9 @@ export function createImqi1McpServer(): McpServer {
         }),
         prisma.contents.findMany({
           where: {
-            status: 1, type: 0, cid: { not: cid },
+            status: 1,
+            type: 0,
+            cid: { not: cid },
             contentrelations: { some: { mid: { in: tagMids }, metas: { type: "tag" } } },
           },
           select: {
@@ -902,9 +968,7 @@ export function createImqi1McpServer(): McpServer {
         .slice(0, limit)
         .map(c => {
           const categorySlug = c.contentrelations.find(r => r.metas?.type === "category")?.metas?.slug;
-          const sharedMids = [...new Set(
-            c.contentrelations.filter(r => r.metas?.type === "tag" && tagMidSet.has(r.mid)).map(r => r.mid),
-          )];
+          const sharedMids = [...new Set(c.contentrelations.filter(r => r.metas?.type === "tag" && tagMidSet.has(r.mid)).map(r => r.mid))];
           return {
             cid: c.cid,
             title: c.title,
@@ -915,7 +979,12 @@ export function createImqi1McpServer(): McpServer {
           };
         });
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), cid, count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), cid, count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -935,9 +1004,7 @@ export function createImqi1McpServer(): McpServer {
         where: {
           status: 1,
           type: 0,
-          ...(year
-            ? { create_time: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } }
-            : {}),
+          ...(year ? { create_time: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } } : {}),
         },
         select: {
           cid: true,
@@ -967,10 +1034,12 @@ export function createImqi1McpServer(): McpServer {
         });
       }
       return {
-        content: [{
-          type: "text",
-          text: JSON.stringify({ site_url: await siteUrlOrEmpty(), total: rows.length, groups: [...groups.values()] }, null, 2),
-        }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), total: rows.length, groups: [...groups.values()] }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -989,7 +1058,8 @@ export function createImqi1McpServer(): McpServer {
     async ({ slug, limit }) => {
       const rows = await prisma.contents.findMany({
         where: {
-          status: 1, type: 0,
+          status: 1,
+          type: 0,
           contentrelations: { some: { metas: { slug, type: "category" } } },
         },
         select: {
@@ -1019,7 +1089,12 @@ export function createImqi1McpServer(): McpServer {
         like_num: r._count?.likes ?? 0,
       }));
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), slug, count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), slug, count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -1038,7 +1113,8 @@ export function createImqi1McpServer(): McpServer {
     async ({ slug, limit }) => {
       const rows = await prisma.contents.findMany({
         where: {
-          status: 1, type: 0,
+          status: 1,
+          type: 0,
           contentrelations: { some: { metas: { slug, type: "tag" } } },
         },
         select: {
@@ -1068,7 +1144,12 @@ export function createImqi1McpServer(): McpServer {
         like_num: r._count?.likes ?? 0,
       }));
       return {
-        content: [{ type: "text", text: JSON.stringify({ site_url: await siteUrlOrEmpty(), slug, count: items.length, items }, null, 2) }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ site_url: await siteUrlOrEmpty(), slug, count: items.length, items }, null, 2),
+          },
+        ],
       };
     },
   );
@@ -1082,50 +1163,59 @@ export function createImqi1McpServer(): McpServer {
       annotations: { readOnlyHint: true },
     },
     async () => {
-      const [rows, articleCount, commentCount, categoryCount, tagCount, pageCount, linkCount, latest, earliest] =
-        await Promise.all([
-          prisma.informations.findMany({
-            where: { key: { in: ["siteName", "siteUrl", "siteDesc", "siteIcp"] } },
-            select: { key: true, value: true },
-          }),
-          prisma.contents.count({ where: { status: 1, type: 0 } }).catch(() => 0),
-          prisma.comments.count({ where: { status: 1 } }).catch(() => 0),
-          prisma.metas.count({ where: { type: "category" } }).catch(() => 0),
-          prisma.metas.count({ where: { type: "tag" } }).catch(() => 0),
-          prisma.contents.count({ where: { status: 1, type: 1 } }).catch(() => 0),
-          prisma.links.count({ where: { enabled: true } }).catch(() => 0),
-          prisma.contents.findFirst({
+      const [rows, articleCount, commentCount, categoryCount, tagCount, pageCount, linkCount, latest, earliest] = await Promise.all([
+        prisma.informations.findMany({
+          where: { key: { in: ["siteName", "siteUrl", "siteDesc", "siteIcp"] } },
+          select: { key: true, value: true },
+        }),
+        prisma.contents.count({ where: { status: 1, type: 0 } }).catch(() => 0),
+        prisma.comments.count({ where: { status: 1 } }).catch(() => 0),
+        prisma.metas.count({ where: { type: "category" } }).catch(() => 0),
+        prisma.metas.count({ where: { type: "tag" } }).catch(() => 0),
+        prisma.contents.count({ where: { status: 1, type: 1 } }).catch(() => 0),
+        prisma.links.count({ where: { enabled: true } }).catch(() => 0),
+        prisma.contents
+          .findFirst({
             where: { status: 1, type: 0 },
             select: { create_time: true },
             orderBy: { create_time: "desc" },
-          }).catch(() => null),
-          prisma.contents.findFirst({
+          })
+          .catch(() => null),
+        prisma.contents
+          .findFirst({
             where: { status: 1, type: 0 },
             select: { create_time: true },
             orderBy: { create_time: "asc" },
-          }).catch(() => null),
-        ]);
+          })
+          .catch(() => null),
+      ]);
       const map = Object.fromEntries(rows.map(r => [r.key, r.value]));
       return {
-        content: [{
-          type: "text",
-          text: JSON.stringify({
-            name: map.siteName ?? "",
-            url: map.siteUrl ?? "",
-            description: map.siteDesc ?? "",
-            beian: map.siteIcp ?? "",
-            stats: {
-              articles: articleCount,
-              comments: commentCount,
-              categories: categoryCount,
-              tags: tagCount,
-              pages: pageCount,
-              friend_links: linkCount,
-              latest_publish_at: latest?.create_time.toISOString() ?? null,
-              first_publish_at: earliest?.create_time.toISOString() ?? null,
-            },
-          }, null, 2),
-        }],
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              {
+                name: map.siteName ?? "",
+                url: map.siteUrl ?? "",
+                description: map.siteDesc ?? "",
+                beian: map.siteIcp ?? "",
+                stats: {
+                  articles: articleCount,
+                  comments: commentCount,
+                  categories: categoryCount,
+                  tags: tagCount,
+                  pages: pageCount,
+                  friend_links: linkCount,
+                  latest_publish_at: latest?.create_time.toISOString() ?? null,
+                  first_publish_at: earliest?.create_time.toISOString() ?? null,
+                },
+              },
+              null,
+              2,
+            ),
+          },
+        ],
       };
     },
   );
@@ -1182,7 +1272,8 @@ function registerOpsTools(server: McpServer): void {
   server.registerTool(
     "get_system_status",
     {
-      description: "【运维】系统健康快照：运行时长/内存、构建哈希、是否容器、数据库连通性与延迟、Redis 连通性与延迟。排查站点异常时先调这个。",
+      description:
+        "【运维】系统健康快照：运行时长/内存、构建哈希、是否容器、数据库连通性与延迟、Redis 连通性与延迟。排查站点异常时先调这个。",
       inputSchema: z.object({ token: opsTokenSchema }),
       annotations: { readOnlyHint: true },
     },
@@ -1197,7 +1288,10 @@ function registerOpsTools(server: McpServer): void {
           database = {
             ok: true,
             latencyMs: Date.now() - dbStart,
-            version: String(rows[0]?.version ?? "").split(" ").slice(0, 2).join(" "),
+            version: String(rows[0]?.version ?? "")
+              .split(" ")
+              .slice(0, 2)
+              .join(" "),
           };
         } catch (error) {
           database = {
@@ -1221,7 +1315,13 @@ function registerOpsTools(server: McpServer): void {
             } catch {
               // INFO server 失败不阻塞状态输出
             }
-            redisStatus = { configured: true, ok: true, status: redis.status, latencyMs: Date.now() - pingStart, version: redisVersion };
+            redisStatus = {
+              configured: true,
+              ok: true,
+              status: redis.status,
+              latencyMs: Date.now() - pingStart,
+              version: redisVersion,
+            };
           } catch (error) {
             redisStatus = {
               configured: true,
@@ -1262,7 +1362,11 @@ function registerOpsTools(server: McpServer): void {
         lines: z.number().int().min(1).max(OPS_LOG_MAX_LINES).default(50).describe("返回末尾行数"),
         level: z.enum(["all", "info", "warn", "error"]).default("all").describe("按级别过滤"),
         keyword: z.string().max(100).optional().describe("按关键词子串过滤行（如 cid、IP、错误码）"),
-        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("日期 YYYY-MM-DD（默认今天，服务器时区）"),
+        date: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe("日期 YYYY-MM-DD（默认今天，服务器时区）"),
       }),
       annotations: { readOnlyHint: true },
     },
@@ -1282,7 +1386,15 @@ function registerOpsTools(server: McpServer): void {
           shards = [];
         }
         if (shards.length === 0) {
-          return opsText({ category, date: day, level, totalLines: 0, returnedLines: 0, lines: [], note: "该类别当日无日志文件" });
+          return opsText({
+            category,
+            date: day,
+            level,
+            totalLines: 0,
+            returnedLines: 0,
+            lines: [],
+            note: "该类别当日无日志文件",
+          });
         }
         const all: string[] = [];
         for (const name of shards) {
@@ -1300,8 +1412,14 @@ function registerOpsTools(server: McpServer): void {
           picked.shift();
         }
         return opsText({
-          category, date: day, level, ...(keyword ? { keyword } : {}),
-          shards, totalLines: matched.length, returnedLines: picked.length, lines: picked,
+          category,
+          date: day,
+          level,
+          ...(keyword ? { keyword } : {}),
+          shards,
+          totalLines: matched.length,
+          returnedLines: picked.length,
+          lines: picked,
         });
       });
     },
@@ -1311,7 +1429,8 @@ function registerOpsTools(server: McpServer): void {
   server.registerTool(
     "get_content_stats",
     {
-      description: "【运维】内容数据概览：文章/评论按状态分布、已发布页面/友链/附件/订阅数、最近发布一篇、定时发布队列。排查「内容为什么没显示/没发出去」。",
+      description:
+        "【运维】内容数据概览：文章/评论按状态分布、已发布页面/友链/附件/订阅数、最近发布一篇、定时发布队列。排查「内容为什么没显示/没发出去」。",
       inputSchema: z.object({ token: opsTokenSchema }),
       annotations: { readOnlyHint: true },
     },
@@ -1319,20 +1438,31 @@ function registerOpsTools(server: McpServer): void {
       return opsGuard(async () => {
         if (!verifyOpsToken(token)) return opsError("invalid_ops_token");
 
-        const [articleGroups, commentGroups, pagesPublished, enabledLinks, pendingLinkMods, attachmentCount, subscribeCount, likesTotal, likesThisMonth, commentsLast24h, scheduledTotal] =
-          await Promise.all([
-            prisma.contents.groupBy({ by: ["status"], where: { type: 0 }, _count: { _all: true } }),
-            prisma.comments.groupBy({ by: ["status"], _count: { _all: true } }),
-            prisma.contents.count({ where: { type: 1, status: 1 } }),
-            prisma.links.count({ where: { enabled: true } }),
-            prisma.links.count({ where: { isModification: true, modificationStatus: "pending" } }),
-            prisma.attachments.count(),
-            prisma.subscribes.count(),
-            prisma.likes.count(),
-            prisma.likes.count({ where: { create_time: { gte: new Date(Date.now() - 30 * 86400_000) } } }),
-            prisma.comments.count({ where: { create_time: { gte: new Date(Date.now() - 86400_000) } } }),
-            prisma.contents.count({ where: { type: 0, status: 0, scheduled_at: { not: null } } }),
-          ]);
+        const [
+          articleGroups,
+          commentGroups,
+          pagesPublished,
+          enabledLinks,
+          pendingLinkMods,
+          attachmentCount,
+          subscribeCount,
+          likesTotal,
+          likesThisMonth,
+          commentsLast24h,
+          scheduledTotal,
+        ] = await Promise.all([
+          prisma.contents.groupBy({ by: ["status"], where: { type: 0 }, _count: { _all: true } }),
+          prisma.comments.groupBy({ by: ["status"], _count: { _all: true } }),
+          prisma.contents.count({ where: { type: 1, status: 1 } }),
+          prisma.links.count({ where: { enabled: true } }),
+          prisma.links.count({ where: { isModification: true, modificationStatus: "pending" } }),
+          prisma.attachments.count(),
+          prisma.subscribes.count(),
+          prisma.likes.count(),
+          prisma.likes.count({ where: { create_time: { gte: new Date(Date.now() - 30 * 86400_000) } } }),
+          prisma.comments.count({ where: { create_time: { gte: new Date(Date.now() - 86400_000) } } }),
+          prisma.contents.count({ where: { type: 0, status: 0, scheduled_at: { not: null } } }),
+        ]);
         const [latest, scheduled] = await Promise.all([
           prisma.contents.findFirst({
             where: { type: 0, status: 1 },
@@ -1361,9 +1491,7 @@ function registerOpsTools(server: McpServer): void {
           likes: { total: likesTotal ?? 0, last30days: likesThisMonth ?? 0 },
           commentsLast24h: commentsLast24h ?? 0,
           scheduledTotal: scheduledTotal ?? 0,
-          latestPublished: latest
-            ? { cid: latest.cid, title: latest.title, publishedAt: latest.create_time.toISOString() }
-            : null,
+          latestPublished: latest ? { cid: latest.cid, title: latest.title, publishedAt: latest.create_time.toISOString() } : null,
           scheduledPublishQueue: (scheduled ?? []).map(s => ({
             cid: s.cid,
             title: s.title,
@@ -1379,7 +1507,8 @@ function registerOpsTools(server: McpServer): void {
   server.registerTool(
     "get_cache_info",
     {
-      description: "【运维】缓存诊断：CDN 边缘缓存启用状态 + Redis 连通性与延迟、键总数、内存占用、按前缀统计键量（源站页面缓存/搜索/自定义/错误通知去重/MCP 限流）。排查「改了内容前台不刷新」。",
+      description:
+        "【运维】缓存诊断：CDN 边缘缓存启用状态 + Redis 连通性与延迟、键总数、内存占用、按前缀统计键量（源站页面缓存/搜索/自定义/错误通知去重/MCP 限流）。排查「改了内容前台不刷新」。",
       inputSchema: z.object({ token: opsTokenSchema }),
       annotations: { readOnlyHint: true },
     },
@@ -1414,9 +1543,8 @@ function registerOpsTools(server: McpServer): void {
         // 键空间命中率：排查「缓存有没有在干活」
         const hits = Number(/keyspace_hits:(\d+)/.exec(statsInfo)?.[1]);
         const misses = Number(/keyspace_misses:(\d+)/.exec(statsInfo)?.[1]);
-        const hitRate = Number.isFinite(hits) && Number.isFinite(misses) && hits + misses > 0
-          ? Math.round((hits / (hits + misses)) * 1000) / 10
-          : null;
+        const hitRate =
+          Number.isFinite(hits) && Number.isFinite(misses) && hits + misses > 0 ? Math.round((hits / (hits + misses)) * 1000) / 10 : null;
 
         return opsText({
           configured: true,
@@ -1426,7 +1554,11 @@ function registerOpsTools(server: McpServer): void {
           dbSize: await redis.dbsize(),
           usedMemory: /used_memory_human:([^\r\n]+)/.exec(memory)?.[1]?.trim() ?? null,
           peakMemory: /used_memory_peak_human:([^\r\n]+)/.exec(memory)?.[1]?.trim() ?? null,
-          keyspace: { hits: Number.isFinite(hits) ? hits : null, misses: Number.isFinite(misses) ? misses : null, hitRatePercent: hitRate },
+          keyspace: {
+            hits: Number.isFinite(hits) ? hits : null,
+            misses: Number.isFinite(misses) ? misses : null,
+            hitRatePercent: hitRate,
+          },
           keyCounts,
         });
       });
@@ -1437,7 +1569,8 @@ function registerOpsTools(server: McpServer): void {
   server.registerTool(
     "clear_cache",
     {
-      description: "【运维】清缓存（清后自动重建）。target=pages 清源站页面缓存（同时触发一次防抖边缘刷新）/ cdn 只刷新 CDN 边缘 / search 搜索缓存 / footprint 访客足迹缓存 / rl 限流计数键（误伤解除）/ keyword 按键名子串。须 confirm:true。",
+      description:
+        "【运维】清缓存（清后自动重建）。target=pages 清源站页面缓存（同时触发一次防抖边缘刷新）/ cdn 只刷新 CDN 边缘 / search 搜索缓存 / footprint 访客足迹缓存 / rl 限流计数键（误伤解除）/ keyword 按键名子串。须 confirm:true。",
       inputSchema: z.object({
         token: opsTokenSchema,
         target: z.enum(["pages", "cdn", "search", "footprint", "rl", "keyword"]).describe("清理目标"),
@@ -1472,10 +1605,7 @@ function registerOpsTools(server: McpServer): void {
             cleared = await cacheClearByPrefix(["custom:footprint"]);
           } else if (target === "rl") {
             // 限流计数分散在三处：中间件（rl:）、登录锁定（login:）、点赞限速（likes:）
-            cleared =
-              (await cacheClearByPrefix(["rl:", "login:", "likes:"]))
-              + clearMemoryRateLimits()
-              + clearMemoryLoginLocks();
+            cleared = (await cacheClearByPrefix(["rl:", "login:", "likes:"])) + clearMemoryRateLimits() + clearMemoryLoginLocks();
             note = "已清限流计数键（误伤的 429 立即解除）";
           } else {
             const safe = (keyword ?? "").replace(/[\\*?[\]]/g, "");

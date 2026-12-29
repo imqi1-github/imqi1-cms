@@ -28,16 +28,16 @@ export default defineEventHandler(async event => {
   }
 
   // 类型 + 空值校验：非字符串 truthy（如 name:123）会让 name.trim() 抛 TypeError→500
-  if (typeof name !== 'string' || !name.trim()) {
+  if (typeof name !== "string" || !name.trim()) {
     throw createError({
       statusCode: 400,
       message: "名称不能为空",
     });
   }
-  if (desc !== undefined && desc !== null && typeof desc !== 'string') {
+  if (desc !== undefined && desc !== null && typeof desc !== "string") {
     throw createError({ statusCode: 400, message: "简介格式错误" });
   }
-  if (cover !== undefined && cover !== null && typeof cover !== 'string') {
+  if (cover !== undefined && cover !== null && typeof cover !== "string") {
     throw createError({ statusCode: 400, message: "封面格式错误" });
   }
 
@@ -79,8 +79,8 @@ export default defineEventHandler(async event => {
       const travel = await tx.travels.create({
         data: {
           name: name.trim(),
-          desc: typeof desc === 'string' ? desc.trim() : null,
-          cover: typeof cover === 'string' ? cover.trim() : null,
+          desc: typeof desc === "string" ? desc.trim() : null,
+          cover: typeof cover === "string" ? cover.trim() : null,
           longitude: lng,
           latitude: lat,
           sort: sortValue,
@@ -98,7 +98,7 @@ export default defineEventHandler(async event => {
     });
   } catch (error) {
     // 传入的文章 cid 不存在 → 外键约束失败 P2003 → 400（否则整文件无 catch 冒出 500）
-    if (error instanceof Error && 'code' in error && error.code === "P2003") {
+    if (error instanceof Error && "code" in error && error.code === "P2003") {
       throw createError({ statusCode: 400, message: "存在无效的文章关联" });
     }
     console.error(error);
@@ -107,7 +107,9 @@ export default defineEventHandler(async event => {
 
   // 旅行足迹变更 → 立即失效首页/地图/关于 ISR 缓存（best-effort）
   // 关联文章页也会渲染地点信息 → 一并失效文章页
-  void invalidateContentCaches({ routes: TRAVEL_CACHE_ROUTES, contentCids: cidList }).catch(err => console.error("[cache] 旅行创建失效缓存失败", err));
+  void invalidateContentCaches({ routes: TRAVEL_CACHE_ROUTES, contentCids: cidList }).catch(err =>
+    console.error("[cache] 旅行创建失效缓存失败", err),
+  );
 
   return { success: true };
 });

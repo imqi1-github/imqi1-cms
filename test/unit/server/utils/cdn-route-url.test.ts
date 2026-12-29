@@ -26,7 +26,10 @@ describe("routeToPurgeTarget", () => {
 
   test("base 末尾斜杠被去掉，不会拼出双斜杠", () => {
     expect(normalizeBaseUrl("https://imqi1.com/")).toBe("https://imqi1.com");
-    expect(routeToPurgeTarget("/about", "https://imqi1.com/")).toEqual({ kind: "url", value: "https://imqi1.com/about" });
+    expect(routeToPurgeTarget("/about", "https://imqi1.com/")).toEqual({
+      kind: "url",
+      value: "https://imqi1.com/about",
+    });
   });
 
   test("缺少前导斜杠的路由也能补齐", () => {

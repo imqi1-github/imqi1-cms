@@ -13,7 +13,7 @@ import { cacheControlFor304 } from "#server/utils/cache-control";
  * 列表页短 TTL、内容页长 TTL。改完之后源站可以正常回 304：
  * 边缘/浏览器的重新验证只传头不传正文，降 TTL 的回源流量几乎不涨。
  */
-export default defineEventHandler((event) => {
+export default defineEventHandler(event => {
   if (process.env.NODE_ENV !== "production") return;
 
   const res = event.node.res;

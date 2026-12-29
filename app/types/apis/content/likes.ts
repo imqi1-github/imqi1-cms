@@ -1,7 +1,4 @@
-export type {
-  LikeStateResponse,
-  LikeToggleResponse,
-} from "#server/types/apis/content/likes";
+export type { LikeStateResponse, LikeToggleResponse } from "#server/types/apis/content/likes";
 
 /** useContentLike composable 暴露给消费者的内部状态 */
 export interface ContentLikeState {

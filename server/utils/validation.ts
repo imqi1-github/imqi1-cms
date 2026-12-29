@@ -24,11 +24,7 @@ export function validateMaxLength(value: string | null | undefined, maxLength: n
 /**
  * 验证评论数据
  */
-export function validateCommentData(data: {
-  name?: string;
-  mail?: string | null;
-  link?: string | null;
-}): void {
+export function validateCommentData(data: { name?: string; mail?: string | null; link?: string | null }): void {
   if (data.name) {
     validateMaxLength(data.name, 255, "昵称");
   }
@@ -43,10 +39,7 @@ export function validateCommentData(data: {
 /**
  * 验证文章数据
  */
-export function validateContentData(data: {
-  title?: string;
-  slug?: string | null;
-}): void {
+export function validateContentData(data: { title?: string; slug?: string | null }): void {
   if (data.title) {
     validateMaxLength(data.title, 255, "标题");
   }
@@ -58,12 +51,7 @@ export function validateContentData(data: {
 /**
  * 验证用户数据
  */
-export function validateUserData(data: {
-  name?: string;
-  mail?: string;
-  nickname?: string | null;
-  avatar?: string | null;
-}): void {
+export function validateUserData(data: { name?: string; mail?: string; nickname?: string | null; avatar?: string | null }): void {
   // Prisma String 在 PG 默认 TEXT（无 191 上限）；校验上限保守取小于列长，避免超长写入时 DB 报错
   if (data.name) {
     validateMaxLength(data.name, 100, "用户名");
@@ -82,11 +70,7 @@ export function validateUserData(data: {
 /**
  * 验证分类/标签数据
  */
-export function validateMetaData(data: {
-  name?: string;
-  slug?: string | null;
-  desc?: string | null;
-}): void {
+export function validateMetaData(data: { name?: string; slug?: string | null; desc?: string | null }): void {
   if (data.name) {
     validateMaxLength(data.name, 100, "名称");
   }
@@ -101,12 +85,7 @@ export function validateMetaData(data: {
 /**
  * 验证友情链接数据
  */
-export function validateLinkData(data: {
-  name?: string;
-  desc?: string | null;
-  link?: string;
-  avatar?: string | null;
-}): void {
+export function validateLinkData(data: { name?: string; desc?: string | null; link?: string; avatar?: string | null }): void {
   if (data.name) {
     validateMaxLength(data.name, 100, "名称");
   }
@@ -124,11 +103,7 @@ export function validateLinkData(data: {
 /**
  * 验证订阅源数据
  */
-export function validateSubscribeData(data: {
-  name?: string;
-  url?: string;
-  avatar?: string | null;
-}): void {
+export function validateSubscribeData(data: { name?: string; url?: string; avatar?: string | null }): void {
   if (data.name) {
     validateMaxLength(data.name, 100, "名称");
   }
@@ -143,11 +118,7 @@ export function validateSubscribeData(data: {
 /**
  * 验证附件数据
  */
-export function validateAttachmentData(data: {
-  type?: string;
-  title?: string;
-  url?: string;
-}): void {
+export function validateAttachmentData(data: { type?: string; title?: string; url?: string }): void {
   if (data.type) {
     validateMaxLength(data.type, 50, "类型");
   }
@@ -306,11 +277,7 @@ export function validateChangelogData(entries: unknown): void {
 /**
  * 验证旅行地点数据
  */
-export function validateTravelData(data: {
-  name?: string;
-  desc?: string | null;
-  cover?: string | null;
-}): void {
+export function validateTravelData(data: { name?: string; desc?: string | null; cover?: string | null }): void {
   if (data.name) {
     validateMaxLength(data.name, 255, "名称");
   }

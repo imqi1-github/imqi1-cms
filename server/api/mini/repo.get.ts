@@ -15,9 +15,8 @@ export default defineEventHandler(async event => {
     throw createError({ statusCode: 400, message: "缺少或非法的仓库参数" });
   }
 
-  const apiUrl = platform === "github"
-    ? `https://api.github.com/repos/${owner}/${repo}`
-    : `https://gitee.com/api/v5/repos/${owner}/${repo}`;
+  const apiUrl =
+    platform === "github" ? `https://api.github.com/repos/${owner}/${repo}` : `https://gitee.com/api/v5/repos/${owner}/${repo}`;
 
   const pageUrl = `https://${platform}.com/${owner}/${repo}`;
 

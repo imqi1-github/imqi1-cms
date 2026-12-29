@@ -1,4 +1,3 @@
-
 import MarkdownIt from "markdown-it";
 import type Renderer from "markdown-it/lib/renderer.mjs";
 import type Token from "markdown-it/lib/token.mjs";
@@ -38,11 +37,11 @@ const lightTheme = islandLightTheme as ThemeRegistration;
 const darkTheme = islandDarkTheme as ThemeRegistration;
 
 const supportedLanguages = new Set([
-    "javascript",
-    "js",
-    "typescript",
-    "ts",
-    "python",
+  "javascript",
+  "js",
+  "typescript",
+  "ts",
+  "python",
   "py",
   "java",
   "cpp",
@@ -164,11 +163,19 @@ async function createMarkdownInstance(): Promise<MarkdownIt> {
     const href = token.attrGet("href");
     const chipDomain = href ? getLinkChipDomain(href) : null;
     const rendered = self.renderToken(tokens, idx, options);
-    return chipDomain ? `${rendered}<span class="markdown-link-icon markdown-link-icon--${chipDomain.slug}" aria-hidden="true"></span>` : rendered;
+    return chipDomain
+      ? `${rendered}<span class="markdown-link-icon markdown-link-icon--${chipDomain.slug}" aria-hidden="true"></span>`
+      : rendered;
   };
 
   // 自定义图片渲染规则（包装成 figure 并添加标题）
-  md.renderer.rules.image = (tokens: Token[], idx: number, options: Parameters<RenderRule>[2], env: Parameters<RenderRule>[3], self: Renderer) => {
+  md.renderer.rules.image = (
+    tokens: Token[],
+    idx: number,
+    options: Parameters<RenderRule>[2],
+    env: Parameters<RenderRule>[3],
+    self: Renderer,
+  ) => {
     const token = tokens[idx];
 
     if (!token) {
@@ -275,7 +282,13 @@ async function createMarkdownInstance(): Promise<MarkdownIt> {
     };
   }
 
-  md.renderer.rules.fence = (tokens: Token[], idx: number, options: Parameters<RenderRule>[2], env: Parameters<RenderRule>[3], self: Renderer) => {
+  md.renderer.rules.fence = (
+    tokens: Token[],
+    idx: number,
+    options: Parameters<RenderRule>[2],
+    env: Parameters<RenderRule>[3],
+    self: Renderer,
+  ) => {
     const token = tokens[idx];
 
     if (!token) {
@@ -650,7 +663,10 @@ function transformMusicLinks(content: string): string {
   let transformedContent = content;
 
   musicPlatforms.forEach(platform => {
-    const regex = new RegExp(`\\[([^\\]]+)\\]\\(${platform.regex.source}\\)`, platform.regex.flags.includes("g") ? platform.regex.flags : `${platform.regex.flags}g`);
+    const regex = new RegExp(
+      `\\[([^\\]]+)\\]\\(${platform.regex.source}\\)`,
+      platform.regex.flags.includes("g") ? platform.regex.flags : `${platform.regex.flags}g`,
+    );
     transformedContent = transformedContent.replace(regex, (match, linkText, ...args) => {
       const matchArray = [match, ...args.slice(0, -2)] as RegExpMatchArray;
       const server = platform.getServer();

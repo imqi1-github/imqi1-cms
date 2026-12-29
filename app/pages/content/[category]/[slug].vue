@@ -2,24 +2,14 @@
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
-import {
-    computed,
-    onMounted,
-    onUnmounted,
-    ref,
-    useTemplateRef,
-    watch,
-} from "vue";
+import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 
 import { COMMENT_ANCHOR_RETRY_INTERVAL_MS, COMMENT_ANCHOR_RETRY_TIMES } from "#shared/constants";
 import LivePhoto from "~/components/LivePhoto.vue";
 import type { ContentDetailResponse } from "~/types/apis/content/detail";
 import type { RelatedContent } from "~/types/apis/content/related-contents";
 import type { TocItem } from "~/types/apis/toc";
-import type {
-    MarkdownAttachmentImage,
-    MarkdownImageDimensions,
-} from "~/types/pages/content-detail";
+import type { MarkdownAttachmentImage, MarkdownImageDimensions } from "~/types/pages/content-detail";
 import { siteConfig } from "~~/site.config";
 
 const route = useRoute();
@@ -43,27 +33,17 @@ function formatDate(date: string | Date): string {
 }
 
 // 获取文章数据 - 使用新的 API 格式
-const { data, pending, error, refresh } = await useFetch<ContentDetailResponse>(
-  `/api/contents/${categorySlug}/${slug}`,
-  {
-    headers: getInternalRequestHeaders(),
-  },
-);
+const { data, pending, error, refresh } = await useFetch<ContentDetailResponse>(`/api/contents/${categorySlug}/${slug}`, {
+  headers: getInternalRequestHeaders(),
+});
 
 const content = computed(() => data.value?.data);
 
 // 仅当真实 404（文章不存在）才算未找到，避免瞬时 500/超时被 SSR 固化成 404、客户端误显示「文章未找到」。
 // 对照 category/[slug].vue：用 error.statusCode===404 判别，其余错误走 isError 呈现可重试态。
-const isNotFound = computed(
-  () =>
-    !pending.value &&
-    !content.value &&
-    (error.value?.statusCode === 404 || error.value?.status === 404),
-);
+const isNotFound = computed(() => !pending.value && !content.value && (error.value?.statusCode === 404 || error.value?.status === 404));
 // 非 404 的加载错误（瞬时 DB 抖动/网络/超时）：保留标题并给重试，不触发 setResponseStatus(404)
-const isError = computed(
-  () => !pending.value && !!error.value && !isNotFound.value,
-);
+const isError = computed(() => !pending.value && !!error.value && !isNotFound.value);
 
 // 文章不存在时让 SSR 返回 404（后端 API 已抛 404，但页面需显式设置状态码，否则 SSR 返 200 形成 soft-404）
 if (import.meta.server) {
@@ -71,17 +51,13 @@ if (import.meta.server) {
   if (event && isNotFound.value) setResponseStatus(event, 404);
 }
 
-const categories = computed(
-  () => content.value?.contentrelations?.map((r) => r.metas) || [],
-);
+const categories = computed(() => content.value?.contentrelations?.map(r => r.metas) || []);
 const covers = computed(() => content.value?.parsedCovers || []);
 const tags = computed(() => content.value?.tags || []);
 
 // 判断封面类型
 const hasCover = computed(() => covers.value.length > 0);
-const hasManyCovers = computed(
-  () => content.value?.many_covers && covers.value.length > 1,
-);
+const hasManyCovers = computed(() => content.value?.many_covers && covers.value.length > 1);
 
 const firstCover = computed(() => covers.value[0]);
 const firstCoverUrl = computed(() => firstCover.value?.url || "");
@@ -110,9 +86,7 @@ const normalizeImagePathname = (value: string) => {
 
 const normalizeImageKey = (value: string) => {
   try {
-    return decodeURIComponent(
-      normalizeImagePathname(value).replace(/^\/+/, ""),
-    );
+    return decodeURIComponent(normalizeImagePathname(value).replace(/^\/+/, ""));
   } catch {
     return normalizeImagePathname(value).replace(/^\/+/, "");
   }
@@ -150,9 +124,8 @@ const hasSharedImageKey = (a: Set<string>, b: Set<string>) => {
 };
 
 const markdownImageAttachments = computed(() => {
-  const images = (content.value?.markdownImages ||
-    []) as MarkdownAttachmentImage[];
-  return images.map((image) => ({
+  const images = (content.value?.markdownImages || []) as MarkdownAttachmentImage[];
+  return images.map(image => ({
     keys: buildImageKeys(image.url),
     width: image.width,
     height: image.height,
@@ -161,9 +134,7 @@ const markdownImageAttachments = computed(() => {
 
 const findMarkdownImageDimensions = (url: string): MarkdownImageDimensions => {
   const imageKeys = buildImageKeys(url);
-  const matched = markdownImageAttachments.value.find((image) =>
-    hasSharedImageKey(image.keys, imageKeys),
-  );
+  const matched = markdownImageAttachments.value.find(image => hasSharedImageKey(image.keys, imageKeys));
 
   return {
     width: matched?.width ?? null,
@@ -173,44 +144,30 @@ const findMarkdownImageDimensions = (url: string): MarkdownImageDimensions => {
 
 // 使用全局站点设置
 const { siteSettings, siteUrl } = useSiteSettings();
-const siteName = computed(
-  () => siteSettings.value?.siteName || siteConfig.site.name,
-);
-const commentEnabled = computed(
-  () => siteSettings.value?.commentEnabled ?? true,
-);
+const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.name);
+const commentEnabled = computed(() => siteSettings.value?.commentEnabled ?? true);
 
 // 使用全局认证状态
 const { isLoggedIn, isLoadingAuth } = useAuth();
 
 // 判断是否为图片分类
-const photoCategorySlug = computed(
-  () => siteSettings.value?.photoCategorySlug ?? "",
-);
-const isPhotoCategory = computed(
-  () => categorySlug === photoCategorySlug.value,
-);
+const photoCategorySlug = computed(() => siteSettings.value?.photoCategorySlug ?? "");
+const isPhotoCategory = computed(() => categorySlug === photoCategorySlug.value);
 
 // 相关文章：cid reactive → URL 非空触发 useFetch；SSR 阶段拉到、浏览器 hydrate 不重发
-const relatedURL = computed(() =>
-  content.value?.cid
-    ? `/api/related-contents/${content.value.cid}?limit=3`
-    : "",
-);
-const { data: relatedContentsData, pending: relatedContentsPending } =
-  useFetch<{ success: boolean; data: RelatedContent[] }>(relatedURL, {
-    headers: getInternalRequestHeaders(),
-    key: () => `related-contents-${content.value?.cid ?? "none"}`,
-  });
+const relatedURL = computed(() => (content.value?.cid ? `/api/related-contents/${content.value.cid}?limit=3` : ""));
+const { data: relatedContentsData, pending: relatedContentsPending } = useFetch<{
+  success: boolean;
+  data: RelatedContent[];
+}>(relatedURL, {
+  headers: getInternalRequestHeaders(),
+  key: () => `related-contents-${content.value?.cid ?? "none"}`,
+});
 
 const tocItems = ref<TocItem[]>([]);
 const activeTocId = ref("");
 
-const relatedContents = computed(() =>
-  relatedContentsData.value?.success
-    ? relatedContentsData.value.data.slice(0, 3)
-    : [],
-);
+const relatedContents = computed(() => (relatedContentsData.value?.success ? relatedContentsData.value.data.slice(0, 3) : []));
 
 // 根据文章的 show_toc 字段预留目录区域，避免客户端提取目录后产生布局偏移
 const shouldReserveToc = computed(() => Boolean(content.value?.show_toc));
@@ -284,19 +241,9 @@ const scrollToComment = (hash: string) => {
     });
 
     // 高亮评论
-    element.classList.add(
-      "ring-2",
-      "ring-blue-500",
-      "ring-offset-2",
-      "dark:ring-offset-slate-900",
-    );
+    element.classList.add("ring-2", "ring-blue-500", "ring-offset-2", "dark:ring-offset-slate-900");
     setTimeout(() => {
-      element.classList.remove(
-        "ring-2",
-        "ring-blue-500",
-        "ring-offset-2",
-        "dark:ring-offset-slate-900",
-      );
+      element.classList.remove("ring-2", "ring-blue-500", "ring-offset-2", "dark:ring-offset-slate-900");
     }, 3000);
   }
 };
@@ -307,12 +254,10 @@ const handleTocScroll = () => {
   if (!import.meta.client) return;
 
   try {
-    const headings = document.querySelectorAll(
-      ".article-body h2, .article-body h3",
-    );
+    const headings = document.querySelectorAll(".article-body h2, .article-body h3");
     let currentId = "";
 
-    headings.forEach((heading) => {
+    headings.forEach(heading => {
       const rect = heading.getBoundingClientRect();
       if (rect.top <= 150) {
         currentId = heading.id;
@@ -352,13 +297,10 @@ const seoMeta = computed(() => {
   // 统一用站点 URL + 路由路径：og:url / canonical 必须稳定，不应随客户端 query/hash 变化
   const fullUrl = `${siteUrl.value}${route.path}`;
 
-  const keywords = tags.value.map((tag) => tag.name).join(", ");
+  const keywords = tags.value.map(tag => tag.name).join(", ");
   const description = content.value.desc || "";
   const coverImage = firstCoverUrl.value;
-  const authorName =
-    content.value.user?.nickname ||
-    content.value.user?.name ||
-    siteConfig.site.name;
+  const authorName = content.value.user?.nickname || content.value.user?.name || siteConfig.site.name;
   const publishDate = content.value.create_time || content.value.update_time;
   const modifyDate = content.value.update_time;
 
@@ -381,14 +323,20 @@ const seoMeta = computed(() => {
       { property: "article:published_time", content: publishDate } as const,
       { property: "article:modified_time", content: modifyDate } as const,
       { property: "article:author", content: authorName } as const,
-      ...categories.value.map((cat) => ({
-        property: "article:section",
-        content: cat.name,
-      } as const)),
-      ...tags.value.map((tag) => ({
-        property: "article:tag",
-        content: tag.name,
-      } as const)),
+      ...categories.value.map(
+        cat =>
+          ({
+            property: "article:section",
+            content: cat.name,
+          }) as const,
+      ),
+      ...tags.value.map(
+        tag =>
+          ({
+            property: "article:tag",
+            content: tag.name,
+          }) as const,
+      ),
 
       // Twitter Card
       {
@@ -422,9 +370,7 @@ const seoMeta = computed(() => {
 useHead(() => seoMeta.value);
 
 // 文章手机端扫码查看：复用 /api/qr 通用接口，QR 内容为规范 URL
-const articleQr = computed(
-  () => `/api/qr?text=${encodeURIComponent(`${siteUrl.value}${route.path}`)}`,
-);
+const articleQr = computed(() => `/api/qr?text=${encodeURIComponent(`${siteUrl.value}${route.path}`)}`);
 
 // 小程序码（「文章小程序端看」）：懒加载，避免每篇都调微信 API；出错自动隐藏
 // 注意走公开 /api/qrcode（/api/mini/* 在会签 HMAC 鉴权，主站 <img> 无签名会 401）
@@ -434,10 +380,7 @@ const miniQrFailed = ref(false);
 const hoverQr = ref<"mobile" | "mini" | null>(null);
 const { miniQrEnabled } = useSiteSettings();
 const mobileQrEnabled = siteConfig.features.mobileQr;
-const miniQrShown = computed(
-  () =>
-    siteConfig.features.miniQr && miniQrEnabled.value && !miniQrFailed.value,
-);
+const miniQrShown = computed(() => siteConfig.features.miniQr && miniQrEnabled.value && !miniQrFailed.value);
 
 // 悬浮出码：离开胶囊/码后延迟关闭，给「从胶囊移到码」留时间；码用绝对定位避免挤占布局
 let qrHideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -464,7 +407,7 @@ function hideQrSoon() {
 // 监听文章数据变化，触发渐入动画
 watch(
   () => content.value,
-  (newContent) => {
+  newContent => {
     // 设置页面标题供导航栏使用
     if (newContent?.title) {
       const { setPageTitle, setPageCategory } = usePageTitle();
@@ -518,7 +461,7 @@ function revealRelatedSection() {
 }
 watch(
   () => relatedContents.value.length,
-  (len) => {
+  len => {
     if (import.meta.client && len > 0) setTimeout(revealRelatedSection, 200);
   },
   { immediate: true },
@@ -539,7 +482,7 @@ onMounted(() => {
 // 监听路由 hash 变化，滚动到评论
 watch(
   () => route.hash,
-  (newHash) => {
+  newHash => {
     if (newHash && newHash.startsWith("#comment-")) {
       // 等待 DOM 更新和评论渲染
       nextTick(() => {
@@ -574,11 +517,7 @@ let lightboxEl: HTMLElement | null = null;
 
 // 将非关键初始化延后到浏览器空闲帧，避免与页面渐入抢占主线程
 const runIdle = (cb: () => void) => {
-  if (
-    import.meta.client &&
-    typeof window !== "undefined" &&
-    typeof window.requestIdleCallback === "function"
-  ) {
+  if (import.meta.client && typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
     window.requestIdleCallback(cb, { timeout: 1000 });
   } else {
     setTimeout(cb, 300);
@@ -634,34 +573,19 @@ onMounted(() => {
     ref="lightboxContainer"
     :class="[
       'mx-auto w-full flex flex-col justify-center items-center',
-      isPhotoCategory
-        ? shouldReserveToc
-          ? 'max-w-375'
-          : 'max-w-350'
-        : shouldReserveToc
-          ? 'max-w-250'
-          : 'max-w-225',
+      isPhotoCategory ? (shouldReserveToc ? 'max-w-375' : 'max-w-350') : shouldReserveToc ? 'max-w-250' : 'max-w-225',
     ]"
   >
     <div v-if="pending" class="py-20 text-center">
-      <div
-        class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"
-      />
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto" />
       <p class="mt-2 text-slate-500">加载中...</p>
     </div>
 
     <NotFound v-else-if="isNotFound" />
 
     <!-- 非 404 加载错误：保留标题并给重试，避免瞬时故障被渲染成 NotFound/被 SSR 写成 404 -->
-    <div
-      v-else-if="isError"
-      class="text-center py-24 fade-in-element opacity-0 translate-y-8 duration-600 ease-out"
-    >
-      <Icon
-        name="lucide:alert-circle"
-        aria-hidden="true"
-        class="size-12 text-destructive mx-auto mb-4"
-      />
+    <div v-else-if="isError" class="text-center py-24 fade-in-element opacity-0 translate-y-8 duration-600 ease-out">
+      <Icon name="lucide:alert-circle" aria-hidden="true" class="size-12 text-destructive mx-auto mb-4" />
       <h2 class="text-xl font-bold mb-2">加载失败</h2>
       <p class="text-muted-foreground mb-4">请稍后重试</p>
       <button
@@ -677,43 +601,31 @@ onMounted(() => {
     <article v-else-if="content" class="w-full animate-fade-in">
       <!-- 标题区域 -->
       <header
-        :class="[
-          'opacity-0 translate-y-8 duration-300 ease-out',
-          !hasCover ? 'flex flex-col items-center' : '',
-        ]"
+        :class="['opacity-0 translate-y-8 duration-300 ease-out', !hasCover ? 'flex flex-col items-center' : '']"
         class="article-cover"
       >
         <!-- 多封面轮播（原始样式，glow 挂在每张幻灯片上，见 CoverSwiper） -->
         <template v-if="hasManyCovers">
-          <CoverSwiper
-            :covers="covers"
-            :is-photo-category="isPhotoCategory"
-          />
-          <h1
-            id="article-title"
-            class="text-[3em] font-extrabold leading-tight mb-2.5 text-slate-900 dark:text-slate-100 wrap-break-word"
-          >
+          <CoverSwiper :covers="covers" :is-photo-category="isPhotoCategory" />
+          <h1 id="article-title" class="text-[3em] font-extrabold leading-tight mb-2.5 text-slate-900 dark:text-slate-100 wrap-break-word">
             {{ content.title }}
           </h1>
-            <div class="mb-5">
-              <div
-                v-if="content.desc"
-                class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed"
-              >
-                {{ content.desc }}
-              </div>
-              <ClientOnly>
-                <a
-                  v-if="isLoggedIn && !isLoadingAuth"
-                  :href="`/admin/contents/edit?cid=${content.cid}`"
-                  target="_blank"
-                  class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-2"
-                >
-                  <Icon name="lucide:edit" class="size-3" />
-                  编辑此文章
-                </a>
-              </ClientOnly>
+          <div class="mb-5">
+            <div v-if="content.desc" class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              {{ content.desc }}
             </div>
+            <ClientOnly>
+              <a
+                v-if="isLoggedIn && !isLoadingAuth"
+                :href="`/admin/contents/edit?cid=${content.cid}`"
+                target="_blank"
+                class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline mt-2"
+              >
+                <Icon name="lucide:edit" class="size-3" />
+                编辑此文章
+              </a>
+            </ClientOnly>
+          </div>
         </template>
 
         <!-- 单封面：标题压在封面上的电影海报式头图 -->
@@ -765,10 +677,7 @@ onMounted(() => {
             </h1>
 
             <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
-              <p
-                v-if="content.desc"
-                class="max-w-2xl text-sm leading-relaxed text-white/80"
-              >
+              <p v-if="content.desc" class="max-w-2xl text-sm leading-relaxed text-white/80">
                 {{ content.desc }}
               </p>
               <div v-if="tags.length > 0" class="flex flex-wrap gap-1.5">
@@ -804,18 +713,12 @@ onMounted(() => {
 
         <!-- 无封面：原始样式，不加 glow -->
         <div v-else class="flex flex-col items-center">
-          <h1
-            id="article-title"
-            class="text-[3em] font-extrabold leading-tight mb-2.5 text-slate-900 dark:text-slate-100 wrap-break-word"
-          >
+          <h1 id="article-title" class="text-[3em] font-extrabold leading-tight mb-2.5 text-slate-900 dark:text-slate-100 wrap-break-word">
             {{ content.title }}
           </h1>
 
           <div class="mb-5">
-            <div
-              v-if="content.desc"
-              class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed"
-            >
+            <div v-if="content.desc" class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               {{ content.desc }}
             </div>
             <!-- 编辑按钮（仅登录时显示） -->
@@ -837,22 +740,11 @@ onMounted(() => {
       <!-- 文章内容区域 - 带目录 -->
       <div class="flex gap-8 relative w-full">
         <!-- 目录侧边栏 - 左侧 -->
-        <aside
-          v-if="shouldReserveToc"
-          class="toc-sidebar hidden lg:block w-48 shrink-0 order-first"
-        >
+        <aside v-if="shouldReserveToc" class="toc-sidebar hidden lg:block w-48 shrink-0 order-first">
           <nav v-if="showToc" class="toc-nav sticky top-24 w-fit">
-            <h3
-              class="px-2 text-sm font-medium text-slate-900 dark:text-slate-100 mb-3 w-fit max-w-full"
-            >
-              目录
-            </h3>
+            <h3 class="px-2 text-sm font-medium text-slate-900 dark:text-slate-100 mb-3 w-fit max-w-full">目录</h3>
             <ul class="space-y-1 w-fit max-w-48">
-              <li
-                v-for="item in tocItems"
-                :key="item.id"
-                class="max-w-48 wrap-anywhere overflow-hidden text-ellipsis"
-              >
+              <li v-for="item in tocItems" :key="item.id" class="max-w-48 wrap-anywhere overflow-hidden text-ellipsis">
                 <button
                   :class="[
                     'block text-sm py-1 px-2 rounded transition-colors no-underline text-left cursor-pointer',
@@ -880,18 +772,12 @@ onMounted(() => {
       </div>
 
       <!-- 元信息盒子和 CC 授权 -->
-      <div
-        class="mt-4 p-4 borde rounded-lg w-full opacity-0 translate-y-8 duration-300 ease-out meta-license-box"
-      >
+      <div class="mt-4 p-4 borde rounded-lg w-full opacity-0 translate-y-8 duration-300 ease-out meta-license-box">
         <!-- 元信息 -->
-        <div
-          class="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-400"
-        >
+        <div class="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-400">
           <span v-tooltip="'作者'" class="inline-flex items-center gap-0.5">
             <Icon name="ri:user-line" class="size-4" />
-            <span>{{
-              content.user?.nickname || content.user?.name || "匿名"
-            }}</span>
+            <span>{{ content.user?.nickname || content.user?.name || "匿名" }}</span>
           </span>
           <span v-tooltip="'发布时间'" class="inline-flex items-center gap-0.5">
             <Icon name="ri:calendar-line" class="size-4" />
@@ -899,10 +785,7 @@ onMounted(() => {
               {{ formatDate(content.create_time) }}
             </time>
           </span>
-          <span
-            v-if="categories.length > 0"
-            class="inline-flex items-center gap-0.5"
-          >
+          <span v-if="categories.length > 0" class="inline-flex items-center gap-0.5">
             <Icon name="ri:menu-line" class="size-4" />
             <NuxtLink
               v-for="(cat, index) in categories"
@@ -946,10 +829,7 @@ onMounted(() => {
         <!-- CC 协议授权 -->
         <div class="mt-4 pt-4 border-t border-gray-300 dark:border-gray-700">
           <div class="cc-license flex items-center gap-1">
-            <Icon
-              name="ri:copyright-line"
-              class="text-xs text-slate-600 dark:text-slate-400"
-            />
+            <Icon name="ri:copyright-line" class="text-xs text-slate-600 dark:text-slate-400" />
             <p class="text-xs text-slate-600 dark:text-slate-400">
               若无特别说明，本文采用
               <a
@@ -965,23 +845,11 @@ onMounted(() => {
           </div>
 
           <!-- 手机端 / 小程序 查看入口（一行文案 + 胶囊，悬浮显示码；小程序不可用只显示手机端） -->
-          <div
-            v-if="mobileQrEnabled || miniQrShown"
-            class="mt-3 text-xs text-slate-600 dark:text-slate-400"
-          >
+          <div v-if="mobileQrEnabled || miniQrShown" class="mt-3 text-xs text-slate-600 dark:text-slate-400">
             <div class="flex flex-wrap items-center gap-1">
-              <Icon
-                mode="svg"
-                name="ri:qr-code-line"
-                class="size-3.5 shrink-0 text-slate-500 dark:text-slate-400"
-              />
+              <Icon mode="svg" name="ri:qr-code-line" class="size-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
               你也可以在
-              <span
-                v-if="mobileQrEnabled"
-                class="relative inline-flex"
-                @mouseenter="showQr('mobile')"
-                @mouseleave="hideQrSoon()"
-              >
+              <span v-if="mobileQrEnabled" class="relative inline-flex" @mouseenter="showQr('mobile')" @mouseleave="hideQrSoon()">
                 <button
                   data-glow="pill"
                   type="button"
@@ -1002,26 +870,17 @@ onMounted(() => {
                     class="block size-28 max-w-none object-contain rounded-md"
                     loading="lazy"
                     decoding="async"
-                  >
+                  />
                 </div>
               </span>
               <template v-if="mobileQrEnabled && miniQrShown">或</template>
-              <span
-                v-if="miniQrShown"
-                class="relative inline-flex"
-                @mouseenter="showQr('mini')"
-                @mouseleave="hideQrSoon()"
-              >
+              <span v-if="miniQrShown" class="relative inline-flex" @mouseenter="showQr('mini')" @mouseleave="hideQrSoon()">
                 <button
                   data-glow="pill"
                   type="button"
                   class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 transition-colors dark:border-blue-800/50 dark:bg-blue-900/20 dark:text-blue-300 cursor-pointer"
                 >
-                  <img
-                    :src="publicAsset('/icons/wechat.svg')"
-                    class="size-3 shrink-0"
-                    alt="微信小程序"
-                  >
+                  <img :src="publicAsset('/icons/wechat.svg')" class="size-3 shrink-0" alt="微信小程序" />
                   微信小程序
                 </button>
                 <div
@@ -1037,7 +896,7 @@ onMounted(() => {
                     loading="lazy"
                     decoding="async"
                     @error="miniQrFailed = true"
-                  >
+                  />
                 </div>
               </span>
               中查看此内容
@@ -1047,9 +906,7 @@ onMounted(() => {
           <!-- 相关地点：逐地点渲染胶囊，点击跳转到地图足迹视图并聚焦该地点 -->
           <MapEntryLinks
             v-if="content.travels?.length"
-            :places="
-              (content.travels ?? []).map((t) => ({ id: t.id, name: t.name }))
-            "
+            :places="(content.travels ?? []).map(t => ({ id: t.id, name: t.name }))"
             place-icon="ri:map-pin-line"
             title="作者在撰写此篇文章前，曾去过"
             class="mt-3"
@@ -1058,24 +915,15 @@ onMounted(() => {
       </div>
 
       <!-- 相关文章 -->
-      <div
-        v-if="relatedContentsPending"
-        class="article-constrained flex items-center justify-center gap-2 py-4 text-muted-foreground"
-      >
-        <div
-          class="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"
-        />
+      <div v-if="relatedContentsPending" class="article-constrained flex items-center justify-center gap-2 py-4 text-muted-foreground">
+        <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-primary" />
         <span class="text-sm">加载相关文章...</span>
       </div>
       <section
         v-if="relatedContents.length > 0"
         class="related-contents-section w-full opacity-0 translate-y-8 duration-300 ease-out article-constrained"
       >
-        <h3
-          class="text-xl font-semibold my-4 text-slate-900 dark:text-slate-100 h-max"
-        >
-          相关文章
-        </h3>
+        <h3 class="text-xl font-semibold my-4 text-slate-900 dark:text-slate-100 h-max">相关文章</h3>
         <div class="flex flex-wrap gap-4">
           <div
             v-for="relatedContent in relatedContents"
@@ -1087,28 +935,19 @@ onMounted(() => {
               :to="`/content/${relatedContent.categories[0]?.slug || 'uncategorized'}/${relatedContent.slug}`"
               class="group flex flex-col size-full"
             >
-              <div
-                v-if="relatedContent.covers && relatedContent.covers.length > 0"
-                class="absolute inset-0"
-              >
+              <div v-if="relatedContent.covers && relatedContent.covers.length > 0" class="absolute inset-0">
                 <img
                   :src="relatedContent.covers[0]?.url"
                   :alt="relatedContent.title"
                   class="object-cover group-hover:scale-[1.03] transition-transform duration-300 size-full"
                   loading="lazy"
                   decoding="async"
-                >
+                />
               </div>
-              <div
-                v-else
-                class="flex-1 flex items-center justify-center bg-gray-200 dark:bg-gray-800"
-              >
-                <span
-                  class="text-4xl font-bold text-gray-400 dark:text-gray-600"
-                  >{{
-                    relatedContent.title ? relatedContent.title.charAt(0) : "?"
-                  }}</span
-                >
+              <div v-else class="flex-1 flex items-center justify-center bg-gray-200 dark:bg-gray-800">
+                <span class="text-4xl font-bold text-gray-400 dark:text-gray-600">{{
+                  relatedContent.title ? relatedContent.title.charAt(0) : "?"
+                }}</span>
               </div>
               <div
                 class="w-full px-4 py-2"
@@ -1120,20 +959,14 @@ onMounted(() => {
               >
                 <h4
                   class="font-semibold line-clamp-1"
-                  :class="
-                    relatedContent.covers && relatedContent.covers.length > 0
-                      ? 'text-white'
-                      : 'text-slate-900 dark:text-slate-100'
-                  "
+                  :class="relatedContent.covers && relatedContent.covers.length > 0 ? 'text-white' : 'text-slate-900 dark:text-slate-100'"
                 >
                   {{ relatedContent.title }}
                 </h4>
                 <p
                   class="text-xs line-clamp-1"
                   :class="
-                    relatedContent.covers && relatedContent.covers.length > 0
-                      ? 'text-white/80'
-                      : 'text-slate-600 dark:text-slate-400'
+                    relatedContent.covers && relatedContent.covers.length > 0 ? 'text-white/80' : 'text-slate-600 dark:text-slate-400'
                   "
                 >
                   {{ relatedContent.desc || "暂无描述" }}
@@ -1141,9 +974,7 @@ onMounted(() => {
                 <div
                   class="mt-0.5 text-xs"
                   :class="
-                    relatedContent.covers && relatedContent.covers.length > 0
-                      ? 'text-white/70'
-                      : 'text-slate-500 dark:text-slate-500'
+                    relatedContent.covers && relatedContent.covers.length > 0 ? 'text-white/70' : 'text-slate-500 dark:text-slate-500'
                   "
                 >
                   {{ formatDate(relatedContent.created) }}
@@ -1159,12 +990,7 @@ onMounted(() => {
         v-if="commentEnabled"
         class="w-full opacity-0 translate-y-8 duration-300 ease-out animate-fade-in article-constrained comment-section"
       >
-        <CommentList
-          :content-id="content.cid"
-          :load-all-comments="
-            !!route.hash && route.hash.startsWith('#comment-')
-          "
-        />
+        <CommentList :content-id="content.cid" :load-all-comments="!!route.hash && route.hash.startsWith('#comment-')" />
       </section>
     </article>
   </div>

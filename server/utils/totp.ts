@@ -14,9 +14,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "crypto";
  */
 
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-const BASE32_MAP: Record<string, number> = Object.fromEntries(
-  B32.split("").map((ch, i) => [ch, i]),
-);
+const BASE32_MAP: Record<string, number> = Object.fromEntries(B32.split("").map((ch, i) => [ch, i]));
 const DIGITS = 6;
 const PERIOD = 30; // 秒
 const MAX_RECORD = 1_000_000; // 10^DIGITS
@@ -80,10 +78,7 @@ function totpCode(key: Buffer, counter: number): string {
   const offset = (hmac[hmac.length - 1] ?? 0) & 0x0f;
   // 取 4 字节，清最高位（防带符号溢出），再对 10^DIGITS 取模
   const code =
-    (((hmac[offset] ?? 0) & 0x7f) << 24) |
-    ((hmac[offset + 1] ?? 0) << 16) |
-    ((hmac[offset + 2] ?? 0) << 8) |
-    (hmac[offset + 3] ?? 0);
+    (((hmac[offset] ?? 0) & 0x7f) << 24) | ((hmac[offset + 1] ?? 0) << 16) | ((hmac[offset + 2] ?? 0) << 8) | (hmac[offset + 3] ?? 0);
   return (code % MAX_RECORD).toString().padStart(DIGITS, "0");
 }
 

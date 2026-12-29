@@ -89,12 +89,7 @@ afterEach(() => {
   throwOn = new Set();
 });
 
-const {
-  checkLoginRateLimit,
-  recordLoginFailure,
-  resetLoginAttempts,
-  hasRecentFailures,
-} = await import("#server/utils/login-rate-limit");
+const { checkLoginRateLimit, recordLoginFailure, resetLoginAttempts, hasRecentFailures } = await import("#server/utils/login-rate-limit");
 
 describe("login-rate-limit:Redis 可用分支", () => {
   test("checkLoginRateLimit 无锁 → locked=false,不走 Redis 之外的兜底", async () => {

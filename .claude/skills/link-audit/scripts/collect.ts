@@ -55,16 +55,21 @@ const base = (typeof args.base === "string" ? args.base : "https://imqi1.com").r
 const workDir = typeof args.work === "string" ? args.work : join(tmpdir(), "link-audit");
 const out = typeof args.out === "string" ? args.out : join(workDir, "targets.json");
 /** 只审指定目标（逗号分隔 id）；不传则全量。 */
-const onlyIds = typeof args.only === "string" ? new Set(args.only.split(",").map(s => Number(s.trim())).filter(n => Number.isInteger(n) && n > 0)) : null;
+const onlyIds =
+  typeof args.only === "string"
+    ? new Set(
+        args.only
+          .split(",")
+          .map(s => Number(s.trim()))
+          .filter(n => Number.isInteger(n) && n > 0),
+      )
+    : null;
 
 async function collectOnline(): Promise<Targets> {
   // 生产站点的 /api/* 走 referer-check 中间件：缺 Referer 或域名不在白名单会 403，
   // 这里带上站点自身域名作为 Referer，等同于访客在本站页面上发起的请求。
   const headers = { Referer: `${base}/`, Accept: "application/json" };
-  const [linksRes, subsRes] = await Promise.all([
-    fetch(`${base}/api/links`, { headers }),
-    fetch(`${base}/api/subscribes`, { headers }),
-  ]);
+  const [linksRes, subsRes] = await Promise.all([fetch(`${base}/api/links`, { headers }), fetch(`${base}/api/subscribes`, { headers })]);
   if (!linksRes.ok) throw new Error(`拉取友链失败：HTTP ${linksRes.status}（${base}/api/links）`);
   if (!subsRes.ok) throw new Error(`拉取订阅失败：HTTP ${subsRes.status}（${base}/api/subscribes）`);
 
@@ -97,7 +102,14 @@ async function collectOnline(): Promise<Targets> {
     byId.set(id, { id, name: String(row.subscribeName ?? ""), url: "", avatar: String(row.subscribeAvatar ?? "") });
   }
 
-  return { generatedAt: new Date().toISOString(), source: "online", base, links, subscribes: [...byId.values()], posts };
+  return {
+    generatedAt: new Date().toISOString(),
+    source: "online",
+    base,
+    links,
+    subscribes: [...byId.values()],
+    posts,
+  };
 }
 
 async function collectLocal(): Promise<Targets> {
@@ -113,7 +125,13 @@ async function collectLocal(): Promise<Targets> {
   });
   await client.connect();
   try {
-    const linksRes = await client.query<{ id: number; name: string; link: string; desc: string | null; avatar: string | null }>(
+    const linksRes = await client.query<{
+      id: number;
+      name: string;
+      link: string;
+      desc: string | null;
+      avatar: string | null;
+    }>(
       `SELECT id, name, link, "desc", avatar FROM links
        WHERE enabled = true AND ("isModification" = false OR ("isModification" = true AND "modificationStatus" = 'approved'))
        ORDER BY id`,
@@ -122,10 +140,13 @@ async function collectLocal(): Promise<Targets> {
       `SELECT id, name, url, avatar FROM subscribes ORDER BY id`,
     );
     const postsRes = await client.query<{
-      subscribeId: number; title: string; link: string; description: string | null; content: string | null; pubDate: Date | null;
-    }>(
-      `SELECT "subscribeId", title, link, description, content, "pubDate" FROM subscribeposts ORDER BY "pubDate" DESC NULLS LAST`,
-    );
+      subscribeId: number;
+      title: string;
+      link: string;
+      description: string | null;
+      content: string | null;
+      pubDate: Date | null;
+    }>(`SELECT "subscribeId", title, link, description, content, "pubDate" FROM subscribeposts ORDER BY "pubDate" DESC NULLS LAST`);
 
     return {
       generatedAt: new Date().toISOString(),

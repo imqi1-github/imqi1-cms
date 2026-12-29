@@ -201,7 +201,10 @@ async function appendLine(category: string, line: string): Promise<void> {
 
 function writeLogFile(category: string, line: string): Promise<void> {
   const next = (writeChains.get(category) ?? Promise.resolve()).catch(() => undefined).then(() => appendLine(category, line));
-  writeChains.set(category, next.catch(() => undefined));
+  writeChains.set(
+    category,
+    next.catch(() => undefined),
+  );
   return next;
 }
 
@@ -246,7 +249,8 @@ function emit(category: string, opts: EmitOptions): void {
   const kv = stringifyFields(opts.fields);
   // 替换值用函数形式：msg/kv 含用户可控内容（URL/UA/报错信息），字符串形式下
   // $& $' 等替换模式会被展开破坏日志行
-  const line = siteConfig.logs.lineFormat.replace("{ts}", () => ts)
+  const line = siteConfig.logs.lineFormat
+    .replace("{ts}", () => ts)
     .replace("{tag}", () => labelOf(opts.tag))
     .replace("{level}", () => opts.level.toUpperCase())
     .replace("{msg}", () => opts.msg)

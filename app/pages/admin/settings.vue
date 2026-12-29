@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import type { AdminSettings } from "~/types/apis/admin/settings";
-import { DEFAULT_COMMENT_AVATAR_SERVICE, DEFAULT_COMMENT_PAGE_SIZE, DEFAULT_COMMENT_MAX_LEVEL, DEFAULT_COMMENT_INTERVAL, DEFAULT_FEED_CACHE_INTERVAL, CONTENT_PAGE_SIZE_DEFAULT, DEFAULT_SMTP_PORT, DEFAULT_UPLOAD_LOCATION, DEFAULT_SESSION_STORE_TYPE, CSRF_TOKEN_ENDPOINT } from "#shared/constants";
+import {
+  DEFAULT_COMMENT_AVATAR_SERVICE,
+  DEFAULT_COMMENT_PAGE_SIZE,
+  DEFAULT_COMMENT_MAX_LEVEL,
+  DEFAULT_COMMENT_INTERVAL,
+  DEFAULT_FEED_CACHE_INTERVAL,
+  CONTENT_PAGE_SIZE_DEFAULT,
+  DEFAULT_SMTP_PORT,
+  DEFAULT_UPLOAD_LOCATION,
+  DEFAULT_SESSION_STORE_TYPE,
+  CSRF_TOKEN_ENDPOINT,
+} from "#shared/constants";
 
 const loading = ref(true);
 const activeTab = ref("basic");
@@ -413,16 +424,13 @@ onMounted(() => {
         <p class="text-sm text-muted-foreground mt-1">管理系统配置和参数</p>
       </div>
       <div class="flex gap-2 max-xs:flex-col">
-        <Button
-          variant="outline"
-          :disabled="initializing"
-          @click="initializeMissingSettings">
+        <Button variant="outline" :disabled="initializing" @click="initializeMissingSettings">
           <Icon
             :name="initializing ? 'lucide:loader-2' : 'lucide:database-zap'"
             :class="{ 'animate-spin': initializing }"
             class="mr-2 size-4"
           />
-          {{ initializing ? '补全中...' : '补全缺失配置' }}
+          {{ initializing ? "补全中..." : "补全缺失配置" }}
         </Button>
         <Button variant="outline" :disabled="initializing || loading" @click="confirmReset">
           <Icon name="lucide:rotate-ccw" class="mr-2 size-4" />
@@ -752,7 +760,8 @@ onMounted(() => {
                     id="homeCustomText"
                     v-model="settings.homeCustomText"
                     rows="3"
-                    placeholder="请填写首页要展示的自定义文字，支持 HTML 标签，建议不超过 500 字" />
+                    placeholder="请填写首页要展示的自定义文字，支持 HTML 标签，建议不超过 500 字"
+                  />
                   <p class="text-xs text-muted-foreground">显示在首页的自定义内容，支持 HTML 标签</p>
                 </div>
               </div>
@@ -764,7 +773,11 @@ onMounted(() => {
                 <h4 class="text-sm font-medium">音乐设置</h4>
                 <div class="space-y-2">
                   <Label for="musicPlaylistId">音乐列表 ID</Label>
-                  <Input id="musicPlaylistId" v-model="settings.musicPlaylistId" placeholder="格式：歌单ID || 来源（netease/tencent/kugou），如 9255074836 || netease" />
+                  <Input
+                    id="musicPlaylistId"
+                    v-model="settings.musicPlaylistId"
+                    placeholder="格式：歌单ID || 来源（netease/tencent/kugou），如 9255074836 || netease"
+                  />
                   <p class="text-xs text-muted-foreground">网易云音乐歌单 ID，格式：歌单ID || 来源（支持 netease、qq 等）</p>
                 </div>
               </div>
@@ -776,7 +789,11 @@ onMounted(() => {
                 <h4 class="text-sm font-medium">图片处理</h4>
                 <div class="space-y-2">
                   <Label for="photoCategorySlug">图片分类 Slug</Label>
-                  <Input id="photoCategorySlug" v-model="settings.photoCategorySlug" placeholder="请填写图片作品分类在 URL 中的 slug，限小写字母、数字、连字符" />
+                  <Input
+                    id="photoCategorySlug"
+                    v-model="settings.photoCategorySlug"
+                    placeholder="请填写图片作品分类在 URL 中的 slug，限小写字母、数字、连字符"
+                  />
                   <p class="text-xs text-muted-foreground">图片作品分类在 URL 中的标识符</p>
                 </div>
               </div>
@@ -827,29 +844,51 @@ onMounted(() => {
                     </div>
                     <div class="space-y-2">
                       <Label for="cosBucket">存储桶名称</Label>
-                      <Input id="cosBucket" v-model="settings.cosBucket" placeholder="请填写完整存储桶名称，格式：bucketname-AppID（不带地域后缀）" />
+                      <Input
+                        id="cosBucket"
+                        v-model="settings.cosBucket"
+                        placeholder="请填写完整存储桶名称，格式：bucketname-AppID（不带地域后缀）"
+                      />
                       <p class="text-xs text-muted-foreground">存储桶的完整名称，包含 AppID</p>
                     </div>
                     <div class="space-y-2">
                       <Label for="cosRegion">地域</Label>
-                      <Input id="cosRegion" v-model="settings.cosRegion" placeholder="请填写地域代码，如 ap-guangzhou、ap-beijing、ap-shanghai" />
+                      <Input
+                        id="cosRegion"
+                        v-model="settings.cosRegion"
+                        placeholder="请填写地域代码，如 ap-guangzhou、ap-beijing、ap-shanghai"
+                      />
                       <p class="text-xs text-muted-foreground">存储桶所在地域，如 ap-guangzhou、ap-beijing</p>
                     </div>
                   </div>
                   <div class="space-y-2">
                     <Label for="cosSourceDomain">源站域名</Label>
-                    <Input id="cosSourceDomain" v-model="settings.cosSourceDomain" placeholder="请填写 COS 源站域名（需以 https:// 开头），留空则使用默认" />
+                    <Input
+                      id="cosSourceDomain"
+                      v-model="settings.cosSourceDomain"
+                      placeholder="请填写 COS 源站域名（需以 https:// 开头），留空则使用默认"
+                    />
                     <p class="text-xs text-muted-foreground">COS 源站域名，用于上传文件。留空则使用默认域名</p>
                   </div>
                   <div class="space-y-2">
                     <Label for="cosCdnDomain">CDN 加速域名（可选）</Label>
-                    <Input id="cosCdnDomain" v-model="settings.cosCdnDomain" placeholder="请填写 CDN 加速域名，需以 https:// 开头，留空则使用源站域名" />
+                    <Input
+                      id="cosCdnDomain"
+                      v-model="settings.cosCdnDomain"
+                      placeholder="请填写 CDN 加速域名，需以 https:// 开头，留空则使用源站域名"
+                    />
                     <p class="text-xs text-muted-foreground">配置的 CDN 加速域名，用于外部访问文件。留空则使用源站域名</p>
                   </div>
                   <div class="space-y-2">
                     <Label for="cosImageSuffix">上传后的图片后缀（可选）</Label>
-                    <Input id="cosImageSuffix" v-model="settings.cosImageSuffix" placeholder="请填写目标图片后缀，如 webp、avif、jpg，留空保持原格式" />
-                    <p class="text-xs text-muted-foreground">用于云存储自动处理图片格式。将所有上传的图片转换为该后缀，不影响视频。留空则保持原格式。</p>
+                    <Input
+                      id="cosImageSuffix"
+                      v-model="settings.cosImageSuffix"
+                      placeholder="请填写目标图片后缀，如 webp、avif、jpg，留空保持原格式"
+                    />
+                    <p class="text-xs text-muted-foreground">
+                      用于云存储自动处理图片格式。将所有上传的图片转换为该后缀，不影响视频。留空则保持原格式。
+                    </p>
                   </div>
                 </div>
 
@@ -973,7 +1012,14 @@ onMounted(() => {
                   </div>
                   <div class="space-y-2">
                     <Label for="smtpPort">SMTP 服务端口</Label>
-                    <Input id="smtpPort" v-model.number="settings.smtpPort" type="number" min="1" max="65535" placeholder="请填写端口号，SSL 一般 465，TLS 一般 587" />
+                    <Input
+                      id="smtpPort"
+                      v-model.number="settings.smtpPort"
+                      type="number"
+                      min="1"
+                      max="65535"
+                      placeholder="请填写端口号，SSL 一般 465，TLS 一般 587"
+                    />
                   </div>
                   <div class="space-y-2">
                     <Label for="smtpUser">SMTP 登录用户</Label>
@@ -1013,7 +1059,11 @@ onMounted(() => {
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="space-y-2">
                       <Label for="smtpFromName">发件人昵称</Label>
-                      <Input id="smtpFromName" v-model="settings.smtpFromName" placeholder="请填写发件人显示名称，邮件接收人看到的就是这个名字" />
+                      <Input
+                        id="smtpFromName"
+                        v-model="settings.smtpFromName"
+                        placeholder="请填写发件人显示名称，邮件接收人看到的就是这个名字"
+                      />
                       <p class="text-xs text-muted-foreground">邮件接收人看到的发件人名称</p>
                     </div>
                     <div class="space-y-2">
@@ -1033,7 +1083,10 @@ onMounted(() => {
                       </div>
                       <Switch id="notifyAdmin" v-model="settings.notifyAdmin" />
                     </div>
-                    <div class="space-y-3 pl-4 border-l-2 border-muted" :class="{ 'opacity-50 pointer-events-none': !settings.notifyAdmin }">
+                    <div
+                      class="space-y-3 pl-4 border-l-2 border-muted"
+                      :class="{ 'opacity-50 pointer-events-none': !settings.notifyAdmin }"
+                    >
                       <div class="flex items-center justify-between">
                         <div class="space-y-0.5">
                           <Label for="notifyError">错误日志通知</Label>
@@ -1084,13 +1137,7 @@ onMounted(() => {
                   />
                   {{ exporting ? "导出中..." : "导出所有数据" }}
                 </Button>
-                <input
-                  ref="importFileInput"
-                  type="file"
-                  accept=".json,application/json"
-                  class="hidden"
-                  @change="onImportFile"
-                >
+                <input ref="importFileInput" type="file" accept=".json,application/json" class="hidden" @change="onImportFile" />
                 <Button variant="outline" :disabled="importing" @click="triggerImport">
                   <Icon
                     :name="importing ? 'lucide:loader-2' : 'lucide:upload'"
@@ -1109,7 +1156,9 @@ onMounted(() => {
                     <ul class="list-disc list-inside space-y-1 text-muted-foreground">
                       <li>导出内容包含文章、评论、分类标签、友链、旅行地点、订阅、站点设置等全部业务数据</li>
                       <li>为保证导入后登录状态不丢失，<strong>不含</strong>用户账号与登录会话</li>
-                      <li class="text-amber-600 dark:text-amber-500">⚠️ 导入会<strong>清空并覆盖</strong>上述业务数据，操作不可撤销，请先做好备份</li>
+                      <li class="text-amber-600 dark:text-amber-500">
+                        ⚠️ 导入会<strong>清空并覆盖</strong>上述业务数据，操作不可撤销，请先做好备份
+                      </li>
                     </ul>
                   </div>
                 </div>
@@ -1149,7 +1198,9 @@ onMounted(() => {
                 <div class="flex items-center justify-between">
                   <div class="space-y-0.5">
                     <Label for="linkAutoApprove">自动同意友情链接申请</Label>
-                    <p class="text-sm text-muted-foreground">开启后，在前台友情链接的表单会新增一个可以看到友情链接的输入框，可自动同意友情链接申请</p>
+                    <p class="text-sm text-muted-foreground">
+                      开启后，在前台友情链接的表单会新增一个可以看到友情链接的输入框，可自动同意友情链接申请
+                    </p>
                   </div>
                   <Switch id="linkAutoApprove" v-model="settings.linkAutoApprove" />
                 </div>
@@ -1163,7 +1214,7 @@ onMounted(() => {
       <div class="flex justify-end">
         <Button size="lg" :disabled="saving || loading" @click="saveSettings">
           <Icon name="lucide:save" class="mr-2 size-4" />
-          {{ saving ? '保存中...' : '保存设置' }}
+          {{ saving ? "保存中..." : "保存设置" }}
         </Button>
       </div>
     </div>

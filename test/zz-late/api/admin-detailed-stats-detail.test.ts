@@ -31,11 +31,10 @@ describe("admin/detailed-stats.get(详细统计)", () => {
       return 30;
     });
     sharedFake.on("users", "count", async () => 1);
-    sharedFake.on("metas", "count", async (args: { where: { type: string } }) =>
-      args.where.type === "category" ? 4 : 7);
+    sharedFake.on("metas", "count", async (args: { where: { type: string } }) => (args.where.type === "category" ? 4 : 7));
 
     const cookie = await loginSessionCookie();
-    const r = await callAdmin(handler, { method: "GET", cookie }) as {
+    const r = (await callAdmin(handler, { method: "GET", cookie })) as {
       contents: { total: number; published: number; draft: number; thisMonth: number };
       pages: { total: number };
       comments: { total: number; pending: number; thisMonth: number };
@@ -53,7 +52,9 @@ describe("admin/detailed-stats.get(详细统计)", () => {
   });
 
   test("DB 异常 → 500(泛化文案,不泄漏内部细节)", async () => {
-    sharedFake.on("contents", "count", async () => { throw new Error("relation timeout"); });
+    sharedFake.on("contents", "count", async () => {
+      throw new Error("relation timeout");
+    });
     sharedFake.on("comments", "count", async () => 1);
     sharedFake.on("users", "count", async () => 1);
     sharedFake.on("metas", "count", async () => 1);

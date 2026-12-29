@@ -14,7 +14,7 @@ import { describe, expect, test } from "bun:test";
 const src = readFileSync("app/components/admin/PageSizeSelect.vue", "utf8");
 
 describe("PageSizeSelect:哨兵与选项 value 类型", () => {
-  test("CUSTOM_OPTION 哨兵必须是字符串 \"custom\"", () => {
+  test('CUSTOM_OPTION 哨兵必须是字符串 "custom"', () => {
     expect(src).toMatch(/const\s+CUSTOM_OPTION\s*=\s*["']custom["']/);
   });
 

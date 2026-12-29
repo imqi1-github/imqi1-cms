@@ -16,7 +16,6 @@
  * 新增一家 CDN 只需在这里注册实现。未配置时 createCdnProvider() 返回 null，调用方整段跳过。
  */
 
-
 import { EdgeOneCdnProvider } from "./edgeone";
 
 import type { CdnProvider, CdnPurgeResult } from "#server/types/utils/cdn";
@@ -223,4 +222,3 @@ export async function purgeCdnUrls(urls: string[], source = "自动"): Promise<C
     return null;
   }
 }
-

@@ -2,27 +2,11 @@ import { execFileSync } from "node:child_process";
 import { hostname } from "node:os";
 import { join } from "node:path";
 
-import {
-  app,
-  BrowserWindow,
-  ipcMain,
-  Menu,
-  powerMonitor,
-  Tray,
-  type MenuItemConstructorOptions,
-} from "electron";
+import { app, BrowserWindow, ipcMain, Menu, powerMonitor, Tray, type MenuItemConstructorOptions } from "electron";
 
 import { ACTIVITY_MAX, detectActivity } from "./activity";
 import { AgentApi, AgentApiError, type HeartbeatBody } from "./api";
-import {
-  loadConfig,
-  normalizeIdleMinutes,
-  normalizeServerUrl,
-  readToken,
-  saveConfig,
-  writeToken,
-  type StoredConfig,
-} from "./config";
+import { loadConfig, normalizeIdleMinutes, normalizeServerUrl, readToken, saveConfig, writeToken, type StoredConfig } from "./config";
 import { createTrayIcon } from "./icon";
 import {
   OWNER_ACTIVITY_PRESETS,
@@ -226,13 +210,7 @@ function buildTrayMenu(): void {
   tray.setContextMenu(menu);
   tray.setToolTip(
     `imqi1 桌面助手 · ${
-      superseded
-        ? "已被接管"
-        : connection === "ok"
-          ? headerLabel()
-          : connection === "unconfigured"
-            ? "未配置令牌"
-            : "连接异常"
+      superseded ? "已被接管" : connection === "ok" ? headerLabel() : connection === "unconfigured" ? "未配置令牌" : "连接异常"
     }`,
   );
 }

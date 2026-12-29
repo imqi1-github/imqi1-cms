@@ -30,7 +30,16 @@ describe("csp 插件(生产环境)", () => {
     expect(hooked?.name).toBe("render:response");
 
     const headers: Record<string, string> = {};
-    const event = { node: { req: { headers: {} }, res: { setHeader(n: string, v: string) { headers[n.toLowerCase()] = v; } } } };
+    const event = {
+      node: {
+        req: { headers: {} },
+        res: {
+          setHeader(n: string, v: string) {
+            headers[n.toLowerCase()] = v;
+          },
+        },
+      },
+    };
     hooked!.fn({ body: "<html></html>" }, { event });
     const csp = headers["content-security-policy"];
     expect(typeof csp).toBe("string");
@@ -40,7 +49,16 @@ describe("csp 插件(生产环境)", () => {
 
   test("响应体非字符串(如二进制)时不投递 CSP 头", () => {
     const headers: Record<string, string> = {};
-    const event = { node: { req: { headers: {} }, res: { setHeader(n: string, v: string) { headers[n.toLowerCase()] = v; } } } };
+    const event = {
+      node: {
+        req: { headers: {} },
+        res: {
+          setHeader(n: string, v: string) {
+            headers[n.toLowerCase()] = v;
+          },
+        },
+      },
+    };
     hooked!.fn({ body: new Uint8Array([1, 2, 3]) }, { event });
     expect(headers["content-security-policy"]).toBeUndefined();
   });

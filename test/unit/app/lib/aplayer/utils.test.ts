@@ -7,10 +7,8 @@ import utils, { escapeHtml } from "~/lib/aplayer/utils";
 describe("escapeHtml(防 DOM XSS)", () => {
   test("转义全部 5 个 HTML 特殊字符", () => {
     // 输入: <script>alert("xss'")&</script>
-    const input = "<script>alert(\"xss'\")&</script>";
-    expect(escapeHtml(input)).toBe(
-      "&lt;script&gt;alert(&quot;xss&#39;&quot;)&amp;&lt;/script&gt;",
-    );
+    const input = '<script>alert("xss\'")&</script>';
+    expect(escapeHtml(input)).toBe("&lt;script&gt;alert(&quot;xss&#39;&quot;)&amp;&lt;/script&gt;");
   });
 
   test("& 必须最先替换,否则双重转义", () => {
@@ -36,7 +34,7 @@ describe("escapeHtml(防 DOM XSS)", () => {
     expect(escapeHtml("你好,世界")).toBe("你好,世界");
   });
 
-  test("属性插值场景:含双引号的歌曲名转义后闭合 <img src=\"...\">", () => {
+  test('属性插值场景:含双引号的歌曲名转义后闭合 <img src="...">', () => {
     const name = `evil" onerror="alert(1)`;
     const safe = escapeHtml(name);
     expect(safe).not.toContain('"');
@@ -124,7 +122,9 @@ describe("storage(localStorage 兜底)", () => {
 
   test("localStorage.setItem 抛错(隐私模式/满容)→ set 静默吞,不抛", () => {
     const throwingStorage = {
-      setItem: () => { throw new Error("quota"); },
+      setItem: () => {
+        throw new Error("quota");
+      },
       getItem: () => null,
     };
     (globalThis as Record<string, unknown>).localStorage = throwingStorage;
@@ -134,7 +134,9 @@ describe("storage(localStorage 兜底)", () => {
   test("localStorage.getItem 抛错 → get 返回 null", () => {
     const throwingStorage = {
       setItem: () => {},
-      getItem: () => { throw new Error("access denied"); },
+      getItem: () => {
+        throw new Error("access denied");
+      },
     };
     (globalThis as Record<string, unknown>).localStorage = throwingStorage;
     expect(utils.storage.get("k")).toBeNull();

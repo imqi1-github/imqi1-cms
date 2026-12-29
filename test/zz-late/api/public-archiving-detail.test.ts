@@ -22,9 +22,7 @@ const archivingHandler = (await import("#server/api/archiving.get")).default;
 let contents: Array<Record<string, unknown>> = [];
 let seenOrderBy: unknown;
 
-sharedFake.on("contents", "findMany", async (args: {
-  where?: Record<string, unknown>; orderBy?: unknown; select?: unknown;
-}) => {
+sharedFake.on("contents", "findMany", async (args: { where?: Record<string, unknown>; orderBy?: unknown; select?: unknown }) => {
   seenOrderBy = args.orderBy;
   let rows = contents.map(r => ({ ...r }));
   if (args.where?.status !== undefined) rows = rows.filter(r => r.status === args.where!.status);
@@ -32,16 +30,17 @@ sharedFake.on("contents", "findMany", async (args: {
   return rows;
 });
 
-function row(opts: {
-  cid: number; title: string; slug: string; status: number; type?: number; time: Date; categorySlug?: string | null;
-}) {
-  const rels = opts.categorySlug === undefined || opts.categorySlug === null
-    ? []
-    : [{ metas: { slug: opts.categorySlug } }];
+function row(opts: { cid: number; title: string; slug: string; status: number; type?: number; time: Date; categorySlug?: string | null }) {
+  const rels = opts.categorySlug === undefined || opts.categorySlug === null ? [] : [{ metas: { slug: opts.categorySlug } }];
   return {
-    cid: opts.cid, title: opts.title, slug: opts.slug,
-    status: opts.status, type: opts.type ?? 0,
-    create_time: opts.time, _count: { likes: 0 }, contentrelations: rels,
+    cid: opts.cid,
+    title: opts.title,
+    slug: opts.slug,
+    status: opts.status,
+    type: opts.type ?? 0,
+    create_time: opts.time,
+    _count: { likes: 0 },
+    contentrelations: rels,
   };
 }
 
@@ -85,9 +84,7 @@ describe("archiving.get(文章归档)", () => {
   });
 
   test("无分类关联文章 → categorySlug=null,不抛错", async () => {
-    contents = [
-      row({ cid: 1, title: "无类", slug: "x", status: 1, time: new Date("2026-06-01T00:00:00Z"), categorySlug: null }),
-    ];
+    contents = [row({ cid: 1, title: "无类", slug: "x", status: 1, time: new Date("2026-06-01T00:00:00Z"), categorySlug: null })];
     const r = (await callAdmin(archivingHandler, { method: "GET", url: "/api/archiving" })) as unknown as {
       data: { groups: Array<{ contents: Array<{ categorySlug: string | null }> }> };
     };
@@ -108,8 +105,11 @@ describe("archiving.get(文章归档)", () => {
   });
 
   test("DB 异常 → 500(泛化文案,不泄漏 Prisma 内部细节)", async () => {
-    sharedFake.on("contents", "findMany", async () => { throw new Error("relation timeout"); });
-    await expect(callAdmin(archivingHandler, { method: "GET", url: "/api/archiving" }))
-      .rejects.toMatchObject({ statusCode: 500 });
+    sharedFake.on("contents", "findMany", async () => {
+      throw new Error("relation timeout");
+    });
+    await expect(callAdmin(archivingHandler, { method: "GET", url: "/api/archiving" })).rejects.toMatchObject({
+      statusCode: 500,
+    });
   });
 });

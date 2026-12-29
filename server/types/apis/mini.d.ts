@@ -308,4 +308,3 @@ export interface MiniChangelogsResponse {
   success: true;
   data: MiniChangelogGroup[];
 }
-

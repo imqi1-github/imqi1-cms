@@ -1,9 +1,9 @@
 // Tag from /api/admin/tags
 export interface TagItem {
-	mid: number;
-	name: string;
-	slug: string | null;
-	desc: string | null;
-	type: string;
-	contentCount: number;
+  mid: number;
+  name: string;
+  slug: string | null;
+  desc: string | null;
+  type: string;
+  contentCount: number;
 }

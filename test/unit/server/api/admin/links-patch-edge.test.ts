@@ -30,7 +30,7 @@ async function callPatch(opts: { id?: string; body?: Record<string, unknown>; co
     method: "PUT",
     params,
     body: { csrfToken: CSRF_TOKEN, ...(opts.body ?? {}) },
-    cookie: opts.cookie ?? await cookie(),
+    cookie: opts.cookie ?? (await cookie()),
   });
 }
 
@@ -41,12 +41,14 @@ describe("admin/links/[id].patch 守卫", () => {
 
   test("CSRF 缺失 → 403", async () => {
     const session = await loginSessionCookie();
-    await expect(callAdmin(handler, {
-      method: "PUT",
-      params: { id: "1" },
-      body: { name: "x" },
-      cookie: session,
-    })).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      callAdmin(handler, {
+        method: "PUT",
+        params: { id: "1" },
+        body: { name: "x" },
+        cookie: session,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   test("id 缺省 → 400", async () => {
@@ -62,33 +64,53 @@ describe("admin/links/[id].patch 守卫", () => {
 
 describe("admin/links/[id].patch 类型与协议校验", () => {
   test("name 非字符串 → 400", async () => {
-    await expect(callPatch({ id: "1", body: { name: 123 } })).rejects.toMatchObject({ statusCode: 400, message: "name 必须为字符串" });
+    await expect(callPatch({ id: "1", body: { name: 123 } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "name 必须为字符串",
+    });
   });
 
   test("link 非字符串 → 400", async () => {
-    await expect(callPatch({ id: "1", body: { link: ["x"] } })).rejects.toMatchObject({ statusCode: 400, message: "link 必须为字符串" });
+    await expect(callPatch({ id: "1", body: { link: ["x"] } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "link 必须为字符串",
+    });
   });
 
   test("desc 非字符串 → 400", async () => {
-    await expect(callPatch({ id: "1", body: { desc: 999 } })).rejects.toMatchObject({ statusCode: 400, message: "desc 必须为字符串" });
+    await expect(callPatch({ id: "1", body: { desc: 999 } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "desc 必须为字符串",
+    });
   });
 
   test("avatar 非字符串 → 400", async () => {
-    await expect(callPatch({ id: "1", body: { avatar: true } })).rejects.toMatchObject({ statusCode: 400, message: "avatar 必须为字符串" });
+    await expect(callPatch({ id: "1", body: { avatar: true } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "avatar 必须为字符串",
+    });
   });
 
   test("enabled 非布尔 → 400(数字/字符串)", async () => {
     for (const bad of [0, 1, "true", "yes", null]) {
-      await expect(callPatch({ id: "1", body: { enabled: bad } })).rejects.toMatchObject({ statusCode: 400, message: "enabled 必须为布尔值" });
+      await expect(callPatch({ id: "1", body: { enabled: bad } })).rejects.toMatchObject({
+        statusCode: 400,
+        message: "enabled 必须为布尔值",
+      });
     }
   });
 
   test("link 是 javascript: → 400(XSS 拦截)", async () => {
-    await expect(callPatch({ id: "1", body: { link: "javascript:alert(1)" } })).rejects.toMatchObject({ statusCode: 400, message: "仅支持 http/https 链接" });
+    await expect(callPatch({ id: "1", body: { link: "javascript:alert(1)" } })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "仅支持 http/https 链接",
+    });
   });
 
   test("link 是 data:text → 400(XSS 拦截)", async () => {
-    await expect(callPatch({ id: "1", body: { link: "data:text/html,<script>alert(1)</script>" } })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callPatch({ id: "1", body: { link: "data:text/html,<script>alert(1)</script>" } })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("link 无协议 → ensureUrlProtocol 自动补 https://", async () => {
@@ -111,7 +133,14 @@ describe("admin/links/[id].patch 业务逻辑", () => {
 
   test("成功 → 返回 select 白名单字段", async () => {
     sharedFake.on("links", "findUnique", async () => ({ id: 1, name: "旧名" }));
-    sharedFake.on("links", "update", async () => ({ id: 1, name: "新名", link: "https://x.com", desc: null, avatar: null, enabled: true }));
+    sharedFake.on("links", "update", async () => ({
+      id: 1,
+      name: "新名",
+      link: "https://x.com",
+      desc: null,
+      avatar: null,
+      enabled: true,
+    }));
     const r = (await callPatch({ id: "1", body: { name: "新名" } })) as Record<string, unknown>;
     expect(Object.keys(r).sort()).toEqual(["avatar", "desc", "enabled", "id", "link", "name"]);
   });

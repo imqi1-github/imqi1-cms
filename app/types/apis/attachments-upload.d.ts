@@ -1,3 +1,3 @@
 export interface AttachmentUploadOptions {
-	livePhoto?: boolean;
+  livePhoto?: boolean;
 }

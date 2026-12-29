@@ -31,12 +31,10 @@ mock.module("#server/utils/prisma", () => ({
     },
     contents: {
       count: async () => laterCount,
-      findUnique: async ({ where }: { where: { cid: number } }) =>
-        articleRows.find(row => row.cid === where.cid) ?? null,
+      findUnique: async ({ where }: { where: { cid: number } }) => articleRows.find(row => row.cid === where.cid) ?? null,
       findMany: async (args: MockFindManyArgs) => {
         const where = args?.where ?? {};
-        const byCreateTime = (list: typeof articleRows) =>
-          [...list].sort((a, b) => b.create_time.getTime() - a.create_time.getTime());
+        const byCreateTime = (list: typeof articleRows) => [...list].sort((a, b) => b.create_time.getTime() - a.create_time.getTime());
         const midFilter = where.contentrelations?.some?.mid;
         // ① 候选：共享标签（mid.in）且排除自己
         if (midFilter && typeof midFilter !== "number" && Array.isArray(midFilter.in)) {
@@ -50,7 +48,9 @@ mock.module("#server/utils/prisma", () => ({
           const mid = midFilter;
           return byCreateTime(
             articleRows.filter(row => row.contentrelations.some(rel => rel.metas.type === "tag" && rel.metas.mid === mid)),
-          ).slice(0, 20).map(row => ({ cid: row.cid }));
+          )
+            .slice(0, 20)
+            .map(row => ({ cid: row.cid }));
         }
         // ③ 候选池成员补齐字段
         if (Array.isArray(where.cid?.in)) {
@@ -63,7 +63,8 @@ mock.module("#server/utils/prisma", () => ({
   },
 }));
 
-const { contentArticlePaths, contentListPagePaths, contentUrlPaths, metaContentPaths, relatedContentPagePaths } = await import("#server/utils/content-urls");
+const { contentArticlePaths, contentListPagePaths, contentUrlPaths, metaContentPaths, relatedContentPagePaths } =
+  await import("#server/utils/content-urls");
 
 beforeEach(() => {
   relationCount = 0;
@@ -78,21 +79,20 @@ describe("内容 URL 枚举", () => {
       cid: 1024,
       slug: "hello",
       type: 0,
-      contentrelations: [
-        { metas: { slug: "note", type: "category" } },
-        { metas: { slug: "js", type: "tag" } },
-      ],
+      contentrelations: [{ metas: { slug: "note", type: "category" } }, { metas: { slug: "js", type: "tag" } }],
     });
     expect(paths).toEqual(["/content/note/hello", "/category/note", "/tag/js"]);
   });
 
   test("只取文章页（点赞只刷文章页）", () => {
-    expect(contentArticlePaths({
-      cid: 1024,
-      slug: "hello",
-      type: 0,
-      contentrelations: [{ metas: { slug: "note", type: "category" } }],
-    })).toEqual(["/content/note/hello"]);
+    expect(
+      contentArticlePaths({
+        cid: 1024,
+        slug: "hello",
+        type: 0,
+        contentrelations: [{ metas: { slug: "note", type: "category" } }],
+      }),
+    ).toEqual(["/content/note/hello"]);
   });
 
   test("独立页面按 slug 走根路径", () => {
@@ -130,10 +130,7 @@ describe("contentListPagePaths（文章所在的那一页）", () => {
   const row = (cid: number) => ({
     cid,
     create_time: new Date("2026-01-01T00:00:00Z"),
-    contentrelations: [
-      { metas: { mid: 1, slug: "note", type: "category" } },
-      { metas: { mid: 9, slug: "js", type: "tag" } },
-    ],
+    contentrelations: [{ metas: { mid: 1, slug: "note", type: "category" } }, { metas: { mid: 9, slug: "js", type: "tag" } }],
   });
 
   test("位次落在第 1 页 → 裸路径（与 ?page=1 同一份缓存）", async () => {
@@ -143,10 +140,7 @@ describe("contentListPagePaths（文章所在的那一页）", () => {
 
   test("位次 13、每页 12 → 第 2 页", async () => {
     laterCount = 12;
-    expect(await contentListPagePaths([row(1024)], 12)).toEqual([
-      "/category/note?page=2",
-      "/tag/js?page=2",
-    ]);
+    expect(await contentListPagePaths([row(1024)], 12)).toEqual(["/category/note?page=2", "/tag/js?page=2"]);
   });
 
   test("位次 21、每页 12 → 第 2 页；位次 25 → 第 3 页", async () => {
@@ -158,10 +152,7 @@ describe("contentListPagePaths（文章所在的那一页）", () => {
 
   test("每页条数非法 → 按 1 条算，不产生 NaN/0 页", async () => {
     laterCount = 3;
-    expect(await contentListPagePaths([row(1024)], 0)).toEqual([
-      "/category/note?page=4",
-      "/tag/js?page=4",
-    ]);
+    expect(await contentListPagePaths([row(1024)], 0)).toEqual(["/category/note?page=4", "/tag/js?page=4"]);
   });
 
   test("没有分类/标签关系 → 不产出路径", async () => {
@@ -177,10 +168,7 @@ describe("relatedContentPagePaths（谁会在「相关文章」里引用这篇�
     slug,
     type: 0,
     create_time: new Date(`2026-01-${String(day).padStart(2, "0")}T00:00:00Z`),
-    contentrelations: [
-      { metas: { mid: 10, slug: "t", type: "tag" } },
-      { metas: { mid: 1, slug: "note", type: "category" } },
-    ],
+    contentrelations: [{ metas: { mid: 10, slug: "t", type: "tag" } }, { metas: { mid: 1, slug: "note", type: "category" } }],
   });
 
   test("最新的一篇会被所有同标签文章的「相关文章」引用", async () => {
@@ -190,13 +178,7 @@ describe("relatedContentPagePaths（谁会在「相关文章」里引用这篇�
   });
 
   test("最旧的一篇排不进任何人的 top3 → 没有页面需要刷新", async () => {
-    articleRows = [
-      article(1, "x", 1),
-      article(2, "a", 10),
-      article(3, "b", 9),
-      article(4, "c", 8),
-      article(5, "d", 7),
-    ];
+    articleRows = [article(1, "x", 1), article(2, "a", 10), article(3, "b", 9), article(4, "c", 8), article(5, "d", 7)];
     expect(await relatedContentPagePaths(1, [10])).toEqual([]);
   });
 

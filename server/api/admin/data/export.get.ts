@@ -1,11 +1,7 @@
 import { Readable } from "node:stream";
 
 import { getUser } from "#server/lib/auth";
-import {
-  DATA_TABLES,
-  DATA_TRANSFER_VERSION,
-  getDelegate,
-} from "#server/utils/data-transfer";
+import { DATA_TABLES, DATA_TRANSFER_VERSION, getDelegate } from "#server/utils/data-transfer";
 
 /** 每块读取的表行数：分块把单批进内存的行数/大小封顶，内存恒定、与全库规模无关 */
 const EXPORT_CHUNK_SIZE = 100;

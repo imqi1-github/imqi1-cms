@@ -8,15 +8,16 @@ import type { LikeToggleResponse } from "#server/types/apis/content/likes";
 
 /** 文章自身的站内路径（用于边缘刷新） */
 async function articlePathsOf(cid: number): Promise<string[]> {
-  const rows = (await prisma.contents.findMany({
-    where: { cid },
-    select: {
-      cid: true,
-      slug: true,
-      type: true,
-      contentrelations: { select: { metas: { select: { slug: true, type: true } } } },
-    },
-  })) ?? [];
+  const rows =
+    (await prisma.contents.findMany({
+      where: { cid },
+      select: {
+        cid: true,
+        slug: true,
+        type: true,
+        contentrelations: { select: { metas: { select: { slug: true, type: true } } } },
+      },
+    })) ?? [];
   return rows.flatMap(row => contentArticlePaths(row));
 }
 
@@ -90,9 +91,7 @@ export default defineEventHandler(async event => {
         },
       });
     } catch (error) {
-      if (
-        isPrismaUniqueConstraintError(error)
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         // 唯一约束命中 = 已点过；按 created=false 处理，不抛错
         const countResult = await prisma.likes.aggregate({
           where: { cid },

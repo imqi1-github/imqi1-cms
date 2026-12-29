@@ -23,15 +23,15 @@ sharedFake.on("contents", "findMany", () => [
   },
 ]);
 sharedFake.on("subscribes", "findMany", () => []);
-sharedFake.on("links", "findMany", () => [
-  { id: 9, name: "bun 官方", link: "javascript:alert(1)", desc: "恶意链接", avatar: null },
-]);
+sharedFake.on("links", "findMany", () => [{ id: 9, name: "bun 官方", link: "javascript:alert(1)", desc: "恶意链接", avatar: null }]);
 sharedFake.on("comments", "findMany", () => []);
 sharedFake.on("subscribeposts", "findMany", () => []);
 
-const handler = (await import("#server/api/search.get")).default as unknown as (
-  e: unknown,
-) => Promise<{ code: number; message: string; data: { results: Array<Record<string, unknown>>; total: number; query: string; type: string } }>;
+const handler = (await import("#server/api/search.get")).default as unknown as (e: unknown) => Promise<{
+  code: number;
+  message: string;
+  data: { results: Array<Record<string, unknown>>; total: number; query: string; type: string };
+}>;
 
 function call(url: string) {
   return handler({ path: url, node: { req: { url, headers: {} } } });

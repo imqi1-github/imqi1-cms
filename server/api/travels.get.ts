@@ -49,12 +49,14 @@ export default defineEventHandler(async event => {
         const covers = parseCovers(content.covers);
         const coverCount = covers.length;
         const manyCovers = Boolean(content.many_covers) && covers.length > 1;
-        return [{
-          url: `/content/${categorySlug}/${content.slug}`,
-          title: content.title,
-          coverCount,
-          manyCovers,
-        }];
+        return [
+          {
+            url: `/content/${categorySlug}/${content.slug}`,
+            title: content.title,
+            coverCount,
+            manyCovers,
+          },
+        ];
       });
       return {
         id: t.id,

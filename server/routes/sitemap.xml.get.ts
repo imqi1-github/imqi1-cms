@@ -183,7 +183,9 @@ export default defineEventHandler(async event => {
     // 所有文章（跳过空/空字符串 slug，避免发 "null" 进 loc）
     contents.forEach(content => {
       if (!content.slug) return;
-      const lastmod = content.update_time ? new Date(content.update_time).toISOString().split("T")[0] : new Date().toISOString().split("T")[0];
+      const lastmod = content.update_time
+        ? new Date(content.update_time).toISOString().split("T")[0]
+        : new Date().toISOString().split("T")[0];
       // 获取第一个关联分类的slug，如果没有则使用 'uncategorized'（与前台 archiving/tag/search 一致）
       const categorySlug = content.contentrelations?.[0]?.metas?.slug || "uncategorized";
       const loc = escapeXml(`${baseUrl}/content/${categorySlug}/${content.slug}`);

@@ -75,7 +75,8 @@ describe("大数据量分页(真实 DB)", () => {
   test("admin/contents.get 分页正确:skip/take 与 total 一致", async () => {
     const cookie = await loginDbCookie();
     const r1 = (await callDbAdmin(contentsHandler, {
-      method: "GET", url: "/api/admin/contents?page=1&pageSize=20",
+      method: "GET",
+      url: "/api/admin/contents?page=1&pageSize=20",
       cookie,
     })) as { data: Array<{ cid: number }>; pagination: { total: number; page: number; pageSize: number } };
     expect(r1.data.length).toBe(20);
@@ -83,13 +84,15 @@ describe("大数据量分页(真实 DB)", () => {
     expect(r1.pagination.pageSize).toBe(20);
     expect(r1.pagination.total).toBeGreaterThanOrEqual(TOTAL_POSTS);
     const r2 = (await callDbAdmin(contentsHandler, {
-      method: "GET", url: "/api/admin/contents?page=2&pageSize=20",
+      method: "GET",
+      url: "/api/admin/contents?page=2&pageSize=20",
       cookie,
     })) as { data: Array<{ cid: number }> };
     expect(r2.data.length).toBe(20);
     expect(r2.data[0]!.cid).not.toBe(r1.data[0]!.cid);
     const rLast = (await callDbAdmin(contentsHandler, {
-      method: "GET", url: `/api/admin/contents?page=999&pageSize=20`,
+      method: "GET",
+      url: `/api/admin/contents?page=999&pageSize=20`,
       cookie,
     })) as { data: Array<{ cid: number }> };
     expect(rLast.data.length).toBe(0);
@@ -99,7 +102,8 @@ describe("大数据量分页(真实 DB)", () => {
     const cookie = await loginDbCookie();
     const start = performance.now();
     const r = await callDbAdmin(contentsHandler, {
-      method: "GET", url: "/api/admin/contents?page=1&pageSize=100",
+      method: "GET",
+      url: "/api/admin/contents?page=1&pageSize=100",
       cookie,
     });
     const elapsed = performance.now() - start;
@@ -111,7 +115,8 @@ describe("大数据量分页(真实 DB)", () => {
     const cookie = await loginDbCookie();
     const start = performance.now();
     const r = (await callDbAdmin(commentsHandler, {
-      method: "GET", url: "/api/admin/comments?page=1&pageSize=100",
+      method: "GET",
+      url: "/api/admin/comments?page=1&pageSize=100",
       cookie,
     })) as { data: unknown[]; pagination: { total: number } };
     const elapsed = performance.now() - start;
@@ -123,12 +128,14 @@ describe("大数据量分页(真实 DB)", () => {
   test("pageSize 钳制:pageSize=99999 → 上限 1000;pageSize=0 → 下限 1", async () => {
     const cookie = await loginDbCookie();
     const r1 = (await callDbAdmin(contentsHandler, {
-      method: "GET", url: "/api/admin/contents?page=1&pageSize=99999",
+      method: "GET",
+      url: "/api/admin/contents?page=1&pageSize=99999",
       cookie,
     })) as { pagination: { pageSize: number } };
     expect(r1.pagination.pageSize).toBe(1000);
     const r2 = (await callDbAdmin(contentsHandler, {
-      method: "GET", url: "/api/admin/contents?page=1&pageSize=0",
+      method: "GET",
+      url: "/api/admin/contents?page=1&pageSize=0",
       cookie,
     })) as { pagination: { pageSize: number } };
     expect(r2.pagination.pageSize).toBe(1);
@@ -136,12 +143,10 @@ describe("大数据量分页(真实 DB)", () => {
 
   test("page 钳制:负数 / NaN / 浮点 → 默认 1", async () => {
     const cookie = await loginDbCookie();
-    for (const url of [
-      "/api/admin/contents?page=-1",
-      "/api/admin/contents?page=abc",
-      "/api/admin/contents?page=1.5",
-    ]) {
-      const r = (await callDbAdmin(contentsHandler, { method: "GET", url, cookie })) as { pagination: { page: number } };
+    for (const url of ["/api/admin/contents?page=-1", "/api/admin/contents?page=abc", "/api/admin/contents?page=1.5"]) {
+      const r = (await callDbAdmin(contentsHandler, { method: "GET", url, cookie })) as {
+        pagination: { page: number };
+      };
       expect(r.pagination.page).toBeGreaterThanOrEqual(1);
     }
   });

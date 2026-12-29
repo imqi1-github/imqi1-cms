@@ -38,7 +38,10 @@ describe("site.get", () => {
     g.useRuntimeConfig = () => ({ redis: null, buildHash: "hash-zz" });
     const { event, headers } = ev();
     const r = (await siteHandler(event)) as unknown as {
-      success: boolean; data: { siteName: string }; buildHash: string; miniQrEnabled: boolean;
+      success: boolean;
+      data: { siteName: string };
+      buildHash: string;
+      miniQrEnabled: boolean;
     };
     expect(r.success).toBe(true);
     expect(r.data.siteName).toBe("测试站");

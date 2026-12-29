@@ -22,7 +22,10 @@ export function collectVueFiles(dir: string, out: string[] = []): string[] {
  * app/pages/admin/links.vue     → /admin/links
  */
 export function pageRoute(file: string): string {
-  const rel = file.replace(/\\/g, "/").replace(/^app\/pages\//, "").replace(/\.vue$/, "");
+  const rel = file
+    .replace(/\\/g, "/")
+    .replace(/^app\/pages\//, "")
+    .replace(/\.vue$/, "");
   if (rel === "index") return "/";
   const segments = rel.split("/").filter(segment => segment !== "index");
   const staticSegments = segments.filter(segment => !segment.startsWith("["));

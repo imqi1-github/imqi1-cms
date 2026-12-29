@@ -40,14 +40,16 @@ beforeEach(() => {
 
 describe("check-link.get(友链存活探测)", () => {
   test("url 缺省 → 400 业务错", async () => {
-    await expect(callAdmin(checkLinkHandler, { method: "GET", url: "/api/check-link" }))
-      .rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(checkLinkHandler, { method: "GET", url: "/api/check-link" })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("url 非字符串 → 400", async () => {
     // url 参数被解析为数组 → typeof !== "string" → 400
-    await expect(callAdmin(checkLinkHandler, { method: "GET", url: "/api/check-link?url=a&url=b" }))
-      .rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(checkLinkHandler, { method: "GET", url: "/api/check-link?url=a&url=b" })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 
   test("公网 URL ok → status:up + 透传 statusCode", async () => {
@@ -74,10 +76,12 @@ describe("check-link.get(友链存活探测)", () => {
 
   test("fetchPublicUrl 抛业务 statusCode(SSRF 拦截)→ 原样抛", async () => {
     upstreamResult = { kind: "throwStatus", statusCode: 400, message: "非法 URL" };
-    await expect(callAdmin(checkLinkHandler, {
-      method: "GET",
-      url: "/api/check-link?url=http%3A%2F%2F10.0.0.1",
-    })).rejects.toMatchObject({ statusCode: 400 });
+    await expect(
+      callAdmin(checkLinkHandler, {
+        method: "GET",
+        url: "/api/check-link?url=http%3A%2F%2F10.0.0.1",
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("AbortError(超时)→ status:down message:请求超时", async () => {

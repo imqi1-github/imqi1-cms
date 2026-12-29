@@ -14,14 +14,20 @@ test("订阅源添加与删除", async ({ page }) => {
 
   // 打开添加表单:空状态「添加第一个订阅」/ 有订阅「添加订阅」;hydration 竞态 → toPass 重试
   await expect(async () => {
-    const opener = page.getByRole("button", { name: "添加第一个订阅" }).or(page.getByRole("button", { name: "添加订阅" })).first();
+    const opener = page
+      .getByRole("button", { name: "添加第一个订阅" })
+      .or(page.getByRole("button", { name: "添加订阅" }))
+      .first();
     await opener.click();
     await expect(page.getByPlaceholder("订阅名称")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   const nameInput = page.getByPlaceholder("订阅名称");
   await expect(nameInput).toBeVisible({ timeout: 10_000 });
   await nameInput.fill(marker);
-  await page.getByPlaceholder("RSS URL").first().fill(`http://localhost:${process.env.E2E_PORT ?? "3001"}/feed`);
+  await page
+    .getByPlaceholder("RSS URL")
+    .first()
+    .fill(`http://localhost:${process.env.E2E_PORT ?? "3001"}/feed`);
   await page.getByRole("button", { name: "添加", exact: true }).click();
   await expect(page.getByText("添加成功")).toBeVisible({ timeout: 10_000 });
 

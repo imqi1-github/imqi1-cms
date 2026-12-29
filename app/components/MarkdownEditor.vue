@@ -78,13 +78,17 @@ defineExpose({
   flush: async () => {
     if (suppressEmit.value) {
       // 正在上传：等待上传完成（finally 里 suppressEmit=false + writeMarkdownOut）
-      await new Promise<void>((resolve) => {
-        const stop = watch(suppressEmit, (val) => {
-          if (!val) {
-            stop();
-            resolve();
-          }
-        }, { immediate: true });
+      await new Promise<void>(resolve => {
+        const stop = watch(
+          suppressEmit,
+          val => {
+            if (!val) {
+              stop();
+              resolve();
+            }
+          },
+          { immediate: true },
+        );
       });
     }
     if (viewMode.value === "md") {
@@ -117,8 +121,7 @@ defineExpose({
 // 这里用透明 SVG data URI 让 <img> 加载成功（渲染为透明），盒子化样式靠 alt 前缀
 // __uploading_ 在 <style> 里识别（见 img[alt^="__uploading_"]），上传完 alt 改为文件名，
 // 样式自动失效。CSP img-src 已放行 data:（见 server/utils/csp.ts）。
-const PLACEHOLDER_IMG_SRC =
-  "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='1'%20height='1'/%3E";
+const PLACEHOLDER_IMG_SRC = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='1'%20height='1'/%3E";
 
 // 防回环：记录最近一次由编辑器回写出的 markdown，watch(model) 据此跳过回灌
 const lastEmitted = ref(model.value);
@@ -223,10 +226,10 @@ function loadFindPanelPos() {
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (
-      typeof parsed?.left === "number"
-      && typeof parsed?.top === "number"
-      && Number.isFinite(parsed.left)
-      && Number.isFinite(parsed.top)
+      typeof parsed?.left === "number" &&
+      typeof parsed?.top === "number" &&
+      Number.isFinite(parsed.left) &&
+      Number.isFinite(parsed.top)
     ) {
       findPanelPos.value = { left: parsed.left, top: parsed.top };
       findPanelPosInitialized.value = true;
@@ -285,10 +288,7 @@ function onFindPanelPointerMove(event: PointerEvent) {
     if (panel && container) {
       const cRect = container.getBoundingClientRect();
       const pRect = panel.getBoundingClientRect();
-      findPanelPos.value = clampFindPanelPos(
-        pRect.left - cRect.left,
-        pRect.top - cRect.top,
-      );
+      findPanelPos.value = clampFindPanelPos(pRect.left - cRect.left, pRect.top - cRect.top);
       dragOriginLeft = findPanelPos.value.left;
       dragOriginTop = findPanelPos.value.top;
     }
@@ -299,17 +299,12 @@ function onFindPanelPointerMove(event: PointerEvent) {
 
 function onFindPanelPointerUp(event: PointerEvent) {
   if (!dragMoved) return;
-  const handle = (event.target as HTMLElement | null)?.closest(
-    "[data-find-panel-drag-handle]",
-  ) as HTMLElement | null;
+  const handle = (event.target as HTMLElement | null)?.closest("[data-find-panel-drag-handle]") as HTMLElement | null;
   handle?.releasePointerCapture?.(event.pointerId);
   // 落盘到 localStorage
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem(
-        FIND_PANEL_POS_KEY,
-        JSON.stringify(findPanelPos.value),
-      );
+      localStorage.setItem(FIND_PANEL_POS_KEY, JSON.stringify(findPanelPos.value));
     } catch {
       // ignore quota errors
     }
@@ -522,10 +517,7 @@ function replaceCurrent() {
   // 记一下用户原来焦点状态：决定替换后要不要把焦点拉回编辑器（用户可能在外）
   const wasFocused = ed.isFocused;
 
-  ed.chain()
-    .setTextSelection({ from: match.from, to: match.to })
-    .insertContent(replace)
-    .run();
+  ed.chain().setTextSelection({ from: match.from, to: match.to }).insertContent(replace).run();
 
   // 把光标移到被替换内容之后（原来 match.to 的位置 = now match.from + replace.length），
   // 让用户连续按 Enter「替换」时，光标跟着前进到下一处匹配附近，编辑节奏自然
@@ -624,9 +616,7 @@ const contentHistory = ref<string[]>([]);
 const contentPointer = ref(-1);
 
 // 工具栏态：撤销/重做可用性(md→快照栈指针;rich→ProseMirror can undo/redo) + 当前激活格式(按钮高亮)
-const canUndo = computed(() =>
-  viewMode.value === "md" ? contentPointer.value > 0 : (editor.value?.can().undo() ?? false),
-);
+const canUndo = computed(() => (viewMode.value === "md" ? contentPointer.value > 0 : (editor.value?.can().undo() ?? false)));
 const canRedo = computed(() =>
   viewMode.value === "md" ? contentPointer.value < contentHistory.value.length - 1 : (editor.value?.can().redo() ?? false),
 );
@@ -660,7 +650,7 @@ function buildDoc(editor: Editor, md: string): ProseMirrorNode {
       // 把裸 <img> 与相邻 <p> 合并到同一行的差异。
       const html = storage.parser.parse(seg.text);
       const parsed = createDocument(html, editor.schema);
-      parsed.forEach((child) => {
+      parsed.forEach(child => {
         blocks.push(child);
       });
     }
@@ -841,7 +831,7 @@ const promptState = ref<LinkImagePromptState>({
 const savedScrollTop = ref(0);
 watch(
   () => promptState.value.open,
-  (open) => {
+  open => {
     const ed = editor.value;
     if (!ed) return;
     const scrollEl = ed.view.dom.closest<HTMLElement>(".overflow-auto");
@@ -1048,7 +1038,7 @@ async function uploadPastedImages(imageItems: DataTransferItem[]) {
 
     const csrfToken = document.cookie
       .split("; ")
-      .find((row) => row.startsWith("csrf_token="))
+      .find(row => row.startsWith("csrf_token="))
       ?.split("=")[1];
 
     for (let i = 0; i < imageItems.length; i++) {
@@ -1066,10 +1056,10 @@ async function uploadPastedImages(imageItems: DataTransferItem[]) {
       if (csrfToken) formData.append("csrfToken", csrfToken);
 
       try {
-        const res = await $fetch<PublicAttachmentUploadResponse>(
-          `/api/attachments/upload?cid=${props.contentId}`,
-          { method: "POST", body: formData },
-        );
+        const res = await $fetch<PublicAttachmentUploadResponse>(`/api/attachments/upload?cid=${props.contentId}`, {
+          method: "POST",
+          body: formData,
+        });
 
         if (res?.success) {
           // 找到占位节点并替换为真实图片
@@ -1114,7 +1104,7 @@ async function uploadPastedImages(imageItems: DataTransferItem[]) {
 function handlePaste(_view: unknown, event: ClipboardEvent): boolean {
   const items = event.clipboardData?.items;
   if (!items) return false;
-  const imageItems = Array.from(items).filter((it) => it.type.startsWith("image/"));
+  const imageItems = Array.from(items).filter(it => it.type.startsWith("image/"));
   if (imageItems.length === 0) return false; // 非图片：放行默认粘贴
 
   event.preventDefault();
@@ -1126,13 +1116,7 @@ function handlePaste(_view: unknown, event: ClipboardEvent): boolean {
  * 点击编辑器里的图片：选中该图片节点（NodeSelection，让 setImage 走"改属性"而非"插新的"），
  * 并打开弹窗预填当前 src/alt —— 已有图片可直接修改，不必删了重插。
  */
-function handleClickOn(
-  view: EditorView,
-  _pos: number,
-  node: ProseMirrorNode,
-  nodePos: number,
-  event: MouseEvent,
-): boolean {
+function handleClickOn(view: EditorView, _pos: number, node: ProseMirrorNode, nodePos: number, event: MouseEvent): boolean {
   if (node.type.name !== "image") return false;
   event.preventDefault();
   view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
@@ -1177,7 +1161,7 @@ function handleKeyDown(_view: EditorView, event: KeyboardEvent): boolean {
     // 如果选区包含 atom 节点（如占位卡片），忽略 Tab 键
     let hasAtom = false;
     if (selection.from !== selection.to) {
-      state.doc.nodesBetween(selection.from, selection.to, (node) => {
+      state.doc.nodesBetween(selection.from, selection.to, node => {
         if (node.isBlock && node.isAtom) hasAtom = true;
       });
     }
@@ -1251,7 +1235,7 @@ function handleMdKeydown(event: KeyboardEvent): boolean {
 function handleMdPaste(event: ClipboardEvent): void {
   const items = event.clipboardData?.items;
   if (!items) return;
-  const imageItems = Array.from(items).filter((it) => it.type.startsWith("image/"));
+  const imageItems = Array.from(items).filter(it => it.type.startsWith("image/"));
   if (imageItems.length === 0) return;
   event.preventDefault();
   void uploadPastedImagesToMarkdown(imageItems);
@@ -1271,7 +1255,7 @@ async function uploadPastedImagesToMarkdown(imageItems: DataTransferItem[]) {
   suppressEmit.value = true;
   const csrfToken = document.cookie
     .split("; ")
-    .find((row) => row.startsWith("csrf_token="))
+    .find(row => row.startsWith("csrf_token="))
     ?.split("=")[1];
   try {
     for (const item of imageItems) {
@@ -1281,10 +1265,10 @@ async function uploadPastedImagesToMarkdown(imageItems: DataTransferItem[]) {
       formData.append("file", file);
       if (csrfToken) formData.append("csrfToken", csrfToken);
       try {
-        const res = await $fetch<PublicAttachmentUploadResponse>(
-          `/api/attachments/upload?cid=${props.contentId}`,
-          { method: "POST", body: formData },
-        );
+        const res = await $fetch<PublicAttachmentUploadResponse>(`/api/attachments/upload?cid=${props.contentId}`, {
+          method: "POST",
+          body: formData,
+        });
         if (res?.success) {
           mdInsertText(mdTextareaRef.value, model, `\n![${res.data.name}](${res.data.url})\n`);
           emit("attachment-updated");
@@ -1301,7 +1285,6 @@ async function uploadPastedImagesToMarkdown(imageItems: DataTransferItem[]) {
     writeMarkdownOut();
   }
 }
-
 
 // —— 编辑器实例 ——
 const editor = useEditor({
@@ -1432,7 +1415,7 @@ function topBlockMdMap(ed: Editor, md: string): TopBlockMd[] {
   let acc = 0;
   return nodeInfos.map((info, i) => {
     const mdStart = acc;
-    acc += Math.round(mdLen * texts[i]! / total);
+    acc += Math.round((mdLen * texts[i]!) / total);
     const pmPos = info.pos;
     return { mdStart, pmPos, pmEnd: pmPos + info.node.nodeSize - 1 };
   });
@@ -1466,7 +1449,7 @@ function mdCursorToPmPos(ed: Editor, md: string, caret: number): number {
 }
 
 // 外部 model 变化（父组件加载新文章 / SPA 导航 / 编辑器或 textarea 回写）：都记入统一快照栈
-watch(model, (val) => {
+watch(model, val => {
   // 1) 记录快照（undo/redo 自身设值已被 pointer guard 挡住）
   if (val !== contentHistory.value[contentPointer.value]) {
     contentHistory.value = contentHistory.value.slice(0, contentPointer.value + 1);
@@ -1497,7 +1480,7 @@ watch(model, (val) => {
 
 // 切换富文本 ⇄ 源码：先保证 model 与任一视图的 markdown 同步，做到零丢失，并保留各自滚动位置
 // 切换后若查找面板打开，需重新执行查找以刷新检测结果
-watch(viewMode, (mode) => {
+watch(viewMode, mode => {
   if (mode === "md") {
     // 冲刷 150ms 防抖里可能未落库的编辑器改动到 model，再让 textarea 显示
     if (!suppressEmit.value) writeMarkdownOut();
@@ -1674,19 +1657,14 @@ const actions = {
   warning: () => insertContainer(":::callout warning\n警告提示内容\n:::"),
   error: () => insertContainer(":::callout error\n错误提示内容\n:::"),
   info: () => insertContainer(":::callout info\n信息提示内容\n:::"),
-  card: () =>
-    insertContainer(
-      ":::card https://example.com | 链接标题 | 链接描述（可选） | https://example.com/image.jpg（可选）\n:::",
-    ),
+  card: () => insertContainer(":::card https://example.com | 链接标题 | 链接描述（可选） | https://example.com/image.jpg（可选）\n:::"),
   simpleCard: () => insertContainer(":::simple-card https://example.com | 链接标题\n:::"),
   swiper: () =>
     insertContainer(
       ":::swiper\nhttps://example.com/image1.jpg | 图片标题1\nhttps://example.com/image2.jpg | 图片标题2\nhttps://example.com/image3.jpg | 图片标题3\n:::",
     ),
   waterfall: () =>
-    insertContainer(
-      ":::waterfall\nhttps://example.com/image1.jpg | 图片标题1\nhttps://example.com/image2.jpg | 图片标题2\n:::",
-    ),
+    insertContainer(":::waterfall\nhttps://example.com/image1.jpg | 图片标题1\nhttps://example.com/image2.jpg | 图片标题2\n:::"),
   githubRepo: () => insertContainer(":::repo https://github.com/username/repository\n:::"),
   giteeRepo: () => insertContainer(":::repo https://gitee.com/username/repository\n:::"),
   musicAuto: () => insertContainer(":::music auto https://music.163.com/#/playlist?id=123456\n:::"),
@@ -1725,7 +1703,9 @@ const actions = {
             v-if="findReplaceState.open"
             ref="findPanelRef"
             class="find-panel z-50 flex flex-col items-stretch gap-1 rounded-md border bg-background p-1 text-xs shadow-lg @2xl:flex-row @2xl:items-center @2xl:gap-1.5 @2xl:rounded-lg @2xl:p-2 @2xl:text-sm"
-            :style="findPanelPosInitialized ? { '--find-panel-left': `${findPanelPos.left}px`, '--find-panel-top': `${findPanelPos.top}px` } : {}"
+            :style="
+              findPanelPosInitialized ? { '--find-panel-left': `${findPanelPos.left}px`, '--find-panel-top': `${findPanelPos.top}px` } : {}
+            "
             @pointerdown="onFindPanelPointerDown"
             @pointermove="onFindPanelPointerMove"
             @pointerup="onFindPanelPointerUp"
@@ -1797,13 +1777,7 @@ const actions = {
               >
                 全部
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                class="size-7 ml-auto @2xl:ml-0"
-                title="关闭 (Esc)"
-                @click="closeFind"
-              >
+              <Button variant="ghost" size="icon" class="size-7 ml-auto @2xl:ml-0" title="关闭 (Esc)" @click="closeFind">
                 <Icon name="lucide:x" class="size-3.5 @2xl:size-4" />
               </Button>
             </div>
@@ -1838,12 +1812,7 @@ const actions = {
       </div>
 
       <template #fallback>
-        <textarea
-          :value="model"
-          disabled
-          class="w-full flex-1 resize-none p-4 font-mono text-sm opacity-60"
-          placeholder="加载编辑器..."
-        />
+        <textarea :value="model" disabled class="w-full flex-1 resize-none p-4 font-mono text-sm opacity-60" placeholder="加载编辑器..." />
       </template>
     </ClientOnly>
 
@@ -1940,7 +1909,7 @@ const actions = {
             :checked="tableCreateState.withHeaderRow"
             class="size-4 rounded border-input"
             @change="tableCreateState.withHeaderRow = ($event.target as HTMLInputElement).checked"
-          >
+          />
           首行作为表头
         </label>
         <DialogFooter>
@@ -1964,7 +1933,11 @@ const actions = {
   /* JetBrains Mono 程序连字会把 ":::" / "//" 渲染成合成字形（看着像少字符）。
      markdown 语法里的冒号/斜杠必须按字面显示，禁用连字。 */
   font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0, "clig" 0, "dlig" 0;
+  font-feature-settings:
+    "liga" 0,
+    "calt" 0,
+    "clig" 0,
+    "dlig" 0;
 
   min-height: 400px;
   padding: 1rem 1.25rem;
@@ -2311,18 +2284,17 @@ const actions = {
   height: 180px;
   border-radius: 0.5rem;
   border: 1px dashed rgb(148 163 184 / 0.6);
-  background: linear-gradient(
-    100deg,
-    rgb(148 163 184 / 0.12) 30%,
-    rgb(148 163 184 / 0.32) 50%,
-    rgb(148 163 184 / 0.12) 70%
-  );
+  background: linear-gradient(100deg, rgb(148 163 184 / 0.12) 30%, rgb(148 163 184 / 0.32) 50%, rgb(148 163 184 / 0.12) 70%);
   background-size: 200% 100%;
   animation: markdown-editor-upload-shimmer 1.3s ease-in-out infinite;
 }
 @keyframes markdown-editor-upload-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 /* 图片段落底部异常大间隙的根因：Tailwind preflight 给 img 设了 display:block，导致同段的

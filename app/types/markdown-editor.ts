@@ -12,16 +12,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 /** 服务端 server/utils/markdown.ts 支持的自定义容器名（::: 后的标识符）。 */
 export type ContainerType =
-  | "live-photo"
-  | "video"
-  | "callout"
-  | "card"
-  | "simple-card"
-  | "swiper"
-  | "waterfall"
-  | "repo"
-  | "music"
-  | "details";
+  "live-photo" | "video" | "callout" | "card" | "simple-card" | "swiper" | "waterfall" | "repo" | "music" | "details";
 
 /** 容器在编辑器内占位块展示用的元信息：图标 + 友好标签。 */
 export interface ContainerMeta {
@@ -33,9 +24,7 @@ export interface ContainerMeta {
 }
 
 /** splitMarkdown 的输出段：要么是标准 markdown 片段，要么是一整块 ::: 容器原文。 */
-export type MarkdownSegment =
-  | { kind: "md"; text: string }
-  | { kind: "container"; raw: string };
+export type MarkdownSegment = { kind: "md"; text: string } | { kind: "container"; raw: string };
 
 /** prosemirror-markdown 序列化器 state 用到的最小子集（避免在扩展内引入其类型依赖）。 */
 export interface MarkdownSerializerStateLike {

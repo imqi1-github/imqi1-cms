@@ -20,7 +20,7 @@ export default defineEventHandler(async event => {
     });
   }
 
-  const cid = Number(getRouterParam(event, 'cid'));
+  const cid = Number(getRouterParam(event, "cid"));
   const body = (await readBody(event)) ?? {};
 
   const { csrfToken } = body;
@@ -40,19 +40,7 @@ export default defineEventHandler(async event => {
     });
   }
 
-  const {
-    title,
-    desc,
-    slug,
-    content,
-    status,
-    type,
-    manyCovers,
-    covers,
-    showToc,
-    publishDate,
-    scheduledAt,
-  } = body;
+  const { title, desc, slug, content, status, type, manyCovers, covers, showToc, publishDate, scheduledAt } = body;
 
   if (!title) {
     throw createError({
@@ -63,16 +51,16 @@ export default defineEventHandler(async event => {
 
   // 读入字段做 typeof 收窄：非字符串流进 Prisma String 字段会触发校验错误 500；
   // status/type 为 Int 字段需归一化为整数并校验取值范围
-  if (typeof title !== 'string') {
+  if (typeof title !== "string") {
     throw createError({ statusCode: 400, message: "标题格式错误" });
   }
-  if (desc !== undefined && desc !== null && typeof desc !== 'string') {
+  if (desc !== undefined && desc !== null && typeof desc !== "string") {
     throw createError({ statusCode: 400, message: "简介格式错误" });
   }
-  if (content !== undefined && content !== null && typeof content !== 'string') {
+  if (content !== undefined && content !== null && typeof content !== "string") {
     throw createError({ statusCode: 400, message: "内容格式错误" });
   }
-  if (slug !== undefined && slug !== null && typeof slug !== 'string') {
+  if (slug !== undefined && slug !== null && typeof slug !== "string") {
     throw createError({ statusCode: 400, message: "slug 格式错误" });
   }
   let statusNum: number | undefined;
@@ -190,10 +178,19 @@ export default defineEventHandler(async event => {
     const oldTagMids = (existing.contentrelations ?? [])
       .filter(relation => relation.metas.type === "tag")
       .map(relation => relation.metas.mid);
-    const scopes = contentUpdateScopes(existing, { title, desc, slug, covers, manyCovers, statusNum, typeNum, publishDate });
+    const scopes = contentUpdateScopes(existing, {
+      title,
+      desc,
+      slug,
+      covers,
+      manyCovers,
+      statusNum,
+      typeNum,
+      publishDate,
+    });
     // 别人页上的「相关文章」卡片（SSR 内嵌标题/封面/描述）→ 只有卡片字段变了才需要反查
     const relatedPages = scopes.includes("related")
-      ? await relatedContentPagePaths(cid, [...oldTagMids, ...await contentTagMids(cid)]).catch(() => [])
+      ? await relatedContentPagePaths(cid, [...oldTagMids, ...(await contentTagMids(cid))]).catch(() => [])
       : [];
     void invalidateContentCaches({
       scopes,
