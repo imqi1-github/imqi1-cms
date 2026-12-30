@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { printWelcomeBanner } from "#shared/welcome-banner";
+import { instantRevealInViewport } from "~/utils/instantReveal";
+import { pageTransitionActive, setPageTransitionActive } from "~/composables/usePageTransitionState";
 import { prefersReducedMotion } from "~/composables/useReducedMotion";
 import { siteConfig } from "~~/site.config";
 
@@ -19,18 +21,9 @@ const showFirstLoading = ref(true);
 const firstLoadingReady = ref(false);
 const firstLoadingDone = ref(false);
 
+// 首屏加载遮罩播完：视口内的渐入元素直接出现（已有的 0.6s 渐入在遮罩期间已播完），视口外的留给 IntersectionObserver。
 function revealScrollElements() {
-  document.querySelectorAll("[data-scroll-reveal]:not([data-revealed])").forEach(el => {
-    // 首屏内元素只淡入不位移（此时 translateY 仍待归零，用位移量反推原位置）
-    const shift = Number.parseFloat((el as HTMLElement).style.getPropertyValue("--scroll-reveal-y")) || 30;
-    const rect = el.getBoundingClientRect();
-    const docTop = rect.top + window.scrollY - shift;
-    const docBottom = rect.bottom + window.scrollY - shift;
-    // 视口外的元素留给 IntersectionObserver：全量标记会让全站滚动渐入一次性失效
-    if (docTop >= window.innerHeight || docBottom <= 0) return;
-    el.setAttribute("data-no-transform", "");
-    el.setAttribute("data-revealed", "");
-  });
+  instantRevealInViewport();
 }
 
 // 页面切换像素瓦片：cover 盖住旧页 → 新页就绪 → reveal 露出新页
@@ -40,8 +33,10 @@ let pendingTileReveal = false;
 
 function startTileTransition() {
   if (prefersReducedMotion()) return;
+  cancelRevealWhenCalm();
   tilesCovered = false;
   pendingTileReveal = false;
+  setPageTransitionActive(true);
   tilesPhase.value = "cover";
 }
 
@@ -49,20 +44,78 @@ function onTilesCovered() {
   tilesCovered = true;
   if (pendingTileReveal) {
     pendingTileReveal = false;
-    tilesPhase.value = "reveal";
+    scheduleRevealWhenCalm();
   }
 }
 
 function onTilesFinished() {
   tilesCovered = false;
   pendingTileReveal = false;
+  cancelRevealWhenCalm();
   tilesPhase.value = "idle";
+  setPageTransitionActive(false);
+}
+
+// 瓦片盖满后主线程可能还在挂载新页、跑数据回调后的首帧布局/绘制（尤其 /about、/map）：
+// 此时立刻起 reveal，瓦片动画会被这些长任务挤成一卡一卡。遮罩已全盖住，先等主线程安静
+// （一段时间内没有 longtask、rAF 间隔正常）再放 reveal；最多等 REVEAL_CALM_MAX_WAIT 防止无限等。
+let calmRaf = 0;
+let calmObserver: PerformanceObserver | null = null;
+
+const REVEAL_CALM_QUIET_MS = 120;
+const REVEAL_CALM_MAX_WAIT = 700;
+
+function cancelRevealWhenCalm() {
+  if (calmRaf) {
+    cancelAnimationFrame(calmRaf);
+    calmRaf = 0;
+  }
+  if (calmObserver) {
+    calmObserver.disconnect();
+    calmObserver = null;
+  }
+}
+
+function scheduleRevealWhenCalm() {
+  cancelRevealWhenCalm();
+  const startAt = performance.now();
+  let lastLongTaskEnd = startAt;
+  if (typeof PerformanceObserver !== "undefined") {
+    try {
+      calmObserver = new PerformanceObserver(list => {
+        const entries = list.getEntries();
+        lastLongTaskEnd = Math.max(lastLongTaskEnd, entries[entries.length - 1]!.startTime + entries[entries.length - 1]!.duration);
+      });
+      calmObserver.observe({ entryTypes: ["longtask"] });
+    } catch {
+      calmObserver = null;
+    }
+  }
+  let ref = performance.now();
+  const step = (now: number) => {
+    calmRaf = 0;
+    if (tilesPhase.value !== "cover" || !tilesCovered) {
+      cancelRevealWhenCalm();
+      return;
+    }
+    const frameJanky = now - ref > 24;
+    if (frameJanky) lastLongTaskEnd = Math.max(lastLongTaskEnd, now);
+    ref = now;
+    const quietFor = performance.now() - lastLongTaskEnd;
+    if (quietFor >= REVEAL_CALM_QUIET_MS || performance.now() - startAt >= REVEAL_CALM_MAX_WAIT) {
+      cancelRevealWhenCalm();
+      tilesPhase.value = "reveal";
+      return;
+    }
+    calmRaf = requestAnimationFrame(step);
+  };
+  calmRaf = requestAnimationFrame(step);
 }
 
 function revealTileTransition() {
   if (tilesPhase.value === "idle") return;
   if (tilesCovered) {
-    tilesPhase.value = "reveal";
+    scheduleRevealWhenCalm();
   } else {
     pendingTileReveal = true;
   }
@@ -107,9 +160,11 @@ const FADE_OUT_DURATION = siteConfig.pages.transition.fadeDuration; // 淡出动
 const nuxtApp = useNuxtApp();
 
 const router = useRouter();
-// 最近一次触发渐出的目标 path。afterEach 失败回滚时比对它：只有当失败的导航仍是
-// 最近一次渐出目标、且没有更新的导航接手时才回滚，避免「旧导航失败」误伤「新导航过渡」。
-let pendingFadePath: string | null = null;
+// 每次 beforeEach 给导航分配一个 token，pendingFadeToken 指向最近一次触发的渐出。
+// 导航失败时只有失败导航的 token 仍等于 pendingFadeToken（没有更新的导航接手）才回滚，
+// 避免「旧导航失败」误伤「新导航过渡」。用 token 而非 path：同一路径重复导航会共享 path。
+let pendingFadeToken: symbol | null = null;
+const navTokens = new WeakMap<object, symbol>();
 
 // 启动渐出：#main 透明度置 0。由 router.beforeEach 调用，
 // 让点击瞬间就渐出——不必等 Vue Router 下载新页 chunk、跑 setup 挂起 Suspense。
@@ -152,29 +207,39 @@ function cancelFadeOut() {
     clearTimeout(fadeOutTimer);
     fadeOutTimer = null;
   }
-  pendingFadePath = null;
+  pendingFadeToken = null;
   showPageLoading.value = false;
   showLoadingTimeout.value = false;
   isPageTransitioning.value = false;
+  cancelRevealWhenCalm();
   tilesPhase.value = "idle";
   tilesCovered = false;
   pendingTileReveal = false;
+  setPageTransitionActive(false);
   mainOpacity.value = 1;
 }
+
+// Vue Router NavigationFailureType.duplicated：目标与当前路由相同被直接拒绝，
+// 不会进 beforeEach，但会进 afterEach。点同一链接/双击/慢网重复点都会产生它，
+// 首次导航仍会正常完成——不能把它当成失败回滚（否则像素转场被掐掉、页面直接出现）。
+const DUPLICATED_FAILURE = 16;
 
 router.beforeEach((to, from) => {
   // 仅客户端 SPA 导航触发（首屏 hydration 走 first-loading 遮罩，无旧页可渐出），
   // 且路径真正变化时才渐出（hash/query-only 不触发，与原 page:start 行为一致）。
   if (import.meta.client && !nuxtApp.isHydrating && to.path !== from.path) {
-    pendingFadePath = to.path;
+    const token = Symbol("nav");
+    navTokens.set(to, token);
+    pendingFadeToken = token;
     startFadeOut();
   }
 });
 
 router.afterEach((to, _from, failure) => {
-  // 导航失败（中止/取消/重复）且仍是最近一次渐出目标 → 回滚；
-  // 若已有更新的导航接手（pendingFadePath 已指向新目标），则忽略，避免误回滚新过渡。
-  if (failure && pendingFadePath === to.path) {
+  if (!failure || failure.type === DUPLICATED_FAILURE) return;
+  // 失败导航仍是最近一次渐出（没有更新的导航接手）才回滚
+  const token = navTokens.get(to);
+  if (token && token === pendingFadeToken) {
     cancelFadeOut();
   }
 });
@@ -193,7 +258,7 @@ nuxtApp.hook("page:finish", () => {
     clearTimeout(loadingTimeoutTimer);
     loadingTimeoutTimer = null;
   }
-  pendingFadePath = null;
+  pendingFadeToken = null;
 
   // 计算已过时间（自点击时刻起，含 chunk 下载/数据请求，故首次访问慢页也能正确判定渐出已耗尽）
   const elapsedTime = Date.now() - transitionStartTime;
@@ -335,7 +400,7 @@ onBeforeUnmount(() => {
 
   <!-- 前台布局：Header 和 Footer 不刷新 -->
   <template v-if="isFrontend">
-    <div class="min-h-screen flex flex-col">
+    <div class="min-h-screen flex flex-col" :class="{ 'reveal-instant': pageTransitionActive }">
       <a
         href="#main"
         class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10000 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-blue-600 focus:text-white focus:shadow-lg focus:outline-none"

@@ -6,6 +6,7 @@ import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vu
 
 import { COMMENT_ANCHOR_RETRY_INTERVAL_MS, COMMENT_ANCHOR_RETRY_TIMES } from "#shared/constants";
 import LivePhoto from "~/components/LivePhoto.vue";
+import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import type { ContentDetailResponse } from "~/types/apis/content/detail";
 import type { RelatedContent } from "~/types/apis/content/related-contents";
 import type { TocItem } from "~/types/apis/toc";
@@ -404,7 +405,7 @@ function hideQrSoon() {
   }, 180);
 }
 
-// 首屏可见区块只淡入不位移，屏外区块保留上移渐入
+// 首屏可见区块只淡入不位移，屏外区块保留上移渐入；像素转场期间视口内区块直接出现（无渐入）
 function revealAnimatedBlock(el: Element | null) {
   if (!(el instanceof HTMLElement) || !el.classList.contains("opacity-0")) return;
   const shifted = el.classList.contains("translate-y-8");
@@ -413,6 +414,14 @@ function revealAnimatedBlock(el: Element | null) {
   const docTop = rect.top + window.scrollY - offset;
   const docBottom = rect.bottom + window.scrollY - offset;
   const visible = docTop < window.innerHeight && docBottom > 0;
+  if (visible && isPageTransitionActive()) {
+    el.style.transition = "none";
+    el.classList.remove("opacity-0", "translate-y-8");
+    el.classList.add("opacity-100", "translate-y-0");
+    void el.offsetHeight;
+    el.style.transition = "";
+    return;
+  }
   if (visible && shifted) {
     el.style.transition = "none";
     el.classList.remove("translate-y-8");

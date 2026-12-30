@@ -288,21 +288,21 @@ onMounted(() => {
     </div>
     <!-- 右下角按钮组 -->
     <div class="fixed bottom-8 right-8 z-9999 flex flex-col gap-3 items-end max-md:gap-1 max-md:bottom-4 max-md:right-4">
-      <!-- PC端：页面加载图标 -->
+      <!-- PC端：页面加载图标（常驻 DOM 只切透明度：v-if+Transition 的离场会触发 forceReflow，
+           在页面切换 reveal 帧强制整页同步布局，卡住像素瓦片动画） -->
       <ClientOnly>
-        <Transition name="fade">
-          <button
-            v-if="pageLoading"
-            v-tooltip="'页面加载中'"
-            data-glow="pill"
-            type="button"
-            aria-label="页面加载中"
-            class="cursor-pointer rounded-full p-1.5 flex items-center justify-center transition-all duration-300 aspect-square size-7.5 max-md:hidden"
-            :class="footerBtnShell"
-          >
-            <PixelSpinner :cell="3" tone="inherit" class="text-gray-600 dark:text-gray-300" />
-          </button>
-        </Transition>
+        <button
+          v-tooltip="pageLoading ? '页面加载中' : ''"
+          data-glow="pill"
+          type="button"
+          aria-label="页面加载中"
+          :aria-hidden="!pageLoading || undefined"
+          :tabindex="pageLoading ? undefined : -1"
+          class="rounded-full p-1.5 flex items-center justify-center transition-all duration-300 aspect-square size-7.5 max-md:hidden"
+          :class="[footerBtnShell, pageLoading ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none']"
+        >
+          <PixelSpinner :cell="3" tone="inherit" class="text-gray-600 dark:text-gray-300" />
+        </button>
       </ClientOnly>
 
       <!-- PC端：返回顶部/进度按钮 -->
@@ -352,20 +352,19 @@ onMounted(() => {
         </Transition>
       </ClientOnly>
 
-      <!-- 移动端：页面加载图标 -->
+      <!-- 移动端：页面加载图标（同上，常驻 DOM 避免 Transition 离场 forceReflow） -->
       <ClientOnly>
-        <Transition name="btn-pop">
-          <button
-            v-if="pageLoading"
-            v-tooltip="'页面加载中'"
-            type="button"
-            aria-label="页面加载中"
-            class="rounded-full p-2 flex items-center justify-center md:hidden"
-            :class="footerBtnShell"
-          >
-            <PixelSpinner :cell="3" tone="inherit" class="text-gray-600 dark:text-gray-300" />
-          </button>
-        </Transition>
+        <button
+          v-tooltip="pageLoading ? '页面加载中' : ''"
+          type="button"
+          aria-label="页面加载中"
+          :aria-hidden="!pageLoading || undefined"
+          :tabindex="pageLoading ? undefined : -1"
+          class="rounded-full p-2 flex items-center justify-center transition-all duration-300 md:hidden"
+          :class="[footerBtnShell, pageLoading ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none']"
+        >
+          <PixelSpinner :cell="3" tone="inherit" class="text-gray-600 dark:text-gray-300" />
+        </button>
       </ClientOnly>
 
       <!-- 移动端：返回顶部按钮 -->

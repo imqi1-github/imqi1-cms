@@ -1,13 +1,19 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import type { PageTilesProps } from "~/types/components/page-tiles";
+import type { PageTilesColors, PageTilesMetrics, PageTilesWorkerInMessage, PageTilesWorkerOutMessage } from "~/utils/pageTilesWorker";
+import { PAGE_TILES_WORKER_SOURCE } from "~/utils/pageTilesWorker";
 
 /**
  * 页面切换转场：与首屏加载器同款的像素瓦片 Canvas。
  *
  * cover：瓦片自上而下、随机错落地盖满屏幕（刚落下的瓦片闪一下墨色/蓝色）；
  * reveal：页面就绪后，瓦片再次闪一下并逐格向中心收缩消失，露出新页面。
+ *
+ * 渲染跑在 OffscreenCanvas Worker 里：切页瞬间主线程要挂载新页、跑响应式更新，
+ * 主线程 rAF 会被长任务挤掉 100ms+（瓦片看起来卡一下再继续）；Worker 里逐帧绘制不随主线程阻塞。
+ * 不支持 transferControlToOffscreen 或 Worker 起不来时退回主线程 Canvas。
  */
 const props = withDefaults(defineProps<PageTilesProps>(), {
   phase: "idle",
@@ -18,6 +24,95 @@ const emit = defineEmits<{
   (e: "covered" | "finished"): void;
 }>();
 
+const canvasRef = ref<HTMLCanvasElement | null>(null);
+const canvasKey = ref(0);
+
+let worker: Worker | null = null;
+let workerUrl: string | null = null;
+let workerOwnsCanvas = false;
+let workerBroken = false;
+let runId = 0;
+let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+
+function readMetrics(): PageTilesMetrics {
+  const canvas = canvasRef.value;
+  const style = canvas ? getComputedStyle(canvas) : null;
+  const readVar = (name: string, fallback: string) => {
+    const value = style?.getPropertyValue(name).trim();
+    return value || fallback;
+  };
+  return {
+    width: Math.max(1, window.innerWidth),
+    height: Math.max(1, window.innerHeight),
+    dpr: Math.min(2, window.devicePixelRatio || 1),
+    colors: {
+      bg: readVar("--pt-bg", "#ffffff"),
+      ink: readVar("--pt-ink", "#0f172a"),
+      accent: readVar("--pt-accent", "#2563eb"),
+    } satisfies PageTilesColors,
+  };
+}
+
+/* ── Worker 路径 ── */
+
+function emitPhaseDone(phase: PageTilesProps["phase"]): void {
+  if (phase === "cover") emit("covered");
+  else if (phase === "reveal") emit("finished");
+}
+
+function startWorker(): boolean {
+  if (workerBroken) return false;
+  const canvas = canvasRef.value;
+  if (!canvas || typeof Worker === "undefined" || !("transferControlToOffscreen" in HTMLCanvasElement.prototype)) {
+    return false;
+  }
+  try {
+    const offscreen = canvas.transferControlToOffscreen();
+    workerUrl = URL.createObjectURL(new Blob([PAGE_TILES_WORKER_SOURCE], { type: "text/javascript" }));
+    worker = new Worker(workerUrl);
+    workerOwnsCanvas = true;
+    worker.onmessage = event => {
+      const data = event.data as PageTilesWorkerOutMessage | undefined;
+      if (!data || data.run !== runId) return;
+      if (data.type === "covered") emit("covered");
+      else if (data.type === "finished") emit("finished");
+    };
+    worker.onerror = () => {
+      // Worker 运行期挂掉：该 canvas 已 transfer 无法主线程接管，重建 canvas 后走主线程兜底
+      const phase = props.phase;
+      stopWorker();
+      workerBroken = true;
+      canvasKey.value += 1;
+      nextTick(() => runMainPhase(phase));
+    };
+    worker.postMessage({ type: "init", canvas: offscreen, ...readMetrics() } satisfies PageTilesWorkerInMessage, [offscreen]);
+    return true;
+  } catch {
+    stopWorker();
+    return false;
+  }
+}
+
+function stopWorker(): void {
+  if (worker) {
+    worker.onmessage = null;
+    worker.onerror = null;
+    worker.terminate();
+    worker = null;
+  }
+  if (workerUrl) {
+    URL.revokeObjectURL(workerUrl);
+    workerUrl = null;
+  }
+  workerOwnsCanvas = false;
+}
+
+function postToWorker(message: PageTilesWorkerInMessage): void {
+  worker?.postMessage(message);
+}
+
+/* ── 主线程兜底（无 OffscreenCanvas 支持时） ── */
+
 const COVER_MS = 300;
 const REVEAL_MS = 600;
 const COVER_PROGRESS = 1.2;
@@ -25,8 +120,6 @@ const REVEAL_PROGRESS = 1.2;
 const COVER_FLASH = 0.1;
 const REVEAL_FLASH = 0.075;
 const REVEAL_SHRINK = 0.11;
-
-const canvasRef = ref<HTMLCanvasElement | null>(null);
 
 interface TileGrid {
   ctx: CanvasRenderingContext2D;
@@ -41,32 +134,31 @@ interface TileGrid {
 }
 
 let grid: TileGrid | null = null;
+let gridKey = "";
 let raf = 0;
-let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+let mainPhase: PageTilesProps["phase"] = "idle";
+let lastProgress = 0;
 
-function readVar(style: CSSStyleDeclaration, name: string, fallback: string) {
-  const value = style.getPropertyValue(name).trim();
-  return value || fallback;
-}
-
-function buildGrid() {
+function buildMainGrid(): boolean {
   const canvas = canvasRef.value;
-  if (!canvas) return;
+  if (!canvas) return false;
   const ctx = canvas.getContext("2d", { alpha: true });
-  if (!ctx) return;
+  if (!ctx) return false;
 
-  const width = Math.max(1, window.innerWidth);
-  const height = Math.max(1, window.innerHeight);
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  canvas.style.width = `${width}px`;
-  canvas.style.height = `${height}px`;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const m = readMetrics();
+  const key = `${m.width}x${m.height}@${m.dpr}`;
+  if (gridKey !== key) {
+    canvas.width = Math.round(m.width * m.dpr);
+    canvas.height = Math.round(m.height * m.dpr);
+    canvas.style.width = `${m.width}px`;
+    canvas.style.height = `${m.height}px`;
+    ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+    gridKey = key;
+  }
 
-  const cell = Math.max(44, Math.min(80, Math.round(width / 24)));
-  const cols = Math.ceil(width / cell);
-  const rows = Math.ceil(height / cell);
+  const cell = Math.max(44, Math.min(80, Math.round(m.width / 24)));
+  const cols = Math.ceil(m.width / cell);
+  const rows = Math.ceil(m.height / cell);
   const cover = new Float32Array(cols * rows);
   const reveal = new Float32Array(cols * rows);
   const accentMask = new Uint8Array(cols * rows);
@@ -90,11 +182,8 @@ function buildGrid() {
     }
   }
 
-  const style = getComputedStyle(canvas);
-  const bg = readVar(style, "--pt-bg", "#ffffff");
-  const ink = readVar(style, "--pt-ink", "#0f172a");
-  const accent = readVar(style, "--pt-accent", "#2563eb");
-  grid = { ctx, cols, cell, cover, reveal, accentMask, bg, ink, accent };
+  grid = { ctx, cols, cell, cover, reveal, accentMask, bg: m.colors.bg, ink: m.colors.ink, accent: m.colors.accent };
+  return true;
 }
 
 function drawCover(progress: number) {
@@ -135,78 +224,83 @@ function drawReveal(progress: number) {
   }
 }
 
-function cancelLoop() {
+function cancelMainLoop() {
   cancelAnimationFrame(raf);
   raf = 0;
 }
 
-function startCover() {
-  if (!grid) buildGrid();
-  if (!grid) {
-    emit("covered");
+function runMainPhase(phase: PageTilesProps["phase"]) {
+  cancelMainLoop();
+  mainPhase = phase;
+  if (phase === "idle") {
+    if (grid) grid.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     return;
   }
+  if (!buildMainGrid()) {
+    emitPhaseDone(phase);
+    return;
+  }
+  const isCover = phase === "cover";
   const start = performance.now();
+  const duration = isCover ? COVER_MS : REVEAL_MS;
+  const progress = isCover ? COVER_PROGRESS : REVEAL_PROGRESS;
+  lastProgress = 0;
+  if (isCover) drawCover(0);
   const tick = (now: number) => {
-    const t = Math.min(1, (now - start) / COVER_MS);
-    drawCover(t * COVER_PROGRESS);
+    const t = Math.min(1, (now - start) / duration);
+    lastProgress = t * progress;
+    if (isCover) drawCover(lastProgress);
+    else drawReveal(lastProgress);
     if (t < 1) {
       raf = requestAnimationFrame(tick);
       return;
     }
     raf = 0;
-    drawCover(COVER_PROGRESS);
-    emit("covered");
+    if (isCover) {
+      drawCover(COVER_PROGRESS);
+      emit("covered");
+    } else {
+      drawReveal(REVEAL_PROGRESS);
+      emit("finished");
+    }
   };
-  drawCover(0);
   raf = requestAnimationFrame(tick);
 }
 
-function startReveal() {
-  if (!grid) buildGrid();
-  if (!grid) {
-    emit("finished");
-    return;
-  }
-  drawCover(COVER_PROGRESS);
-  const start = performance.now();
-  const tick = (now: number) => {
-    const t = Math.min(1, (now - start) / REVEAL_MS);
-    drawReveal(t * REVEAL_PROGRESS);
-    if (t < 1) {
-      raf = requestAnimationFrame(tick);
-      return;
-    }
-    raf = 0;
-    emit("finished");
-  };
-  raf = requestAnimationFrame(tick);
-}
+/* ── 相位分发 ── */
 
 function applyPhase(phase: PageTilesProps["phase"]) {
-  cancelLoop();
   if (!canvasRef.value) return;
-  if (phase === "cover") {
-    buildGrid();
-    startCover();
+
+  if (phase === "idle") {
+    if (workerOwnsCanvas) postToWorker({ type: "idle" });
+    else runMainPhase("idle");
     return;
   }
-  if (phase === "reveal") {
-    buildGrid();
-    startReveal();
+  if (phase !== "cover" && phase !== "reveal") return;
+
+  if (!workerOwnsCanvas && !startWorker()) {
+    runMainPhase(phase);
     return;
   }
-  if (grid) grid.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+  runId += 1;
+  postToWorker({ type: phase, run: runId, ...readMetrics() });
 }
 
 const onResize = () => {
   if (resizeTimer) clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if (props.phase === "idle") {
-      buildGrid();
+    if (props.phase === "idle") return;
+    if (workerOwnsCanvas) {
+      // 改尺寸后按新画布重绘当前帧，不重放相位（重放会把 cover/reveal 从 0 重播）
+      postToWorker({ type: "resize", ...readMetrics() });
       return;
     }
-    applyPhase(props.phase);
+    if (mainPhase === "idle") return;
+    if (!buildMainGrid()) return;
+    if (mainPhase === "cover") drawCover(lastProgress);
+    else drawReveal(lastProgress);
   }, 160);
 };
 
@@ -224,7 +318,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  cancelLoop();
+  cancelMainLoop();
+  stopWorker();
   if (resizeTimer) clearTimeout(resizeTimer);
   window.removeEventListener("resize", onResize);
 });
@@ -232,7 +327,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-show="phase !== 'idle'" class="page-tiles" aria-hidden="true">
-    <canvas ref="canvasRef" class="page-tiles__canvas" />
+    <canvas :key="canvasKey" ref="canvasRef" class="page-tiles__canvas" />
   </div>
 </template>
 

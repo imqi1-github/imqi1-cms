@@ -13,7 +13,9 @@
 import type { Directive, DirectiveBinding } from "vue";
 
 import type { ScrollRevealOptions } from "~/types/scroll-reveal";
+import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import { prefersReducedMotion } from "~/composables/useReducedMotion";
+import { instantRevealScrollElement, isRevealInViewport } from "~/utils/instantReveal";
 
 const DATA_ATTR = "data-scroll-reveal";
 const REVEALED_ATTR = "data-revealed";
@@ -42,7 +44,9 @@ function getObserver(threshold: number, rootMargin: string): IntersectionObserve
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         const el = entry.target as HTMLElement;
-        el.setAttribute(REVEALED_ATTR, "");
+        // 页面切换转场期间（像素瓦片仍盖着新页）命中视口的元素直接出现，不播渐入
+        if (isPageTransitionActive()) instantRevealScrollElement(el);
+        else el.setAttribute(REVEALED_ATTR, "");
         observer.unobserve(el);
         const cb = revealCallbacks.get(el);
         if (cb) {
@@ -80,12 +84,9 @@ const scrollRevealDirective: Directive<HTMLElement, ScrollRevealOptions | undefi
 
     if (hasNoTransform(binding)) el.setAttribute(NO_TRANSFORM_ATTR, "");
 
-    // 首屏可见元素只淡入不位移（挂载时 opacity 仍为 0；rect 含待位移量，用文档坐标还原）
-    const rect = el.getBoundingClientRect();
-    const shift = opts.translateY ?? 30;
-    const docTop = rect.top + window.scrollY - shift;
-    const docBottom = rect.bottom + window.scrollY - shift;
-    if (docTop < window.innerHeight && docBottom > 0) el.setAttribute(NO_TRANSFORM_ATTR, "");
+    // 首屏可见元素只淡入不位移（挂载时 opacity 仍为 0；rect 含待位移量，需扣掉）
+    const inViewportAtMount = isRevealInViewport(el, opts.translateY ?? 30);
+    if (inViewportAtMount) el.setAttribute(NO_TRANSFORM_ATTR, "");
 
     // 减少动效偏好：直接标记为已显现，不做观察与过渡（样式见 assets/css/reduced-motion.css）
     if (prefersReducedMotion()) {
@@ -99,6 +100,14 @@ const scrollRevealDirective: Directive<HTMLElement, ScrollRevealOptions | undefi
     }
     if (opts.delay != null) {
       el.style.transitionDelay = `${opts.delay}ms`;
+    }
+
+    // 页面切换转场进行中挂载、且已在视口内：直接出现（无渐入过渡），
+    // 否则动画会在瓦片遮罩揭开后被看见。遮罩散开后才进入视口的仍走 IntersectionObserver 渐入。
+    if (isPageTransitionActive() && inViewportAtMount) {
+      instantRevealScrollElement(el);
+      opts.onReveal?.(el);
+      return;
     }
 
     revealCallbacks.set(el, opts.onReveal);

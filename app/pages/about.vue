@@ -663,6 +663,7 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 
 import type { ProfileTag, SkillGroup } from "~/types/pages/about";
+import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import { siteConfig } from "~~/site.config";
 
 // 使用全局站点设置
@@ -971,19 +972,20 @@ onMounted(() => {
     const elements = document.querySelectorAll(".ready");
     elements.forEach(el => {
       const rect = el.getBoundingClientRect();
-      // 检查元素是否在视口内
-      const isInViewport =
-        rect.top >= 0 &&
-        rect.left >= 0 &&
-        rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
-        rect.right <= (window.innerWidth || document.documentElement.clientWidth);
+      // 检查元素是否与视口有交集（transition 后视口内即算）
+      const isInViewport = rect.top < (window.innerHeight || document.documentElement.clientHeight) && rect.bottom > 0;
 
       if (isInViewport) {
-        el.classList.add("fadeIn-instant");
-        // 立即移除ready类，避免透明度为0的问题
-        setTimeout(() => {
+        // SPA 转场期间视口内区块直接出现（无渐入/无位移）；首屏遮罩阶段沿用只淡入不位移
+        if (isPageTransitionActive()) {
           el.classList.remove("ready");
-        }, 50);
+        } else {
+          el.classList.add("fadeIn-instant");
+          // 立即移除ready类，避免透明度为0的问题
+          setTimeout(() => {
+            el.classList.remove("ready");
+          }, 50);
+        }
 
         // 站点统计数字动画
         if (el.querySelector(".stats-grid")) {
@@ -1039,6 +1041,11 @@ onMounted(() => {
         entries => {
           entries.forEach(entry => {
             if (entry.isIntersecting && entry.target.classList.contains("ready")) {
+              // 像素转场期间进入视口的区块直接出现；转场结束后进入的才播渐入
+              if (isPageTransitionActive()) {
+                entry.target.classList.remove("ready");
+                return;
+              }
               entry.target.classList.add("fadeIn");
 
               // 监听动画完成事件，移除ready类

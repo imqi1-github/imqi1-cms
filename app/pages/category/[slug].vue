@@ -4,7 +4,9 @@ import { useRoute, useRouter } from "vue-router";
 
 import { CONTENT_PAGE_SIZE_DEFAULT } from "#shared/constants";
 import { siteConfig } from "~~/site.config";
+import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import { prefersReducedMotion } from "~/composables/useReducedMotion";
+import { instantRevealElements } from "~/utils/instantReveal";
 import type { WaterfallItem } from "~/types/components/waterfall";
 
 const route = useRoute();
@@ -179,6 +181,8 @@ function goToPage(newPage: number) {
 // 减少动效偏好下不隐藏：内容直接可见，避免「先消失再出现」的闪烁
 const hideFadeElements = (includeEntryFade = false) => {
   if (prefersReducedMotion()) return;
+  // 转场期间不摆隐藏初态：随后 triggerFadeIn 会直接落终态（视口内元素无渐入直接出现）
+  if (isPageTransitionActive()) return;
   const selector = includeEntryFade ? ".fade-in-element, .entry-fade-element" : ".fade-in-element";
 
   document.querySelectorAll<HTMLElement>(selector).forEach(el => {
@@ -206,8 +210,18 @@ function triggerFadeIn(includeEntryFade = false) {
   nextTick(() => {
     requestAnimationFrame(() => {
       const selector = includeEntryFade ? ".fade-in-element, .entry-fade-element" : ".fade-in-element";
+      const elements = document.querySelectorAll<HTMLElement>(selector);
 
-      document.querySelectorAll<HTMLElement>(selector).forEach(el => {
+      // 像素转场期间：内容直接出现，不播渐入过渡
+      if (isPageTransitionActive()) {
+        instantRevealElements(elements, el => {
+          el.classList.remove("opacity-0", "translate-y-8");
+          el.classList.add("opacity-100", "translate-y-0");
+        });
+        return;
+      }
+
+      elements.forEach(el => {
         const shifted = el.classList.contains("translate-y-8");
         el.classList.remove("opacity-0", "translate-y-8");
         el.classList.add("opacity-100");
