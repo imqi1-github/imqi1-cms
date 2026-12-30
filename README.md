@@ -10,7 +10,7 @@
 
 ## 项目介绍
 
-ImQi1 CMS 是基于 **Nuxt 4 + Prisma 7 + PostgreSQL + TailwindCSS** 的全栈个人博客与内容管理系统，也是 [imqi1.com](https://imqi1.com) 的完整源码。它不是通用型 CMS 模板，而是围绕「做技术的分享者、生活的摄影师、时事的评论员」打磨的一站式内容平台。仓库另含一个 **uni-app** 小程序子模块（`mini/`），一套代码编译到 H5 / 微信 / 支付宝三端。
+ImQi1 CMS 是基于 **Nuxt 4 + Prisma 7 + PostgreSQL + TailwindCSS** 的全栈个人博客与内容管理系统，也是 [imqi1.com](https://imqi1.com) 的完整源码。它不是通用型 CMS 模板，而是围绕「做技术的分享者、生活的摄影师、时事的评论员」打磨的一站式内容平台。仓内 [`mini/`](mini/) 目录为 **uni-app** 小程序源码，一套代码编译到 H5 / 微信 / 支付宝三端。
 
 - **内容创作**：Markdown 写作（Shiki 代码高亮、容器提示框、表情、图片灯箱、实况照片）、文章 / 独立页面 / 分类 / 标签 / 归档 / 更新日志 / 站内搜索
 - **互动系统**：带审核状态的评论（图形验证码 + 百度内容安全审核）、留言板、友链申请与订阅
@@ -23,7 +23,7 @@ ImQi1 CMS 是基于 **Nuxt 4 + Prisma 7 + PostgreSQL + TailwindCSS** 的全栈�
 环境要求：**Node.js ≥ 22.12**、**PostgreSQL ≥ 14**、**Bun ≥ 1.4**。
 
 ```bash
-git clone --recurse-submodules https://github.com/imqi1-github/imqi1-cms.git
+git clone https://github.com/imqi1-github/imqi1-cms.git
 cd imqi1-cms
 bun install              # 安装依赖（自动执行 nuxt prepare）
 cp .env.example .env     # 至少填 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME
@@ -32,7 +32,6 @@ bun run db:init          # 建库（不存在时）+ 建表 + 写入默认设置
 bun run dev              # http://localhost:3000
 ```
 
-- 克隆时漏了小程序子模块：`git submodule update --init --recursive`
 - 默认管理员 `admin` / `123456`
 - 生产环境部署见文档站：[快速部署](https://docs.qi1.website/quick-deploy) · [通过源码部署](https://docs.qi1.website/deployment/nodejs) · [Docker 部署](https://docs.qi1.website/deployment/docker) · [EdgeOne 边缘缓存](https://docs.qi1.website/deployment/edgeone)
 

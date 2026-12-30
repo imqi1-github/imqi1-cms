@@ -1,0 +1,27 @@
+/* 由 scripts/subset-font.py 自动生成，请勿手改。
+ * 新增图标：改 scripts/subset-font.py 的 ICONS 列表后重跑。 */
+@font-face {
+  font-family: "remixicon";
+  src: url("data:font/woff2;charset=utf-8;base64,d09GMgABAAAAAASMAAsAAAAACQQAAAQ/AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHCoGYACBCAqLPIlTATYCJAMcCxoABCAFgSQHIBs+BwDGkJx6hgA7BYARoKEEjkdJh2Rv7IwBAmr/A0DD87HW6onGbTuXDC2RTCyP+TfLX1yreHNLpolGhFDEZDotWuMp23iomJw06v9AADAjA1kgO3TqwcLuLh1VgSjQAKBpINfT9CFiEXQA+YvqAmAXn4psg2ZEw+2howB/10fqKOLSa+Pn69RfrQfc9EAcB0CA5JLopOwwLpvoDRqjukSBAQXja/rbFW/6vnO87/7+1PsvH8I+rP7s+Hxd0wBrmpN/HP4rfFnYkZBvzjOAM4z5ygyz/bF1OvocO0hIDz2yrZwzamASQBwByMt3Ij7JWRokdGQ36aA+Fm236aOj7HqaphkdbUtJYfQhITYbY4oO1zOGholezu9fTZn1+UyVDwRMRQgG7YJJvWyB8GQOq6xP8BYoAQlPlUOOG8kLLpEvLckPEMOw/ai5VjX1W6IJYpKe/vOQuZrsRFreZWbUPYRB2Wtx5JoJq94xxgIzbLC2uZy50endDb37/fMohh7gkkTHCPXMAeXgWe/p/fK+U2M5P21gfWyWD+WUKQ0Cd87nJ/sFW1e/Ggy04kv5iyxwjK9F1iWfvyXH8o5aHTUYLZg78TDWGbE0sa4B/NDzlt3KxeBczeVK4UO6+7Bl3rMHlQNn1FP75P2nOTUQUDzU26kcFJzoTe0HyVCKcJxlnEW+dE99cIXw3NlR7tZM/I2iZJh3mW+BlbKcZPfxDOkcAwthac9Ln75KKsjISVfV9JyMgnsFFhEV6tnvYddrGxr371WzT50TDSxih8oeCX0SDyRSl7dbsjtkZnboB0B+P+yGeVu/f+/YqSWB6wB3mLFZs2FL7inSoe4hTSnaCqGW6ClolNugQW6jgiqARUSVV4UXesRaAhKXoO0Wtxp+Lzypdc7YN+Nm4e/fV5LOpc9dIXaeRfVYHu8W5yvqVv86PeHLl+qnqleXpKXCwtiq/Y32VzXi9sM8V6eO7dpF5kfk0ILIPEmdWJkfKVS44pkzTSoAcECnTlry1GS5uFieqjTmo0I1w2JWPDMutVPHXe8AU7k044SfV3m4jaN1d6XzhM5tu0Nwfv/Rvl1k3o4aZ83Ki8wZ4JAsPR4HfJ/RsiXPxY+OH05Tjt63b3TC8Dg4JEuPx5yWlZe9T0x5o/yGDfM9DfNY242OPEf+PZA+/cKEgS1dzZu7WgyceGnGpYnAhOp7G9higuHp8d8p0UoHJToZQu+3aLGu8gebqd3bhoW3xBpF4h3p22h4UdKVpHdzReJGDoFf+HnvD1Oxo8U3o4k+BADPNn3aAADPT3WoQKk2k+5NPQFgBBkpP+1sRKy5Qr1frF48RicS0W5FB+g6wwyzX7vJgDxQIGgTgDBATiQQgrBEEnZkTKVsU2lI1CECDbL18LZ+cMGDQRiHJHRFOYaiAiP0gMzi2XkARsONUg+b7+F0ZJLumCQ0QC00BQWSvhUA") format("woff2");
+  font-display: swap;
+}
+
+.ri {
+  font-family: "remixicon" !important;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ri-arrow-right-s-line::before { content: "\ea6e"; }
+.ri-time-line::before { content: "\f20f"; }
+.ri-image-line::before { content: "\ee4b"; }
+.ri-file-text-line::before { content: "\ed0f"; }
+.ri-map-pin-line::before { content: "\ef14"; }
+.ri-links-line::before { content: "\eeb8"; }
+.ri-chat-3-line::before { content: "\eb51"; }
+.ri-window-fill::before { content: "\f2c5"; }
+.ri-account-circle-fill::before { content: "\ea08"; }
+.ri-notification-fill::before { content: "\ef99"; }
+.ri-links-fill::before { content: "\eeb7"; }
+.ri-mail-fill::before { content: "\eef3"; }
