@@ -37,6 +37,7 @@ Nuxt 4 前端（`app/`）+ Nitro API（`server/`）+ uni-app 小程序（`mini/`
 4. **类型放独立文件** — 前端 `app/types/apis`、服务端 `server/types/apis`，不在 .ts/.vue 内联 interface/type；API 端到端类型用 Nuxt 内置 InternalApi，入参加 zod 局部 `z.infer`。
 5. **敏感配置运行时化** — redis/amap key 等走构建期烘焙或 env 注入（`shared/redis-config.ts`），别写死在前端/后端分支里。
 6. **注释与记忆不写历史沿革** — 代码注释与 `.agents/memory/` 只写**当前仍成立的结论/约束**：禁「x 月 x 日定稿」「YYYY-MM-DD 修/改」「迁自旧版 xx」「上次智能体改过 / 按用户要求调整」等落款或迁移叙述（溯源交给 git）；因 Agent/用户要求而改动的代码不补复述代码行为的解释性注释，注释只留非显而易见的「为什么」且每条最多一行。细则见 `.agents/memory/code-comments-should-be-concise.md`。
+7. **提交禁带 AI 署名** — commit / PR 信息与 tag 注解不加 `Co-Authored-By: Claude`（含 Claude Code / Opus / Fable 等变体）、`Generated with Claude Code` 或其他 AI 共同作者 trailer / 生成标记；用户当次明确要求的除外。
 
 ## 记忆库与技能（重要，先查再改）
 项目踩坑/规范细节存在 **`.agents/memory/`**（git 跟踪），两层结构：
