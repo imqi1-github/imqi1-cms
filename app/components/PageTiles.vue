@@ -3,7 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import type { PageTilesProps } from "~/types/components/page-tiles";
 import type { PageTilesColors, PageTilesMetrics, PageTilesWorkerInMessage, PageTilesWorkerOutMessage } from "~/utils/pageTilesWorker";
-import { PAGE_TILES_WORKER_SOURCE } from "~/utils/pageTilesWorker";
+import { PAGE_TILES_TIMING, PAGE_TILES_WORKER_SOURCE } from "~/utils/pageTilesWorker";
 
 /**
  * 页面切换转场：与首屏加载器同款的像素瓦片 Canvas。
@@ -20,8 +20,8 @@ const props = withDefaults(defineProps<PageTilesProps>(), {
 });
 
 const emit = defineEmits<{
-  /** covered=瓦片已完全盖住；finished=瓦片已完全散开 */
-  (e: "covered" | "finished"): void;
+  /** opaque=瓦片已铺满视口可放行导航；covered=cover 动画播完；finished=reveal 动画播完 */
+  (e: "opaque" | "covered" | "finished"): void;
 }>();
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
@@ -56,6 +56,11 @@ function readMetrics(): PageTilesMetrics {
 
 /* ── Worker 路径 ── */
 
+function emitOpaque(run: number): void {
+  if (unmounted || run !== runId || props.phase !== "cover") return;
+  emit("opaque");
+}
+
 function emitPhaseDone(phase: PageTilesProps["phase"], run: number): void {
   if (unmounted || run !== runId || props.phase !== phase) return;
   if (phase === "cover") emit("covered");
@@ -76,7 +81,8 @@ function startWorker(): boolean {
     worker.onmessage = event => {
       const data = event.data as PageTilesWorkerOutMessage | undefined;
       if (!data || data.run !== runId) return;
-      if (data.type === "covered") emitPhaseDone("cover", data.run);
+      if (data.type === "opaque") emitOpaque(data.run);
+      else if (data.type === "covered") emitPhaseDone("cover", data.run);
       else if (data.type === "finished") emitPhaseDone("reveal", data.run);
     };
     worker.onerror = () => {
@@ -120,13 +126,14 @@ function postToWorker(message: PageTilesWorkerInMessage): void {
 
 /* ── 主线程兜底（无 OffscreenCanvas 支持时） ── */
 
-const COVER_MS = 300;
-const REVEAL_MS = 600;
-const COVER_PROGRESS = 1.2;
-const REVEAL_PROGRESS = 1.2;
-const COVER_FLASH = 0.1;
-const REVEAL_FLASH = 0.075;
-const REVEAL_SHRINK = 0.11;
+const COVER_MS = PAGE_TILES_TIMING.coverMs;
+const REVEAL_MS = PAGE_TILES_TIMING.revealMs;
+const COVER_PROGRESS = PAGE_TILES_TIMING.coverProgress;
+const COVER_OPAQUE_PROGRESS = PAGE_TILES_TIMING.coverOpaqueProgress;
+const REVEAL_PROGRESS = PAGE_TILES_TIMING.revealProgress;
+const COVER_FLASH = PAGE_TILES_TIMING.coverFlash;
+const REVEAL_FLASH = PAGE_TILES_TIMING.revealFlash;
+const REVEAL_SHRINK = PAGE_TILES_TIMING.revealShrink;
 
 interface TileGrid {
   ctx: CanvasRenderingContext2D;
@@ -245,6 +252,7 @@ function runMainPhase(phase: PageTilesProps["phase"], run: number) {
     return;
   }
   if (!buildMainGrid()) {
+    if (phase === "cover") emitOpaque(run);
     emitPhaseDone(phase, run);
     return;
   }
@@ -252,6 +260,7 @@ function runMainPhase(phase: PageTilesProps["phase"], run: number) {
   const start = performance.now();
   const duration = isCover ? COVER_MS : REVEAL_MS;
   const progress = isCover ? COVER_PROGRESS : REVEAL_PROGRESS;
+  let opaqueSent = false;
   lastProgress = 0;
   if (isCover) drawCover(0);
   const tick = (now: number) => {
@@ -261,8 +270,15 @@ function runMainPhase(phase: PageTilesProps["phase"], run: number) {
     }
     const t = Math.min(1, (now - start) / duration);
     lastProgress = t * progress;
-    if (isCover) drawCover(lastProgress);
-    else drawReveal(lastProgress);
+    if (isCover) {
+      drawCover(lastProgress);
+      if (!opaqueSent && lastProgress >= COVER_OPAQUE_PROGRESS) {
+        opaqueSent = true;
+        emitOpaque(run);
+      }
+    } else {
+      drawReveal(lastProgress);
+    }
     if (t < 1) {
       raf = requestAnimationFrame(tick);
       return;

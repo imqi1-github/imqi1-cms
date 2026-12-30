@@ -24,6 +24,7 @@ const firstLoadingDone = ref(false);
 
 // 页面切换像素瓦片：cover 盖住旧页 → 新页就绪 → reveal 露出新页
 const tilesPhase = ref<"idle" | "cover" | "reveal">("idle");
+let tilesOpaque = false;
 let tilesCovered = false;
 let pendingTileReveal = false;
 let pendingNavToken: symbol | null = null;
@@ -31,115 +32,65 @@ let confirmedNavToken: symbol | null = null;
 
 function startTileTransition() {
   if (prefersReducedMotion()) return;
-  cancelRevealWhenCalm();
   pendingTileReveal = false;
   setPageTransitionActive(true);
   if (tilesPhase.value === "cover") return;
+  tilesOpaque = false;
   tilesCovered = false;
   tilesPhase.value = "cover";
 }
 
-// 路由守卫在普通模式下等像素瓦片盖满后再放行导航
-const tileCoverWaiters = new Map<symbol, () => void>();
-const TILE_COVER_MAX_WAIT = 1500;
+// 路由守卫在瓦片铺满视口后放行导航，让页面加载与 cover 动画收尾并行
+const tileOpaqueWaiters = new Map<symbol, () => void>();
+const TILE_OPAQUE_MAX_WAIT = 1500;
 
-function resolveTileCoverWaiters() {
-  const waiters = [...tileCoverWaiters.values()];
-  tileCoverWaiters.clear();
+function resolveTileOpaqueWaiters() {
+  const waiters = [...tileOpaqueWaiters.values()];
+  tileOpaqueWaiters.clear();
   for (const resolve of waiters) resolve();
 }
 
-function waitForTilesCovered(token: symbol): Promise<void> {
-  if (tilesCovered) return Promise.resolve();
+function waitForTilesOpaque(token: symbol): Promise<void> {
+  if (tilesOpaque || tilesCovered) return Promise.resolve();
   return new Promise<void>(resolve => {
-    tileCoverWaiters.set(token, resolve);
+    tileOpaqueWaiters.set(token, resolve);
     // 标签页不可见或动画异常时不让导航永久挂起
     setTimeout(() => {
-      if (!tileCoverWaiters.delete(token)) return;
-      if (pendingNavToken === token && tilesPhase.value === "cover") tilesCovered = true;
+      if (!tileOpaqueWaiters.delete(token)) return;
+      if (pendingNavToken === token && tilesPhase.value === "cover") {
+        tilesOpaque = true;
+        tilesCovered = true;
+      }
       resolve();
-    }, TILE_COVER_MAX_WAIT);
+    }, TILE_OPAQUE_MAX_WAIT);
   });
+}
+
+function onTilesOpaque() {
+  if (tilesPhase.value !== "cover") return;
+  tilesOpaque = true;
+  resolveTileOpaqueWaiters();
 }
 
 function onTilesCovered() {
   if (tilesPhase.value !== "cover") return;
   tilesCovered = true;
-  resolveTileCoverWaiters();
   if (pendingTileReveal && pendingNavToken) {
-    const token = pendingNavToken;
     pendingTileReveal = false;
-    scheduleRevealWhenCalm(token);
+    tilesPhase.value = "reveal";
   }
 }
 
 function onTilesFinished() {
   if (tilesPhase.value !== "reveal") return;
+  tilesOpaque = false;
   tilesCovered = false;
   pendingTileReveal = false;
-  cancelRevealWhenCalm();
   tilesPhase.value = "idle";
   pendingNavToken = null;
   confirmedNavToken = null;
   setPageTransitionActive(false);
   markPageVisible();
-}
-
-// 瓦片盖满后主线程可能还在挂载新页、跑数据回调后的首帧布局/绘制（尤其 /about、/map）：
-// 此时立刻起 reveal，瓦片动画会被这些长任务挤成一卡一卡。遮罩已全盖住，先等主线程安静
-// （一段时间内没有 longtask、rAF 间隔正常）再放 reveal；最多等 REVEAL_CALM_MAX_WAIT 防止无限等。
-let calmRaf = 0;
-let calmObserver: PerformanceObserver | null = null;
-
-const REVEAL_CALM_QUIET_MS = 120;
-const REVEAL_CALM_MAX_WAIT = 700;
-
-function cancelRevealWhenCalm() {
-  if (calmRaf) {
-    cancelAnimationFrame(calmRaf);
-    calmRaf = 0;
-  }
-  if (calmObserver) {
-    calmObserver.disconnect();
-    calmObserver = null;
-  }
-}
-
-function scheduleRevealWhenCalm(token: symbol) {
-  if (pendingNavToken !== token) return;
-  cancelRevealWhenCalm();
-  const startAt = performance.now();
-  let lastLongTaskEnd = startAt;
-  if (typeof PerformanceObserver !== "undefined") {
-    try {
-      calmObserver = new PerformanceObserver(list => {
-        const entries = list.getEntries();
-        lastLongTaskEnd = Math.max(lastLongTaskEnd, entries[entries.length - 1]!.startTime + entries[entries.length - 1]!.duration);
-      });
-      calmObserver.observe({ entryTypes: ["longtask"] });
-    } catch {
-      calmObserver = null;
-    }
-  }
-  let ref = performance.now();
-  const step = (now: number) => {
-    calmRaf = 0;
-    if (pendingNavToken !== token || tilesPhase.value !== "cover" || !tilesCovered) {
-      cancelRevealWhenCalm();
-      return;
-    }
-    const frameJanky = now - ref > 24;
-    if (frameJanky) lastLongTaskEnd = Math.max(lastLongTaskEnd, now);
-    ref = now;
-    const quietFor = performance.now() - lastLongTaskEnd;
-    if (quietFor >= REVEAL_CALM_QUIET_MS || performance.now() - startAt >= REVEAL_CALM_MAX_WAIT) {
-      cancelRevealWhenCalm();
-      tilesPhase.value = "reveal";
-      return;
-    }
-    calmRaf = requestAnimationFrame(step);
-  };
-  calmRaf = requestAnimationFrame(step);
 }
 
 function revealTileTransition(token: symbol) {
@@ -152,8 +103,11 @@ function revealTileTransition(token: symbol) {
     return;
   }
   if (tilesPhase.value === "reveal") return;
-  if (tilesCovered) scheduleRevealWhenCalm(token);
-  else pendingTileReveal = true;
+  if (tilesCovered) {
+    tilesPhase.value = "reveal";
+    return;
+  }
+  pendingTileReveal = true;
 }
 
 // 网格揭示播完：卸载加载器再显示正文
@@ -209,7 +163,7 @@ function startFadeOut(token: symbol) {
     fadeOutTimer = null;
   }
 
-  resolveTileCoverWaiters();
+  resolveTileOpaqueWaiters();
   pendingNavToken = token;
   confirmedNavToken = null;
   showPageLoading.value = true;
@@ -218,8 +172,8 @@ function startFadeOut(token: symbol) {
   transitionStartTime = Date.now();
 
   if (prefersReducedMotion()) {
-    cancelRevealWhenCalm();
     pendingTileReveal = false;
+    tilesOpaque = false;
     tilesCovered = false;
     if (tilesPhase.value !== "idle") tilesPhase.value = "idle";
     setPageTransitionActive(false);
@@ -249,9 +203,9 @@ function cancelFadeOut() {
   showPageLoading.value = false;
   showLoadingTimeout.value = false;
   isPageTransitioning.value = false;
-  cancelRevealWhenCalm();
-  resolveTileCoverWaiters();
+  resolveTileOpaqueWaiters();
   tilesPhase.value = "idle";
+  tilesOpaque = false;
   tilesCovered = false;
   pendingTileReveal = false;
   setPageTransitionActive(false);
@@ -272,12 +226,11 @@ router.beforeEach((to, from) => {
     navTokens.set(to, token);
     markPageEntering();
     startFadeOut(token);
-    // 挡住导航直到旧页交棒时机成熟：普通模式等像素瓦片完全盖满（旧页不被淡出）；
-    // 减少动效模式等旧页淡出完成（新页在 opacity 0 下挂载，随后 page:finish 淡入）。
+    // 普通模式等瓦片铺满视口放行导航；减少动效模式等旧页淡出完成
     if (prefersReducedMotion()) {
       return new Promise<void>(resolve => setTimeout(resolve, FADE_OUT_DURATION));
     }
-    return waitForTilesCovered(token);
+    return waitForTilesOpaque(token);
   }
 });
 
@@ -470,7 +423,7 @@ onBeforeUnmount(() => {
         <NuxtPage class="font-serif font-[450] grow min-w-0" />
       </main>
       <SiteFooter class="font-serif font-[450]" />
-      <PageTiles :phase="tilesPhase" @covered="onTilesCovered" @finished="onTilesFinished" />
+      <PageTiles :phase="tilesPhase" @opaque="onTilesOpaque" @covered="onTilesCovered" @finished="onTilesFinished" />
     </div>
   </template>
 

@@ -19,7 +19,18 @@ export type PageTilesWorkerInMessage =
   | { type: "idle" }
   | ({ type: "resize" } & PageTilesMetrics);
 
-export type PageTilesWorkerOutMessage = { type: "covered" | "finished"; run: number };
+export type PageTilesWorkerOutMessage = { type: "opaque" | "covered" | "finished"; run: number };
+
+export const PAGE_TILES_TIMING = {
+  coverMs: 300,
+  revealMs: 600,
+  coverProgress: 1.2,
+  coverOpaqueProgress: 1.0,
+  revealProgress: 1.2,
+  coverFlash: 0.1,
+  revealFlash: 0.075,
+  revealShrink: 0.11,
+} as const;
 
 export const PAGE_TILES_WORKER_SOURCE = `
 let canvas = null;
@@ -34,13 +45,14 @@ let currentPhase = "idle";
 let lastProgress = 0;
 let currentRun = 0;
 
-const COVER_MS = 300;
-const REVEAL_MS = 600;
-const COVER_PROGRESS = 1.2;
-const REVEAL_PROGRESS = 1.2;
-const COVER_FLASH = 0.1;
-const REVEAL_FLASH = 0.075;
-const REVEAL_SHRINK = 0.11;
+const COVER_MS = ${PAGE_TILES_TIMING.coverMs};
+const REVEAL_MS = ${PAGE_TILES_TIMING.revealMs};
+const COVER_PROGRESS = ${PAGE_TILES_TIMING.coverProgress};
+const COVER_OPAQUE_PROGRESS = ${PAGE_TILES_TIMING.coverOpaqueProgress};
+const REVEAL_PROGRESS = ${PAGE_TILES_TIMING.revealProgress};
+const COVER_FLASH = ${PAGE_TILES_TIMING.coverFlash};
+const REVEAL_FLASH = ${PAGE_TILES_TIMING.revealFlash};
+const REVEAL_SHRINK = ${PAGE_TILES_TIMING.revealShrink};
 
 function scheduleTick(fn) {
   if (typeof requestAnimationFrame === "function") {
@@ -162,10 +174,15 @@ function startCover(run) {
   currentRun = run;
   buildGrid();
   const start = performance.now();
+  let opaqueSent = false;
   const tick = now => {
     const t = Math.min(1, (now - start) / COVER_MS);
     lastProgress = t * COVER_PROGRESS;
     drawCover(lastProgress);
+    if (!opaqueSent && lastProgress >= COVER_OPAQUE_PROGRESS) {
+      opaqueSent = true;
+      self.postMessage({ type: "opaque", run: currentRun });
+    }
     if (t < 1) {
       scheduleTick(tick);
       return;
