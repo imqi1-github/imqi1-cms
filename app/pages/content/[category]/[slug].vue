@@ -17,7 +17,7 @@ const route = useRoute();
 const categorySlug = route.params.category as string;
 const slug = route.params.slug as string;
 
-// 离场淡出：旧页在新页数据就绪前完整淡出（Suspense 挂起时长覆盖 fadeDuration），SSR/水合为 no-op
+// 顶层 await 维持异步 setup：切页时机（瓦片盖满 / 旧页淡出完成）由路由守卫控制
 await useFadeOutOnNavigate();
 
 // 从 URL 获取分类信息

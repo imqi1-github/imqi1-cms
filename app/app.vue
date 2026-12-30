@@ -15,7 +15,8 @@ useHead({ meta: [{ name: "build-hash", content: computed(() => buildHash.value ?
 useScrollbarTheme();
 
 // 判断是否是前台页面（非后台）
-const isFrontend = computed(() => !route.path.startsWith("/admin") && route.path !== "/login");
+const isFrontendPath = (path: string) => !path.startsWith("/admin") && path !== "/login";
+const isFrontend = computed(() => isFrontendPath(route.path));
 const showFirstLoading = ref(true);
 // 页面已就绪 → 加载器进度冲 100% 并播放像素网格揭示
 const firstLoadingReady = ref(false);
@@ -34,14 +35,38 @@ let pendingTileReveal = false;
 function startTileTransition() {
   if (prefersReducedMotion()) return;
   cancelRevealWhenCalm();
-  tilesCovered = false;
   pendingTileReveal = false;
   setPageTransitionActive(true);
+  if (tilesPhase.value === "cover") return;
+  tilesCovered = false;
   tilesPhase.value = "cover";
+}
+
+// 路由守卫在普通模式下等「瓦片完全盖满」后才放行导航：新页在覆盖下挂载，旧页不被淡出、直接被像素盖住。
+const tileCoverWaiters: Array<() => void> = [];
+const TILE_COVER_MAX_WAIT = 1500;
+
+function resolveTileCoverWaiters() {
+  while (tileCoverWaiters.length > 0) tileCoverWaiters.shift()!();
+}
+
+function waitForTilesCovered(): Promise<void> {
+  if (tilesCovered) return Promise.resolve();
+  return new Promise<void>(resolve => {
+    const done = () => resolve();
+    tileCoverWaiters.push(done);
+    // 兜底：标签页不可见 / 动画异常时不让导航永久挂起
+    setTimeout(() => {
+      const index = tileCoverWaiters.indexOf(done);
+      if (index >= 0) tileCoverWaiters.splice(index, 1);
+      resolve();
+    }, TILE_COVER_MAX_WAIT);
+  });
 }
 
 function onTilesCovered() {
   tilesCovered = true;
+  resolveTileCoverWaiters();
   if (pendingTileReveal) {
     pendingTileReveal = false;
     scheduleRevealWhenCalm();
@@ -187,9 +212,16 @@ function startFadeOut() {
   showLoadingTimeout.value = false;
   isPageTransitioning.value = true;
   transitionStartTime = Date.now();
-  startTileTransition();
 
-  mainOpacity.value = 0;
+  if (prefersReducedMotion()) {
+    // 减少动效：不用像素瓦片，旧页淡出（新页挂载后 mainOpacity 回 1 淡入）
+    setPageTransitionActive(false);
+    mainOpacity.value = 0;
+  } else {
+    // 普通模式：旧页保持可见，由像素瓦片直接覆盖；新页在瓦片盖满后挂载（见 beforeEach 的等待）
+    mainOpacity.value = 1;
+    startTileTransition();
+  }
 
   // 设置定时器，500ms 后显示加载提示（超过 fadeDuration，渐出期不会误显）
   loadingTimeoutTimer = setTimeout(() => {
@@ -212,6 +244,7 @@ function cancelFadeOut() {
   showLoadingTimeout.value = false;
   isPageTransitioning.value = false;
   cancelRevealWhenCalm();
+  resolveTileCoverWaiters();
   tilesPhase.value = "idle";
   tilesCovered = false;
   pendingTileReveal = false;
@@ -225,13 +258,19 @@ function cancelFadeOut() {
 const DUPLICATED_FAILURE = 16;
 
 router.beforeEach((to, from) => {
-  // 仅客户端 SPA 导航触发（首屏 hydration 走 first-loading 遮罩，无旧页可渐出），
-  // 且路径真正变化时才渐出（hash/query-only 不触发，与原 page:start 行为一致）。
-  if (import.meta.client && !nuxtApp.isHydrating && to.path !== from.path) {
+  // 仅客户端前台 SPA 导航触发（首屏 hydration 走 first-loading 遮罩，无旧页；
+  // hash/query-only 不触发；前后台互切不走转场）。
+  if (import.meta.client && !nuxtApp.isHydrating && to.path !== from.path && isFrontendPath(to.path) && isFrontendPath(from.path)) {
     const token = Symbol("nav");
     navTokens.set(to, token);
     pendingFadeToken = token;
     startFadeOut();
+    // 挡住导航直到旧页交棒时机成熟：普通模式等像素瓦片完全盖满（旧页不被淡出）；
+    // 减少动效模式等旧页淡出完成（新页在 opacity 0 下挂载，随后 page:finish 淡入）。
+    if (prefersReducedMotion()) {
+      return new Promise<void>(resolve => setTimeout(resolve, FADE_OUT_DURATION));
+    }
+    return waitForTilesCovered();
   }
 });
 
@@ -264,8 +303,8 @@ nuxtApp.hook("page:finish", () => {
   const elapsedTime = Date.now() - transitionStartTime;
   const remainingFadeOutTime = Math.max(0, FADE_OUT_DURATION - elapsedTime);
 
-  // 如果页面加载很快（淡出动画未完成），需要等待淡出完成
-  if (remainingFadeOutTime > 0 && isFrontend.value) {
+  // 仅在淡出模式（mainOpacity 已降到 0）且淡出未完成时补足等待；像素覆盖模式旧页不淡出、不等 fadeDuration
+  if (remainingFadeOutTime > 0 && isFrontend.value && mainOpacity.value === 0) {
     fadeOutTimer = setTimeout(() => {
       finishPageTransition();
     }, remainingFadeOutTime);

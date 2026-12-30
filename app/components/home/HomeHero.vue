@@ -13,7 +13,7 @@ import type { HomePayload, MarqueeItem } from "~/types/pages/homepage";
  * 词带背景是纯装饰（pointer-events-none），标题层也设为 pointer-events-none，
  * 否则盖在词带上方会挡住链接点击。
  *
- * 滚动时背景 / 标题 / 前景三层按不同系数分离（位移由 CSS calc() 消费 --p/--px/--py）。
+ * 滚动时背景 / 标题 / 前景三层按不同系数分离（位移由 CSS calc() 消费 --p/--pointer-nx/--py）。
  */
 const props = withDefaults(
   defineProps<{
@@ -210,12 +210,12 @@ const bands = computed<MarqueeItem[][]>(() =>
 
 /* 标题层：小幅上浮（比页面更快 ⇒ 更近） */
 .gallery-title {
-  transform: translate3d(calc(var(--px, 0) * 20px), calc(var(--p, 0) * -160px + var(--py, 0) * 26px), 0);
+  transform: translate3d(calc(var(--pointer-nx, 0) * 20px), calc(var(--p, 0) * -160px + var(--py, 0) * 26px), 0);
 }
 
 /* 前景层：大幅上浮并淡出，最先离场 */
 .gallery-front {
-  transform: translate3d(calc(var(--px, 0) * 26px), calc(var(--p, 0) * -360px + var(--py, 0) * 32px), 0);
+  transform: translate3d(calc(var(--pointer-nx, 0) * 26px), calc(var(--p, 0) * -360px + var(--py, 0) * 32px), 0);
   opacity: calc(1 - var(--p, 0) * 1.5);
 }
 

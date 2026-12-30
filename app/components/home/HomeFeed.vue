@@ -45,7 +45,11 @@ const hiddenEntryCount = computed(() => {
     <div>
       <div class="flex items-center justify-between gap-3">
         <h3 class="text-lg font-black text-slate-900 dark:text-white">我在读</h3>
-        <NuxtLink to="/subscribes" class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400">
+        <NuxtLink
+          to="/subscribes"
+          :prefetch-on="{ visibility: false, interaction: true }"
+          class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
+        >
           全部订阅源
         </NuxtLink>
       </div>
@@ -88,7 +92,13 @@ const hiddenEntryCount = computed(() => {
     <div>
       <div class="flex items-center justify-between gap-3">
         <h3 class="text-lg font-black text-slate-900 dark:text-white">改了什么</h3>
-        <NuxtLink to="/changelogs" class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"> 全部日志 </NuxtLink>
+        <NuxtLink
+          to="/changelogs"
+          :prefetch-on="{ visibility: false, interaction: true }"
+          class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
+        >
+          全部日志
+        </NuxtLink>
       </div>
 
       <div v-if="changelogs.length" class="mt-5 space-y-3">

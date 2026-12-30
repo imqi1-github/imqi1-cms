@@ -166,15 +166,19 @@ const handleClick = async (event: MouseEvent) => {
 // 进度圆环周长 2πr (r=12)，供 stroke-dasharray/dashoffset 使用
 const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * 12;
 
-// 滚动进度：连续值由 rAF 写入，三段显示状态由 computed 派生，减少每帧响应式写入
+// 文字与三段状态只认整数进度，同一整数内不写响应式、不重渲染
 const scrollProgress = ref(0);
-const roundedProgress = computed(() => Math.round(scrollProgress.value));
 const showProgress = computed(() => scrollProgress.value >= 10 && scrollProgress.value < 90);
 const showBackToTop = computed(() => scrollProgress.value >= 90);
 
+// 圆环弧度按连续进度直写 DOM：进度按钮由 v-if 控制，圆环节点存在时才有意义
+const progressCircle = ref<SVGCircleElement | null>(null);
 const updateScrollProgress = (scrollY: number, innerHeight: number) => {
   const docHeight = document.documentElement.scrollHeight - innerHeight;
-  scrollProgress.value = docHeight > 0 ? (scrollY / docHeight) * 100 : 0;
+  const percent = docHeight > 0 ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100)) : 0;
+  progressCircle.value?.style.setProperty("--scroll-progress", percent.toFixed(2));
+  const rounded = Math.round(percent);
+  if (rounded !== scrollProgress.value) scrollProgress.value = rounded;
 };
 
 // 滚动进度合流到全局单一 rAF tick（见 useScrollRaf）
@@ -312,7 +316,7 @@ onMounted(() => {
             v-if="showProgress || showBackToTop"
             v-tooltip="'返回顶部'"
             type="button"
-            :aria-label="showProgress ? `返回顶部，当前阅读进度 ${roundedProgress}%` : '返回顶部'"
+            :aria-label="showProgress ? `返回顶部，当前阅读进度 ${scrollProgress}%` : '返回顶部'"
             data-glow="pill"
             class="group cursor-pointer relative rounded-full p-1.5 flex items-center justify-center transition-all duration-300 aspect-square size-7.5 max-md:hidden"
             :class="footerBtnShell"
@@ -326,6 +330,7 @@ onMounted(() => {
             >
               <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 28 28">
                 <circle
+                  ref="progressCircle"
                   cx="14"
                   cy="14"
                   r="12"
@@ -333,12 +338,11 @@ onMounted(() => {
                   stroke="currentColor"
                   stroke-width="1.5"
                   stroke-linecap="round"
-                  class="text-gray-900 dark:text-gray-100"
+                  class="footer-progress-ring text-gray-900 dark:text-gray-100"
                   :stroke-dasharray="PROGRESS_CIRCUMFERENCE"
-                  :stroke-dashoffset="PROGRESS_CIRCUMFERENCE - (PROGRESS_CIRCUMFERENCE * scrollProgress) / 100"
                 />
               </svg>
-              <span class="text-[10px] font-medium text-gray-600 dark:text-gray-300">{{ roundedProgress }}</span>
+              <span class="text-[10px] font-medium text-gray-600 dark:text-gray-300">{{ scrollProgress }}</span>
             </span>
             <!-- 箭头层：悬浮时淡入（进度到底时常驻显示） -->
             <span
@@ -493,6 +497,10 @@ onMounted(() => {
 <style scoped>
 .no-underline {
   text-decoration: none;
+}
+
+.footer-progress-ring {
+  stroke-dashoffset: calc(v-bind(PROGRESS_CIRCUMFERENCE) * (1 - var(--scroll-progress, 0) / 100));
 }
 
 /* 移动端按钮弹出/收起（5 处 Transition name="btn-pop" 共用） */

@@ -53,6 +53,8 @@ let cardStep = 0;
 let maxTranslate = 0;
 /** 已施加到轨道的横向位移（反推轨道基准左缘时用来抵消） */
 let lastTranslate = 0;
+/** 上一帧已写入的进度（-1 = 尚未写入） */
+let lastP = -1;
 /** 第一张卡的视口左坐标（未缩放，measure 时缓存） */
 let firstLeft = 0;
 
@@ -99,6 +101,11 @@ const apply = (scrollY: number) => {
   let p = (scrollY - sectionTop) / travel;
   if (p < 0) p = 0;
   else if (p > 1) p = 1;
+
+  // 章节不在视口内时轨道停在端点，无需逐帧重写卡片变量
+  const visible = scrollY + window.innerHeight > sectionTop && scrollY < sectionTop + sectionHeight;
+  if (!visible && p === lastP) return;
+  lastP = p;
 
   const translate = p * maxTranslate;
   lastTranslate = translate;

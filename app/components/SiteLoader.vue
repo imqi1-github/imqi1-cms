@@ -421,9 +421,8 @@ defineExpose({ skip });
   fill: var(--loader-red);
 }
 
-/* 避免页面滚动/过度滚动在加载期出现 */
-:global(html.site-loader-active),
-:global(html.site-loader-active body) {
+/* 加载期锁滚动只锁 html：body 的 overflow 非 visible 会让它变成滚动容器，页内 sticky 在遮罩期间失去吸附、撤罩时跳位 */
+:global(html.site-loader-active) {
   overflow: hidden;
   overscroll-behavior: none;
 }

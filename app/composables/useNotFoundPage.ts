@@ -29,8 +29,6 @@ export function useNotFoundPage(): Promise<void> {
     keywords: siteConfig.seo.pages.notFound.keywords,
   });
 
-  // SPA 导航时挂起一个 fadeDuration，让 app.vue 旧页渐出完成后再挂载本页，
-  // 避免 canvas（ClientOnly fallback）/前景文字在 mainOpacity 过渡期间提前露脸闪烁。
-  // 返回 Promise 交由页面顶层 await，不要在此函数内 await（见上文上下文说明）。
+  // 返回 Promise 交由页面顶层 await 维持异步 setup：切页时机由路由守卫控制（见 useFadeOutOnNavigate）。
   return useFadeOutOnNavigate();
 }

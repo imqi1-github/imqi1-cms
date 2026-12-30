@@ -23,6 +23,44 @@
   initial-value: rgb(226, 232, 240);
 }
 
+/* 滚动/指针驱动的动效变量：注册类型后改动只重算消费它的节点，不扩散到整棵子树 */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* --px 是 PixelSpinner 的方块边长，不能在此注册成纯数字，否则转圈的 6px 会被类型校验丢弃 */
+@property --pointer-nx {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --py {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --ry {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --gp {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --scroll-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 img {

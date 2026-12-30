@@ -29,10 +29,8 @@ const SEARCH_TYPE_CONFIG: SearchTypeConfig[] = [
 const initialType = (route.query.type as SearchType) || "content";
 const searchType = ref<SearchType>(SEARCH_TYPE_CONFIG.some(t => t.value === initialType) ? initialType : "content");
 
-// app.vue 的页面渐出依赖「新页顶层 await 挂起 Suspense 期间、旧页 DOM 保持挂载」：
-// page:start 把 mainOpacity 置 0，只要 setup 的 await 不 resolve，旧页就不会被替换、淡出看得到。
-// 有 q 时下方 useFetch 的真实请求会自然挂起；无 q 时不发空查询，需人为挂起一个 fadeDuration
-// 复刻这个窗口（见 useFadeOutOnNavigate），否则新页瞬间替换旧页、旧页来不及渐出。
+// 顶层 await 维持异步 setup：切页时机（瓦片盖满 / 旧页淡出完成）由路由守卫控制。
+// 无 q 时不发空查询，下方 useFetch 的 immediate=false 不挂起；await useFadeOutOnNavigate() 保持异步形态。
 if (!initialQ) {
   await useFadeOutOnNavigate();
 }

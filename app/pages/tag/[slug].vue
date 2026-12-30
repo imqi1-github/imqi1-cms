@@ -32,7 +32,7 @@ const page = ref(initialPage > 0 ? initialPage : 1);
 
 // 获取标签文章数据
 // URL/watch 基于 apiSlug（仅标签页内同步）：切标签时重新请求，SPA 导航离开文章页时不再误请求
-// 先挂满 fadeDuration 让旧页渐出，再拉数据（否则 useFetch 秒回时旧页没淡到位就替换）
+// 顶层 await 维持异步 setup：普通模式等瓦片盖满、减少动效等旧页淡出后再挂载（见 useFadeOutOnNavigate）
 await useFadeOutOnNavigate();
 const { data, pending, error, refresh } = await useFetch(() => `/api/tag/${apiSlug.value}/contents`, {
   headers: getInternalRequestHeaders(),

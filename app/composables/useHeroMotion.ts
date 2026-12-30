@@ -8,9 +8,9 @@ import { useScrollRaf } from "~/composables/useScrollRaf";
  * 由各层用 calc() 消费 —— JS 每帧只写 3 个自定义属性，其余位移/淡出全在合成层完成。
  *
  * 写入的变量：
- *   --p   滚动穿过 hero 的进度 0..1（hero 顶边贴到视口顶 = 0，整屏滚过 = 1）
- *   --px  指针横向位置 -1..1（视口中心 = 0）
- *   --py  指针纵向位置 -1..1
+ *   --p         滚动穿过 hero 的进度 0..1（hero 顶边贴到视口顶 = 0，整屏滚过 = 1）
+ *   --pointer-nx 指针横向位置 -1..1（视口中心 = 0）
+ *   --py        指针纵向位置 -1..1
  *
  * 指针位置带 rAF 插值缓动（指针停下即自动停掉 rAF，不空转耗电）。
  *
@@ -23,8 +23,11 @@ export function useHeroMotion(root: Ref<HTMLElement | null>) {
 
   // hero 在文档中的位置与高度：缓存后每帧纯算术，避免逐帧 getBoundingClientRect 触发回流
   let metrics: { top: number; height: number } | null = null;
+  // hero 已完全滚出视口时不再写变量：祖先上的自定义属性一变，整棵子树都要重算样式
+  let offscreen = false;
   const invalidateMetrics = () => {
     metrics = null;
+    offscreen = false;
   };
 
   // 指针插值状态
@@ -36,7 +39,7 @@ export function useHeroMotion(root: Ref<HTMLElement | null>) {
   let lastPercent = -1;
 
   const writePointer = (node: HTMLElement) => {
-    node.style.setProperty("--px", currentX.toFixed(4));
+    node.style.setProperty("--pointer-nx", currentX.toFixed(4));
     node.style.setProperty("--py", currentY.toFixed(4));
   };
 
@@ -59,6 +62,7 @@ export function useHeroMotion(root: Ref<HTMLElement | null>) {
   };
 
   const wakePointer = () => {
+    if (offscreen) return;
     if (!pointerRaf) pointerRaf = requestAnimationFrame(pointerTick);
   };
 
@@ -104,7 +108,16 @@ export function useHeroMotion(root: Ref<HTMLElement | null>) {
     if (p < 0) p = 0;
     else if (p > 1) p = 1;
 
-    node.style.setProperty("--p", p.toFixed(4));
+    const nextOffscreen = p >= 1;
+    if (nextOffscreen !== offscreen) {
+      offscreen = nextOffscreen;
+      if (!offscreen) {
+        node.style.setProperty("--p", p.toFixed(4));
+        wakePointer();
+      }
+    } else if (!offscreen) {
+      node.style.setProperty("--p", p.toFixed(4));
+    }
 
     const rounded = Math.round(p * 100);
     if (rounded !== lastPercent) {

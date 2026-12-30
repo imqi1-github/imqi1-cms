@@ -841,8 +841,8 @@ const startSkillCarousel = () => {
   skillCarouselTimer = setInterval(showNextSkillGroup, skillCarouselDelay);
 };
 
-// SPA 导航时挂起一个 fadeDuration，让旧页渐出完成后再挂载，避免 fixed 网格 / brandDomain
-// 装饰文字（无 opacity:0 初始态）在 mainOpacity 过渡期间提前露脸闪烁。详见 useFadeOutOnNavigate。
+// 顶层 await 维持异步 setup：普通模式新页在瓦片盖满后才挂载，减少动效模式旧页淡出完才挂载
+// （详见 useFadeOutOnNavigate）。
 await useFadeOutOnNavigate();
 
 // 获取统计数据
