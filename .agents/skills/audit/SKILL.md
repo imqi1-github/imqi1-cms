@@ -13,7 +13,7 @@ description: >-
 ## 0. 确定目标与工作目录
 - 参数是一个目录/路径（如 `app/pages/admin`、`server/api/admin`）→ 只审它；无参数 → 先看 `git status --short` 与最近几个提交，优先审当前改动和最近提交触及的文件；范围过大时按目录分段确认。
 - 先读 `.agents/memory/MEMORY.md` 和对应域文件 `.agents/memory/domains/<域>.md`，再读目标目录。
-- 所有根命令都在 Nuxt 仓库根执行（`pwd` / `git rev-parse --show-toplevel` 确认）；不要因 CWD 残留在 `mini/` 而跑错项目。`mini/` 是独立子模块，只审它时使用 `bun run mini:*` 根脚本。
+- 所有根命令都在 Nuxt 仓库根执行（`pwd` / `git rev-parse --show-toplevel` 确认）；不要因 CWD 残留在 `mini/` 而跑错项目。`mini/` 是仓内独立前端工程（自有 bunfig/tsconfig），只审它时用 `bun run mini:*` 根脚本，或在 `mini/` 内执行其自有脚本。
 
 ## 1. 列目录，建立全貌
 ```bash

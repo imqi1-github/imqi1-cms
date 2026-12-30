@@ -106,4 +106,4 @@ mini/
 - **页面标题**：列表/聚合页 `.title-bar` 左右 padding 统一 `24rpx`，勿写 `40rpx`（卡片式头部自成体系除外）。
 
 ### 工作流
-- **子模块**：本目录是主项目（`imqi1-cms`）的 **子模块**。改动后先在 `mini/` 内 `git add && commit && push`，再回主库 `git add mini` 提升子模块指针。校验用根脚本 `bun run mini:lint` / `mini:type-check`；`dist/` 已 gitignore。
+- **仓库形态**：本目录是主仓库（`imqi1-cms`）内的普通目录（独立前端工程，自有 package.json/bunfig/tsconfig），改动随主仓库一起 `git add && commit && push`。校验用根脚本 `bun run mini:lint` / `mini:type-check`；`dist/` 已 gitignore。

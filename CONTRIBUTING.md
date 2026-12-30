@@ -15,9 +15,9 @@
 - [bun ≥ 1.3](https://bun.sh)（包管理用 `bun`，`package.json` 的 `packageManager` 已钉死 `bun@1.4.0`）
 - Node（交由 bun 管理）
 - PostgreSQL（本地或 Docker）
-- 克隆时初始化小程序子模块：
+- 小程序端（`mini/`）是仓内独立前端工程，首次开发在 `mini/` 内安装依赖：
   ```bash
-  git submodule update --init --recursive
+  cd mini && bun install
   ```
 
 ## 快速开始
@@ -71,7 +71,7 @@ bun run mini:type-check
 - `app/` — Nuxt 前端（页面、组件、composables、类型、shiki）
 - `server/` — Nitro API 与路由、middleware、plugins、utils、lib
 - `shared/` — 跨 bundle 共享（runtimeConfig、redis-config、amap…）
-- `mini/` — uni-app 小程序端（git 子模块）
+- `mini/` — uni-app 小程序端（仓内独立前端工程，自带 package.json/bunfig/tsconfig）
 - `prisma/` / `server/types` — 数据层
 - `scripts/` — 运维脚本（重依赖在 `scripts/package.json`）
 - `.agents/memory/` — 仓库踩坑/规范记忆（git 跟踪，改记忆以它为准）

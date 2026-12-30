@@ -1,6 +1,6 @@
 ---
 name: domain-mini
-description: mini 端评论开关与表情混排、页面标题边距、HMAC 签名定位、子模块 git identity、评论内容存储
+description: mini 端评论开关与表情混排、页面标题边距、HMAC 签名定位、评论内容存储
 metadata:
   type: project
 ---
@@ -15,7 +15,6 @@ metadata:
 - **小程序评论表情混排** — mini 无 v-html 且 `<text>` 不能嵌 `<image>`，行内表情靠 parseCommentContent 切 token 分段渲染；mini 无 shared 别名，emojis.json 与 EMOJI_CATEGORIES 手动同步（capoo 扩展名不统一，必查表）
 - **小程序页面标题左边距** — 列表/聚合页 `.title-bar` 左右 padding 统一 24rpx（40 24 8）；卡片式头部自成 40rpx 体系不纳入；新增列表页别再写 40rpx
 - **mini 端 HMAC 签名是防滥用非强认证** — /api/mini/* 密钥可被反编译提取是有意取舍（勿报高危）；生产未配 MINI_API_SECRET 时 fail-closed 401，dev 跳过；nonce 防重放是单实例内存，多副本需迁 Redis
-- **mini 子模块要单独设 git identity** — mini/ 是独立仓库，主仓库 user.name/email 不继承；提交前在 mini 目录 git config（不加 --global）
 - **评论内容：入库纯文本 + 渲染转义一次** — 入库存纯文本（DOMPurify 空标签表 + decodeEntities），渲染只转义一次；换行存 \n，主站靠 EmojiParser 的 whitespace-pre-wrap 显示；裸链须在原文上匹配
 
 ## 小程序评论独立开关
@@ -58,25 +57,6 @@ metadata:
 **nonce 防重放是模块级内存 Map**(按时间戳 TTL 修剪)——单实例约定,**多副本部署需迁 Redis**(参照 login-rate-limit 的 Redis 优先+内存兜底)。mini 客户端须与主站密钥一致(`VITE_MINI_API_SECRET` = `MINI_API_SECRET`)。
 
 相关:`domains/security.md` 的「auth 会话层安全不变式」(同套 randomBytes/常量时间比较纪律)。
-
-## mini 子模块要单独设 git identity
-
-`mini/` 是 git submodule（独立仓库，`mini/.git`），不是普通目录。主仓库的 `git config user.name/email` **不会**自动应用到子模块的 commit —— 在 mini 目录里 `git commit` 会报 `fatal: unable to auto-detect email address`。
-
-**Why:** submodule 的设计就是"独立仓库嵌在父仓库里"，git CLI 在子模块目录操作时读 `mini/.git/config`，不读主仓库 `.git/config`。
-
-**How to apply:**
-- 提交 mini 前在 mini 目录里设一次 identity（**不加 `--global`**，只作用于 mini 仓库）：
-  ```bash
-  cd mini
-  git config user.name "棋"
-  git config user.email "imqi1@qq.com"
-  ```
-- 批量给所有子模块设：`git submodule foreach 'git config user.name "棋" && git config user.email "imqi1@qq.com"'`
-- 主仓库提交子模块指针更新（`git add mini && git commit`）用主仓库 identity，不受影响。
-- 报 "unable to auto-detect email address" 且当前不在仓库根目录 ⇒ 先 `pwd` 看是不是误入子模块目录。
-
-相关：[[single-user-site-invariant]]
 
 ## 评论内容：入库纯文本 + 渲染转义一次
 

@@ -23,7 +23,7 @@ Nuxt 4 前端（`app/`）+ Nitro API（`server/`）+ uni-app 小程序（`mini/`
 - `server/` — Nitro：`api/` + `routes/`、`middleware/`、`plugins/`、`utils/`、`types/apis`（#server 导入）、`lib/`
 - `shared/` — 跨 bundle 共享（runtimeConfig、`redis-config.ts`、amap、emoji、city-coords…）。**注意 app 与 nitro 各内联一份 → 模块级单例坑，见记忆**
 - `test/` — 分级测试（`bun:test`）：`unit/`（单元测，镜像源 `unit/app`、`unit/server`、`unit/shared`，`unit/real/` 测真实现不 mock）、`integration/`（真 DB：`db/` Prisma 集成测 + `real/` 真 handler 流程）、`e2e/`（Playwright）；`helpers/`、`types/`、`zz-late/`（mock 泄漏防御纵深）保持顶层。**测试专用依赖在 `test/package.json`**（happy-dom/bun-types/@playwright/test，`bun run test:e2e:install` 独立装，不进根 `bun install`，模式同 `scripts/package.json`）；`bun-types` 类型定义在 `test/tsconfig.json` 独立挂载，**不动 `.nuxt/tsconfig.*`**（Nuxt prepare 会重写）
-- `mini/` — uni-app 小程序：`IS_H5` + 运行时 if 分流（`min` 端无 v-html，表情/视频特殊)。**是 git 子模块**（公有 gitee `imqi1-mini`）：克隆/换机后为空目录，先 `git submodule update --init --recursive` 再跑 `mini:*`。
+- `mini/` — uni-app 小程序（独立前端工程，自带 `package.json`/`bunfig.toml`/`tsconfig.json` 与 `bun.lock`，作为普通目录随主仓一起版本管理）：`IS_H5` + 运行时 if 分流（`min` 端无 v-html，表情/视频特殊）；首次在 `mini/` 内 `bun install`，开发与校验用根 `bun run mini:*` 脚本。
 - `desktop/` — 站主桌面助手（Electron + TypeScript，源码分发）：托盘常驻、15s 心跳上报状态；`/api/agent/*` 用 `.env` 的 `OWNER_AGENT_TOKEN` 做 Bearer 鉴权，状态存进程内存不落库；独立 `package.json`/`tsconfig`，不在主仓库 lint/typecheck 范围。
 - `prisma/`、`server/types` — 数据层
 - `scripts/` — 运维脚本（init-db、reset-password、upload-cos、compress-livephoto、generate-nginx-conf）+ `test.ts` 测试入口（透传 `bun run test [args...]`）。**重依赖（ffmpeg-static/cos-nodejs-sdk-v5/ssh2-sftp-client/pg/tsx 等）在 `scripts/package.json`、不进根 `bun install`**；首跑 `upload:cos`/`upload:server`/`compress:livephoto`/`reset:password`/`db:init` 前置一次 `bun run scripts:install`。
