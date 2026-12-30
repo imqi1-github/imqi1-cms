@@ -1,4 +1,4 @@
-export default defineNuxtPlugin(() => {
+﻿export default defineNuxtPlugin(() => {
   if (!import.meta.client) return;
 
   const ATTR_LOADING = "data-img-loading";
@@ -26,7 +26,8 @@ export default defineNuxtPlugin(() => {
   };
 
   // 创建包裹容器 + 加载 spinner，img 作为子元素
-  const wrapImage = (img: HTMLImageElement) => {
+  // style 预先在批量读阶段取好，写阶段不再读布局（读写交错 ⇒ 每张图一次强制回流）
+  const wrapImage = (img: HTMLImageElement, display: string, verticalAlign: string) => {
     const parent = img.parentNode;
     if (!parent) return;
 
@@ -39,10 +40,8 @@ export default defineNuxtPlugin(() => {
       );
     wrapper.className = [WRAPPER_CLASS, ...preservedClasses].join(" ");
 
-    const imgStyle = window.getComputedStyle(img);
-    const display = imgStyle.display;
     wrapper.style.display = display === "none" ? "inline-block" : display === "inline" ? "inline-block" : display;
-    wrapper.style.verticalAlign = imgStyle.verticalAlign;
+    wrapper.style.verticalAlign = verticalAlign;
 
     // 将图片包裹进容器，保持原有布局
     parent.replaceChild(wrapper, img);
@@ -72,12 +71,12 @@ export default defineNuxtPlugin(() => {
 
   const LOADING_TIMEOUT = 15000;
 
-  const markLoading = (img: HTMLImageElement) => {
+  const markLoading = (img: HTMLImageElement, display: string, verticalAlign: string) => {
     if (shouldSkip(img)) return;
 
     img.setAttribute(ATTR_LOADING, "true");
 
-    wrapImage(img);
+    wrapImage(img, display, verticalAlign);
 
     const timerId = window.setTimeout(() => {
       if (isDisposed) return;
@@ -94,6 +93,7 @@ export default defineNuxtPlugin(() => {
     // 也不会被观察器强引用，可被 GC。这里只需处理 IntersectionObserver 的候选与清理超时定时器。
     intersectionObserver?.unobserve(img);
     processingQueue = processingQueue.filter(item => item !== img);
+    viewportCheckQueue = viewportCheckQueue.filter(item => item !== img);
     const timer = img.getAttribute(ATTR_TIMER);
     if (timer) {
       clearTimeout(Number(timer));
@@ -137,7 +137,7 @@ export default defineNuxtPlugin(() => {
     subtree: true,
   });
 
-  const processImage = (img: HTMLImageElement) => {
+  const processImage = (img: HTMLImageElement, display: string, verticalAlign: string) => {
     if (shouldSkip(img)) return;
     // 图片已经缓存并完成加载 → 不需要加载效果，直接跳过包裹
     if (img.complete && img.naturalHeight > 0) {
@@ -145,7 +145,7 @@ export default defineNuxtPlugin(() => {
       // 不需要包裹，也不需要监听（src 变化时全局 attrObserver 会重新 process）
     } else {
       // 图片未加载完成 → 需要包裹和加载效果
-      markLoading(img);
+      markLoading(img, display, verticalAlign);
     }
   };
 
@@ -192,17 +192,42 @@ export default defineNuxtPlugin(() => {
       return;
     }
 
-    // 检查图片是否在视口外，如果在视口外，等待进入视口再处理
-    const rect = img.getBoundingClientRect();
-    const isOutsideViewport = rect.top > window.innerHeight * 2 || rect.bottom < 0;
-    if (isOutsideViewport) {
-      // 图片在视口外很远，延迟到可见时再处理
-      getIntersectionObserver().observe(img);
-      return;
-    }
+    // 视口判定要读布局，交给空闲批处理：在这里同步读会让每张图各触发一次强制回流
+    queueViewportCheck(img);
+  };
 
-    // 否则加入队列批量处理
-    queueProcessImageNow(img);
+  /** 待判视口的图片：与待包裹的图片分开，避免读布局与改 DOM 交错 */
+  let viewportCheckQueue: HTMLImageElement[] = [];
+  let viewportCheckScheduled = false;
+
+  const scheduleViewportCheck = () => {
+    if (viewportCheckScheduled) return;
+    viewportCheckScheduled = true;
+    const run = () => {
+      viewportCheckScheduled = false;
+      const queue = viewportCheckQueue;
+      viewportCheckQueue = [];
+      for (const img of queue) {
+        if (!img.isConnected || shouldSkip(img)) continue;
+        const rect = img.getBoundingClientRect();
+        if (rect.top > window.innerHeight * 2 || rect.bottom < 0) {
+          // 图片在视口外很远，延迟到可见时再处理
+          getIntersectionObserver().observe(img);
+        } else {
+          queueProcessImageNow(img);
+        }
+      }
+    };
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(run, { timeout: 200 });
+    } else {
+      setTimeout(run, 0);
+    }
+  };
+
+  const queueViewportCheck = (img: HTMLImageElement) => {
+    viewportCheckQueue.push(img);
+    scheduleViewportCheck();
   };
 
   const queueProcessImageNow = (img: HTMLImageElement) => {
@@ -226,8 +251,16 @@ export default defineNuxtPlugin(() => {
     const queue = processingQueue.slice();
     processingQueue = [];
 
+    // 批量读样式（只触发一次布局），再批量改 DOM（期间不读布局）
+    const prepared: { img: HTMLImageElement; display: string; verticalAlign: string }[] = [];
     for (const img of queue) {
-      processImage(img);
+      if (shouldSkip(img)) continue;
+      const style = window.getComputedStyle(img);
+      prepared.push({ img, display: style.display, verticalAlign: style.verticalAlign });
+    }
+
+    for (const item of prepared) {
+      processImage(item.img, item.display, item.verticalAlign);
     }
   };
 
@@ -275,6 +308,7 @@ export default defineNuxtPlugin(() => {
     childObserver.disconnect();
     const queuedImages = processingQueue.slice();
     processingQueue = [];
+    viewportCheckQueue = [];
     queuedImages.forEach(cleanupImage);
   };
 

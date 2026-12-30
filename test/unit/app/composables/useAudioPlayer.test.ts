@@ -15,6 +15,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 
+import { MUSIC_MAX_VOLUME } from "#shared/constants";
+
 let win: Window;
 let origFetch: typeof globalThis.$fetch;
 // Media Session 桩：happy-dom 不实现，记录 handler 以便断言
@@ -310,7 +312,8 @@ describe("useAudioPlayer 切歌状态不变式", () => {
 
     player.playNext();
     expect(created.length).toBe(2);
-    for (const el of created) expect(el.volume).toBeLessThan(1);
+    // 胶囊无音量控件：固定按音量上限的一半播放
+    for (const el of created) expect(el.volume).toBeCloseTo(MUSIC_MAX_VOLUME * 0.5, 5);
   });
 
   test("两个实例共用同一份 <audio>：旧元素 pause 事件不会打到另一份闭包", async () => {

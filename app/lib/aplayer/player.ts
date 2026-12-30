@@ -10,6 +10,7 @@ import Template from "./template";
 import Timer from "./timer";
 import utils from "./utils";
 
+import { MUSIC_MAX_VOLUME } from "#shared/constants";
 import type { APlayerAudio, APlayerAudioHandler, APlayerOptions, HlsInstance, ResolvedAPlayerOptions } from "~/types/aplayer";
 
 const instances: APlayer[] = [];
@@ -404,8 +405,15 @@ class APlayer {
     }
   }
 
+  /** 音量条比例（0~1）：实际音量 = 比例 × MUSIC_MAX_VOLUME */
+  get volumeRatio(): number {
+    return this.audio.volume / MUSIC_MAX_VOLUME;
+  }
+
   /**
    * Set volume
+   *
+   * @param percentage 音量条比例（0~1），实际音量按 MUSIC_MAX_VOLUME 折算
    */
   volume(percentage?: number, nostorage?: boolean): number {
     percentage = parseFloat(String(percentage));
@@ -417,7 +425,7 @@ class APlayer {
         this.storage.set("volume", percentage);
       }
 
-      this.audio.volume = percentage;
+      this.audio.volume = percentage * MUSIC_MAX_VOLUME;
       if (this.audio.muted) {
         this.audio.muted = false;
       }
@@ -425,7 +433,7 @@ class APlayer {
       this.switchVolumeIcon();
     }
 
-    return this.audio.muted ? 0 : this.audio.volume;
+    return this.audio.muted ? 0 : this.volumeRatio;
   }
 
   /**

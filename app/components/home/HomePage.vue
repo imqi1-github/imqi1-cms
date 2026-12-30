@@ -1,16 +1,11 @@
 <script setup lang="ts">
 import type { HomePayload } from "~/types/pages/homepage";
 
-/**
- * 首页骨架：Hero + 五个章节 + 尾部快捷入口。
- *
- * 整体是一条「叙事式长页」：英雄区 → 关于 → 精选（横向画廊）→ 分类 → 图片 → 订阅与日志。
- * 章节不再编号，用眉标 + 大标题区分；顶部的整页进度条已移除。
- */
+/** 首页叙事骨架：Hero → 关于 → 精选 → 分类 → 图片 → 订阅与日志。 */
 withDefaults(
   defineProps<{
     payload: HomePayload;
-    /** 用户要求减少动效 */
+    /** 减少动效 */
     reduced?: boolean;
   }>(),
   {

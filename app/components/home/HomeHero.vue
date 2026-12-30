@@ -18,7 +18,7 @@ import type { HomePayload, MarqueeItem } from "~/types/pages/homepage";
 const props = withDefaults(
   defineProps<{
     payload: HomePayload;
-    /** 用户要求减少动效 → hero 不再撑出额外滚动行程 */
+    /** 减少动效时取消额外滚动行程 */
     reduced?: boolean;
   }>(),
   {

@@ -171,11 +171,22 @@ const scrollProgress = ref(0);
 const showProgress = computed(() => scrollProgress.value >= 10 && scrollProgress.value < 90);
 const showBackToTop = computed(() => scrollProgress.value >= 90);
 
-// 圆环弧度按连续进度直写 DOM：进度按钮由 v-if 控制，圆环节点存在时才有意义
+// 圆环弧度按连续进度直写 DOM，节点由 v-if 延迟挂载时需回填最新值
 const progressCircle = ref<SVGCircleElement | null>(null);
+let continuousProgress = 0;
+
+watch(
+  progressCircle,
+  circle => {
+    circle?.style.setProperty("--scroll-progress", continuousProgress.toFixed(2));
+  },
+  { flush: "post" },
+);
+
 const updateScrollProgress = (scrollY: number, innerHeight: number) => {
   const docHeight = document.documentElement.scrollHeight - innerHeight;
   const percent = docHeight > 0 ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100)) : 0;
+  continuousProgress = percent;
   progressCircle.value?.style.setProperty("--scroll-progress", percent.toFixed(2));
   const rounded = Math.round(percent);
   if (rounded !== scrollProgress.value) scrollProgress.value = rounded;

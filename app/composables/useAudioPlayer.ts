@@ -1,5 +1,6 @@
 import { usePlayerManager } from "./usePlayerManager";
 
+import { MUSIC_MAX_VOLUME } from "#shared/constants";
 import type { Song } from "~/types/composables/song";
 
 // ===== 模块级：仅客户端使用的单例资源 =====
@@ -43,8 +44,8 @@ let metingFailureCount = 0;
 // 单首播放失败/卡顿的会话内计数上限：达到后停用整个播放器（隐藏胶囊）；成功播放即清零，刷新自动重试。
 const PLAYBACK_MAX_FAILURE_COUNT = 5;
 
-// 胶囊没有音量控件，<audio> 默认 1.0 在正常系统音量下偏响
-const FOOTER_VOLUME = 0.5;
+// 胶囊没有音量控件，固定按音量上限的一半播放
+const FOOTER_VOLUME_RATIO = 0.5;
 
 // 获取失败次数
 function getFailureCount(): number {
@@ -334,7 +335,7 @@ export function useAudioPlayer() {
     // 创建新实例
     audio = new Audio(song.url);
     audio.preload = "auto";
-    audio.volume = FOOTER_VOLUME;
+    audio.volume = FOOTER_VOLUME_RATIO * MUSIC_MAX_VOLUME;
 
     // 绑定事件
     attachAudioListeners(audio);

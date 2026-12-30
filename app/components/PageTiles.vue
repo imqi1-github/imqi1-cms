@@ -32,6 +32,7 @@ let workerUrl: string | null = null;
 let workerOwnsCanvas = false;
 let workerBroken = false;
 let runId = 0;
+let unmounted = false;
 let resizeTimer: ReturnType<typeof setTimeout> | null = null;
 
 function readMetrics(): PageTilesMetrics {
@@ -55,7 +56,8 @@ function readMetrics(): PageTilesMetrics {
 
 /* ── Worker 路径 ── */
 
-function emitPhaseDone(phase: PageTilesProps["phase"]): void {
+function emitPhaseDone(phase: PageTilesProps["phase"], run: number): void {
+  if (unmounted || run !== runId || props.phase !== phase) return;
   if (phase === "cover") emit("covered");
   else if (phase === "reveal") emit("finished");
 }
@@ -74,16 +76,21 @@ function startWorker(): boolean {
     worker.onmessage = event => {
       const data = event.data as PageTilesWorkerOutMessage | undefined;
       if (!data || data.run !== runId) return;
-      if (data.type === "covered") emit("covered");
-      else if (data.type === "finished") emit("finished");
+      if (data.type === "covered") emitPhaseDone("cover", data.run);
+      else if (data.type === "finished") emitPhaseDone("reveal", data.run);
     };
     worker.onerror = () => {
       // Worker 运行期挂掉：该 canvas 已 transfer 无法主线程接管，重建 canvas 后走主线程兜底
+      if (unmounted) return;
       const phase = props.phase;
+      const run = runId;
       stopWorker();
       workerBroken = true;
       canvasKey.value += 1;
-      nextTick(() => runMainPhase(phase));
+      nextTick(() => {
+        if (unmounted || phase === "idle" || props.phase !== phase || runId !== run) return;
+        runMainPhase(phase, run);
+      });
     };
     worker.postMessage({ type: "init", canvas: offscreen, ...readMetrics() } satisfies PageTilesWorkerInMessage, [offscreen]);
     return true;
@@ -229,7 +236,8 @@ function cancelMainLoop() {
   raf = 0;
 }
 
-function runMainPhase(phase: PageTilesProps["phase"]) {
+function runMainPhase(phase: PageTilesProps["phase"], run: number) {
+  if (unmounted || run !== runId || props.phase !== phase) return;
   cancelMainLoop();
   mainPhase = phase;
   if (phase === "idle") {
@@ -237,7 +245,7 @@ function runMainPhase(phase: PageTilesProps["phase"]) {
     return;
   }
   if (!buildMainGrid()) {
-    emitPhaseDone(phase);
+    emitPhaseDone(phase, run);
     return;
   }
   const isCover = phase === "cover";
@@ -247,6 +255,10 @@ function runMainPhase(phase: PageTilesProps["phase"]) {
   lastProgress = 0;
   if (isCover) drawCover(0);
   const tick = (now: number) => {
+    if (unmounted || run !== runId || props.phase !== phase) {
+      cancelMainLoop();
+      return;
+    }
     const t = Math.min(1, (now - start) / duration);
     lastProgress = t * progress;
     if (isCover) drawCover(lastProgress);
@@ -258,10 +270,10 @@ function runMainPhase(phase: PageTilesProps["phase"]) {
     raf = 0;
     if (isCover) {
       drawCover(COVER_PROGRESS);
-      emit("covered");
+      emitPhaseDone("cover", run);
     } else {
       drawReveal(REVEAL_PROGRESS);
-      emit("finished");
+      emitPhaseDone("reveal", run);
     }
   };
   raf = requestAnimationFrame(tick);
@@ -271,21 +283,22 @@ function runMainPhase(phase: PageTilesProps["phase"]) {
 
 function applyPhase(phase: PageTilesProps["phase"]) {
   if (!canvasRef.value) return;
+  if (phase !== "idle" && phase !== "cover" && phase !== "reveal") return;
+  runId += 1;
+  const run = runId;
 
   if (phase === "idle") {
     if (workerOwnsCanvas) postToWorker({ type: "idle" });
-    else runMainPhase("idle");
+    else runMainPhase("idle", run);
     return;
   }
-  if (phase !== "cover" && phase !== "reveal") return;
 
   if (!workerOwnsCanvas && !startWorker()) {
-    runMainPhase(phase);
+    runMainPhase(phase, run);
     return;
   }
 
-  runId += 1;
-  postToWorker({ type: phase, run: runId, ...readMetrics() });
+  postToWorker({ type: phase, run, ...readMetrics() });
 }
 
 const onResize = () => {
@@ -318,6 +331,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  unmounted = true;
+  runId += 1;
   cancelMainLoop();
   stopWorker();
   if (resizeTimer) clearTimeout(resizeTimer);

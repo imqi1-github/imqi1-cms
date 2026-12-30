@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { printWelcomeBanner } from "#shared/welcome-banner";
-import { instantRevealInViewport } from "~/utils/instantReveal";
+import { markPageEntering, markPageVisible } from "~/directives/scrollReveal";
 import { pageTransitionActive, setPageTransitionActive } from "~/composables/usePageTransitionState";
 import { prefersReducedMotion } from "~/composables/useReducedMotion";
 import { siteConfig } from "~~/site.config";
@@ -22,15 +22,12 @@ const showFirstLoading = ref(true);
 const firstLoadingReady = ref(false);
 const firstLoadingDone = ref(false);
 
-// 首屏加载遮罩播完：视口内的渐入元素直接出现（已有的 0.6s 渐入在遮罩期间已播完），视口外的留给 IntersectionObserver。
-function revealScrollElements() {
-  instantRevealInViewport();
-}
-
 // 页面切换像素瓦片：cover 盖住旧页 → 新页就绪 → reveal 露出新页
 const tilesPhase = ref<"idle" | "cover" | "reveal">("idle");
 let tilesCovered = false;
 let pendingTileReveal = false;
+let pendingNavToken: symbol | null = null;
+let confirmedNavToken: symbol | null = null;
 
 function startTileTransition() {
   if (prefersReducedMotion()) return;
@@ -42,43 +39,50 @@ function startTileTransition() {
   tilesPhase.value = "cover";
 }
 
-// 路由守卫在普通模式下等「瓦片完全盖满」后才放行导航：新页在覆盖下挂载，旧页不被淡出、直接被像素盖住。
-const tileCoverWaiters: Array<() => void> = [];
+// 路由守卫在普通模式下等像素瓦片盖满后再放行导航
+const tileCoverWaiters = new Map<symbol, () => void>();
 const TILE_COVER_MAX_WAIT = 1500;
 
 function resolveTileCoverWaiters() {
-  while (tileCoverWaiters.length > 0) tileCoverWaiters.shift()!();
+  const waiters = [...tileCoverWaiters.values()];
+  tileCoverWaiters.clear();
+  for (const resolve of waiters) resolve();
 }
 
-function waitForTilesCovered(): Promise<void> {
+function waitForTilesCovered(token: symbol): Promise<void> {
   if (tilesCovered) return Promise.resolve();
   return new Promise<void>(resolve => {
-    const done = () => resolve();
-    tileCoverWaiters.push(done);
-    // 兜底：标签页不可见 / 动画异常时不让导航永久挂起
+    tileCoverWaiters.set(token, resolve);
+    // 标签页不可见或动画异常时不让导航永久挂起
     setTimeout(() => {
-      const index = tileCoverWaiters.indexOf(done);
-      if (index >= 0) tileCoverWaiters.splice(index, 1);
+      if (!tileCoverWaiters.delete(token)) return;
+      if (pendingNavToken === token && tilesPhase.value === "cover") tilesCovered = true;
       resolve();
     }, TILE_COVER_MAX_WAIT);
   });
 }
 
 function onTilesCovered() {
+  if (tilesPhase.value !== "cover") return;
   tilesCovered = true;
   resolveTileCoverWaiters();
-  if (pendingTileReveal) {
+  if (pendingTileReveal && pendingNavToken) {
+    const token = pendingNavToken;
     pendingTileReveal = false;
-    scheduleRevealWhenCalm();
+    scheduleRevealWhenCalm(token);
   }
 }
 
 function onTilesFinished() {
+  if (tilesPhase.value !== "reveal") return;
   tilesCovered = false;
   pendingTileReveal = false;
   cancelRevealWhenCalm();
   tilesPhase.value = "idle";
+  pendingNavToken = null;
+  confirmedNavToken = null;
   setPageTransitionActive(false);
+  markPageVisible();
 }
 
 // 瓦片盖满后主线程可能还在挂载新页、跑数据回调后的首帧布局/绘制（尤其 /about、/map）：
@@ -101,7 +105,8 @@ function cancelRevealWhenCalm() {
   }
 }
 
-function scheduleRevealWhenCalm() {
+function scheduleRevealWhenCalm(token: symbol) {
+  if (pendingNavToken !== token) return;
   cancelRevealWhenCalm();
   const startAt = performance.now();
   let lastLongTaskEnd = startAt;
@@ -119,7 +124,7 @@ function scheduleRevealWhenCalm() {
   let ref = performance.now();
   const step = (now: number) => {
     calmRaf = 0;
-    if (tilesPhase.value !== "cover" || !tilesCovered) {
+    if (pendingNavToken !== token || tilesPhase.value !== "cover" || !tilesCovered) {
       cancelRevealWhenCalm();
       return;
     }
@@ -137,18 +142,23 @@ function scheduleRevealWhenCalm() {
   calmRaf = requestAnimationFrame(step);
 }
 
-function revealTileTransition() {
-  if (tilesPhase.value === "idle") return;
-  if (tilesCovered) {
-    scheduleRevealWhenCalm();
-  } else {
-    pendingTileReveal = true;
+function revealTileTransition(token: symbol) {
+  if (pendingNavToken !== token) return;
+  if (tilesPhase.value === "idle") {
+    pendingNavToken = null;
+    confirmedNavToken = null;
+    setPageTransitionActive(false);
+    markPageVisible();
+    return;
   }
+  if (tilesPhase.value === "reveal") return;
+  if (tilesCovered) scheduleRevealWhenCalm(token);
+  else pendingTileReveal = true;
 }
 
 // 网格揭示播完：卸载加载器再显示正文
 function onFirstLoadingDone() {
-  revealScrollElements();
+  markPageVisible();
   firstLoadingDone.value = true;
   showFirstLoading.value = false;
   window.removeEventListener("keydown", onFirstLoadingKeydown);
@@ -157,7 +167,7 @@ function onFirstLoadingDone() {
 // 点击遮罩 / 按 Esc：立即完成（跳过揭幕过程）
 function skipFirstLoading() {
   if (firstLoadingDone.value) return;
-  revealScrollElements();
+  markPageVisible();
   firstLoadingDone.value = true;
   showFirstLoading.value = false;
   window.removeEventListener("keydown", onFirstLoadingKeydown);
@@ -185,19 +195,11 @@ const FADE_OUT_DURATION = siteConfig.pages.transition.fadeDuration; // 淡出动
 const nuxtApp = useNuxtApp();
 
 const router = useRouter();
-// 每次 beforeEach 给导航分配一个 token，pendingFadeToken 指向最近一次触发的渐出。
-// 导航失败时只有失败导航的 token 仍等于 pendingFadeToken（没有更新的导航接手）才回滚，
-// 避免「旧导航失败」误伤「新导航过渡」。用 token 而非 path：同一路径重复导航会共享 path。
-let pendingFadeToken: symbol | null = null;
 const navTokens = new WeakMap<object, symbol>();
+const pageComponentTokens = new WeakMap<object, symbol>();
 
-// 启动渐出：#main 透明度置 0。由 router.beforeEach 调用，
-// 让点击瞬间就渐出——不必等 Vue Router 下载新页 chunk、跑 setup 挂起 Suspense。
-// （原实现挂在 page:start，而 page:start 绑在 Suspense onPending，要等 chunk 下完才触发，
-//  生产环境首访每页都要现下 JS/CSS chunk，且导航按钮用 router.push 无 NuxtLink 预取，
-//  导致「点击后肉眼可见等一下才渐出」。）
-function startFadeOut() {
-  // 清除之前的定时器
+// 点击即启动淡出，覆盖下载 chunk 与页面 setup 的等待时间
+function startFadeOut(token: symbol) {
   if (loadingTimeoutTimer) {
     clearTimeout(loadingTimeoutTimer);
     loadingTimeoutTimer = null;
@@ -207,29 +209,32 @@ function startFadeOut() {
     fadeOutTimer = null;
   }
 
-  // 重置状态
+  resolveTileCoverWaiters();
+  pendingNavToken = token;
+  confirmedNavToken = null;
   showPageLoading.value = true;
   showLoadingTimeout.value = false;
   isPageTransitioning.value = true;
   transitionStartTime = Date.now();
 
   if (prefersReducedMotion()) {
-    // 减少动效：不用像素瓦片，旧页淡出（新页挂载后 mainOpacity 回 1 淡入）
+    cancelRevealWhenCalm();
+    pendingTileReveal = false;
+    tilesCovered = false;
+    if (tilesPhase.value !== "idle") tilesPhase.value = "idle";
     setPageTransitionActive(false);
     mainOpacity.value = 0;
   } else {
-    // 普通模式：旧页保持可见，由像素瓦片直接覆盖；新页在瓦片盖满后挂载（见 beforeEach 的等待）
     mainOpacity.value = 1;
     startTileTransition();
   }
 
-  // 设置定时器，500ms 后显示加载提示（超过 fadeDuration，渐出期不会误显）
   loadingTimeoutTimer = setTimeout(() => {
-    showLoadingTimeout.value = true;
+    if (pendingNavToken === token) showLoadingTimeout.value = true;
   }, 500);
 }
 
-// 取消渐出（导航被中止/重复且无新导航接手）：还原透明度，避免页面卡在渐出态。
+// 导航失败且没有新导航接手时回滚过渡状态
 function cancelFadeOut() {
   if (loadingTimeoutTimer) {
     clearTimeout(loadingTimeoutTimer);
@@ -239,7 +244,8 @@ function cancelFadeOut() {
     clearTimeout(fadeOutTimer);
     fadeOutTimer = null;
   }
-  pendingFadeToken = null;
+  pendingNavToken = null;
+  confirmedNavToken = null;
   showPageLoading.value = false;
   showLoadingTimeout.value = false;
   isPageTransitioning.value = false;
@@ -250,6 +256,7 @@ function cancelFadeOut() {
   pendingTileReveal = false;
   setPageTransitionActive(false);
   mainOpacity.value = 1;
+  markPageVisible();
 }
 
 // Vue Router NavigationFailureType.duplicated：目标与当前路由相同被直接拒绝，
@@ -263,64 +270,68 @@ router.beforeEach((to, from) => {
   if (import.meta.client && !nuxtApp.isHydrating && to.path !== from.path && isFrontendPath(to.path) && isFrontendPath(from.path)) {
     const token = Symbol("nav");
     navTokens.set(to, token);
-    pendingFadeToken = token;
-    startFadeOut();
+    markPageEntering();
+    startFadeOut(token);
     // 挡住导航直到旧页交棒时机成熟：普通模式等像素瓦片完全盖满（旧页不被淡出）；
     // 减少动效模式等旧页淡出完成（新页在 opacity 0 下挂载，随后 page:finish 淡入）。
     if (prefersReducedMotion()) {
       return new Promise<void>(resolve => setTimeout(resolve, FADE_OUT_DURATION));
     }
-    return waitForTilesCovered();
+    return waitForTilesCovered(token);
   }
 });
 
 router.afterEach((to, _from, failure) => {
-  if (!failure || failure.type === DUPLICATED_FAILURE) return;
-  // 失败导航仍是最近一次渐出（没有更新的导航接手）才回滚
-  const token = navTokens.get(to);
-  if (token && token === pendingFadeToken) {
-    cancelFadeOut();
+  if (failure) {
+    if (failure.type === DUPLICATED_FAILURE) return;
+    const token = navTokens.get(to);
+    if (token && token === pendingNavToken) cancelFadeOut();
+    return;
   }
+  const token = navTokens.get(to);
+  if (token && token === pendingNavToken) confirmedNavToken = token;
 });
 
-// page:start（新页 Suspense 挂起）不再承担渐出触发——渐出已在 beforeEach 提前启动，
-// transitionStartTime 记录的是点击时刻。这里保留空钩子：若在此重置 transitionStartTime，
-// 会把「点击→新页挂起」之间的 chunk 下载耗时抹掉，破坏 page:finish 的剩余时长计算。
-nuxtApp.hook("page:start", () => {
-  // no-op：渐出已在 router.beforeEach 启动
+// 记录 page:start 的 VNode token，同时不重置点击时记录的 transitionStartTime
+nuxtApp.hook("page:start", Component => {
+  if (!Component || typeof Component !== "object") return;
+  const token = confirmedNavToken ?? navTokens.get(router.currentRoute.value);
+  if (token) pageComponentTokens.set(Component, token);
 });
 
-// 监听页面加载完成
-nuxtApp.hook("page:finish", () => {
-  // 清除加载超时定时器
+nuxtApp.hook("page:finish", Component => {
+  const componentToken = Component && typeof Component === "object" ? pageComponentTokens.get(Component) : undefined;
+  const token = componentToken ?? confirmedNavToken;
+  if (!token || token !== pendingNavToken) return;
+  const activeToken = token;
+  confirmedNavToken = null;
+
   if (loadingTimeoutTimer) {
     clearTimeout(loadingTimeoutTimer);
     loadingTimeoutTimer = null;
   }
-  pendingFadeToken = null;
 
-  // 计算已过时间（自点击时刻起，含 chunk 下载/数据请求，故首次访问慢页也能正确判定渐出已耗尽）
   const elapsedTime = Date.now() - transitionStartTime;
   const remainingFadeOutTime = Math.max(0, FADE_OUT_DURATION - elapsedTime);
 
-  // 仅在淡出模式（mainOpacity 已降到 0）且淡出未完成时补足等待；像素覆盖模式旧页不淡出、不等 fadeDuration
   if (remainingFadeOutTime > 0 && isFrontend.value && mainOpacity.value === 0) {
     fadeOutTimer = setTimeout(() => {
+      if (pendingNavToken !== activeToken) return;
       finishPageTransition();
     }, remainingFadeOutTime);
   } else {
-    // 淡出已完成或后台页面，直接显示内容
     finishPageTransition();
   }
 
   function finishPageTransition() {
-    // 等待 Vue 更新 DOM 后再淡入，避免样式冲突
+    if (pendingNavToken !== activeToken) return;
     nextTick(() => {
+      if (pendingNavToken !== activeToken) return;
       showLoadingTimeout.value = false;
       showPageLoading.value = false;
       isPageTransitioning.value = false;
       mainOpacity.value = 1;
-      revealTileTransition();
+      revealTileTransition(activeToken);
     });
   }
 });
@@ -468,8 +479,7 @@ onBeforeUnmount(() => {
     <NuxtPage />
   </template>
 
-  <!-- 页面加载超时提示：仅前台显示。前台 <main> 渐出到 opacity:0 后再显（500ms > fadeDuration），
-       提示落在空白背景上；后台 <NuxtPage> 无渐出，旧页仍可见，叠加提示会和页面内容重叠，故后台不显。 -->
+  <!-- 页面加载超时提示仅前台显示：后台无转场遮罩，叠加提示会覆盖页面内容。 -->
   <div v-if="showLoadingTimeout && isFrontend" class="fixed inset-0 z-40 pointer-events-none flex items-center justify-center">
     <div class="flex items-center gap-4">
       <PixelSpinner :cell="6" tone="brand" />

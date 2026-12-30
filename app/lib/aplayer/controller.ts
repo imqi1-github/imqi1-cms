@@ -98,7 +98,7 @@ class Controller {
   initVolumeButton() {
     this.player.template.volumeButton.addEventListener("click", () => {
       if (this.player.audio.muted) {
-        this.player.volume(this.player.audio.volume, true);
+        this.player.volume(this.player.volumeRatio, true);
       } else {
         this.player.audio.muted = true;
         this.player.switchVolumeIcon();

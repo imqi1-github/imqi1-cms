@@ -216,6 +216,14 @@ export const UA_MINI = "imqi1-mini";
 /** 第三方冒烟请求的 User-Agent：标识来源便于上游审计 */
 export const UA_SMOKE = "imqi1-cms-smoke";
 
+// ==================== 音乐音量 ====================
+
+/**
+ * 站内音乐播放器的音量上限（相对 HTMLAudioElement 的 0~1）。
+ * 页脚音乐与文章内 APlayer 共用：音量条仍是 0~100%，实际音量 = 条上比例 × 本系数。
+ */
+export const MUSIC_MAX_VOLUME = 0.2;
+
 // ==================== 测试 fixture ====================
 // 同一字面量在多处测试内重复出现时，提到这里避免散落硬编码（换标识时一处改完）。
 // 与生产 site.config.ts 的值可以不一致——测试就是要「不依赖生产配置」。

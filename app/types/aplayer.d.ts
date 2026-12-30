@@ -33,6 +33,7 @@ export interface APlayerOptions {
   theme?: string;
   loop?: APlayerLoop;
   order?: APlayerOrder;
+  /** 音量条比例（0~1）：实际音量 = 比例 × MUSIC_MAX_VOLUME */
   volume?: number;
   listFolded?: boolean;
   listMaxHeight?: number | string;
@@ -61,6 +62,7 @@ export interface ResolvedAPlayerOptions {
   theme: string;
   loop: APlayerLoop;
   order: APlayerOrder;
+  /** 音量条比例（0~1）：实际音量 = 比例 × MUSIC_MAX_VOLUME */
   volume: number;
   listFolded: boolean;
   listMaxHeight: number;

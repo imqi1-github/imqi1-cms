@@ -10,6 +10,8 @@ Object.assign(globalThis, {
   document: win.document,
   HTMLElement: win.HTMLElement,
   localStorage: win.localStorage,
+  // smoothscroll 包在模块顶层探 history.pushState(缺则直接 ReferenceError 崩掉 import)
+  history: win.history,
 });
 
 export {};

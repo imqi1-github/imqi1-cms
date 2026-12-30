@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 
 /**
  * 动效偏好：用户是否在系统里要求「减少动态效果」（prefers-reduced-motion）。
@@ -10,9 +10,9 @@ import { ref } from "vue";
 export function useMotionPrefs() {
   const reduced = ref(false);
 
-  if (import.meta.client) {
+  onMounted(() => {
     reduced.value = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
+  });
 
   return { reduced };
 }

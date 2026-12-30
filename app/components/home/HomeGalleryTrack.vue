@@ -21,7 +21,7 @@ import type { HomeContent } from "~/types/pages/homepage";
 const props = withDefaults(
   defineProps<{
     contents: HomeContent[];
-    /** 用户要求减少动效 → 退化为普通横向滚动条 */
+    /** 减少动效时退化为普通横向滚动条 */
     reduced?: boolean;
     /** 章节标题 */
     heading?: string;

@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 
-import scrollRevealDirective from "~/directives/scrollReveal";
+import scrollRevealDirective, { markPageEntering, markPageVisible } from "~/directives/scrollReveal";
 
 // scrollRevealDirective 的 vue 类型是 FunctionDirective(无 getSSRProps/mounted/unmounted 字段),
 // 通过 unknown 桥接绕过 Function vs Object directive 类型窄化,真实方法存在运行时调用即可
@@ -18,6 +18,7 @@ const dir = scrollRevealDirective as unknown as {
     modifiers?: Record<string, boolean>;
     value?: { noTransform?: boolean; disabled?: boolean };
   }) => Record<string, string>;
+  created: (el: HTMLElement, binding: { value?: Record<string, unknown>; modifiers?: Record<string, boolean> }) => void;
   mounted: (el: HTMLElement, binding: { value?: Record<string, unknown>; modifiers?: Record<string, boolean> }) => void;
   unmounted: (el: HTMLElement) => void;
 };
@@ -59,7 +60,10 @@ beforeEach(() => {
     document: win.document,
     HTMLElement: win.HTMLElement,
     IntersectionObserver: StubIntersectionObserver as unknown as typeof IntersectionObserver,
+    requestAnimationFrame: (callback: FrameRequestCallback) => setTimeout(() => callback(Date.now()), 0),
+    cancelAnimationFrame: (id: number) => clearTimeout(id),
   });
+  markPageEntering();
 });
 
 afterEach(() => {
@@ -108,6 +112,13 @@ describe("scrollReveal.getSSRProps — SSR 降级属性", () => {
 });
 
 describe("scrollReveal.mounted — DOM 属性 + CSS 变量", () => {
+  test("created → 在插入 DOM 前先标记渐入属性", () => {
+    const el = makeEl();
+    dir.created(el, mountBinding({ noTransform: true }));
+    expect(el.getAttribute("data-scroll-reveal")).toBe("");
+    expect(el.getAttribute("data-no-transform")).toBe("");
+  });
+
   function mountBinding(value: Record<string, unknown> | undefined, modifiers: Record<string, boolean> = {}) {
     return { value, modifiers, instance: null, oldValue: null, arg: null, dir: null } as never;
   }
@@ -173,7 +184,7 @@ describe("scrollReveal.mounted — DOM 属性 + CSS 变量", () => {
     expect(el.style.transitionDelay).toBe("200ms");
   });
 
-  test("threshold + rootMargin 选项 → 创建对应 IntersectionObserver", () => {
+  test("threshold + rootMargin 选项 → 创建对应 IntersectionObserver", async () => {
     const observers: Array<{ opts: IntersectionObserverInit }> = [];
     class CollectObserver {
       opts: IntersectionObserverInit;
@@ -190,9 +201,45 @@ describe("scrollReveal.mounted — DOM 属性 + CSS 变量", () => {
 
     const el = makeEl();
     dir.mounted(el, mountBinding({ threshold: 0.5, rootMargin: "100px" }));
+    await new Promise(resolve => setTimeout(resolve, 0));
     expect(observers.length).toBeGreaterThanOrEqual(1); // 模块级 cache 可能复用
     expect(observers[observers.length - 1]!.opts.threshold).toBe(0.5);
     expect(observers[observers.length - 1]!.opts.rootMargin).toBe("100px");
+    dir.unmounted(el);
+  });
+
+  test("页面不可见时 IO 命中不提前显现，markPageVisible 后补显现", async () => {
+    const el = makeEl();
+    let rect = { top: 2000, bottom: 2100 };
+    Object.defineProperty(el, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({
+        top: rect.top,
+        bottom: rect.bottom,
+        left: 0,
+        right: 100,
+        width: 100,
+        height: rect.bottom - rect.top,
+        x: 0,
+        y: rect.top,
+        toJSON: () => ({}),
+      }),
+    });
+    document.body.appendChild(el);
+    dir.mounted(el, mountBinding({ threshold: 0.42, rootMargin: "7px" }));
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    const observer = StubIntersectionObserver.instances[StubIntersectionObserver.instances.length - 1];
+    expect(observer).toBeDefined();
+    observer!.fireIntersect(el);
+    expect(el.getAttribute("data-revealed")).toBeNull();
+
+    rect = { top: 100, bottom: 200 };
+    markPageVisible();
+    await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
+    expect(el.getAttribute("data-revealed")).toBe("");
+    expect(el.getAttribute("data-reveal-instant")).toBe("");
+    dir.unmounted(el);
   });
 
   test("重复 mount 不抛(observer cache 跨 test 累积是模块级设计,行为由 e2e 验证)", () => {

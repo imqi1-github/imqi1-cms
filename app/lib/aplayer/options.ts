@@ -16,7 +16,7 @@ export default (options: APlayerOptions): ResolvedAPlayerOptions => {
     theme: "#3a3c42",
     loop: "all",
     order: "list",
-    volume: 0.7,
+    volume: 0.7, // 音量条比例（0~1），实际音量按 MUSIC_MAX_VOLUME 折算
     listFolded: options.fixed,
     listMaxHeight: options.listmaxheight || 260,
     audio: options.music || [],
