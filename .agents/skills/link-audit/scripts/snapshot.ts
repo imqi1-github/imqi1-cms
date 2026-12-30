@@ -3,7 +3,7 @@
  * 抓取目标并落盘「文本快照」→ manifest.json
  *
  * 用法：
- *   bun .claude/skills/link-audit/scripts/snapshot.ts --targets targets.json [--work <dir>] [--max-pages 3]
+ *   bun .agents/skills/link-audit/scripts/snapshot.ts --targets targets.json [--work <dir>] [--max-pages 3]
  *
  * 本脚本只做搬运：抓页面 → 剥标签 → 存文本 → 记结构化元数据。
  * 不做任何内容判定（判定由模型读快照后给出），也不落任何关键词规则表。

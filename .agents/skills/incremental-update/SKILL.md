@@ -1,11 +1,11 @@
 ---
 name: incremental-update
-description: 补丁式增量更新（跳过 bun run build）：直接改上一次构建产物并让它在线上生效。server 端 Nitro chunk 可本地改完 upload:server --incremental 点传，也可在服务器上就地改；public 端前端 js/css 本地改完 upload:cos 覆盖同名 key（**清空远程目录必须答 y，答 n 会取消整次上传**；未配 CDN 时改走服务器侧）。两种交付：模式 A＝Agent 自己传服务器/COS + 宝塔重启 + 调 admin 接口刷边缘；模式 B＝只产出命令清单交用户执行，不调任何对外动作。**域名/CDN 一律从 .env 与 site.config 推导，不写死**。改动小到不值得整体重建时使用。
+description: 补丁式增量更新（跳过 bun run build）：直接改上一次构建产物并让它在线上生效。server 端 Nitro chunk（chunks/routes、chunks/_）可本地改完 upload:server --incremental 点传，也可在服务器上就地改；public 端前端 js/css 本地改完 upload:cos 覆盖同名 key（无 CDN 时改走服务器侧）。两种交付：模式 A＝Agent 自己传服务器/COS + 宝塔重启 + 调 admin 接口刷边缘；模式 B＝只给用户命令清单，不调任何对外动作。**域名/CDN 一律从 .env 与 site.config 推导，不写死**。改动小到不值得整体重建时使用。
 ---
 
 # /incremental-update — 补丁式增量更新
 
-目标：改动只影响少量产物时，**不跑 `bun run build`**，直接改上一次构建产物并让它在线上生效。**这是对外发布动作，每一步都要先取得用户明确同意。**
+目标：改动只影响少量产物时，**不跑 `bun run build`**，直接改上一次构建产物并让它在线上生效。**这是对外发布动作，每一步都先确认。**
 
 ## 0. 先定模式（决定 Agent 做多少事）
 
@@ -14,7 +14,7 @@ description: 补丁式增量更新（跳过 bun run build）：直接改上一�
 | **A 全自动** | 本地准备产物 → 传服务器 → 传 COS（有 CDN 时）→ 调宝塔 API 重启 → 调 admin 接口刷边缘 | ✅ 走 API（**仅在配了 CDN 时**） | ✅ 走宝塔 API |
 | **B 只给命令** | 产出可复制的命令清单交用户执行 | ❌ 不调（写进清单给用户） | ❌ 不调（写进清单给用户） |
 
-模式 A 会真的改动线上产物并重启生产进程 → 动手前先把「要改哪些产物、会上传什么、会重启」复述给用户确认。
+模式 B 适合「用户自己在服务器上操作」或「用户要求先看命令再执行」。模式 A 适合「Agent 全程代办」。
 
 ## 1. 先解析配置（**域名、CDN、资产前缀一律从配置推导，不要写死**）
 

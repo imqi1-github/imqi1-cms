@@ -5,7 +5,7 @@ description: 扫描仓库约定违规（...row 泄白名单 / select 漏敏感�
 
 # /review — 约定违规扫描
 
-按 AGENTS.md「必须遵守」五条硬性约定扫存量违规。**只报告，不自动修复**，逐条给 `file:line → 违反哪条 → 改法`，停在这里让用户定夺。
+按 AGENTS.md 五条硬性约定扫存量违规。**只报告，不自动修复**，逐条给 `file:line → 违反哪条 → 改法`，停在这里让用户定夺。
 - **用法分层**：`/review`（默认，跑 A/B/C/D + E2 人工核对）；`/review --deep` 才额外跑 **E1/F/G** 三条空趟线。范围参数可叠加：`/review server --deep`。
 - 范围默认 `server app mini`；参数可收窄（如 `/review server`）。
 - 本流程规则已在本仓库实测：**B（CSRF）当前全绿**，价值在防新增写接口漏 CSRF；A 会捞出真实候选（如 `sitemap.get.ts ...category`）；D 较噪，属信息项。
@@ -49,7 +49,7 @@ for f in $(find server/api/admin -name '*.post.ts' -o -name '*.put.ts' -o -name 
   echo "=== $f ==="; grep -n -A5 'catch' "$f" | head -12
 done
 ```
-> 范式参考：`if (error instanceof Error && 'statusCode' in error) throw error;` + `error.code === 'P2025'` → 404。详 `.claude/memory/admin-write-catch-swallow-pattern.md`。
+> 范式参考：`if (error instanceof Error && 'statusCode' in error) throw error;` + `error.code === 'P2025'` → 404。详 `.agents/memory/admin-write-catch-swallow-pattern.md`。
 
 ## D. 内联类型（约定 4：类型放独立文件）
 

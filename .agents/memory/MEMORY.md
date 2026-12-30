@@ -8,7 +8,7 @@
 - [代码注释应简短必要](code-comments-should-be-concise.md) — 只写「为什么」，每条最多一行；不写历史沿革/日期落款/迁移叙述
 - [import 一律走别名](import-alias-no-relative-paths.md) — 用 `#shared`/`#server`/`#test`/`~`，禁相对路径（两处例外见正文）
 - [ESLint 严格模式已落地](eslint-adopted-strict.md) — error 驱动，别降级成 warn
-- [公开接口显式白名单字段](public-api-explicit-field-whitelist.md) — findMany 必带 select 或逐字段构造，禁 `...row`（CLAUDE.md 硬性约定 1）
+- [公开接口显式白名单字段](public-api-explicit-field-whitelist.md) — findMany 必带 select 或逐字段构造，禁 `...row`（AGENTS.md 硬性约定 1）
 - [Admin 写接口必须 CSRF](admin-write-api-csrf-required.md) — POST/PUT 取 body、DELETE 取 header（硬性约定 2）
 - [Admin 写接口 catch 别全吞 500](admin-write-catch-swallow-pattern.md) — 带 statusCode 的错误原样抛 + P2025 → 404
 - [DB 迁移历史与本地脱节](db-migration-disconnected.md) — 禁 migrate dev/reset，结构变更由站主手动 ALTER（硬性约定 3）
@@ -37,9 +37,9 @@
 
 ## 维护约定
 
-- **编辑记忆直接改仓库 `.claude/memory/` 下的文件**（Edit / Write / bash 均可），不要用 harness 自带的记忆写入机制——它写用户级路径并带 `node_type` / `originSessionId` / `modified` 这类字段。
+- **编辑记忆直接改仓库 `.agents/memory/` 下的文件**，不要用 harness 自带的记忆写入机制——它写用户级路径，换 harness / 换机器读不到，还会带 `node_type` / `originSessionId` / `modified` 这类字段。
 - 新记忆先判断属于哪个域 → 追加进 `domains/<域>.md`：顶部「本域索引」加一行 hook，正文加一节 `## <标题>`。
 - 只有「跨任务都可能踩」的才进上面的常驻约定，并保持单文件（其它域文件用 `[[slug]]` 引用它）。
 - 域索引行只写触发条件与结论，细节留在正文；别把正文搬进索引。
 - 已下线 / 已被 lint 或类型强制的记忆直接删（git 可回溯），不另开 archive 堆积。
-- **一次性问题不入记忆** — 很多 bug / 怪现象其实是「以前改的代码或老依赖在新环境下才暴露」的一次性问题，不是多个文件里反复出现、需要反复复用的知识。这类排查结论修完就完，**别写进 `.claude/memory/`**（域文件、常驻区都不加）。只有「改动前不看就会再犯、且会反复踩」的才值得记。
+- **一次性问题不入记忆** — 很多 bug / 怪现象其实是「以前改的代码或老依赖在新环境下才暴露」的一次性问题，不是多个文件里反复出现、需要反复复用的知识。这类排查结论修完就完，**别写进 `.agents/memory/`**（域文件、常驻区都不加）。只有「改动前不看就会再犯、且会反复踩」的才值得记。

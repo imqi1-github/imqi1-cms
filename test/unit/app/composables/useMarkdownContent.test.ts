@@ -4,7 +4,7 @@ import { Window } from "happy-dom";
 import { useMarkdownContent } from "~/composables/useMarkdownContent";
 
 // 注:useMarkdownContent.mount() 走 `if (!import.meta.client)` 守卫;bun:test 环境
-// client=undefined 模块级常量无法在测试改(见 .claude/memory/composable-test-happy-dom-effectscope.md)。
+// client=undefined 模块级常量无法在测试改(见 .agents/memory/domains/testing.md)。
 // 真实 mount 路径(代码块复制/折叠/语言标签注入、9 类 markdown 容器挂载、表格转置、
 // 实况照片兼容、<style id="markdown-widget-styles"> 幂等)靠 dev 手工验证 +
 // 后续文章详情页 e2e 流程覆盖。本文件锁定:

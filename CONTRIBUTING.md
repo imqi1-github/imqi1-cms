@@ -60,7 +60,7 @@ bun run mini:type-check
 
 ### 改代码前先查踩坑库
 
-涉及 Nuxt 双 bundle 单例、AMap、Tiptap、mini 端、admin CSRF、auth 回跳等主题时，先看 `.claude/memory/` 对应条目再动手——那是本仓库踩坑与规范的沉淀。
+涉及 Nuxt 双 bundle 单例、AMap、Tiptap、mini 端、admin CSRF、auth 回跳等主题时，先看 `.agents/memory/` 对应条目再动手——那是本仓库踩坑与规范的沉淀。
 
 ### 提交信息
 
@@ -74,4 +74,4 @@ bun run mini:type-check
 - `mini/` — uni-app 小程序端（git 子模块）
 - `prisma/` / `server/types` — 数据层
 - `scripts/` — 运维脚本（重依赖在 `scripts/package.json`）
-- `.claude/memory/` — 仓库踩坑/规范记忆（git 跟踪，改记忆以它为准）
+- `.agents/memory/` — 仓库踩坑/规范记忆（git 跟踪，改记忆以它为准）

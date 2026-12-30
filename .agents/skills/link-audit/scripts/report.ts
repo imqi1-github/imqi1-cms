@@ -3,7 +3,7 @@
  * 汇总百度机审结果 → Markdown 审查报告
  *
  * 用法：
- *   bun .claude/skills/link-audit/scripts/report.ts --work "$WORK" [--out <work>/report.md] [--verdicts <work>/verdicts.json]
+ *   bun .agents/skills/link-audit/scripts/report.ts --work "$WORK" [--out <work>/report.md] [--verdicts <work>/verdicts.json]
  *
  * 主数据源是 baidu-audit.ts 产出的 moderation.json（机审判定即结论）。
  * verdicts.json 为可选的人工标注：可覆盖某目标的判定与建议（用于标记误报）。

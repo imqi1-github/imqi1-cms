@@ -19,7 +19,7 @@ import { log } from "#server/utils/log";
  * 重定向走 `redirect:"manual"`，每跳重新 SSRF 校验 + 重新钉 IP（既允许 www / 协议 / 尾斜杠等
  * 规范化跳转，又不让 30x 把请求引到内网/云元数据）；统一 timeout，落地即覆盖
  * rss.ts / check-link.get.ts / links.post.ts 三个消费方
- * （对照 .claude/memory/ssrf-ipv6-urlguard.md 的「共用同一 fetch 封装」建议）。
+ * （对照 .agents/memory/domains/security.md「urlGuard IPv6 SSRF 判定」）。
  *
  * 注意：`fetch` 必须从 `undici` 包导入（而非全局 fetch）。全局 fetch 由 Node 内置的**另一份** undici 提供，
  * 把本包 `Agent` 实例当 dispatcher 传给它会抛 `UND_ERR_INVALID_ARG: invalid onRequestStart method`

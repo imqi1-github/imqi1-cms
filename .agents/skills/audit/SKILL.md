@@ -11,7 +11,7 @@ description: >-
 模拟「逐目录人工 review」的完整流程：列文件 → 约定 → 真 bug → 用户拍板 → 实测。**不要只扫约定**，也要读逻辑找真 bug；给用户选择题；最后真浏览器验证。
 
 ## 0. 确定目标
-- 参数 = 一个目录/路径（如 `app/pages/admin`、`server/api/admin/attachments`）→ 只审它；无参数 → 默认 `app/pages/admin`（后台最易暴露问题，也可改）。
+- 参数 = 一个目录/路径（如 `app/pages/admin`、`server/api/admin/attachments`）→ 只审它；无参数 → 默认最近几个提交（如某一个提交距离上一个提交有好几天，就从这个提交开始）中修改的文件，最可能引入新问题。
 - 前置：`cd "$(git rev-parse --show-toplevel)"` 校正到项目根，防 CWD 残留在 `mini/` 验错项目。
 
 ## 1. 列目录，建立全貌
@@ -20,10 +20,10 @@ find <目录> -type f | sort
 ```
 
 ## 2. 查硬性约定（AGENTS.md 五条 + 记忆台账）
-约定来源：AGENTS.md「必须遵守」+ `.claude/memory/`。逐条：
+约定来源：AGENTS.md「硬性约定」+ `.agents/memory/`。逐条：
 - **约定1 公开接口白名单**：`findMany` 带 `select`、响应禁 `...row`（重点是 `mini/**`、前台 `app/**`、公开 `.get.ts`）。
 - **约定2 admin 写接口必带 CSRF**：`/api/admin/*` POST/PUT/DELETE 有 `validateCsrfToken`（POST/PUT body `csrfToken`，DELETE header `x-csrf-token`）。
-- **约定3 禁 migrate dev/reset**；schema 走 db execute / 幂等 tsx；库名 `imqi1-cms`。
+- **约定3 禁 migrate dev/reset**；schema 走 db execute / 幂等 tsx；库名以 .env `DB_NAME` 为准。
 - **约定4 类型放独立文件**：`.vue`/`.ts` 内不内联 `interface`/`type`。
 - **约定5 敏感配置运行时化**：redis/amap 等 key 不硬编码在前后端分支。
 - **记忆约定**：admin 确认弹窗走 `useConfirm()`（禁原生 `confirm()`/`alert()`）；写接口 catch 别吞 400/404（透传 statusCode，`P2025`→404）；前台动态路由需 `setResponseStatus(404)`。
@@ -54,7 +54,7 @@ done
 
 ## 4. 给选项 → 问用户修哪些
 - 分开列「硬违规（约定）」与「功能 bug / 优化点」，每条给 `file:line` + 成因 + 建议改法。
-- **不要自动修**。用 `AskUserQuestion`（多选）或列清单问：修哪几条 / 只修硬违规 / 全修 / 先不修。
+- **不要自动修**。用选择题（多选）或列清单问：修哪几条 / 只修硬违规 / 全修 / 先不修。
 - 用户定范围后再动；改完逐条说明**功能影响（是否回归）**。
 
 ## 5. 修复后验证

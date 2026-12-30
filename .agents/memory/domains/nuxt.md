@@ -15,7 +15,7 @@ metadata:
 - **hydration 首帧不一致：SSR/CSR 首帧渲染分支必须一致** — [slug] 的 watch({immediate:true}) 在客户端 setup 同步置 pending ⇒ 首帧 comment↔div mismatch；修复 = watch 去 immediate + onMounted 触发；排查要 dev 模式 + CDP 抓 console
 - **滚动监听首帧须延后到 onMounted** — 读 window.scrollY 写状态的 composable，首次同步执行必须放 onMounted（水合后）；setup 同步赋值在 scroll restoration 下触发 hydration class mismatch
 - **动态路由切参数过渡 + apiSlug 不 watch** — [slug].vue 顶层 await useFetch ⇒ 每次导航重挂载；勿加 :key；重挂载页里响应 route.params 的 watch 都该删（apiSlug 只 ref(slug.value) 初始化），否则 refetch 清空 data 把孤立图标居中到屏幕中央
-- **前台页面过渡（最终实现）** — 渐出由 router.beforeEach 启动、page:start 为 no-op；旧页渐出仍依赖新页顶层 await 挂起 Suspense（同步页要 await useFadeOutOnNavigate）；位移 transform 与首页/地图等全屏固定页冲突 ⇒ 这些页全程 opacity-only，稳态 transform 必须 none
+- **前台页面过渡（最终实现）** — 普通模式：router.beforeEach 起像素瓦片 cover 并挂起导航等盖满（旧页不淡出、直接被像素盖住；新页在覆盖下挂载，reveal 前等主线程安静）；减少动效模式：无瓦片，旧页淡出→新页淡入（beforeEach 挂 fadeDuration）；page:start no-op；useFadeOutOnNavigate 仅维持异步 setup 不再延时
 - **滚动渐入+SVG图表两坑** — ① 滚动渐入必须配 animationend 移除 .ready，否则播完整页透明；② 图表别用 SVG 动态绑 x/y/height（hydration 走只读 setter 报错 ⇒ 整页空白），改 div+CSS
 - **SFC onMounted 裸 await 编译坑** — SFC 的 onMounted(async) 体内裸 await 会让 nuxt build 报 Unexpected reserved word 'await'；用 async IIFE / async 回调包裹
 - **`#imports` 是 Nuxt 内部 alias 不应直接 import** — composables 由 .nuxt/types/imports.d.ts 声明成全局 const ⇒ 源码直接当全局用、不写 import；`import from '#imports'` 在 root tsconfig 模式下 TS2307；兜底 declare module '#imports' 放 shared/*.d.ts
@@ -115,36 +115,27 @@ Docker 部署（sessionStoreType=memory）下，每次整页进入 /admin 先 30
 
 ## 前台页面过渡（最终实现）
 
-`app/app.vue`。配置：`siteConfig.pages.transition.fadeDuration`（当前 150ms）、`translateY`（14px）。
+`app/app.vue` + `PageTiles.vue` + `usePageTransitionState.ts` + `instantReveal.ts`。配置：`siteConfig.pages.transition.fadeDuration`（当前 150ms，只用于减少动效模式的淡出/淡入）。
 
-### 触发链
+### 两种模式
 
-- **渐出在 `router.beforeEach` 启动**（`startFadeOut()`：置 `mainOpacity=0`、`mainTranslateY`），同步执行、点击瞬间即生效，**不等新页 chunk 下载**。
-- `page:start` 是 **no-op**（它绑在 Suspense `onPending`，要等 chunk 下完 + async setup 挂起才触发 → 生产首访点导航会「先等一下才渐出」）。⚠️ 不要在 `page:start` 里重置 `transitionStartTime`，否则抹掉「点击→挂起」的下载耗时，破坏剩余时长计算。
-- `page:finish` 算 `remainingFadeOutTime = max(0, fadeDuration - 已耗时)`（从点击时刻起算），补满 fadeDuration 后置 `mainOpacity=1` → 新内容淡入。`<main>` 挂 `transition: opacity ${fadeDuration}ms`。
-- `router.afterEach` 里 `if (failure && pendingFadePath === to.path) cancelFadeOut()` —— `pendingFadePath` token 防「旧导航失败」误伤「新导航过渡」；hash/query-only 导航不触发渐出。
+- **普通模式（像素瓦片）**：`router.beforeEach` 起 `cover` 并 **return Promise 挂起导航**，等 `waitForTilesCovered()`（上限 1500ms）——旧页 DOM 保持可见到瓦片盖满，**旧页不淡出、直接被像素覆盖**。放行后新页在覆盖下挂载，`page:finish` → `finishPageTransition` → `revealTileTransition()` 等主线程安静（`scheduleRevealWhenCalm`：120ms 内无 longtask、rAF 间隔正常，上限 700ms）再放行 `reveal`。
+- **减少动效模式（`prefers-reduced-motion`）**：不起瓦片（`startTileTransition` 直接 return）；beforeEach 置 `mainOpacity=0` 并挂起导航 fadeDuration（旧页淡出），放行后新页挂载、`page:finish` 补足剩余时长置 `mainOpacity=1`（新页淡入）。
 
-### 关键不变式：钩子触发 ≠ 渐出可见
+### 关键规则
 
-**旧页能不能渐出，取决于新页 setup 有没有顶层 `await` 挂起 Suspense** —— Suspense pending 期间旧页 DOM 保持挂载，`mainOpacity` 的淡出才作用在旧页上；没有 `await`，新页瞬间替换旧页，`page:finish` 补满的只是「新页透明等待」，旧页早已消失。
+- 只在前台↔前台导航且路径变化时触发（`isFrontendPath` 判定 to/from；前后台互切、hash/query-only 不触发）。
+- `afterEach` 忽略 `NavigationFailureType.duplicated`（16，同一路径重复点击），并用 per-navigation token（`navTokens` WeakMap）判失败是否仍是最近一次过渡才 `cancelFadeOut()`。
+- `page:start` 是 no-op；不要把 `transitionStartTime` 重置挪进它。
+- 转场期间（`pageTransitionActive`）`<div class="reveal-instant">` 挂在布局根上：视口内 `v-scroll-reveal` 元素与各页自管渐入（about/category/tag/content）**直接落终态、不播渐入**；视口外仍交给 IntersectionObserver。首屏遮罩结束用 `instantRevealInViewport()` 同样处理。
+- **像素瓦片渲染在 Worker + OffscreenCanvas**（`pageTilesWorker.ts`，`transferControlToOffscreen`；不支持时回退主线程绘制）：主线程挂载新页的长任务挤不掉瓦片帧。Worker 挂掉会重建 canvas 走主线程兜底。
+- `useFadeOutOnNavigate()`（9 页顶层 await）现在**恒立即 resolve**，只为维持异步 setup 形态；不要再依赖它做时长挂起。
+- 页脚 `pageLoading` 指示器必须常驻 DOM 切 opacity——`v-if` + `<Transition>` 离场会触发 Vue `forceReflow`（读 `body.offsetHeight`）整页同步布局，早年在 reveal 帧上卡顿。
+- 验证：MutationObserver 采样 `#main` opacity + `.page-tiles` 的 `__vueParentComponent.props.phase`；`emulateMedia({reducedMotion:'reduce'})` 验证淡出淡入分支。
 
-⇒ 要「不发请求又保留渐出」，必须另造一次顶层 `await`（等价于一次耗时 fadeDuration 的请求）。**做法：`await useFadeOutOnNavigate()`**（`app/composables/useFadeOutOnNavigate.ts`，仅客户端 SPA 导航生效，SSR/首屏跳过）。
+### 位移已移除
 
-⚠️ **光有 `useFetch` 不够**：本地数据秒回时 Suspense 只挂起十几毫秒，`mainOpacity` 最低到不了 0，渐出几乎不可见。⇒ **新增「SPA 内切参数的动态路由列表页」务必在 useFetch 前 `await useFadeOutOnNavigate()`**（当前 9 个页面在用）。
-
-验证手段：MutationObserver 采样 `#main` 的 `style.opacity`，看 min 是否到 0。
-
-### 位移与 transform 包含块冲突（首页/地图）
-
-渐出时 `mainOpacity 0→1` 并叠加 `mainTranslateY 0→14px`（下移，渐入时上移归位）。
-
-CSS 规则：**任何祖先 `transform`（含 `translateY(0)`）都会为后代 `position:fixed` 创建包含块** ⇒ index.vue 的 hero（`fixed inset-0` + 视差）被 main transform 包含后相对 main 定位 → 下移 80px、居中错位、长页飞出视口。
-
-三条解法缺一不可：
-
-- **涉及「全屏固定页」的导航全程 opacity-only 不位移**：`NO_TRANSLATE_PATHS = new Set(["/", "/map"])`，在 `router.beforeEach` 最早期预算 `navSkipsTranslate`（from/to 任一命中即跳过）。白名单含首页（hero fixed 视差）与 `/map`（全屏 section + absolute 浮层）。**切勿**用 `computed(route.path)` —— 离开这些页的瞬间 route.path 已是新页，会把 transform 挂到仍渲染旧页的 main 上致闪烁。
-- **稳态 transform 必须为 none**：main style 绑 `transform: mainTranslateY ? translateY(${y}px) : undefined` —— 位移为 0 时不渲染 transform ⇒ 无包含块 ⇒ about 的 fixed 装饰、map 的 absolute 浮层稳态安全。
-- **Teleport hero 到 body 不可行**：hero 与 main 成兄弟后，main 的不透明背景会盖住 hero，或透明 main 透出本该 `display:none` 的 hero，层叠死结无干净解 ⇒ 选「首页不位移」。
+`mainTranslateY` / `NO_TRANSLATE_PATHS` 的位移过渡已删除（曾是 transform 包含块冲突的根源），稳态 main 无 transform。
 
 相关：`domains/nuxt.md` 的「动态路由切参数过渡 + apiSlug 不 watch」、[[single-user-site-invariant]]
 
@@ -293,6 +284,7 @@ Vue SFC 的 scoped 编译把 `:global(A) B` 编译成 **`A`**（后代选择器 
 **How to apply:**
 - 症状是「遮罩一过，页面动效集体失效」⇒ 先查 html 元素是不是被 display:none 了，别去查动画代码本身
 - 组件里缓存几何前先确认容器有真实高度（`getBoundingClientRect().height > 0`），或改用 `ResizeObserver` 兜底
+- `html` 与 `body` 同时 `overflow: hidden` 时，html 的值传播到视口、body 自己变成滚动容器 ⇒ 页内 `position: sticky` 在锁滚期间失去吸附（回到自然位置）、解锁时跳位；锁滚动只给 html 设（html 为 visible 时才只给 body 设），见 SiteLoader / Lightbox
 - 定位手段：加/去可疑类名时对比 `getComputedStyle(document.documentElement).display` 与 `document.body.getBoundingClientRect().height`
 
 ## 首屏遮罩播完只显现视口内的渐入元素

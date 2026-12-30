@@ -56,4 +56,4 @@ nginx.conf
 
 # 其它
 .DS_Store
-.claude
+.agents

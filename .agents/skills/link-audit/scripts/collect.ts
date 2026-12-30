@@ -3,8 +3,8 @@
  * 采集待审目标清单（友链 + 订阅）→ targets.json
  *
  * 用法：
- *   bun .claude/skills/link-audit/scripts/collect.ts --source online --base https://imqi1.com
- *   bun .claude/skills/link-audit/scripts/collect.ts --source local
+ *   bun .agents/skills/link-audit/scripts/collect.ts --source online --base https://imqi1.com
+ *   bun .agents/skills/link-audit/scripts/collect.ts --source local
  *
  * online：读线上部署站点的公开接口（/api/links 友链、/api/subscribes 订阅文章），反映「访客实际看到」的现状。
  * local ：直连本机 PostgreSQL（.env 的 DB_*），拿到库里全部订阅文章正文（含未上站的内容）。

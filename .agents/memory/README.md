@@ -1,6 +1,6 @@
-# 项目记忆（.claude/memory）
+# 项目记忆（.agents/memory）
 
-Claude Code 关于本项目的踩坑/约定记忆，**git 跟踪、随仓库分享**。
+本仓库的踩坑/约定记忆，面向所有编码 Agent（Codex、Cursor、Gemini CLI、Copilot、OpenCode 等），**git 跟踪、随仓库分享**，入口是根目录 `AGENTS.md`。
 
 ## 结构（两层）
 
@@ -14,21 +14,15 @@ Claude Code 关于本项目的踩坑/约定记忆，**git 跟踪、随仓库分�
 - 新记忆默认追加进域文件（索引加一行 + 正文加一节）；只有跨任务都踩的才进 `MEMORY.md` 常驻区
 - 索引行只写触发条件与结论，细节留正文；已下线 / 已被 lint 或类型强制的直接删，git 可回溯，不另开 archive
 
-## 与自动加载路径的关系
+## 与 harness 的关系
 
-Claude Code 的 auto-memory 只从**用户级目录**加载（`~/.claude/projects/<路径派生ID>/memory/`，ID 由项目路径派生，**随机器/路径不同——勿写死**）。
-
-本机该目录是本仓库 `.claude/memory` 的**目录联接（junction）**：两边是同一份文件，只写仓库这份即可，自动加载的也是它。换机或移动仓库后联接失效，重建：
-
-```powershell
-New-Item -ItemType Junction -Path "<用户级 memory 路径>" -Target "<仓库>\.claude\memory"
-```
-
-junction 不需要管理员权限；`mklink /J` 在 Git Bash 下会被 MSYS 路径转换吃掉 `/J` 参数，用 PowerShell 建。
+- 记忆**只存本目录**，由 `AGENTS.md` 指向；任何 harness 自带的记忆功能（用户目录下的 auto-memory / memory 目录）都不要用来存项目记忆——换 harness 或换机器就读不到。
+- 技能放在仓库 `.agents/skills/<name>/SKILL.md`，同样由 `AGENTS.md` 列出；不要在 harness 私有目录里再放一份副本。
+- 若某 harness 需要专属入口文件（如 `GEMINI.md`），只写一行指向 `AGENTS.md`，不要复制正文。
 
 ## 约定
 
 - 类型：`user` / `feedback` / `project` / `reference`
 - 每条一个重点（修 bug 留的坑、团队规范、外部资源指针）
-- 别记仓库本身已记录的东西（代码结构、git 历史、CLAUDE.md）
+- 别记仓库本身已记录的东西（代码结构、git 历史、AGENTS.md）
 - 别记一次性问题：很多 bug / 怪现象是「以前改的代码或老依赖在新环境下才暴露」的一次性结论，不是多处反复复用的知识，修完即可（详见 `MEMORY.md` 维护约定）

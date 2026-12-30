@@ -129,7 +129,7 @@ metadata:
 
 ## /link-audit 友链订阅合规审查
 
-本项目有 `/link-audit` skill（`.claude/skills/link-audit/`）：审查友链与订阅源是否有违法违规内容，防止大陆备案站点被连带污染。链路 = `collect.ts`（采集）→ `snapshot.ts`（抓取落盘文本快照）→ **`baidu-audit.ts`（百度内容审核判定）** → `report.ts`（渲染报告）→ 可选处置（禁用友链/删除订阅）。
+本项目有 `/link-audit` skill（`.agents/skills/link-audit/`）：审查友链与订阅源是否有违法违规内容，防止大陆备案站点被连带污染。链路 = `collect.ts`（采集）→ `snapshot.ts`（抓取落盘文本快照）→ **`baidu-audit.ts`（百度内容审核判定）** → `report.ts`（渲染报告）→ 可选处置（禁用友链/删除订阅）。
 
 **用户强原则（2026-10-29 明确）**：**仓库里不放任何违规关键词/词表**——「污染视线」；且**不做模型/agent 复核**，判定只走百度内容审核。故脚本只做搬运与机审映射，仓库内无任何词表。
 
@@ -159,7 +159,7 @@ metadata:
 
 ## /audit Skill 体检流程
 
-本项目有 `/audit` skill（`.claude/skills/audit/SKILL.md`）：先列目录 → 套 CLAUDE.md 五条硬性约定 + 记忆约定 → 读逻辑找真 bug → 用 AskUserQuestion 问用户修哪些 → `bunx eslint` + `bunx nuxi typecheck` → chrome-devtools / playwright 真浏览器实测。与 `/review`(只扫约定只报告)、`/check`(只 lint/typecheck) 分工。
+本项目有 `/audit` skill（`.agents/skills/audit/SKILL.md`）：先列目录 → 套 AGENTS.md 硬性约定 + 记忆约定 → 读逻辑找真 bug → 用选择题问用户修哪些 → `bunx eslint` + `bunx nuxi typecheck` → chrome-devtools / playwright 真浏览器实测。与 `/review`(只扫约定只报告)、`/check`(只 lint/typecheck) 分工。
 
 **它固化的运行时事实（都是踩过的坑）**：
 - dev server 常驻 `http://localhost:3001`，**绑定 `[::1]`**——`localhost` 可解析、`127.0.0.1` 不通；重复 `bun run dev` 会被 Nuxt dev lock 挡（见 PID 占用 `[::1]:3001`），用已跑的那个即可。**用户可能自起 dev server 在 3000 等其他端口——绝不 kill/占用用户已在跑的端口；要用自己起的另开端口（如 3001），测试直接访问用户已跑的那个即可。**
@@ -183,4 +183,4 @@ metadata:
 - 根 README 只留链接，不复述步骤。
 - 已迁走的旧章节：开发/生产环境搭建、Docker 部署、EdgeOne CDN 接入、`site.config.ts` 全表、package.json 全表、小程序详解、更新日志导入格式、实况照片压缩、IP 查询、故障排查表、宝塔装 PostgreSQL。
 - `docker/README.md` 已缩成**纯指针**（连两套版本的说明都没有），全部内容在文档站 `/deployment/docker`（两套版本选择、build-arg、运行时覆盖、数据卷与会话、运维命令）。仓库里不再写任何部署文档 —— 根 README 与 docker/README 同此口径。
-- ⚠️ 本条记忆写完后被并发写入覆盖过一次（仓库 `.claude/memory/` 少了新文件、索引行也被抹掉，用户级镜像那侧还在）——**写完务必 `ls` + `git status` 核实在**，被覆盖就重写。
+- ⚠️ **写完务必 `git status` 核实新文件在、`MEMORY.md` 索引行在**——并发写入可能覆盖刚写的内容，被覆盖就重写。

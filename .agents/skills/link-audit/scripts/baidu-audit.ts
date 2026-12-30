@@ -3,7 +3,7 @@
  * 百度内容审核（机审预筛）→ moderation.json
  *
  * 用法：
- *   bun .claude/skills/link-audit/scripts/baidu-audit.ts --work "$WORK" [--concurrency 2] [--chunk-chars 8000] [--max-items 0]
+ *   bun .agents/skills/link-audit/scripts/baidu-audit.ts --work "$WORK" [--concurrency 2] [--chunk-chars 8000] [--max-items 0]
  *
  * 作用：把每份快照正文送百度内容审核，拿「合规/疑似/不合规 + 违规类型 + 命中词 + logId」，
  * 供复核阶段**优先看命中段**、并把机审结论作为独立证据写进报告（logId 可作留档凭证）。

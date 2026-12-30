@@ -1,5 +1,5 @@
 /**
- * link-audit skill 的百度机审结论聚合（.claude/skills/link-audit/scripts/lib.ts）。
+ * link-audit skill 的百度机审结论聚合（.agents/skills/link-audit/scripts/lib.ts）。
  *
  * 回归重点：conclusionType=4（审核失败，数值最大）不得盖掉 2（不合规）——
  * 按数值取最差会让「某块不合规、另一块审核失败」的友链被判成未命中，静默漏出处置清单。
@@ -11,7 +11,7 @@ import {
   baiduSeverityRank,
   hasAuditFailure,
   pickWorstConclusion,
-} from "../../../.claude/skills/link-audit/scripts/lib";
+} from "../../../.agents/skills/link-audit/scripts/lib";
 
 describe("百度机审结论严重度序", () => {
   test("违规(2) > 疑似(3) > 审核失败(4) > 合规(1)", () => {

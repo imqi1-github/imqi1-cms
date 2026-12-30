@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 
 // 注:checkAuthStatus 走 `if (import.meta.client)` 守卫;bun:test 环境 client=undefined
-// 模块级常量无法在测试改(详见 .claude/memory/composable-test-happy-dom-effectscope.md)。
+// 模块级常量无法在测试改(详见 .agents/memory/domains/testing.md)。
 // 真实调用 $fetch("/api/auth/verify") → 写 isLoggedIn / currentUser / hasInitialized
 // 的路径靠 dev 手工验证 + e2e 流程覆盖。本文件锁定测试环境下可达合约。
 

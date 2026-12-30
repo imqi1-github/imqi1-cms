@@ -107,5 +107,5 @@ describe("cleanupPlugin(HMR 重载兜底)", () => {
 
 // 注:image-loader 用 document capture phase 监听 img load/error,
 // happy-dom 的 dispatchEvent + capture phase 模拟与标准 DOM 有差异(目标 dispatch
-// 不冒泡到 ancestor 的 capture listener),见 CLAUDE.md [happy-dom 类型 vs lib.dom]
+// 不冒泡到 ancestor 的 capture listener),见 .agents/memory/domains/testing.md
 // 故 markDone 行为由 dev 手工验证(实际生产页面滚动到底看 spinner 消失即 OK)。

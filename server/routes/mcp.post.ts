@@ -42,7 +42,7 @@ const SKIP_REQUEST_HEADERS = new Set(["content-length", "content-encoding", "tra
 /**
  * 解压请求体。
  *
- * AI 客户端（Claude Code 等）会用 gzip/br 压缩 JSON-RPC 请求体；Node 不会自动解压**请求**体
+ * 部分 AI/MCP 客户端会用 gzip/br 压缩 JSON-RPC 请求体；Node 不会自动解压**请求**体
  * （只解响应体）⇒ 不解压的话 SDK 拿到的是压缩字节 → JSON 解析失败 → 400
  * 「Parse error: Invalid JSON」⇒ 每次 MCP 连接都先失败一次。
  */

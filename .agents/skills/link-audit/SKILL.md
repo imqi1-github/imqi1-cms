@@ -27,17 +27,17 @@ cd "$(git rev-parse --show-toplevel)"   # 防 CWD 残留在 mini/
 
 ```bash
 # 模式 A：本地库（最全——含订阅源地址与全部订阅文章正文）
-bun .claude/skills/link-audit/scripts/collect.ts --source local --work "$WORK"
+bun .agents/skills/link-audit/scripts/collect.ts --source local --work "$WORK"
 
 # 模式 B：线上部署站点（反映「访客实际看到的内容」；线上不公开订阅源地址，只有站内已缓存的文章）
-bun .claude/skills/link-audit/scripts/collect.ts --source online --base https://imqi1.com --work "$WORK"
+bun .agents/skills/link-audit/scripts/collect.ts --source online --base https://imqi1.com --work "$WORK"
 ```
 产物 `$WORK/targets.json`：`links[]`（友链 id/name/url/desc）、`subscribes[]`（订阅源 id/name/url）、`posts[]`（订阅文章 title/link/description/content/origin）。
 
 ## 2. 抓取快照（审查范围已收窄）
 
 ```bash
-bun .claude/skills/link-audit/scripts/snapshot.ts --targets "$WORK/targets.json" --work "$WORK" --max-pages 3
+bun .agents/skills/link-audit/scripts/snapshot.ts --targets "$WORK/targets.json" --work "$WORK" --max-pages 3
 ```
 - **只保留对方「自己的内容」**：站外链接条目（他们的友链/外链聚合）、友链与导航类板块、评论区留言板在抓取时就屏蔽掉，不送审 —— 那些是他们的责任，不记到本站头上（每个目标的屏蔽数量记在 manifest 的 `notes`）。
 - 仍会审：友链的 `00-info.txt`（**本站展示的友链名称/描述**）+ 对方首页与最多 3 个站内抽样页（`--max-pages`）；订阅源的 `00-info.txt`（订阅源名称）+ 站内缓存的订阅文章（本站真正渲染的那批，每源最近 12 篇，`--max-posts`）+ feed 实时条目。
@@ -46,7 +46,7 @@ bun .claude/skills/link-audit/scripts/snapshot.ts --targets "$WORK/targets.json"
 ## 3. 百度内容审核（判定环节）
 
 ```bash
-bun .claude/skills/link-audit/scripts/baidu-audit.ts --work "$WORK" [--concurrency 2] [--qps 3] [--max-items 0]
+bun .agents/skills/link-audit/scripts/baidu-audit.ts --work "$WORK" [--concurrency 2] [--qps 3] [--max-items 0]
 ```
 - **凭证来源（优先级）**：进程环境 `BAIDU_API_KEY`/`BAIDU_SECRET_KEY` → skill 目录 `.env.local`（**未纳入版本管理**，模板见 `.env.example`）→ 站内 DB `informations` 表（后台「评论审核」已配的那套）→ 都没有则**跳过机审**。
 - 接口与站内 `server/utils/baidu-audit.ts` 同源（自定义文本审核 v2 同步版）。该接口单条长度上限实测只有 **6000~8000 字符**（超限报 `282909 text overlength`），脚本按 UTF-8 字节切块并对超长块自动二分。
@@ -57,7 +57,7 @@ bun .claude/skills/link-audit/scripts/baidu-audit.ts --work "$WORK" [--concurren
 ## 4. 出报告
 
 ```bash
-bun .claude/skills/link-audit/scripts/report.ts --work "$WORK"
+bun .agents/skills/link-audit/scripts/report.ts --work "$WORK"
 ```
 产物 `$WORK/report.md`：需处置清单（站点 / 结论 / 置信度 / 风险子类 / 命中数 / 建议）+ 逐条详述（命中词 / 字符区间 / 上下文 / logId）+ 未覆盖清单。
 

@@ -6,7 +6,7 @@ import { useAdminPageSize } from "~/composables/useAdminPageSize";
 // import.meta.client 是模块级 Vite 编译期常量,bun:test 环境为 undefined。
 // 在测试文件顶层 import.meta.client = true 改的是测试模块的 meta,不会传到源码模块;
 // 用 Bun.plugin 在 app/composables/*.ts 注 client=true 会污染 tsc/eslint + 破坏 mock.module 链
-// (见 .claude/memory/bun-mock-module-leak-zz-late-layout.md)。
+// (见 .agents/memory/domains/testing.md)。
 // 因此本文件仅覆盖 fallback 分支,client 分支的真实行为靠手工 dev 验证。
 
 describe("useAdminPageSize fallback path (import.meta.client=false 测试环境)", () => {
