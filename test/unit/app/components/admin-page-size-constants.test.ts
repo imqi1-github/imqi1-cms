@@ -89,7 +89,8 @@ describe("PageSizeSelect:UI 可达性", () => {
   });
 
   test("确定/取消按钮各一个,绑定 applyCustom / cancelCustom", () => {
-    const btnMatches = src.match(/<Button[^>]*@click=["'](applyCustom|cancelCustom)["']/g) ?? [];
+    // 后台按钮组件已拆为 AdminUiButton（前台 <Button> 保留）
+    const btnMatches = src.match(/<(?:AdminUi)?Button\b[^>]*@click=["'](applyCustom|cancelCustom)["']/g) ?? [];
     expect(btnMatches.length).toBe(2);
   });
 });

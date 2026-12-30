@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { ADMIN_SKIP_MSG, adminDelete, cleanupArticle, ensureArticle, findFirstArticle, findIdBy, loginAdmin } from "../_admin";
 
 // 嵌套回复全链路:UI 发父评论 → 点回复 → 回复框提交 → 断言嵌套 → 清理父+子
-// 回复按钮无文本(v-tooltip),按 icon class 子串定位;回复框与主框共存,输入/按钮取 last()
+// 回复按钮是带「回复」文案的 button(图标 ri-reply-line);回复框与主框共存,输入/按钮取 last()
 test("回复已有评论形成嵌套", async ({ page }) => {
   test.setTimeout(120_000); // 两次提交各等 5s 反垃圾窗 + 造数据清理
   const parentMarker = `e2e-parent-${Date.now()}`;
@@ -38,11 +38,7 @@ test("回复已有评论形成嵌套", async ({ page }) => {
     // 等列表刷新出父评论,点它的回复按钮(comment item 最外层容器含按钮与嵌套回复)
     const parentItem = page.locator("li, article").filter({ hasText: parentMarker }).first();
     await expect(parentItem).toBeVisible({ timeout: 10_000 });
-    await parentItem
-      .locator("button")
-      .filter({ has: page.locator("[class*='reply-fill']") })
-      .first()
-      .click();
+    await parentItem.getByRole("button", { name: "回复" }).first().click();
 
     // 回复框与主评论框共存 → 取 last();Enter 不提交(仅 undo 快捷键),必须点按钮
     const replyBox = page.getByRole("textbox", { name: /评论内容|回复/ }).last();

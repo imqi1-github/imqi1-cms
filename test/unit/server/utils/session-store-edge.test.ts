@@ -5,7 +5,7 @@
  *  - MemorySessionStore 重复 cleanup 幂等
  *  - MemorySessionStore 大量过期项 cleanup 后清空
  */
-import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -15,13 +15,17 @@ const { MemorySessionStore, FileSessionStore } = await import("#server/utils/ses
 
 const DATA = { userId: 1, authCode: "ac", expires: Date.now() + 60_000 };
 
-const tmp = mkdtempSync(join(tmpdir(), "session-store-edge-"));
+// cwd 放进隔离沙箱的子目录，父级（tmp/..）由本测试独占：
+// 直接拿系统 temp 目录当父级会被别的进程留下的 package.json 干扰「未逃逸」断言
+const sandbox = mkdtempSync(join(tmpdir(), "session-store-edge-"));
+const tmp = join(sandbox, "work");
+mkdirSync(tmp);
 const ORIGINAL_CWD = process.cwd();
 process.chdir(tmp);
 
 afterAll(() => {
   process.chdir(ORIGINAL_CWD);
-  rmSync(tmp, { recursive: true, force: true });
+  rmSync(sandbox, { recursive: true, force: true });
 });
 
 describe("FileSessionStore:路径穿越防御", () => {
