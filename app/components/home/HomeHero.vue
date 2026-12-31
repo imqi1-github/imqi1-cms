@@ -129,6 +129,14 @@ const bands = computed<MarqueeItem[][]>(() =>
             </a>
           </template>
         </div>
+
+        <!-- 向下滚动提示 -->
+        <Icon
+          name="ri:mouse-line"
+          aria-hidden="true"
+          mode="svg"
+          class="pointer-events-none mt-1 size-6 text-slate-400 motion-safe:animate-bounce dark:text-slate-500 [@media(max-height:520px)]:hidden"
+        />
       </div>
 
       <!-- ── 前景：头像 + 签名 ──────────────────────────────────── -->
