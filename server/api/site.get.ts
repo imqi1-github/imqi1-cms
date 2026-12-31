@@ -1,3 +1,4 @@
+import { isWechatMiniConfigured } from "#server/utils/wechat-mini";
 import { defineTypedApiHandler } from "#server/types/typedApi";
 import { getSiteSettings } from "#server/utils/siteSettings";
 import { PUBLIC_CACHE_CONTROL } from "#shared/constants";
@@ -13,7 +14,7 @@ export default defineTypedApiHandler(
     // 前端 useSiteSettings 缓存成变量供 meta / 页脚 / 后台仪表盘展示。
     const buildHash = useRuntimeConfig().buildHash ?? "";
     // 小程序码是否可用（运行时是否配置了微信小程序凭据）：前端据此隐藏/显示「小程序看」入口
-    const miniQrEnabled = Boolean(process.env.WECHAT_MINI_APPID && process.env.WECHAT_MINI_SECRET);
+    const miniQrEnabled = isWechatMiniConfigured();
 
     return {
       success: true,

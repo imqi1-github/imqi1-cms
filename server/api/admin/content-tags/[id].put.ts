@@ -1,5 +1,5 @@
 import { getUser } from "#server/lib/auth";
-import { prisma } from "#server/utils/prisma";
+import { isPrismaForeignKeyConstraintError, prisma } from "#server/utils/prisma";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
 
@@ -104,7 +104,7 @@ export default defineEventHandler(async event => {
       throw error;
     }
     // tagIds 含不存在的标签 mid → 外键 P2003 → 400（与 content-categories 的 400 语义一致；P2003 是非法输入非资源缺失）
-    if (error instanceof Error && "code" in error && error.code === "P2003") {
+    if (isPrismaForeignKeyConstraintError(error)) {
       throw createError({ statusCode: 400, message: "存在无效的标签" });
     }
     console.error(error);

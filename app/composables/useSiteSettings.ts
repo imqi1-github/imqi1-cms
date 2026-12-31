@@ -1,5 +1,6 @@
 import type { SiteSettings } from "~/types/composables/setting";
 import { siteConfig } from "~~/site.config";
+import { SITE_STATE_KEYS } from "#shared/constants";
 
 // 加载状态（模块级，仅客户端有意义）
 const isLoadingSettings = ref(false);
@@ -10,9 +11,9 @@ let fetchPromise: Promise<SiteSettings> | null = null;
 async function fetchSiteSettings(): Promise<SiteSettings> {
   // 站点设置存于 useState：SSR 插件预取后随 payload 传到客户端，
   // hydrate 时已有值，故首屏不闪烁、客户端也不会再发 /api/site 请求。
-  const siteSettings = useState<SiteSettings | null>("site:settings", () => null);
-  const buildHash = useState<string | null>("site:buildHash", () => null);
-  const miniQrEnabled = useState<boolean>("site:miniQrEnabled", () => false);
+  const siteSettings = useState<SiteSettings | null>(SITE_STATE_KEYS.settings, () => null);
+  const buildHash = useState<string | null>(SITE_STATE_KEYS.buildHash, () => null);
+  const miniQrEnabled = useState<boolean>(SITE_STATE_KEYS.miniQrEnabled, () => false);
 
   // 已有值（SSR 预取 / 之前已加载）直接返回，不发请求
   if (siteSettings.value) {
@@ -60,9 +61,9 @@ async function fetchSiteSettings(): Promise<SiteSettings> {
 }
 
 export function useSiteSettings() {
-  const siteSettings = useState<SiteSettings | null>("site:settings", () => null);
-  const buildHash = useState<string | null>("site:buildHash", () => null);
-  const miniQrEnabled = useState<boolean>("site:miniQrEnabled", () => false);
+  const siteSettings = useState<SiteSettings | null>(SITE_STATE_KEYS.settings, () => null);
+  const buildHash = useState<string | null>(SITE_STATE_KEYS.buildHash, () => null);
+  const miniQrEnabled = useState<boolean>(SITE_STATE_KEYS.miniQrEnabled, () => false);
   return {
     siteSettings: computed(() => siteSettings.value),
     // 站点根地址（不带末尾斜杠）：后台设置优先，为空时回落 site.config.ts。

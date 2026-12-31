@@ -2,7 +2,7 @@
 import type { CurrentUser, UserDetail } from "~/types/apis/admin/users";
 import type { ApiError } from "~/types/error";
 import type { TwoFactorStatusResponse, TwoFactorSetupResponse, TrustedDevicesResponse, TrustedDevice } from "~/types/apis/auth";
-import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
+import { CSRF_HEADER, CSRF_TOKEN_ENDPOINT, DEVICE_NAME_MAX_LENGTH, TOTP_CODE_LENGTH } from "#shared/constants";
 
 const toast = useToast();
 const { confirm } = useConfirm();
@@ -514,7 +514,7 @@ onMounted(() => {
             <span class="text-muted-foreground">登录时除密码外还需认证器动态码</span>
           </div>
           <div class="flex items-end gap-2 max-w-sm">
-            <Input v-model="twoFACode" inputmode="numeric" maxlength="6" placeholder="输入动态码以停用" class="flex-1" />
+            <Input v-model="twoFACode" inputmode="numeric" :maxlength="TOTP_CODE_LENGTH" placeholder="输入动态码以停用" class="flex-1" />
             <AdminUiButton variant="destructive" :disabled="twoFABusy" @click="disable2FA">停用</AdminUiButton>
           </div>
           <p class="text-xs text-muted-foreground">若认证器不可用，可改用账户密码停用（服务端支持密码回退）。</p>
@@ -594,7 +594,13 @@ onMounted(() => {
               <div class="min-w-0 flex-1 space-y-0.5">
                 <template v-if="renamingId === d.id">
                   <div class="flex items-center gap-2">
-                    <Input v-model="editingName" maxlength="100" placeholder="设备名称" class="h-8 flex-1" @keyup.enter="saveRename" />
+                    <Input
+                      v-model="editingName"
+                      :maxlength="DEVICE_NAME_MAX_LENGTH"
+                      placeholder="设备名称"
+                      class="h-8 flex-1"
+                      @keyup.enter="saveRename"
+                    />
                     <AdminUiButton size="sm" :disabled="devicesBusy != null" @click="saveRename">
                       {{ devicesBusy === d.id ? "保存中..." : "保存" }}
                     </AdminUiButton>

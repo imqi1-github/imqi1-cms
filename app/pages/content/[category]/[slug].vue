@@ -4,7 +4,13 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 
-import { COMMENT_ANCHOR_RETRY_INTERVAL_MS, COMMENT_ANCHOR_RETRY_TIMES } from "#shared/constants";
+import {
+  COMMENT_ANCHOR_PREFIX,
+  COMMENT_ANCHOR_RETRY_INTERVAL_MS,
+  COMMENT_ANCHOR_RETRY_TIMES,
+  RSS_LINK_TYPE,
+  UNCATEGORIZED_SLUG,
+} from "#shared/constants";
 import LivePhoto from "~/components/LivePhoto.vue";
 import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import type { ContentDetailResponse } from "~/types/apis/content/detail";
@@ -225,7 +231,7 @@ const scrollToComment = (hash: string) => {
   if (!import.meta.client) return;
 
   // 从 hash 中提取评论 ID（格式：#comment-123）
-  const commentId = hash.replace(/^#comment-/, "");
+  const commentId = hash.startsWith(COMMENT_ANCHOR_PREFIX) ? hash.slice(COMMENT_ANCHOR_PREFIX.length) : hash;
   if (!commentId) return;
 
   const elementId = `comment-${commentId}`;
@@ -360,7 +366,7 @@ const seoMeta = computed(() => {
       } as const,
       {
         rel: "alternate",
-        type: "application/rss+xml",
+        type: RSS_LINK_TYPE,
         title: "《" + (content.value?.title ?? "") + "》的评论",
         href: `/feed/comments/${content.value?.cid ?? ""}`,
       } as const,
@@ -501,13 +507,13 @@ onMounted(() => {
 watch(
   () => route.hash,
   newHash => {
-    if (newHash && newHash.startsWith("#comment-")) {
+    if (newHash && newHash.startsWith(COMMENT_ANCHOR_PREFIX)) {
       // 等待 DOM 更新和评论渲染
       nextTick(() => {
         // 评论区异步渲染，元素未挂载前持续重试，耗尽后才滚动
         let attempts = 0;
         const checkAndScroll = () => {
-          const commentId = newHash.replace(/^#comment-/, "");
+          const commentId = newHash.startsWith(COMMENT_ANCHOR_PREFIX) ? newHash.slice(COMMENT_ANCHOR_PREFIX.length) : newHash;
           const element = document.getElementById(`comment-${commentId}`);
           if (element || attempts >= COMMENT_ANCHOR_RETRY_TIMES) {
             scrollToComment(newHash);
@@ -950,7 +956,7 @@ onMounted(() => {
             class="flex-1 min-w-50 min-h-50 relative flex flex-col overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800 transition-all duration-300"
           >
             <NuxtLink
-              :to="`/content/${relatedContent.categories[0]?.slug || 'uncategorized'}/${relatedContent.slug}`"
+              :to="`/content/${relatedContent.categories[0]?.slug || UNCATEGORIZED_SLUG}/${relatedContent.slug}`"
               class="group flex flex-col size-full"
             >
               <div v-if="relatedContent.covers && relatedContent.covers.length > 0" class="absolute inset-0">
@@ -1008,7 +1014,7 @@ onMounted(() => {
         v-if="commentEnabled"
         class="w-full opacity-0 translate-y-8 duration-300 ease-out animate-fade-in article-constrained comment-section"
       >
-        <CommentList :content-id="content.cid" :load-all-comments="!!route.hash && route.hash.startsWith('#comment-')" />
+        <CommentList :content-id="content.cid" :load-all-comments="!!route.hash && route.hash.startsWith(COMMENT_ANCHOR_PREFIX)" />
       </section>
     </article>
   </div>

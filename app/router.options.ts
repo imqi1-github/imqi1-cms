@@ -10,6 +10,7 @@
 import { START_LOCATION, type RouteLocationNormalizedLoaded } from "vue-router";
 import type { RouterConfig } from "@nuxt/schema";
 
+import { COMMENT_ANCHOR_PREFIX } from "#shared/constants";
 import { useNuxtApp } from "#app/nuxt";
 import { isChangingPage } from "#app/components/utils";
 import { useRouter } from "#app/composables/router";
@@ -35,7 +36,7 @@ export default <RouterConfig>{
     // 延迟到页面过渡（渐出）完成后再回顶，否则同步 return 会在 page:start 渐出期间立即跳顶，
     // 造成「点击瞬间滚到顶 → 然后才渐出」的视觉跳变。评论的最终定位由 [slug].vue 的 route.hash
     // watcher（轮询到元素出现后 scrollToComment）负责，不依赖此处的同步回顶时序。
-    if (to.hash?.startsWith("#comment-")) {
+    if (to.hash?.startsWith(COMMENT_ANCHOR_PREFIX)) {
       return new Promise(resolve => {
         const doScroll = () => {
           requestAnimationFrame(() => resolve({ left: 0, top: 0 }));

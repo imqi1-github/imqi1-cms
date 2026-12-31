@@ -201,7 +201,7 @@ metadata:
 是否启用 Redis **只由选哪套 compose 文件决定**：
 
 - `docker/docker-compose.yml` + `docker/Dockerfile` = 带 Redis（app + postgres + redis 服务 + redis-data 卷）。Dockerfile builder stage：`ARG REDIS_ENABLED=true` / `REDIS_HOST=redis` → `ENV` 落到构建期。
-- `docker/docker-compose.noredis.yml` + `docker/Dockerfile.noredis` = 不带 Redis，**builder stage 必须有 `ENV REDIS_ENABLED=false`**（省掉 → site.config 默认值生效 → 容器去连 `127.0.0.1`（自己）并一直失败）。
+- `docker/docker-compose.noredis.yml` 继承 `docker-compose.yml` 的服务定义，只覆盖 `build.args.REDIS_ENABLED=false`（两套 compose 共用同一个 `docker/Dockerfile`）；**构建期必须关掉 Redis**（省掉 → site.config 默认值生效 → 容器去连 `127.0.0.1`（自己）并一直失败）。
 - **compose 的 `build.args` 写固定字面量**，不用 `${REDIS_*:-默认}` 插值（插值会读 `--env-file .env`，残留的 `REDIS_*` 会静默改变构建结果）。改参数用 CLI `--build-arg`（能压过字面量）；⚠️ `up --build` **不接受** `--build-arg`，得先 `docker compose build --build-arg ...` 再 `up`。
 - 运行统一：`docker compose --env-file .env -f docker/docker-compose.yml up -d --build`（compose 在子目录后 `.env` 不再自动读；相对路径以 compose 所在目录为基准）。
 - `.dockerignore` 里 Dockerfile 模式**必须锚定根目录**（`/Dockerfile`）——patternmatcher 按 basename 匹配任意层级，裸模式会把 `docker/Dockerfile` 排除出构建上下文。

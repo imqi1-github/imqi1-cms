@@ -1,3 +1,4 @@
+import { UNCATEGORIZED_SLUG } from "#shared/constants";
 import { prisma } from "#server/utils/prisma";
 
 export default defineEventHandler(async event => {
@@ -11,13 +12,13 @@ export default defineEventHandler(async event => {
   }
 
   // uncategorized 是虚拟兜底分类，用于容错数据不完整的文章
-  if (categorySlug === "uncategorized") {
+  if (categorySlug === UNCATEGORIZED_SLUG) {
     return {
       success: true,
       data: {
         mid: 0,
         name: "未分类",
-        slug: "uncategorized",
+        slug: UNCATEGORIZED_SLUG,
         desc: null,
       },
     };

@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import { CONTENT_PAGE_SIZE_DEFAULT } from "#shared/constants";
+import { CONTENT_PAGE_SIZE_DEFAULT, RSS_LINK_TYPE } from "#shared/constants";
 import { siteConfig } from "~~/site.config";
 import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import { prefersReducedMotion } from "~/composables/useReducedMotion";
@@ -362,7 +362,7 @@ useHead({
   link: [
     {
       rel: "alternate",
-      type: "application/rss+xml",
+      type: RSS_LINK_TYPE,
       title: `${category.value?.name ?? "分类"} 订阅`,
       href: computed(() => `/feed/category/${apiSlug.value}`),
     },

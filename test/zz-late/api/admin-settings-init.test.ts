@@ -6,6 +6,7 @@ import { mockSharedPrisma, sharedFake } from "#test/helpers/fake-prisma";
 mockSharedPrisma();
 
 const handler = (await import("#server/api/admin/settings/init.post")).default;
+const { defaults: INIT_SETTING_DEFAULTS } = await import("#server/api/admin/settings/init.post");
 
 // 默认:findMany 返回空(无现有配置项,全部需要初始化);createMany 记录调用
 let createManyCount = 0;
@@ -57,24 +58,7 @@ describe("admin/settings/init.post(初始化设置)", () => {
 
   test("全部已存在 → 不调 createMany", async () => {
     createManyCount = 0;
-    sharedFake.on("informations", "findMany", async () => [
-      { key: "siteName" },
-      { key: "siteUrl" },
-      { key: "commentEnabled" },
-      { key: "commentPageSize" },
-      { key: "commentMaxLevel" },
-      { key: "commentInterval" },
-      { key: "contentPageSize" },
-      { key: "feedCacheInterval" },
-      { key: "homeCustomText" },
-      { key: "photoCategorySlug" },
-      { key: "siteDesc" },
-      { key: "siteIcp" },
-      { key: "commentAvatarService" },
-      { key: "commentRequireMail" },
-      { key: "commentRequireLink" },
-      { key: "uploadLocation" },
-    ]);
+    sharedFake.on("informations", "findMany", async () => Object.keys(INIT_SETTING_DEFAULTS).map(key => ({ key })));
     const cookie = await loginSessionCookie();
     const r = (await callAdmin(handler, {
       method: "POST",

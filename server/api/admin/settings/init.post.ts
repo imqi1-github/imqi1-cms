@@ -15,8 +15,8 @@ import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
 import { siteConfig } from "~~/site.config";
 
-// 默认值配置
-const defaults: Record<string, string | number | boolean> = {
+/** 初始化时补齐的设置项默认值（与 init-db.sql 种子同值）；导出供测试派生 key 清单 */
+export const defaults: Record<string, string | number | boolean> = {
   siteName: siteConfig.site.name,
   siteUrl: siteConfig.site.url,
   siteDesc: siteConfig.seo.description,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HandledError } from "~/types/error";
 import { siteConfig } from "~~/site.config";
+import { UNCATEGORIZED_SLUG } from "#shared/constants";
 
 const { data, pending, error } = await useFetch("/api/archiving", {
   headers: getInternalRequestHeaders(),
@@ -135,7 +136,7 @@ function isMonthExpanded(year: number, month: number): boolean {
             <!-- 文章标题 -->
             <NuxtLink
               v-if="content.slug"
-              :to="`/content/${content.categorySlug || 'uncategorized'}/${content.slug}`"
+              :to="`/content/${content.categorySlug || UNCATEGORIZED_SLUG}/${content.slug}`"
               class="flex-1 font-medium hover:text-primary transition-colors line-clamp-1"
             >
               {{ content.title }}

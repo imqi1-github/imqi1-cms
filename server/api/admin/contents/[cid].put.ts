@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 
-import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
+import { isPrismaNotFoundError, isPrismaUniqueConstraintError, prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { validateContentData } from "#server/utils/validation";
@@ -222,7 +222,7 @@ export default defineEventHandler(async event => {
       throw createError({ statusCode: 404, message: "文章不存在" });
     }
     // 并发把 slug 改成已占用值：唯一约束 P2002（预检与 update 间存在 TOCTOU 窗口）→ 400，与 contents.post 对齐
-    if (error instanceof Error && "code" in error && error.code === "P2002") {
+    if (isPrismaUniqueConstraintError(error)) {
       throw createError({ statusCode: 400, message: "slug 已被其他文章使用，请使用不同的 slug" });
     }
     console.error(error);

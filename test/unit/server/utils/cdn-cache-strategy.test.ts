@@ -34,21 +34,20 @@ describe("自动刷新开关", () => {
 });
 
 describe("nuxt.config 的页面缓存规则", () => {
-  const config = readFileSync("config/nuxt/route-rules.ts", "utf8");
-  const buildEnv = readFileSync("config/nuxt/build-env.ts", "utf8");
+  const config = readFileSync("nuxt.config.ts", "utf8");
 
   test("没配 Redis 时用文件缓存（base: cache），不依赖任何外部组件", () => {
-    expect(buildEnv).toContain('base: "cache"');
+    expect(config).toContain('base: "cache"');
   });
 
   test("源站缓存用长时长（build.pageCacheSeconds），边缘按页面类型分档", () => {
-    expect(buildEnv).toContain("siteConfig.build.pageCacheSeconds");
-    expect(buildEnv).toContain("siteConfig.build.edgeCacheSeconds");
-    expect(buildEnv).toContain("maxAge: PAGE_CACHE_SECONDS");
+    expect(config).toContain("siteConfig.build.pageCacheSeconds");
+    expect(config).toContain("siteConfig.build.edgeCacheSeconds");
+    expect(config).toContain("maxAge: PAGE_CACHE_SECONDS");
     // 列表/统计页：边缘 TTL 短（listPageCacheSeconds），源站缓存仍是长的
-    expect(buildEnv).toContain("siteConfig.build.listPageCacheSeconds");
+    expect(config).toContain("siteConfig.build.listPageCacheSeconds");
     // 档位判定与运行时共用同一份实现（shared/cache-routes），避免两套逻辑分叉
-    expect(buildEnv).toContain("isListPageRoutePattern(path)");
+    expect(config).toContain("isListPageRoutePattern(path)");
   });
 
   test("敏感路径一律 no-store，绝不进边缘缓存", () => {

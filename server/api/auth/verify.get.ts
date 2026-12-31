@@ -1,5 +1,6 @@
 import { getUser } from "#server/lib/auth";
 import { prisma } from "#server/utils/prisma";
+import { NO_STORE_CACHE_CONTROL } from "#shared/constants";
 
 /**
  * 验证当前会话是否有效
@@ -14,7 +15,7 @@ import { prisma } from "#server/utils/prisma";
 export default defineEventHandler(async event => {
   // 本接口返回当前会话对应用户的敏感信息（uid/mail 等），属 per-user GET，
   // 禁止代理/CDN 缓存，避免把某会话的用户数据伺给同址上的其他客户端。
-  setResponseHeader(event, "Cache-Control", "no-store, no-cache, must-revalidate");
+  setResponseHeader(event, "Cache-Control", NO_STORE_CACHE_CONTROL);
 
   const user = await getUser(event);
 

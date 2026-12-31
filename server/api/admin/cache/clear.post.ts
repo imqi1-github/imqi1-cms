@@ -9,7 +9,7 @@ import { invalidateContentCaches } from "#server/utils/content-cache";
 import { purgeCdnRoutes } from "#server/utils/cdn";
 import type { CacheClearBody, CacheClearResponse } from "#server/types/apis/cache";
 import { logAdminAudit } from "#server/utils/audit";
-import { FOOTPRINT_CACHE_KEY } from "#shared/constants";
+import { FOOTPRINT_CACHE_KEY, SEARCH_CACHE_KEY_PREFIX } from "#shared/constants";
 
 /**
  * 后台缓存清理。
@@ -62,7 +62,7 @@ export default defineEventHandler(async event => {
 
     // 仅清自定义搜索缓存：search.get.ts 写入的 search:${q}:${type} 键（前缀精确匹配）
     if (action === "search") {
-      const total = await cacheClearByPrefix(["search:"]);
+      const total = await cacheClearByPrefix([SEARCH_CACHE_KEY_PREFIX]);
       return clearedResponse(total, "没有匹配的搜索缓存键");
     }
 

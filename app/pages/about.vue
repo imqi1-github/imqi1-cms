@@ -660,11 +660,13 @@
 </template>
 
 <script setup lang="ts">
+/** 统计数字滚动动画时长 */
 import { computed, onMounted, onUnmounted, ref } from "vue";
 
 import type { ProfileTag, SkillGroup } from "~/types/pages/about";
 import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import { siteConfig } from "~~/site.config";
+const STAT_COUNT_UP_MS = 2000;
 
 // 使用全局站点设置
 const { siteSettings, buildHash, siteUrl } = useSiteSettings();
@@ -989,16 +991,16 @@ onMounted(() => {
 
         // 站点统计数字动画
         if (el.querySelector(".stats-grid")) {
-          animateNumber(0, stats.value.publishedContentsNum, 2000, value => {
+          animateNumber(0, stats.value.publishedContentsNum, STAT_COUNT_UP_MS, value => {
             animatedStats.value.publishedContentsNum = value;
           });
-          animateNumber(0, stats.value.publishedCommentsNum, 2000, value => {
+          animateNumber(0, stats.value.publishedCommentsNum, STAT_COUNT_UP_MS, value => {
             animatedStats.value.publishedCommentsNum = value;
           });
-          animateNumber(0, stats.value.categoriesNum, 2000, value => {
+          animateNumber(0, stats.value.categoriesNum, STAT_COUNT_UP_MS, value => {
             animatedStats.value.categoriesNum = value;
           });
-          animateNumber(0, stats.value.tagsNum, 2000, value => {
+          animateNumber(0, stats.value.tagsNum, STAT_COUNT_UP_MS, value => {
             animatedStats.value.tagsNum = value;
           });
         }
@@ -1012,10 +1014,10 @@ onMounted(() => {
 
         // 十年之约履约进度动画
         if (el.querySelector(".pledge-card")) {
-          animateNumber(0, pledgeElapsedDays.value, 2000, value => {
+          animateNumber(0, pledgeElapsedDays.value, STAT_COUNT_UP_MS, value => {
             animatedPledge.value.days = value;
           });
-          animateNumber(0, pledgePercent.value, 2000, value => {
+          animateNumber(0, pledgePercent.value, STAT_COUNT_UP_MS, value => {
             animatedPledge.value.percent = value;
           });
           setTimeout(() => {
@@ -1059,16 +1061,16 @@ onMounted(() => {
 
               // 站点统计数字动画
               if (entry.target.querySelector(".stats-grid")) {
-                animateNumber(0, stats.value.publishedContentsNum, 2000, value => {
+                animateNumber(0, stats.value.publishedContentsNum, STAT_COUNT_UP_MS, value => {
                   animatedStats.value.publishedContentsNum = value;
                 });
-                animateNumber(0, stats.value.publishedCommentsNum, 2000, value => {
+                animateNumber(0, stats.value.publishedCommentsNum, STAT_COUNT_UP_MS, value => {
                   animatedStats.value.publishedCommentsNum = value;
                 });
-                animateNumber(0, stats.value.categoriesNum, 2000, value => {
+                animateNumber(0, stats.value.categoriesNum, STAT_COUNT_UP_MS, value => {
                   animatedStats.value.categoriesNum = value;
                 });
-                animateNumber(0, stats.value.tagsNum, 2000, value => {
+                animateNumber(0, stats.value.tagsNum, STAT_COUNT_UP_MS, value => {
                   animatedStats.value.tagsNum = value;
                 });
               }
@@ -1082,10 +1084,10 @@ onMounted(() => {
 
               // 十年之约履约进度动画
               if (entry.target.querySelector(".pledge-card")) {
-                animateNumber(0, pledgeElapsedDays.value, 2000, value => {
+                animateNumber(0, pledgeElapsedDays.value, STAT_COUNT_UP_MS, value => {
                   animatedPledge.value.days = value;
                 });
-                animateNumber(0, pledgePercent.value, 2000, value => {
+                animateNumber(0, pledgePercent.value, STAT_COUNT_UP_MS, value => {
                   animatedPledge.value.percent = value;
                 });
                 setTimeout(() => {

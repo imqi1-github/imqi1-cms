@@ -5,6 +5,7 @@ import { requireOwnerAgent } from "#server/utils/owner-auth";
 import { toPublicOwnerStatus, updateOwnerStatus } from "#server/utils/owner-status";
 import { publishOwnerStatus } from "#server/utils/realtime";
 import { OwnerHeartbeatSchema } from "#server/utils/schemas";
+import { PRIVATE_NO_STORE_CACHE_CONTROL } from "#shared/constants";
 
 export default defineTypedApiHandler(
   {
@@ -13,7 +14,7 @@ export default defineTypedApiHandler(
     guard: requireOwnerAgent,
   },
   async (event, { body }) => {
-    setHeader(event, "Cache-Control", "private, no-store, max-age=0");
+    setHeader(event, "Cache-Control", PRIVATE_NO_STORE_CACHE_CONTROL);
 
     const result = await updateOwnerStatus(
       {

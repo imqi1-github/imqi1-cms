@@ -1,4 +1,5 @@
 import type { AuthVerifyResponse } from "~/types/apis/auth";
+import { AUTH_VERIFY_ENDPOINT } from "#shared/constants";
 
 // 全局认证状态 —— 用 useState（而非模块级 ref）：与 useAudioPlayer/useSiteSettings 一致，
 // 避免 SSR 长驻进程中模块级 ref 被多请求串号。checkAuthStatus 虽被 import.meta.client 门控，
@@ -13,7 +14,7 @@ export function useAuth() {
   async function checkAuthStatus() {
     if (import.meta.client) {
       try {
-        const res = await $fetch("/api/auth/verify");
+        const res = await $fetch(AUTH_VERIFY_ENDPOINT);
         isLoggedIn.value = res?.valid || false;
         currentUser.value = res?.valid ? res.user || null : null;
       } catch {

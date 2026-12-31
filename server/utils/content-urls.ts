@@ -1,3 +1,4 @@
+import { UNCATEGORIZED_SLUG } from "#shared/constants";
 import { prisma } from "#server/utils/prisma";
 import type { ContentUrlRow } from "#server/types/utils/content-cache";
 
@@ -15,7 +16,7 @@ export function contentArticlePaths(row: ContentUrlRow): string[] {
   if (row.type === 1) return [`/${encodeURIComponent(slug)}`];
   const categorySlugs = categoryAndTagSlugs(row, "category");
   const paths: string[] = [];
-  for (const categorySlug of categorySlugs.length ? categorySlugs : ["uncategorized"]) {
+  for (const categorySlug of categorySlugs.length ? categorySlugs : [UNCATEGORIZED_SLUG]) {
     paths.push(`/content/${encodeURIComponent(categorySlug)}/${encodeURIComponent(slug)}`);
   }
   return paths;

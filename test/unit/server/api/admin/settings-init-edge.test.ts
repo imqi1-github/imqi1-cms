@@ -17,6 +17,7 @@ mockSharedPrisma();
 mock.module("#server/utils/content-cache", () => ({ invalidateContentCaches: async () => ({}) }));
 
 const handler = (await import("#server/api/admin/settings/init.post")).default;
+const { defaults: INIT_SETTING_DEFAULTS } = await import("#server/api/admin/settings/init.post");
 
 async function cookie(): Promise<string> {
   return `${await loginSessionCookie()}; csrf_token=${CSRF_TOKEN}`;
@@ -72,24 +73,7 @@ describe("admin/settings/init.post 初始化逻辑", () => {
 
   test("所有配置已存在 → message「已存在」,不调 createMany", async () => {
     // 返回所有默认 key,模拟「全部已初始化」
-    const allDefaultKeys = [
-      "siteName",
-      "siteUrl",
-      "siteDesc",
-      "siteIcp",
-      "homeCustomText",
-      "photoCategorySlug",
-      "commentEnabled",
-      "commentAvatarService",
-      "commentPageSize",
-      "commentMaxLevel",
-      "commentInterval",
-      "commentRequireMail",
-      "commentRequireLink",
-      "contentPageSize",
-      "feedCacheInterval",
-      "uploadLocation",
-    ];
+    const allDefaultKeys = Object.keys(INIT_SETTING_DEFAULTS);
     sharedFake.on("informations", "findMany", async () => allDefaultKeys.map(k => ({ key: k })));
     let createManyCalled = false;
     sharedFake.on("informations", "createMany", async () => {

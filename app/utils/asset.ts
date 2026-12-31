@@ -11,6 +11,7 @@
 // - 绝对资源 URL（http/https/blob/data:image）直接返回。
 
 import { siteConfig } from "~~/site.config";
+import { ABSOLUTE_URL_RE } from "#shared/constants";
 import type { PublicAssetOptions } from "~/types/asset";
 
 const STATIC_ASSET_RE = /^\/(imgs|skills|icons|fonts|emojis|uploads)\//;
@@ -19,14 +20,13 @@ const STATIC_ASSET_RE = /^\/(imgs|skills|icons|fonts|emojis|uploads)\//;
 // 否则跨主机跳转会让 robots 规则只对 CDN 子域生效。
 const STATIC_ASSET_FILE_RE = /^\/(favicon\.ico|manifest\.webmanifest)$/;
 
-const ABSOLUTE_RE = /^(https?:)?\/\//i;
 const SAFE_DATA_RE = /^data:image\//i;
 const BLOB_RE = /^blob:/i;
 const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 
 export function publicAsset(input?: string | null, options: PublicAssetOptions = {}): string {
   if (!input) return "";
-  if (ABSOLUTE_RE.test(input) || SAFE_DATA_RE.test(input) || BLOB_RE.test(input)) return input;
+  if (ABSOLUTE_URL_RE.test(input) || SAFE_DATA_RE.test(input) || BLOB_RE.test(input)) return input;
   if (SCHEME_RE.test(input)) return "";
   if (!input.startsWith("/")) return input;
   if (options.raw) return input;

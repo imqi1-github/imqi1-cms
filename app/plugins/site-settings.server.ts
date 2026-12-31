@@ -1,4 +1,5 @@
 import type { SiteSettings } from "~/types/composables/setting";
+import { SITE_STATE_KEYS } from "#shared/constants";
 
 /**
  * SSR 阶段直接读数据库预取站点设置，填入 useState("site:settings")，随 payload 传到客户端。
@@ -14,9 +15,9 @@ import type { SiteSettings } from "~/types/composables/setting";
  * 仅服务端执行（.server 插件）。
  */
 export default defineNuxtPlugin(async () => {
-  const siteSettings = useState<SiteSettings | null>("site:settings", () => null);
-  const buildHash = useState<string | null>("site:buildHash", () => null);
-  const miniQrEnabled = useState<boolean>("site:miniQrEnabled", () => false);
+  const siteSettings = useState<SiteSettings | null>(SITE_STATE_KEYS.settings, () => null);
+  const buildHash = useState<string | null>(SITE_STATE_KEYS.buildHash, () => null);
+  const miniQrEnabled = useState<boolean>(SITE_STATE_KEYS.miniQrEnabled, () => false);
 
   // 构建哈希：非 public（不进 __NUXT__ 的 runtimeConfig），服务端直读，随 payload 下发。
   if (import.meta.server) {

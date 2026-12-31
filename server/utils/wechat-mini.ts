@@ -8,7 +8,7 @@
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
-function isConfigured(): boolean {
+export function isWechatMiniConfigured(): boolean {
   return Boolean(process.env.WECHAT_MINI_APPID && process.env.WECHAT_MINI_SECRET);
 }
 
@@ -38,7 +38,7 @@ async function getAccessToken(): Promise<string> {
  * 返回 PNG Buffer；WeChat 返回 JSON 错误体时抛错。
  */
 export async function generateMiniProgramCode(scene: string, page: string): Promise<Buffer> {
-  if (!isConfigured()) {
+  if (!isWechatMiniConfigured()) {
     throw new Error("未配置微信小程序凭据 WECHAT_MINI_APPID/SECRET");
   }
 

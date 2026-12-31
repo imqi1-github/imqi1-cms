@@ -1,4 +1,4 @@
-import prisma from "#server/utils/prisma";
+import prisma, { isPrismaForeignKeyConstraintError } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
@@ -113,7 +113,7 @@ export default defineEventHandler(async event => {
       throw error;
     }
     // cids 关联到不存在的 content → 外键 P2003，语义上应为 400
-    if (error instanceof Error && "code" in error && error.code === "P2003") {
+    if (isPrismaForeignKeyConstraintError(error)) {
       throw createError({
         statusCode: 400,
         message: "存在无效的关联内容",

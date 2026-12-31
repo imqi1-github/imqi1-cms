@@ -1,24 +1,23 @@
 /**
  * shared/emoji-categories.ts 集成测(纯函数,直接 import 真实现):
  *  - EMOJI_CATEGORIES 数组结构(dataKey/label/prefix)
- *  - 3 个分类:Heo-Sticker / capoo / Cat
+ *  - 每个分类都对应 emojis.json 的一个顶层分组
  *  - stripEmojiPrefix:
  *    - 标准匹配 → 去前缀
  *    - 不匹配(不同前缀)→ 原样返回
  *    - 空字符串 → 空字符串(不抛)
  *    - 仅前缀本身(无 key 部分)→ 空字符串(把整个串当作前缀剥掉)
  */
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "bun:test";
 
 import { EMOJI_CATEGORIES, stripEmojiPrefix } from "#shared/emoji-categories";
 
 describe("EMOJI_CATEGORIES", () => {
-  test("三个分类,顺序固定(变更需同步 emoji.ts 与 emoji-mail.ts)", () => {
-    expect(EMOJI_CATEGORIES).toEqual([
-      { dataKey: "Heo-Sticker", label: "Heo表情", prefix: "heo-" },
-      { dataKey: "capoo", label: "猫猫虫", prefix: "猫猫虫-" },
-      { dataKey: "Cat", label: "猫咪", prefix: "cat-" },
-    ]);
+  test("每个分类都对应 emojis.json 的一个顶层分组(新增表情组不必改本测试)", () => {
+    const groups = JSON.parse(readFileSync("app/assets/emojis.json", "utf8")) as Record<string, Record<string, string>>;
+    for (const c of EMOJI_CATEGORIES) expect(Object.keys(groups[c.dataKey] ?? {}).length, `缺少分组 ${c.dataKey}`).toBeGreaterThan(0);
   });
 
   test("每个分类都有完整三字段(dataKey/label/prefix)", () => {

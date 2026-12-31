@@ -1,4 +1,4 @@
-import { prisma } from "#server/utils/prisma";
+import { isPrismaForeignKeyConstraintError, prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
@@ -121,7 +121,7 @@ export default defineEventHandler(async event => {
       throw error;
     }
     // categoryIds 含不存在的分类 mid → 外键 P2003 → 400
-    if (error instanceof Error && "code" in error && error.code === "P2003") {
+    if (isPrismaForeignKeyConstraintError(error)) {
       throw createError({ statusCode: 400, message: "存在无效的分类" });
     }
     console.error(error);

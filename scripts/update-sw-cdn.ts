@@ -3,6 +3,7 @@ import { join } from "path";
 
 // 必须相对:scripts/ 有独立 package.json,bun 不向上找根 tsconfig,`~~` 别名在此不解析
 import { siteConfig } from "../site.config";
+import { CDN_ROOT_STATIC_DIRS } from "../shared/constants";
 
 // ========== 从 nitro 产物读取 build-hash ==========
 // nuxt.config.ts 的 buildHash 在构建时烘焙进 nitro 的服务端产物（键形如 "buildHash":"<ts>-<hex>"）。
@@ -158,7 +159,9 @@ if (precacheMatches.length > 0) {
     // 其余（构建产物，位于 hash 目录）走 cdn/<hash>，避免「同源 URL → 301 → 跨域 CDN」
     // 触发 Workbox7 copyRedirectedCacheableResponsesPlugin 的 cross-origin-copy-response
     const isRootAsset =
-      resourcePath === "manifest.webmanifest" || resourcePath === "favicon.ico" || /^(imgs|icons|emojis|skills|fonts)\//.test(resourcePath);
+      resourcePath === "manifest.webmanifest" ||
+      resourcePath === "favicon.ico" ||
+      new RegExp(`^(?:${[...CDN_ROOT_STATIC_DIRS, "uploads"].join("|")})/`).test(resourcePath);
     const cdnBase = isRootAsset ? cdnBaseURL : cdnURL;
     const cdnUrl = `${cdnBase}/${resourcePath}`;
     console.log(`  Replacing: ${resourcePath} -> ${cdnUrl}`);

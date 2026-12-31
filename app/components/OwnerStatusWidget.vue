@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
 
-import { OWNER_STATE_LABELS, MARQUEE_MAX_CYCLE_MS, MARQUEE_MIN_CYCLE_MS, MARQUEE_SPEED_PX_PER_SEC } from "#shared/constants";
+import { marqueeCycleMs, OWNER_STATE_LABELS } from "#shared/constants";
 import { formatVisitorText } from "#shared/realtime";
 import type { StatusMarqueeMetric, StatusSlide, StatusSlideKey } from "~/types/components/owner-status";
 
@@ -136,8 +136,8 @@ const capsuleStyle = computed(() => {
 const sharedCycleMs = computed(() => {
   const distance = Math.max(metrics.owner.distance, metrics.visitors.distance);
   if (distance <= 1) return 0;
-  const cycle = Math.round((distance / MARQUEE_SPEED_PX_PER_SEC / 0.3) * 1000);
-  return Math.min(MARQUEE_MAX_CYCLE_MS, Math.max(MARQUEE_MIN_CYCLE_MS, cycle));
+  const cycle = marqueeCycleMs(distance);
+  return cycle;
 });
 
 function setViewport(key: StatusSlideKey, el: Element | ComponentPublicInstance | null) {

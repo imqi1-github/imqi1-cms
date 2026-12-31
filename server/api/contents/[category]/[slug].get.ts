@@ -1,3 +1,4 @@
+import { UNCATEGORIZED_SLUG } from "#shared/constants";
 import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
 import { buildUrlKeys, hasSharedUrlKey } from "#server/utils/cover-keys";
 import { renderMarkdown } from "#server/utils/markdown";
@@ -28,7 +29,7 @@ export default defineEventHandler(async event => {
     // uncategorized 是兜底分类：仅匹配「没有任何分类」的文章。
     // 若文章已归属某个分类，则通过 uncategorized 访问视为 404（slug 失效），
     // 避免同一篇文章存在多个详情页 URL。
-    const isUncategorized = categorySlug === "uncategorized";
+    const isUncategorized = categorySlug === UNCATEGORIZED_SLUG;
     const content = await prisma.contents.findFirst({
       where: {
         slug,

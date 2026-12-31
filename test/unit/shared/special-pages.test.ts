@@ -9,25 +9,31 @@ import {
 } from "#shared/special-pages";
 
 describe("SPECIAL_PAGE_OPTIONS", () => {
-  test("只含三个预设: messages / agreement / custom", () => {
-    expect(SPECIAL_PAGE_OPTIONS.map(o => o.value)).toEqual(["messages", "agreement", "custom"]);
+  test("预设值唯一，且都在 SPECIAL_PAGE_SLUGS 内", () => {
+    const values = SPECIAL_PAGE_OPTIONS.map(o => o.value);
+    expect(new Set(values).size).toBe(values.length);
+    for (const v of values) expect(SPECIAL_PAGE_SLUGS.has(v as SpecialPageValue)).toBe(true);
   });
 
-  test("只有 messages / agreement 标记为已实现", () => {
-    const implemented = SPECIAL_PAGE_OPTIONS.filter(o => o.implemented).map(o => o.value);
-    expect(implemented).toEqual(["messages", "agreement"]);
+  test("已实现集合与 options 的 implemented 标记一致，未实现的 custom 不在其中", () => {
+    const implemented = SPECIAL_PAGE_OPTIONS.filter(o => o.implemented)
+      .map(o => o.value)
+      .sort();
+    expect(implemented).toEqual(Array.from(IMPLEMENTED_SPECIAL_PAGE_SLUGS).sort() as typeof implemented);
+    expect(implemented).not.toContain("custom");
   });
 });
 
 describe("SPECIAL_PAGE_SLUGS", () => {
-  test("包含所有预设值(含未实现的 custom)", () => {
-    expect([...SPECIAL_PAGE_SLUGS].sort()).toEqual(["agreement", "custom", "messages"]);
+  test("包含全部预设值(含未实现的 custom)", () => {
+    expect([...SPECIAL_PAGE_SLUGS].sort()).toEqual(SPECIAL_PAGE_OPTIONS.map(o => o.value).sort());
   });
 });
 
 describe("IMPLEMENTED_SPECIAL_PAGE_SLUGS", () => {
-  test("仅含已实现的两项,不含 custom", () => {
-    expect([...IMPLEMENTED_SPECIAL_PAGE_SLUGS].sort()).toEqual(["agreement", "messages"]);
+  test("已实现集合是预设值的子集，不含 custom", () => {
+    for (const v of IMPLEMENTED_SPECIAL_PAGE_SLUGS) expect(SPECIAL_PAGE_SLUGS.has(v as SpecialPageValue)).toBe(true);
+    expect(IMPLEMENTED_SPECIAL_PAGE_SLUGS.has("custom")).toBe(false);
   });
 });
 

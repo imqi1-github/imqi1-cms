@@ -9,6 +9,7 @@ import type {
   HeatmapWeek,
   TagOption,
 } from "~/types/apis/heatmap";
+import { PUBLIC_LIMIT_MAX } from "#shared/constants";
 
 // 站点统计热力图：GitHub 风格贡献网格（行=周一~周日，列=周），
 // 展示已发布文章 + 已审核评论的每日数量，支持分类/标签筛选与年份切换。
@@ -24,7 +25,7 @@ const tagFilter = ref("");
 // 注释保留了「避免 SSR 渲染时区敏感内容」的设计意图 — 但只针对热力图本体，分类/标签不在其列。
 const { data: categoriesResNav } = await useFetch<{ success: boolean; data: CategoryOption[] }>("/api/categories", {
   key: "nav-categories-heatmap",
-  query: { limit: 100 },
+  query: { limit: PUBLIC_LIMIT_MAX },
   headers: getInternalRequestHeaders(),
 });
 const { data: tagsResNav } = await useFetch<{ success: boolean; data: TagOption[] }>("/api/tags", {

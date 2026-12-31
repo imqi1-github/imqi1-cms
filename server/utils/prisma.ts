@@ -47,4 +47,9 @@ export function isPrismaUniqueConstraintError(error: unknown): boolean {
   return error instanceof Error && "code" in error && error.code === "P2002";
 }
 
+/** Prisma 外键约束冲突（P2003）：删/改被引用的记录时触发 */
+export function isPrismaForeignKeyConstraintError(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "P2003";
+}
+
 export default prisma;

@@ -1,4 +1,5 @@
 import { issueCaptcha } from "#server/utils/captcha";
+import { NO_STORE_CACHE_CONTROL } from "#shared/constants";
 
 /**
  * 生成并返回验证码图片（image/png 位图），同时通过 httpOnly cookie 下发 token。
@@ -9,7 +10,7 @@ export default defineEventHandler(async event => {
   const png = await issueCaptcha(event);
 
   setResponseHeader(event, "Content-Type", "image/png");
-  setResponseHeader(event, "Cache-Control", "no-store, no-cache, must-revalidate");
+  setResponseHeader(event, "Cache-Control", NO_STORE_CACHE_CONTROL);
 
   return png;
 });

@@ -1,4 +1,4 @@
-import { prisma } from "#server/utils/prisma";
+import { isPrismaUniqueConstraintError, prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { validateMetaData } from "#server/utils/validation";
@@ -134,7 +134,7 @@ export default defineEventHandler(async event => {
     console.error(error);
 
     // 处理 Prisma 唯一约束冲突
-    if (error instanceof Error && "code" in error && error.code === "P2002") {
+    if (isPrismaUniqueConstraintError(error)) {
       throw createError({
         statusCode: 400,
         message: "分类名称或标识已存在",

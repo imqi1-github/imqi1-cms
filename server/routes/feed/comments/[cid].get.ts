@@ -1,3 +1,4 @@
+import { UNCATEGORIZED_SLUG } from "#shared/constants";
 import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
 import { buildCommentRssItem, getSiteBaseUrl, setRssResponse, wrapRssChannel } from "#server/utils/feed";
 
@@ -36,7 +37,7 @@ export default defineEventHandler(async event => {
       throw createError({ statusCode: 404, message: "文章不存在" });
     }
 
-    const categorySlug = content.contentrelations?.[0]?.metas?.slug ?? "uncategorized";
+    const categorySlug = content.contentrelations?.[0]?.metas?.slug ?? UNCATEGORIZED_SLUG;
 
     const [comments, baseUrl] = await Promise.all([
       prisma.comments.findMany({

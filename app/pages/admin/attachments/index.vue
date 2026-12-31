@@ -2,7 +2,7 @@
 import type { AttachmentItem, AttachmentListResponse, ImageDimension } from "~/types/apis/admin/attachments";
 import type { PublicAttachmentUploadResponse } from "~/types/apis/attachments";
 import type { AttachmentUploadOptions } from "~/types/apis/attachments-upload";
-import { MAX_LIVE_PHOTO_BYTES, MAX_ATTACHMENT_BYTES, CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
+import { CSRF_HEADER, CSRF_TOKEN_ENDPOINT, isAbsoluteUrl, MAX_ATTACHMENT_BYTES, MAX_LIVE_PHOTO_BYTES } from "#shared/constants";
 
 const toast = useToast();
 const { confirm } = useConfirm();
@@ -277,7 +277,7 @@ async function deleteAttachment(item: AttachmentItem) {
 // 复制链接
 const copyLink = async (url: string) => {
   // 判断是否已经是完整的 URL（云存储）
-  const isFullUrl = url.startsWith("http://") || url.startsWith("https://");
+  const isFullUrl = isAbsoluteUrl(url);
   const fullUrl = isFullUrl ? url : `${window.location.origin}${url}`;
 
   try {

@@ -1,4 +1,4 @@
-import { prisma } from "#server/utils/prisma";
+import { isPrismaUniqueConstraintError, prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { validateContentData } from "#server/utils/validation";
@@ -154,7 +154,7 @@ export default defineEventHandler(async event => {
     }
     // 并发同 slug 创建：预检（上方 findFirst）与 create 之间存在 TOCTOU 窗口，
     // 后提交者触发 P2002（唯一约束）——映射为 400 而非 500，与 categories/create 一致
-    if (error instanceof Error && "code" in error && error.code === "P2002") {
+    if (isPrismaUniqueConstraintError(error)) {
       throw createError({
         statusCode: 400,
         message: `Slug "${slug}" 已被其他文章使用，请使用不同的 slug`,

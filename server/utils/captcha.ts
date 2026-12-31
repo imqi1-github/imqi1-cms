@@ -272,7 +272,7 @@ export async function issueCaptcha(event: H3Event): Promise<Buffer> {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 5,
+    maxAge: TTL / 1000,
     path: "/",
   });
 

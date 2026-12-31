@@ -5,7 +5,13 @@
 
 import { z } from "zod";
 
-import { MAX_COMMENT_LENGTH, OWNER_ACTIVITY_MAX_LENGTH, OWNER_ACTIVITY_SOURCES, OWNER_STATES } from "#shared/constants";
+import {
+  DEVICE_NAME_MAX_LENGTH,
+  MAX_COMMENT_LENGTH,
+  OWNER_ACTIVITY_MAX_LENGTH,
+  OWNER_ACTIVITY_SOURCES,
+  OWNER_STATES,
+} from "#shared/constants";
 
 // 搜索类别：文章 / 订阅和友链 / 评论 / 订阅文章
 export const SearchTypeSchema = z.enum(["content", "subscribe", "comment", "subscribepost"]);
@@ -129,6 +135,6 @@ export const OwnerHeartbeatSchema = z.object({
   activity: z.string().trim().max(OWNER_ACTIVITY_MAX_LENGTH).optional(),
   activitySource: z.enum(OWNER_ACTIVITY_SOURCES).optional(),
   sessionId: z.string().trim().min(1).max(128).optional(),
-  deviceName: z.string().trim().max(64).optional(),
+  deviceName: z.string().trim().max(DEVICE_NAME_MAX_LENGTH).optional(),
   claim: z.boolean().optional(),
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SitemapPageItem } from "~/types/pages/sitemap";
 import { siteConfig } from "~~/site.config";
+import { COMMENT_ANCHOR_PREFIX } from "#shared/constants";
 
 // 顶层 await useFetch：数据在挂载前（旧页面渐出期间）就绪，配合 Suspense 让旧页面完整渐出，
 // 渐入时直接带数据。服务端渲染时通过内部请求 header 放行 referer-check（与其它页面一致）。
@@ -307,7 +308,7 @@ usePageSeo({
           <NuxtLink
             v-for="comment in recentComments"
             :key="comment.coid"
-            :to="`${comment.contents.url}#comment-${comment.coid}`"
+            :to="`${comment.contents.url}${COMMENT_ANCHOR_PREFIX}${comment.coid}`"
             data-glow
             class="group flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-800/40 p-4 transition-all duration-300"
           >

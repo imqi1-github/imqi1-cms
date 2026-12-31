@@ -1,4 +1,5 @@
 import { siteConfig } from "~~/site.config";
+import { AGENT_API_PREFIX, MINI_API_PREFIX } from "#shared/constants";
 
 export default defineEventHandler(event => {
   // 跳过开发环境
@@ -15,12 +16,12 @@ export default defineEventHandler(event => {
   }
 
   // 小程序公开 API 不依赖浏览器 referer，后续需要鉴权的接口单独做 token/session 校验
-  if (path === "/api/mini" || path.startsWith("/api/mini/")) {
+  if (path === MINI_API_PREFIX || path.startsWith("/api/mini/")) {
     return;
   }
 
   // 桌面助手走 Bearer 令牌（无浏览器 referer），鉴权在 handler 内完成
-  if (path === "/api/agent" || path.startsWith("/api/agent/")) {
+  if (path === AGENT_API_PREFIX || path.startsWith("/api/agent/")) {
     return;
   }
 

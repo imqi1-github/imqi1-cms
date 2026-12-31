@@ -1,6 +1,6 @@
-import { commentAvatarUrl } from "#server/utils/comment-avatar";
+import { commentAvatarUrl, getCommentAvatarService } from "#server/utils/comment-avatar";
 import {
-  DEFAULT_COMMENT_AVATAR_SERVICE,
+  COMMENT_ANCHOR_PREFIX,
   FOOTPRINT_CACHE_KEY,
   FOOTPRINT_CACHE_TTL,
   PUBLIC_CACHE_CONTROL,
@@ -58,8 +58,7 @@ export default defineEventHandler(async event => {
     console.error("[footprint] 缓存读取失败", error);
   }
 
-  const avatarSetting = await prisma.informations.findUnique({ where: { key: "commentAvatarService" } });
-  const avatarService = avatarSetting?.value || DEFAULT_COMMENT_AVATAR_SERVICE;
+  const avatarService = await getCommentAvatarService();
 
   // 取 ip + 昵称(name) + 网址(link) + 邮箱(mail，仅去重用) + coid + 正文(content) + 关联文章；
   // 按时间倒序，使每个身份遍历时首条即其最新评论。take 兜底防止异常规模下全量扫描。
@@ -148,9 +147,9 @@ export default defineEventHandler(async event => {
         const isMessageContent = contentSlug === "messages";
         // 所属文章已发布（查询已过滤），链接不会指向草稿/下架文章
         const articleUrl = isMessageContent
-          ? `/messages#comment-${row.coid}`
+          ? `/messages${COMMENT_ANCHOR_PREFIX}${row.coid}`
           : categorySlug && contentSlug
-            ? `/content/${categorySlug}/${contentSlug}#comment-${row.coid}`
+            ? `/content/${categorySlug}/${contentSlug}${COMMENT_ANCHOR_PREFIX}${row.coid}`
             : null;
         const articleTitle = isMessageContent ? "留言板" : (row.content_ref?.title ?? null);
 

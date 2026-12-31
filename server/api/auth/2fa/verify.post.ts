@@ -8,7 +8,7 @@ import { resolveTrustedDeviceName } from "#server/utils/trusted-device-name";
 import { log } from "#server/utils/log";
 import { checkLoginRateLimit, recordLoginFailure, resetLoginAttempts } from "#server/utils/login-rate-limit";
 import { verifyLoginChallenge, TRUSTED_DEVICE_COOKIE } from "#server/utils/security-token";
-import { createTrustedDevice, generateDeviceId } from "#server/utils/trusted-device";
+import { createTrustedDevice, generateDeviceId, TRUST_DAYS } from "#server/utils/trusted-device";
 
 /**
  * 登录第二因素（TOTP）校验：密码已通过、登录返回 pending2FA + challenge 后调用。
@@ -79,7 +79,7 @@ export default defineEventHandler(async event => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
-      maxAge: 30 * 24 * 3600,
+      maxAge: TRUST_DAYS * 24 * 3600,
       path: "/",
     });
   }

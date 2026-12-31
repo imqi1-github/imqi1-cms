@@ -1,4 +1,4 @@
-import { prisma } from "#server/utils/prisma";
+import { isPrismaUniqueConstraintError, prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { validateMetaData } from "#server/utils/validation";
@@ -60,7 +60,7 @@ export default defineEventHandler(async event => {
     return tag;
   } catch (error) {
     // P2002 重名是预期 4xx，不打印完整堆栈
-    if (error instanceof Error && "code" in error && error.code === "P2002") {
+    if (isPrismaUniqueConstraintError(error)) {
       // metas 表 name 与 slug 均 @unique，冲突可能是任一字段：给出通用文案
       throw createError({
         statusCode: 400,

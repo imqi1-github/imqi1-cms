@@ -1,5 +1,5 @@
 import { getUser } from "#server/lib/auth";
-import { prisma } from "#server/utils/prisma";
+import { isPrismaUniqueConstraintError, prisma } from "#server/utils/prisma";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { validateMetaData } from "#server/utils/validation";
 import { invalidateContentCaches } from "#server/utils/content-cache";
@@ -96,7 +96,7 @@ export default defineEventHandler(async event => {
     if (error instanceof Error && "statusCode" in error) {
       throw error;
     }
-    if (error instanceof Error && "code" in error && error.code === "P2002") {
+    if (isPrismaUniqueConstraintError(error)) {
       throw createError({
         statusCode: 400,
         message: "标签名称或标识(slug)已存在",

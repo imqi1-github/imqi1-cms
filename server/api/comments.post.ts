@@ -10,7 +10,7 @@ import { defineTypedApiHandler } from "#server/types/typedApi";
 import { validateCommentData } from "#server/utils/validation";
 import { invalidateContentCaches } from "#server/utils/content-cache";
 import { sanitizeCommentContent } from "#server/utils/comment-content";
-import { COMMENT_CACHE_ROUTES } from "#shared/constants";
+import { COMMENT_CACHE_ROUTES, DEFAULT_COMMENT_INTERVAL } from "#shared/constants";
 
 export default defineTypedApiHandler(
   {
@@ -101,8 +101,8 @@ export default defineTypedApiHandler(
         });
       }
 
-      const intervalParsed = commentSettings.commentInterval ? parseInt(commentSettings.commentInterval, 10) : 60;
-      const commentInterval = Number.isFinite(intervalParsed) ? intervalParsed : 60;
+      const intervalParsed = commentSettings.commentInterval ? parseInt(commentSettings.commentInterval, 10) : DEFAULT_COMMENT_INTERVAL;
+      const commentInterval = Number.isFinite(intervalParsed) ? intervalParsed : DEFAULT_COMMENT_INTERVAL;
 
       if (clientIP && commentInterval > 0) {
         // 计算间隔时间点

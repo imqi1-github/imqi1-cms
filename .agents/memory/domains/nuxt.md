@@ -27,7 +27,6 @@ metadata:
 - **ogl 的 Renderer 自建 canvas 但不挂 DOM** — `new Renderer()` 内部 `document.createElement('canvas')` 拿 context 后**不 appendChild**；必须自己 `container.appendChild(renderer.gl.canvas)`，否则画面全白且查不到 canvas 元素
 - **v-scroll-reveal 修饰符名编译器不 camelize** — `.no-transform` 编译成 `{"no-transform":true}`（带连字符），指令读 `modifiers.noTransform` 恒为 undefined ⇒ 该修饰符曾从未生效；两种键都要认（`noTransform` + `"no-transform"`）。sticky 容器上用渐入必须配 `.no-transform`（transform 会破坏 sticky 定位）
 - **首页渐入粒度 = 一个 section 一个渐入** — 分类章节例外：每个分类块单独渐入。HomeSection 的 `reveal` prop 切换「壳整体渐入」↔「仅章节头渐入、内容各自渐入」（内部用指令的 `disabled` 选项关掉壳的渐入）；内容槽里不要再加渐入，否则一层内容多段位移
-- **nuxt.config 拆分在 `config/nuxt/*`，派生常量在 build-env** — `NuxtConfig` 类型从 `@nuxt/schema` 导（`nuxt` 包不导）；新文件只能相对路径（jiti 不解析别名）；改了拆分文件后常驻 dev 不会重载（jiti 缓存），须重启 `bun run dev`；按文本守配置的不变式测试要读 `config/nuxt/route-rules.ts` / `build-env.ts`，不是根 `nuxt.config.ts`
 - **全站动效降级走 reduced-motion.css** — `app/assets/css/reduced-motion.css` 是唯一的降级层（main.css 里 @import），覆盖四套渐入机制：`[data-scroll-reveal]` 指令、`.fade-in-element`/`.entry-fade-element`（分类/标签页）、文章页 `.animate-fade-in`/`.article-body`/`.related-contents-section`/`.comment-section`/`.meta-license-box`、about 页 `.ready`/`.fadeIn`。降级 = 内容直接可见（opacity:1、transform:none、transition:none），用 `!important` 压平 Tailwind 工具类与页面 scoped 样式
 - **新增入场动效必须同步降级** — 在 reduced-motion.css 里加对应选择器；JS 侧用 `prefersReducedMotion()`（app/composables/useReducedMotion.ts，**用 typeof window 判定、不是 import.meta.client**——后者是 Vite 编译期常量、bun:test 里恒 undefined，测试无法覆盖）短路。v-scroll-reveal 指令在降级时直接标 `data-revealed`、不进 IntersectionObserver
 - **scoped CSS 里 `:global(A) B` 会丢掉 B** — Vue 编译成 `A`（后代选择器消失）⇒ 声明落到错误元素上（`:global(html.x) .y` 变成 `html.x`，实测把整页 `display:none`）。要作用于后代必须写 `:global(A B)`（整段包进同一个 `:global()`）
@@ -35,15 +34,12 @@ metadata:
 
 ## nuxt.config 拆分结构与加载约束
 
-- 根 `nuxt.config.ts` 只做组装 + `runtimeConfig`；`icon` / `pwa` / `app` / `vite` / `hooks` / `nitro` / `routeRules` 各在 `config/nuxt/<name>.ts`，由 `build-env.ts` 提供 `isProduction` / `buildHash` / `cdnURL` / `publicCdnAsset` / `redisConfig` / 缓存秒数 / `pageCacheRules`。
 - 子配置类型注解写 `NuxtConfig["icon"]` 等，类型从 `@nuxt/schema` 导入；`nuxt` 包本身不导出 `NuxtConfig`。
-- jiti 加载配置链不解析路径别名，`config/nuxt/*` 内一律相对路径（`../../shared/...`、`../../site.config`）。
-- 常驻 dev 进程按路径缓存已加载的配置模块：改 `config/nuxt/*` 后 Nuxt 不会重载，页面会带着旧错误（或旧配置）跑，须重启 `bun run dev`；用 `bunx nuxi prepare` 可在全新进程里验证配置能否加载。
 ## Nuxt SSR/API 双 bundle 单例坑
 
-Docker 部署（sessionStoreType=memory）下，每次整页进入 /admin 先 302 跳 /login?to=/admin，login 页 verify 又 valid 自动跳回；dev 无此问题，与容器重启无关。
+把 sessionStoreType 设为 memory 时（默认是 file），每次整页进入 /admin 先 302 跳 /login?to=/admin，login 页 verify 又 valid 自动跳回；dev 无此问题，与容器重启无关。
 
-**Why:** Nuxt 会把同时被 app 层（页面中间件）与 nitro 层（API handler）引用的 server util 分别内联进 **app bundle** 和 **nitro bundle**。`server/utils/session-store.ts` 的模块级单例 `currentStore`（getSessionStore 缓存）因此存在**两份独立实例**。memory store 是纯内存单例 → 登录（API）写进 nitro 那份，SSR 中间件（app 份）读不到 → 302；login 页 verify（API）读得到 → 自动跳回。file/database store 走文件系统/MySQL 天然跨 bundle 共享，故**只有 memory 受影响**。dev 用 file（init-db.ts 不设 sessionStoreType → 默认 file），docker 用 init-db.sql 显式 `('sessionStoreType','memory')` → 只有 docker 中招。
+**Why:** Nuxt 会把同时被 app 层（页面中间件）与 nitro 层（API handler）引用的 server util 分别内联进 **app bundle** 和 **nitro bundle**。`server/utils/session-store.ts` 的模块级单例 `currentStore`（getSessionStore 缓存）因此存在**两份独立实例**。memory store 是纯内存单例 → 登录（API）写进 nitro 那份，SSR 中间件（app 份）读不到 → 302；login 页 verify（API）读得到 → 自动跳回。file/database store 走文件系统/MySQL 天然跨 bundle 共享，故**只有 memory 受影响**。init-db.sql 与 `DEFAULT_SESSION_STORE_TYPE` 默认都是 file；只有手动改成 memory 才会中招。
 
 **How to apply:**
 - 排查：curl 登录拿 cookie 后对比 `curl -i /admin`（302）与 `curl /api/auth/verify`（valid）即暴露；302 响应无 Set-Cookie 删除头 = store.get 返回 null（非 authCode 分支）

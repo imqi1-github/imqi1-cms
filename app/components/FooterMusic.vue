@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
 
-import { MARQUEE_MAX_CYCLE_MS, MARQUEE_MIN_CYCLE_MS, MARQUEE_SPEED_PX_PER_SEC } from "#shared/constants";
+import { marqueeCycleMs } from "#shared/constants";
 
 // 使用全局站点设置
 const { siteSettings } = useSiteSettings();
@@ -51,10 +51,10 @@ function measureTitle() {
 // 0.3 = 单程滚动占整个周期的比例（keyframes 里 20%→50% 与 70%→100%）
 const marqueeStyle = computed(() => {
   if (!titleOverflowing.value) return undefined;
-  const cycle = Math.round((titleDistance.value / MARQUEE_SPEED_PX_PER_SEC / 0.3) * 1000);
+  const cycle = marqueeCycleMs(titleDistance.value);
   return {
     "--music-marquee-distance": `-${titleDistance.value}px`,
-    "--music-marquee-duration": `${Math.min(MARQUEE_MAX_CYCLE_MS, Math.max(MARQUEE_MIN_CYCLE_MS, cycle))}ms`,
+    "--music-marquee-duration": `${cycle}ms`,
   };
 });
 

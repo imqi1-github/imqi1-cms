@@ -1,5 +1,5 @@
 import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
-import { SEARCH_RESULT_TAKE, SEARCH_CACHE_TTL } from "#shared/constants";
+import { COMMENT_ANCHOR_PREFIX, SEARCH_CACHE_TTL, SEARCH_RESULT_TAKE } from "#shared/constants";
 import { cacheGet, cacheSetex } from "#server/utils/cache/store";
 import { getCommentAvatarService, commentAvatarUrl } from "#server/utils/comment-avatar";
 import { SearchQuerySchema } from "#server/utils/schemas";
@@ -310,7 +310,7 @@ async function searchComments(q: string): Promise<SearchBranchResult> {
     if (ref) {
       // 留言板评论：cid 命中留言板文章即放行——/messages 是系统路由始终可访问，不要求分类关系
       if (guestbookCid && ref.cid === guestbookCid) {
-        articleUrl = `/messages#comment-${comment.coid}`;
+        articleUrl = `/messages${COMMENT_ANCHOR_PREFIX}${comment.coid}`;
       }
       // 文章评论：仅已发布文章，且需能拼出有效详情页链接
       // - 有分类：/content/<分类slug>/<文章slug>
@@ -319,9 +319,9 @@ async function searchComments(q: string): Promise<SearchBranchResult> {
       else if (ref.status === 1 && ref.slug) {
         const categorySlug = ref.contentrelations[0]?.metas?.slug;
         if (categorySlug) {
-          articleUrl = `/content/${categorySlug}/${ref.slug}#comment-${comment.coid}`;
+          articleUrl = `/content/${categorySlug}/${ref.slug}${COMMENT_ANCHOR_PREFIX}${comment.coid}`;
         } else if (ref.contentrelations.length === 0) {
-          articleUrl = `/content/uncategorized/${ref.slug}#comment-${comment.coid}`;
+          articleUrl = `/content/uncategorized/${ref.slug}${COMMENT_ANCHOR_PREFIX}${comment.coid}`;
         }
       }
     }

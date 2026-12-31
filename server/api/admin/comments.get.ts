@@ -1,6 +1,5 @@
-import { createHash } from "node:crypto";
-
-import { ADMIN_PAGE_SIZE_MAX, ADMIN_PAGE_SIZE_MIN, DEFAULT_COMMENT_AVATAR_SERVICE, PAGE_MAX } from "#shared/constants";
+import { commentAvatarUrl, getCommentAvatarService } from "#server/utils/comment-avatar";
+import { ADMIN_PAGE_SIZE_MAX, ADMIN_PAGE_SIZE_MIN, PAGE_MAX } from "#shared/constants";
 import { prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { getIpLocation } from "#server/utils/qqwry";
@@ -9,14 +8,7 @@ import { getIpLocation } from "#server/utils/qqwry";
 function getAvatarUrl(email: string | null, service: string): string | null {
   if (!email) return null;
 
-  const serviceUrls: Record<string, string> = {
-    gravatar: "https://www.gravatar.com/avatar",
-    cravatar: "https://cn.cravatar.com/avatar",
-    weavatar: "https://weavatar.com/avatar",
-  };
-  const baseUrl = serviceUrls[service] || serviceUrls.gravatar;
-  const hash = createHash("md5").update(email.toLowerCase().trim()).digest("hex");
-  return `${baseUrl}/${hash}?d=identicon&s=80`;
+  return email ? commentAvatarUrl(email, service) : null;
 }
 
 // 处理 location 格式：只显示城市，没有城市则显示省份
@@ -87,8 +79,7 @@ export default defineEventHandler(async event => {
     };
 
     // 读取后台配置的头像服务（默认 gravatar）
-    const avatarSetting = await prisma.informations.findUnique({ where: { key: "commentAvatarService" } });
-    const avatarService = avatarSetting?.value || DEFAULT_COMMENT_AVATAR_SERVICE;
+    const avatarService = await getCommentAvatarService();
 
     const [comments, total] = await Promise.all([
       prisma.comments.findMany({

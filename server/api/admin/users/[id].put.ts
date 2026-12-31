@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 
-import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
+import { isPrismaNotFoundError, isPrismaUniqueConstraintError, prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateUserData } from "#server/utils/validation";
 import { validateCsrfToken } from "#server/utils/csrf";
@@ -171,7 +171,7 @@ export default defineEventHandler(async event => {
       throw createError({ statusCode: 404, message: "用户不存在" });
     }
     // 并发抢注时 name/mail 唯一约束冲突（P2002）→ 400 而非 500（与 tags/[id].put 处理一致）
-    if (error instanceof Error && "code" in error && error.code === "P2002") {
+    if (isPrismaUniqueConstraintError(error)) {
       throw createError({ statusCode: 400, message: "用户名或邮箱已被使用" });
     }
     console.error(error);

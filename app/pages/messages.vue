@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, watch } from "vue";
 
-import { COMMENT_ANCHOR_RETRY_INTERVAL_MS, COMMENT_ANCHOR_RETRY_TIMES } from "#shared/constants";
+import { COMMENT_ANCHOR_PREFIX, COMMENT_ANCHOR_RETRY_INTERVAL_MS, COMMENT_ANCHOR_RETRY_TIMES } from "#shared/constants";
 import { siteConfig } from "~~/site.config";
 
 // 使用全局站点设置
@@ -23,7 +23,7 @@ let hashRetryTimer: ReturnType<typeof setTimeout> | null = null;
 function scrollToComment(hash: string) {
   if (!import.meta.client) return;
 
-  const commentId = hash.replace(/^#comment-/, "");
+  const commentId = hash.startsWith(COMMENT_ANCHOR_PREFIX) ? hash.slice(COMMENT_ANCHOR_PREFIX.length) : hash;
   if (!commentId) return;
 
   const element = document.getElementById(`comment-${commentId}`);
@@ -44,13 +44,13 @@ function scrollToComment(hash: string) {
 watch(
   () => route.hash,
   hash => {
-    if (!hash?.startsWith("#comment-")) return;
+    if (!hash?.startsWith(COMMENT_ANCHOR_PREFIX)) return;
     nextTick(() => {
       // 评论依赖两跳异步（顶层 useFetch /api/messages/config → CommentList 再加载评论），
       // 元素未挂载前持续重试，耗尽后才滚动，否则慢网时会停在顶部
       let attempts = 0;
       const checkAndScroll = () => {
-        const commentId = hash.replace(/^#comment-/, "");
+        const commentId = hash.startsWith(COMMENT_ANCHOR_PREFIX) ? hash.slice(COMMENT_ANCHOR_PREFIX.length) : hash;
         const element = document.getElementById(`comment-${commentId}`);
         if (element || attempts >= COMMENT_ANCHOR_RETRY_TIMES) scrollToComment(hash);
         else {
@@ -141,7 +141,7 @@ onUnmounted(() => {
       <CommentList
         v-else-if="commentEnabled"
         :content-id="messageContentId"
-        :load-all-comments="!!route.hash && route.hash.startsWith('#comment-')"
+        :load-all-comments="!!route.hash && route.hash.startsWith(COMMENT_ANCHOR_PREFIX)"
       />
     </section>
   </div>

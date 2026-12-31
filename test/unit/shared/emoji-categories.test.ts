@@ -1,10 +1,20 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "bun:test";
 
 import { EMOJI_CATEGORIES, stripEmojiPrefix, type EmojiCategoryMeta } from "#shared/emoji-categories";
 
 describe("EMOJI_CATEGORIES", () => {
-  test("包含三个预设分类", () => {
-    expect(EMOJI_CATEGORIES.map(c => c.dataKey)).toEqual(["Heo-Sticker", "capoo", "Cat"]);
+  test("dataKey 与 app/assets/emojis.json 顶层 key 一一对应，且组内 key 都带该分类前缀", () => {
+    const groups = JSON.parse(readFileSync("app/assets/emojis.json", "utf8")) as Record<string, Record<string, string>>;
+    const keys = EMOJI_CATEGORIES.map(c => c.dataKey);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.length).toBeGreaterThan(0);
+    for (const c of EMOJI_CATEGORIES) {
+      const entries = Object.keys(groups[c.dataKey] ?? {});
+      expect(entries.length, `emojis.json 缺少分组 ${c.dataKey}`).toBeGreaterThan(0);
+      for (const key of entries) expect(key.startsWith(c.prefix), `${key} 不带前缀 ${c.prefix}`).toBe(true);
+    }
   });
 
   test("每条都满足 EmojiCategoryMeta 形状: dataKey / label / prefix 三个非空串", () => {

@@ -13,6 +13,7 @@ import type {
   Place,
   Reader,
 } from "~/types/components/map";
+import { AMAP_COMPLETE_FALLBACK_MS, AMAP_MAP_STYLE_DARK, AMAP_MAP_STYLE_LIGHT } from "#shared/constants";
 
 const props = defineProps<{
   places: Place[];
@@ -730,7 +731,7 @@ onMounted(async () => {
       center: hasPlaces ? initialPoints[0]!.lnglat : [104, 35],
       viewMode: "2D",
       resizeEnable: true,
-      mapStyle: initDark ? "amap://styles/dark" : "amap://styles/whitesmoke",
+      mapStyle: initDark ? AMAP_MAP_STYLE_DARK : AMAP_MAP_STYLE_LIGHT,
       // 缩放区间：[最小下限, 20]。上限固定 20，不随当前视图 maxZoom 收窄——高德底图 POI 标注
       // 图层的可见级别在地图初始化时按 zooms 上限锁定：若按访客分布/博客网络的 9 初始化，
       // 之后切到「我的足迹」即便 setZooms 放开到 20，底图也不会再显示公园/建筑/街道等 POI 文字
@@ -763,7 +764,7 @@ onMounted(async () => {
     };
     map.on("complete", finishInitialRender);
     // 兜底：complete 未触发时也不让 loading 卡死（同时兜底建聚合，避免底图空转无点）
-    loadingFallbackTimer = setTimeout(finishInitialRender, 3000);
+    loadingFallbackTimer = setTimeout(finishInitialRender, AMAP_COMPLETE_FALLBACK_MS);
     // isCustom：用纯自定义 HTML，去掉 InfoWindow 自带的白底外壳/箭头/关闭键
     infoWindow = new AMap.InfoWindow({
       isCustom: true,

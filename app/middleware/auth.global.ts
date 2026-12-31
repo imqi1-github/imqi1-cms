@@ -1,3 +1,5 @@
+import { AUTH_VERIFY_ENDPOINT } from "#shared/constants";
+
 export default defineNuxtRouteMiddleware(async to => {
   // 跳过非 admin 路径
   if (!to.path.startsWith("/admin")) {
@@ -35,7 +37,7 @@ export default defineNuxtRouteMiddleware(async to => {
   // 在客户端，验证 session 有效性
   if (import.meta.client) {
     try {
-      const res = await $fetch("/api/auth/verify");
+      const res = await $fetch(AUTH_VERIFY_ENDPOINT);
       if (!res.valid) {
         return navigateTo({ path: "/login", query: { to: to.fullPath } });
       }

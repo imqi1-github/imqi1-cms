@@ -1,4 +1,4 @@
-import { prisma } from "#server/utils/prisma";
+import { isPrismaForeignKeyConstraintError, prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { validateTravelData } from "#server/utils/validation";
@@ -98,7 +98,7 @@ export default defineEventHandler(async event => {
     });
   } catch (error) {
     // 传入的文章 cid 不存在 → 外键约束失败 P2003 → 400（否则整文件无 catch 冒出 500）
-    if (error instanceof Error && "code" in error && error.code === "P2003") {
+    if (isPrismaForeignKeyConstraintError(error)) {
       throw createError({ statusCode: 400, message: "存在无效的文章关联" });
     }
     console.error(error);

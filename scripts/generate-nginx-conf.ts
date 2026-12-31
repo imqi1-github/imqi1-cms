@@ -5,6 +5,8 @@ import { fileURLToPath } from "url";
 
 import dotenv from "dotenv";
 
+import { CDN_ROOT_STATIC_DIRS } from "../shared/constants";
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, "..");
@@ -138,7 +140,7 @@ location = /manifest.webmanifest {
 }
 
 # 静态资源目录重定向
-location ~ ^/(emojis|fonts|icons|imgs|skills)/ {
+location ~ ^/(${CDN_ROOT_STATIC_DIRS.join("|")})/ {
     return 301 https://${cdnDomain}$request_uri;
 }
 

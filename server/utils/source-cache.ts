@@ -9,9 +9,12 @@ import { log } from "#server/utils/log";
  * **驱动无关**。公开 API 的源站缓存也在这组里，写库时必须一起清，否则边缘回源拿到的仍是旧 JSON。
  */
 
+/** 源站页面/接口缓存的 unstorage 组名（Redis 键用冒号，文件驱动用斜杠） */
+export const SOURCE_CACHE_GROUP = "nitro:routes";
+
 /** 是否是页面/接口缓存组的键（排除图标缓存等其他缓存组） */
 function isRouteCacheKey(key: string): boolean {
-  return key.startsWith("nitro:routes") || key.startsWith("nitro/routes");
+  return key.startsWith(SOURCE_CACHE_GROUP) || key.startsWith(SOURCE_CACHE_GROUP.replace(":", "/"));
 }
 
 /**
@@ -77,7 +80,7 @@ export function exactKeySuffix(url: string): string {
 export async function clearSourceCache(opts: ClearSourceCacheOptions = {}): Promise<number> {
   const storage = useStorage("cache");
   // 文件驱动的 getKeys 会无视 base 返回全部键（Redis 驱动才按 base 过滤），所以自己再筛一遍缓存组
-  const keys = (await storage.getKeys("nitro:routes")).filter(isRouteCacheKey);
+  const keys = (await storage.getKeys(SOURCE_CACHE_GROUP)).filter(isRouteCacheKey);
   if (!keys.length) return 0;
 
   const routeFrags = opts.routes?.map(pathFrag) ?? null;

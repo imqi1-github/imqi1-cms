@@ -20,7 +20,7 @@ import { markdownToPlainText } from "./markdownToPlainText";
 import { parseCovers } from "./covers";
 
 import { siteConfig } from "~~/site.config";
-import { PUBLIC_CACHE_CONTROL_SHORT } from "#shared/constants";
+import { COMMENT_ANCHOR_PREFIX, PUBLIC_CACHE_CONTROL_SHORT } from "#shared/constants";
 
 // CDATA 内容若含 ]]> 会提前闭合，用标准拆分技巧规避（markdown 正文极少出现，兜底防御）
 function cdata(text: string): string {
@@ -169,7 +169,7 @@ export interface CommentRssItemInput {
 export function buildCommentRssItem(input: CommentRssItemInput, baseUrl: string): string {
   const { coid, cid, name, content, create_time, contentSlug, contentTitle, categorySlug } = input;
   const resolvedSlug = contentSlug ?? String(cid);
-  const commentUrl = `${baseUrl}/content/${categorySlug}/${resolvedSlug}#comment-${coid}`;
+  const commentUrl = `${baseUrl}/content/${categorySlug}/${resolvedSlug}${COMMENT_ANCHOR_PREFIX}${coid}`;
   const pubDate = new Date(create_time).toUTCString();
   // name/评论内容统一降纯文本（见 htmlToPlainText 注释），阅读器标题/描述不再见到白名单标签
   const safeName = htmlToPlainText(name);

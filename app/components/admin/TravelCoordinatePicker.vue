@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { loadAmap, resolveAmapClientConfig } from "~/utils/amap-loader";
 import type { AMapMapEvent, AMapMapInstance, AMapNamespace, LngLatInput, LngLatTuple } from "~/types/components/map";
+import { AMAP_COMPLETE_FALLBACK_MS, AMAP_MAP_STYLE_DARK, AMAP_MAP_STYLE_LIGHT } from "#shared/constants";
 
 const props = defineProps<{
   longitude: string | number | null;
@@ -184,7 +185,7 @@ onMounted(async () => {
       zoom: initialLngLat ? 13 : 4,
       center: initialLngLat || [104, 35],
       viewMode: "2D",
-      mapStyle: initDark ? "amap://styles/dark" : "amap://styles/whitesmoke",
+      mapStyle: initDark ? AMAP_MAP_STYLE_DARK : AMAP_MAP_STYLE_LIGHT,
     });
 
     // 初次建 marker 要等底图 complete（瓦片/样式渲染完成）后再做：
@@ -210,7 +211,7 @@ onMounted(async () => {
       selectLngLat(event.lnglat);
     });
 
-    loadingFallbackTimer = setTimeout(finishInitialRender, 3000);
+    loadingFallbackTimer = setTimeout(finishInitialRender, AMAP_COMPLETE_FALLBACK_MS);
     scheduleResize();
   } catch (error) {
     console.error("[TravelCoordinatePicker] 地图加载失败:", error);

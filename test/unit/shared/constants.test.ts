@@ -130,7 +130,7 @@ describe("站点设置默认值(三张默认值表共用)", () => {
     expect(DEFAULT_FEED_CACHE_INTERVAL).toBe(8);
     expect(DEFAULT_SMTP_PORT).toBe(465);
     expect(DEFAULT_UPLOAD_LOCATION).toBe("local");
-    expect(DEFAULT_SESSION_STORE_TYPE).toBe("memory");
+    expect(DEFAULT_SESSION_STORE_TYPE).toBe("file");
   });
 });
 

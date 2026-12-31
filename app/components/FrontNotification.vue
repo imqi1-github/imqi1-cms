@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Notification } from "~/types/components/notification";
+import { FRONT_NOTIFICATION_EVENT } from "~/composables/useFrontNotification";
 
 const notifications = ref<Notification[]>([]);
 // 自动移除的 setTimeout 句柄 —— 卸载时全部取消，避免写已卸载组件的 ref
@@ -40,7 +41,7 @@ const handleNotification = ((e: CustomEvent) => {
 }) as EventListener;
 
 onMounted(() => {
-  window.addEventListener("front-notification", handleNotification);
+  window.addEventListener(FRONT_NOTIFICATION_EVENT, handleNotification);
 });
 
 onUnmounted(() => {

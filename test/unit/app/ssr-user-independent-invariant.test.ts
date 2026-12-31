@@ -68,8 +68,7 @@ describe("SSR 与登录态无关（CDN 边缘缓存前提）", () => {
 });
 
 describe("routeRules 的 CDN 缓存边界", () => {
-  const config = readFileSync("config/nuxt/route-rules.ts", "utf8");
-  const buildEnv = readFileSync("config/nuxt/build-env.ts", "utf8");
+  const config = readFileSync("nuxt.config.ts", "utf8");
 
   test("登录页与后台接口一律 no-store，绝不进边缘缓存", () => {
     for (const path of ["/login", "/admin/**", "/api/auth/**", "/api/admin/**"]) {
@@ -81,15 +80,14 @@ describe("routeRules 的 CDN 缓存边界", () => {
   });
 
   test("页面路由下发 s-maxage（浏览器不缓存、边缘缓存）", () => {
-    // 页面缓存规则（pageCacheRules）定义在 build-env，由 route-rules 展开进 routeRules
-    expect(buildEnv).toMatch(/s-maxage=\$\{edgeMaxAge\}/);
-    expect(config).toContain("...pageCacheRules");
+    expect(config).toMatch(/s-maxage=\$\{edgeMaxAge\}/);
+
     // 源站用 pageCacheSeconds（长），边缘按页面类型分档：内容页 edgeCacheSeconds、列表/统计页 listPageCacheSeconds
-    expect(buildEnv).toContain("siteConfig.build.pageCacheSeconds");
-    expect(buildEnv).toContain("siteConfig.build.edgeCacheSeconds");
-    expect(buildEnv).toContain("siteConfig.build.listPageCacheSeconds");
+    expect(config).toContain("siteConfig.build.pageCacheSeconds");
+    expect(config).toContain("siteConfig.build.edgeCacheSeconds");
+    expect(config).toContain("siteConfig.build.listPageCacheSeconds");
     // 档位判定必须与运行时共用同一份实现（shared/cache-routes），不能各写一套
-    expect(buildEnv).toContain("isListPageRoutePattern(path)");
+    expect(config).toContain("isListPageRoutePattern(path)");
   });
 });
 

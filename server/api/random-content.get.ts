@@ -2,11 +2,12 @@ import { setResponseHeader } from "h3";
 
 import { prisma } from "#server/utils/prisma";
 import { parseCovers } from "#server/utils/covers";
+import { NO_STORE_CACHE_CONTROL } from "#shared/constants";
 
 export default defineEventHandler(async event => {
   try {
     // 禁用缓存（每次都要随机，不能缓存）
-    setResponseHeader(event, "Cache-Control", "no-store, no-cache, must-revalidate");
+    setResponseHeader(event, "Cache-Control", NO_STORE_CACHE_CONTROL);
 
     const total = await prisma.contents.count({
       where: {

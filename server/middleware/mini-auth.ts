@@ -1,4 +1,5 @@
 import { getMiniApiSecret, verifyMiniSignature } from "#server/utils/mini-auth";
+import { MINI_API_PREFIX } from "#shared/constants";
 
 /**
  * 小程序 API 鉴权中间件。
@@ -14,7 +15,7 @@ export default defineEventHandler(event => {
   const path = event.node.req.url;
 
   // 仅拦截小程序接口
-  if (!path || (path !== "/api/mini" && !path.startsWith("/api/mini/"))) {
+  if (!path || (path !== MINI_API_PREFIX && !path.startsWith("/api/mini/"))) {
     return;
   }
 

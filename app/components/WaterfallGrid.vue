@@ -2,6 +2,7 @@
 import LivePhoto from "./LivePhoto.vue";
 
 import type { Props, WaterfallItem } from "~/types/components/waterfall";
+import { UNCATEGORIZED_SLUG } from "#shared/constants";
 
 const props = withDefaults(defineProps<Props>(), {
   asLink: true,
@@ -11,7 +12,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const getLinkUrl = (item: WaterfallItem) => {
   if (!props.asLink) return undefined;
-  const category = item.categorySlug || "uncategorized";
+  const category = item.categorySlug || UNCATEGORIZED_SLUG;
   const slug = item.slug || item.cid?.toString() || "";
   return `/content/${category}/${slug}`;
 };

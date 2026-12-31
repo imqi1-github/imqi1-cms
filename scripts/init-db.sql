@@ -235,6 +235,7 @@ CREATE INDEX "ContentTravels_travel_id_idx" ON "contenttravels"("travel_id");
 CREATE INDEX "ContentTravels_cid_idx" ON "contenttravels"("cid");
 CREATE UNIQUE INDEX "Likes_cid_fingerprint_key" ON "likes"("cid", "fingerprint");
 CREATE INDEX "Likes_cid_create_time_idx" ON "likes"("cid", "create_time");
+CREATE INDEX "TrustedDevices_userId_idx" ON "trusted_devices"("userId");
 
 -- ============================================================
 -- 三、站点设置项默认值（informations 表）
@@ -273,9 +274,9 @@ INSERT INTO "informations" ("key", "value") VALUES
   ('smtpFromName', ''),
   ('adminEmail', ''),
   ('notifyAdmin', 'false'),
-  ('notifyError', 'true'),
-  ('notifyComment', 'true'),
-  ('notifyLinkApply', 'true'),
+  ('notifyError', 'false'),
+  ('notifyComment', 'false'),
+  ('notifyLinkApply', 'false'),
   ('uploadLocation', 'local'),
   ('cosSecretId', ''),
   ('cosSecretKey', ''),
@@ -284,7 +285,7 @@ INSERT INTO "informations" ("key", "value") VALUES
   ('cosSourceDomain', ''),
   ('cosCdnDomain', ''),
   ('cosImageSuffix', ''),
-  ('sessionStoreType', 'memory'),
+  ('sessionStoreType', 'file'),
   ('messageContentId', ''),
   ('linkAutoApprove', 'false');
 

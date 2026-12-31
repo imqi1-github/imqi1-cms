@@ -6,6 +6,8 @@ import readline from "readline";
 
 import dotenv from "dotenv";
 
+import { CDN_ROOT_STATIC_DIRS } from "../shared/constants";
+
 import { ProgressConsole } from "./lib/progress";
 
 // 使用 createRequire 来导入 CommonJS 模块
@@ -55,7 +57,7 @@ const SOURCE_DIR = subDir ? path.join(BASE_DIR, subDir) : BASE_DIR;
 // 不包含 manifest.webmanifest（HTML/链接指向 CDN 根，由镜像回源提供，无需上传到 hash 目录）
 // 与 sw.js（静态入口，同样由回源提供）。
 // 注：workbox 运行时已内联进 sw.js（inlineWorkboxRuntime），不再有独立 workbox-*.js 文件
-const STATIC_DIRS_RE = /^(?:imgs|fonts|icons|skills|emojis|uploads)\//;
+const STATIC_DIRS_RE = new RegExp(`^(?:${[...CDN_ROOT_STATIC_DIRS, "uploads"].join("|")})/`);
 const BUILD_ASSET_RE = /^builds\//;
 const BUILD_CHUNK_RE = /\.(?:js|css)(?:\.(?:br|gz))?$/;
 

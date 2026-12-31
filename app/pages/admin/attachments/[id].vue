@@ -4,7 +4,7 @@ import type { PageItem } from "~/types/apis/admin/pages";
 import type { AdminContent } from "~/types/apis/admin/contents";
 import type { CsrfResponse } from "~/types/apis/admin/categories";
 import { fetchAllAdminContents, fetchAllAdminPages } from "~/utils/admin-picker";
-import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
+import { CSRF_HEADER, CSRF_TOKEN_ENDPOINT, isAbsoluteUrl } from "#shared/constants";
 
 const route = useRoute();
 const toast = useToast();
@@ -250,7 +250,7 @@ const copyLink = async () => {
   if (!attachment.value?.url) return;
 
   // 判断是否已经是完整的 URL（云存储）
-  const isFullUrl = attachment.value.url.startsWith("http://") || attachment.value.url.startsWith("https://");
+  const isFullUrl = isAbsoluteUrl(attachment.value.url);
   const fullUrl = isFullUrl ? attachment.value.url : `${window.location.origin}${attachment.value.url}`;
 
   try {

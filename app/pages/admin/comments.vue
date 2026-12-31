@@ -2,7 +2,7 @@
 import type { CsrfResponse } from "~/types/apis/admin/categories";
 import type { CommentItem, CommentListResponse } from "~/types/apis/admin/comments";
 import { parseUserAgent } from "#shared/parseUserAgent";
-import { CSRF_TOKEN_ENDPOINT, CSRF_HEADER } from "#shared/constants";
+import { COMMENT_ANCHOR_PREFIX, CSRF_HEADER, CSRF_TOKEN_ENDPOINT } from "#shared/constants";
 
 const route = useRoute();
 const router = useRouter();
@@ -352,12 +352,12 @@ function getContentTitle(comment: CommentItem) {
 function getCommentFrontendUrl(comment: CommentItem) {
   const content = comment.contents;
   if (!content?.slug) return null;
-  if (content.slug === "messages") return `/messages#comment-${comment.coid}`;
+  if (content.slug === "messages") return `/messages${COMMENT_ANCHOR_PREFIX}${comment.coid}`;
 
   // 内容集合已在服务端按 metas.type==='category' 过滤（take:1），取首条即为分类 slug
   const categorySlug = content.contentrelations?.[0]?.metas?.slug;
   if (!categorySlug) return null;
-  return `/content/${categorySlug}/${content.slug}#comment-${comment.coid}`;
+  return `/content/${categorySlug}/${content.slug}${COMMENT_ANCHOR_PREFIX}${comment.coid}`;
 }
 
 function openFrontendComment(comment: CommentItem) {

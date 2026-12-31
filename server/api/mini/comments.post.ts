@@ -1,4 +1,4 @@
-import { MAX_COMMENT_LENGTH, COMMENT_CACHE_ROUTES } from "#shared/constants";
+import { COMMENT_CACHE_ROUTES, DEFAULT_COMMENT_INTERVAL, MAX_COMMENT_LENGTH } from "#shared/constants";
 import type { MiniCommentBody, MiniCommentCreateResponse } from "#server/types/apis/mini";
 import { auditText, getAuditConfig, mapAuditResultToStatus } from "#server/utils/baidu-audit";
 import { getClientIp } from "#server/utils/client-ip";
@@ -76,7 +76,7 @@ export default defineEventHandler(async event => {
       select: { value: true },
     });
     const parsedInterval = parseInt(intervalMeta?.value ?? "", 10);
-    const commentInterval = Number.isFinite(parsedInterval) ? parsedInterval : 60;
+    const commentInterval = Number.isFinite(parsedInterval) ? parsedInterval : DEFAULT_COMMENT_INTERVAL;
 
     if (commentInterval > 0) {
       const intervalTime = new Date(Date.now() - commentInterval * 1000);

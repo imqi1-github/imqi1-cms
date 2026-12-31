@@ -25,55 +25,6 @@ watch(
 );
 
 // 根据路由获取页面标题
-const pageTitle = computed(() => {
-  // 如果路由元信息中定义了标题，优先使用
-  if (route.meta.title) {
-    return route.meta.title as string;
-  }
-
-  // 路径到标题的映射
-  const pathToTitle: Record<string, string> = {
-    "/admin": "仪表盘",
-    "/admin/contents": "文章管理",
-    "/admin/pages": "页面管理",
-    "/admin/comments": "评论管理",
-    "/admin/categories": "分类管理",
-    "/admin/tags": "标签管理",
-    "/admin/users": "账户设置",
-    "/admin/links": "友情链接",
-    "/admin/travels": "旅行地点",
-    "/admin/attachments": "附件管理",
-    "/admin/subscribes": "订阅列表",
-    "/admin/changelogs": "更新日志",
-    "/admin/settings": "系统设置",
-    "/admin/cache": "缓存管理",
-  };
-
-  // 精确匹配
-  if (pathToTitle[route.path]) {
-    return pathToTitle[route.path];
-  }
-
-  // 对于子路由（如 /admin/contents/edit），匹配父路径
-  const parentPath = Object.keys(pathToTitle)
-    .sort((a, b) => b.length - a.length) // 按长度降序，优先匹配更长的路径
-    .find(path => route.path.startsWith(path + "/"));
-
-  if (parentPath) {
-    return pathToTitle[parentPath];
-  }
-
-  return "后台管理";
-});
-
-// 更新页面标题
-useHead({
-  title: computed(() => `${pageTitle.value} - ${siteConfig.site.name}后台管理`),
-});
-
-// 注意：会话验证已在 app/middleware/auth.global.ts 中处理
-// 这里不再需要重复验证，避免 hydration mismatch
-
 const navItems = [
   {
     title: "仪表盘",
@@ -146,6 +97,40 @@ const navItems = [
     icon: "lucide:database-zap",
   },
 ];
+
+const pageTitle = computed(() => {
+  // 如果路由元信息中定义了标题，优先使用
+  if (route.meta.title) {
+    return route.meta.title as string;
+  }
+
+  // 路径到标题的映射由导航项派生，避免两份清单
+  const pathToTitle: Record<string, string> = Object.fromEntries(navItems.map(item => [item.href, item.title]));
+
+  // 精确匹配
+  if (pathToTitle[route.path]) {
+    return pathToTitle[route.path];
+  }
+
+  // 对于子路由（如 /admin/contents/edit），匹配父路径
+  const parentPath = Object.keys(pathToTitle)
+    .sort((a, b) => b.length - a.length) // 按长度降序，优先匹配更长的路径
+    .find(path => route.path.startsWith(path + "/"));
+
+  if (parentPath) {
+    return pathToTitle[parentPath];
+  }
+
+  return "后台管理";
+});
+
+// 更新页面标题
+useHead({
+  title: computed(() => `${pageTitle.value} - ${siteConfig.site.name}后台管理`),
+});
+
+// 注意：会话验证已在 app/middleware/auth.global.ts 中处理
+// 这里不再需要重复验证，避免 hydration mismatch
 
 const isActive = (href: string) => {
   if (href === "/admin") {

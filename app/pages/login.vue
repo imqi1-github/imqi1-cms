@@ -68,7 +68,7 @@
               id="totpCode"
               v-model="totpCode"
               inputmode="numeric"
-              maxlength="6"
+              :maxlength="TOTP_CODE_LENGTH"
               placeholder="6 位数字"
               @keyup.enter="handleVerify2FA"
             />
@@ -97,7 +97,7 @@
 // 获取目标跳转地址
 import type { ApiError } from "~/types/error";
 import type { AuthVerifyResponse, LoginResponse, LoginConfigResponse } from "~/types/apis/auth";
-import { CSRF_TOKEN_ENDPOINT } from "#shared/constants";
+import { AUTH_VERIFY_ENDPOINT, CSRF_TOKEN_ENDPOINT, TOTP_CODE_LENGTH } from "#shared/constants";
 
 const route = useRoute();
 const redirectTo = computed(() => {
@@ -141,7 +141,7 @@ async function loadCaptcha() {
 onMounted(async () => {
   // 检查是否已经登录
   try {
-    const verifyRes = await $fetch<AuthVerifyResponse>("/api/auth/verify");
+    const verifyRes = await $fetch<AuthVerifyResponse>(AUTH_VERIFY_ENDPOINT);
     if (verifyRes.valid) {
       // 已经登录，跳转到后台
       await navigateTo(redirectTo.value);

@@ -35,7 +35,7 @@ import { clearMemoryRateLimits } from "./rate-limit";
 import { createCdnProvider, purgeCdnRoutes } from "./cdn";
 import { detectDocker, getBuildHash } from "./runtime-info";
 
-import { FOOTPRINT_CACHE_KEY, LOG_TAG_LABELS } from "#shared/constants";
+import { FOOTPRINT_CACHE_KEY, LOG_TAG_LABELS, SEARCH_CACHE_KEY_PREFIX, UNCATEGORIZED_SLUG } from "#shared/constants";
 
 /** 运维工具组开关：读进程环境（每请求判定，生产补配令牌无需重新构建） */
 function opsEnabled(): boolean {
@@ -146,7 +146,7 @@ export function createImqi1McpServer(): McpServer {
           title: row.title,
           desc: row.desc ?? "",
           slug: row.slug,
-          url: `/content/${row.contentrelations?.[0]?.metas?.slug ?? "uncategorized"}/${row.slug ?? row.cid}`,
+          url: `/content/${row.contentrelations?.[0]?.metas?.slug ?? UNCATEGORIZED_SLUG}/${row.slug ?? row.cid}`,
           published_at: row.create_time.toISOString(),
           comment_num: row._count?.comments ?? 0,
           like_num: row._count?.likes ?? 0,
@@ -237,7 +237,7 @@ export function createImqi1McpServer(): McpServer {
           ? row.slug === "messages"
             ? "/messages"
             : `/page/${row.slug ?? row.cid}`
-          : `/content/${categories[0] ?? "uncategorized"}/${row.slug ?? row.cid}`;
+          : `/content/${categories[0] ?? UNCATEGORIZED_SLUG}/${row.slug ?? row.cid}`;
 
       return {
         content: [
@@ -318,7 +318,7 @@ export function createImqi1McpServer(): McpServer {
         cid: row.cid,
         title: row.title,
         desc: row.desc ?? "",
-        url: `/content/${row.contentrelations?.[0]?.metas?.slug ?? "uncategorized"}/${row.slug ?? row.cid}`,
+        url: `/content/${row.contentrelations?.[0]?.metas?.slug ?? UNCATEGORIZED_SLUG}/${row.slug ?? row.cid}`,
         published_at: row.create_time.toISOString(),
         comment_num: row._count?.comments ?? 0,
         like_num: row._count?.likes ?? 0,
@@ -376,7 +376,7 @@ export function createImqi1McpServer(): McpServer {
       const items = rows.map(r => ({
         cid: r.cid,
         title: r.title,
-        url: `/content/${r.contentrelations[0]?.metas?.slug ?? "uncategorized"}/${r.slug ?? r.cid}`,
+        url: `/content/${r.contentrelations[0]?.metas?.slug ?? UNCATEGORIZED_SLUG}/${r.slug ?? r.cid}`,
         published_at: r.create_time.toISOString(),
         like_num: r._count?.likes ?? 0,
         comment_num: r.comment_num,
@@ -559,7 +559,7 @@ export function createImqi1McpServer(): McpServer {
         cid: row.cid,
         title: row.title,
         desc: row.desc ?? "",
-        url: `/content/${row.contentrelations?.[0]?.metas?.slug ?? "uncategorized"}/${row.slug ?? row.cid}`,
+        url: `/content/${row.contentrelations?.[0]?.metas?.slug ?? UNCATEGORIZED_SLUG}/${row.slug ?? row.cid}`,
         note: "用 get_content(cid) 取正文",
       });
       if (categorySlug) {
@@ -972,7 +972,7 @@ export function createImqi1McpServer(): McpServer {
           return {
             cid: c.cid,
             title: c.title,
-            url: `/content/${categorySlug ?? "uncategorized"}/${c.slug ?? c.cid}`,
+            url: `/content/${categorySlug ?? UNCATEGORIZED_SLUG}/${c.slug ?? c.cid}`,
             published_at: c.create_time.toISOString(),
             shared_tags: c._count.contentrelations,
             shared_tag_names: sharedMids.map(mid => tagNameByMid.get(mid)).filter((v): v is string => v != null),
@@ -1030,7 +1030,7 @@ export function createImqi1McpServer(): McpServer {
         group.items.push({
           cid: r.cid,
           title: r.title,
-          url: `/content/${r.contentrelations[0]?.metas?.slug ?? "uncategorized"}/${r.slug ?? r.cid}`,
+          url: `/content/${r.contentrelations[0]?.metas?.slug ?? UNCATEGORIZED_SLUG}/${r.slug ?? r.cid}`,
         });
       }
       return {
@@ -1083,7 +1083,7 @@ export function createImqi1McpServer(): McpServer {
         cid: r.cid,
         title: r.title,
         desc: r.desc ?? "",
-        url: `/content/${r.contentrelations[0]?.metas?.slug ?? "uncategorized"}/${r.slug ?? r.cid}`,
+        url: `/content/${r.contentrelations[0]?.metas?.slug ?? UNCATEGORIZED_SLUG}/${r.slug ?? r.cid}`,
         published_at: r.create_time.toISOString(),
         comment_num: r._count?.comments ?? 0,
         like_num: r._count?.likes ?? 0,
@@ -1138,7 +1138,7 @@ export function createImqi1McpServer(): McpServer {
         cid: r.cid,
         title: r.title,
         desc: r.desc ?? "",
-        url: `/content/${r.contentrelations[0]?.metas?.slug ?? "uncategorized"}/${r.slug ?? r.cid}`,
+        url: `/content/${r.contentrelations[0]?.metas?.slug ?? UNCATEGORIZED_SLUG}/${r.slug ?? r.cid}`,
         published_at: r.create_time.toISOString(),
         comment_num: r._count?.comments ?? 0,
         like_num: r._count?.likes ?? 0,
@@ -1265,7 +1265,7 @@ const OPS_LOG_MAX_LINES = 200;
 const OPS_LOG_MAX_CHARS = 256 * 1024;
 
 /** get_cache_info 按前缀统计的键组（真实键前缀，冒号分隔；rl: 是 rate-limit 内部前缀） */
-const CACHE_KEY_PREFIXES = ["nitro:routes:", "search:", "custom:", "error:notify:", "rl:mcp:post:"] as const;
+const CACHE_KEY_PREFIXES = ["nitro:routes:", SEARCH_CACHE_KEY_PREFIX, "custom:", "error:notify:", "rl:mcp:post:"] as const;
 
 function registerOpsTools(server: McpServer): void {
   // —— get_system_status：系统健康快照 ——

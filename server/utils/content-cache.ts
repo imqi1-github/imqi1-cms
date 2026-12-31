@@ -17,7 +17,13 @@ import {
   PURGE_CONTENT_URL_LIMIT,
 } from "#server/utils/content-urls";
 import type { ContentRow } from "#server/utils/content-urls";
-import { CONTENT_PAGE_SIZE_DEFAULT, FOOTPRINT_CACHE_KEY, LIST_EDGE_DIRECTORIES, LIST_PAGE_ROUTES } from "#shared/constants";
+import {
+  CONTENT_PAGE_SIZE_DEFAULT,
+  FOOTPRINT_CACHE_KEY,
+  LIST_EDGE_DIRECTORIES,
+  LIST_PAGE_ROUTES,
+  SEARCH_CACHE_KEY_PREFIX,
+} from "#shared/constants";
 import { cacheClearByPrefix, cacheDel } from "#server/utils/cache/store";
 import { isListPageRoute } from "#shared/cache-routes";
 import { clearSourceCache } from "#server/utils/source-cache";
@@ -150,7 +156,7 @@ function expandNeighborPages(paths: string[]): string[] {
 /** 清短期搜索缓存（search:<q>:<type>）；失败不影响写库 */
 async function clearSearchCache(): Promise<void> {
   try {
-    await cacheClearByPrefix(["search:"]);
+    await cacheClearByPrefix([SEARCH_CACHE_KEY_PREFIX]);
   } catch (error) {
     log.error("[search] 缓存清理失败", { error });
   }

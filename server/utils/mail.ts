@@ -1,3 +1,4 @@
+import { COMMENT_ANCHOR_PREFIX, UNCATEGORIZED_SLUG } from "#shared/constants";
 import prisma from "#server/utils/prisma";
 import { MailEmojiRenderer } from "#server/utils/emoji-mail";
 import { log } from "#server/utils/log";
@@ -256,7 +257,7 @@ async function getContentUrl(cid: number, commentId?: number): Promise<string> {
     });
     // 无分类文章走 uncategorized 兜底分类（与前台 archiving/search/sitemap 一致），
     // 而非 "contents"（会生成 /content/contents/<slug> → 文章 API 404）。
-    const categorySlug = category?.metas?.slug || "uncategorized";
+    const categorySlug = category?.metas?.slug || UNCATEGORIZED_SLUG;
     url = `${siteInfo.url}/content/${categorySlug}/${content.slug}`;
   } else {
     url = `${siteInfo.url}/content/contents/${cid}`;
@@ -264,7 +265,7 @@ async function getContentUrl(cid: number, commentId?: number): Promise<string> {
 
   // 如果提供了评论ID，添加评论锚点
   if (commentId) {
-    url += `#comment-${commentId}`;
+    url += `${COMMENT_ANCHOR_PREFIX}${commentId}`;
   }
 
   return url;

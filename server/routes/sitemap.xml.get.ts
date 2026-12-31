@@ -1,7 +1,7 @@
 import { prisma } from "#server/utils/prisma";
 import { getSiteSettings } from "#server/utils/siteSettings";
 import { escapeXml } from "#server/utils/xml";
-import { PUBLIC_CACHE_CONTROL_SHORT } from "#shared/constants";
+import { PUBLIC_CACHE_CONTROL_SHORT, UNCATEGORIZED_SLUG } from "#shared/constants";
 
 export default defineEventHandler(async event => {
   try {
@@ -186,8 +186,8 @@ export default defineEventHandler(async event => {
       const lastmod = content.update_time
         ? new Date(content.update_time).toISOString().split("T")[0]
         : new Date().toISOString().split("T")[0];
-      // 获取第一个关联分类的slug，如果没有则使用 'uncategorized'（与前台 archiving/tag/search 一致）
-      const categorySlug = content.contentrelations?.[0]?.metas?.slug || "uncategorized";
+      // 获取第一个关联分类的slug，如果没有则使用 UNCATEGORIZED_SLUG（与前台 archiving/tag/search 一致）
+      const categorySlug = content.contentrelations?.[0]?.metas?.slug || UNCATEGORIZED_SLUG;
       const loc = escapeXml(`${baseUrl}/content/${categorySlug}/${content.slug}`);
       urls.push(
         `  <url>

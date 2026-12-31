@@ -63,7 +63,7 @@ export const DEFAULT_FEED_CACHE_INTERVAL = 8;
 export const DEFAULT_UPLOAD_LOCATION = "local";
 export const DEFAULT_SMTP_PORT = 465;
 /** 会话存储方式：memory | redis | file */
-export const DEFAULT_SESSION_STORE_TYPE = "memory";
+export const DEFAULT_SESSION_STORE_TYPE = "file";
 
 // ==================== 长度与大小上限 ====================
 
@@ -230,7 +230,7 @@ export const MARQUEE_MIN_CYCLE_MS = 8000;
 export const MARQUEE_MAX_CYCLE_MS = 24_000;
 
 /** 协议相对或绝对 URL（http(s):// 或 //）：CDN 前缀拼接前先判是否已是绝对地址 */
-export const ABSOLUTE_URL_RE = /^(https?:)?/; //i;
+export const ABSOLUTE_URL_RE = /^(https?:)?\/\//i;
 
 // ==================== 测试 fixture ====================
 // 同一字面量在多处测试内重复出现时，提到这里避免散落硬编码（换标识时一处改完）。
@@ -240,6 +240,65 @@ export const ABSOLUTE_URL_RE = /^(https?:)?/; //i;
 export const TEST_SITE_URL = "https://imqi1.test";
 
 /** TOTP issuer fixture：扫除测试内多处硬编码 "imqi1" 字符串 */
+
+/** 站点设置的 Nuxt useState 键：SSR 插件预填与客户端 composable 读取必须同名 */
+export const SITE_STATE_KEYS = { settings: "site:settings", buildHash: "site:buildHash", miniQrEnabled: "site:miniQrEnabled" } as const;
+
+// —— 接口路径（客户端请求与服务端中间件/路由对照）
+export const AUTH_VERIFY_ENDPOINT = "/api/auth/verify";
+export const MINI_API_PREFIX = "/api/mini";
+export const AGENT_API_PREFIX = "/api/agent";
+
+/** 评论锚点：URL hash 里评论 ID 的前缀，前后端拼接/解析共用 */
+export const COMMENT_ANCHOR_PREFIX = "#comment-";
+
+/** 无分类文章在 URL 里的分类段 */
+export const UNCATEGORIZED_SLUG = "uncategorized";
+
+/** 搜索结果缓存键前缀（完整键 = 前缀 + q + type） */
+export const SEARCH_CACHE_KEY_PREFIX = "search:";
+
+/** 归 CDN 根目录（不带构建 hash）的静态目录：routeRules 301、COS 上传、sw.js 改写、nginx 重定向共用 */
+export const CDN_ROOT_STATIC_DIRS = ["emojis", "fonts", "icons", "imgs", "skills"] as const;
+
+/** 禁止缓存的 Cache-Control：公开接口 / 私有接口两档 */
+export const NO_STORE_CACHE_CONTROL = "no-store, no-cache, must-revalidate";
+export const PRIVATE_NO_STORE_CACHE_CONTROL = "private, no-store, max-age=0";
+
+/** 短缓存档（秒）：浏览器与边缘同值，routeRules 与接口响应头共用 */
+export const PUBLIC_SHORT_CACHE_SECONDS = 300;
+
+/** RSS <link rel="alternate"> 的 type */
+export const RSS_LINK_TYPE = "application/rss+xml";
+
+/** 两步验证动态码位数 / 受信设备备注名长度上限 */
+export const TOTP_CODE_LENGTH = 6;
+export const DEVICE_NAME_MAX_LENGTH = 64;
+
+/** 高德底图样式与 complete 兜底时长（地图组件与后台坐标选择器共用） */
+export const AMAP_MAP_STYLE_DARK = "amap://styles/dark";
+export const AMAP_MAP_STYLE_LIGHT = "amap://styles/whitesmoke";
+export const AMAP_COMPLETE_FALLBACK_MS = 3000;
+
+/** 单程滚动占整个跑马灯周期的比例（keyframes 20%→50% / 70%→100%） */
+export const MARQUEE_TRAVEL_RATIO = 0.3;
+export function marqueeCycleMs(distance: number): number {
+  const cycle = Math.round((distance / MARQUEE_SPEED_PX_PER_SEC / MARQUEE_TRAVEL_RATIO) * 1000);
+  return Math.min(MARQUEE_MAX_CYCLE_MS, Math.max(MARQUEE_MIN_CYCLE_MS, cycle));
+}
+
+export function isAbsoluteUrl(value: string): boolean {
+  return ABSOLUTE_URL_RE.test(value);
+}
+
+/** 行为型设置默认值（后台表单、读取接口、保存接口三处共用；种子 SQL 另见 init-db.sql） */
+export const DEFAULT_COMMENT_MODERATION = false;
+export const DEFAULT_MODERATION_API_TYPE = "1";
+export const DEFAULT_EMAIL_PUSH_TYPE = "none";
+export const DEFAULT_SMTP_SECURE_MODE = "tls";
+export const DEFAULT_NOTIFY_ERROR = false;
+export const DEFAULT_NOTIFY_COMMENT = false;
+export const DEFAULT_NOTIFY_LINK_APPLY = false;
 /** 两步验证 otpauth URI 里的 issuer（验证器 App 显示的站点名） */
 export const TOTP_ISSUER = "imqi1";
 export const TEST_TOTP_ISSUER = TOTP_ISSUER;
