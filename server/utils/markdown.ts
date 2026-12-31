@@ -1,6 +1,4 @@
-import MarkdownIt from "markdown-it";
-import type Renderer from "markdown-it/lib/renderer.mjs";
-import type Token from "markdown-it/lib/token.mjs";
+import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type Renderer, type Token } from "markdown-it";
 import Shiki from "@shikijs/markdown-it";
 import type { ThemeRegistration } from "shiki";
 import { transformerNotationHighlight, transformerNotationDiff } from "@shikijs/transformers";
@@ -117,10 +115,10 @@ const simpleMd = new MarkdownIt({
 });
 
 // 单例模式的 markdown 实例
-let mdInstance: MarkdownIt | null = null;
+let mdInstance: MarkdownItInstance | null = null;
 
 // 初始化 MarkdownIt with Shiki
-async function createMarkdownInstance(): Promise<MarkdownIt> {
+async function createMarkdownInstance(): Promise<MarkdownItInstance> {
   if (mdInstance) {
     return mdInstance;
   }
@@ -161,7 +159,7 @@ async function createMarkdownInstance(): Promise<MarkdownIt> {
     // 链接本身不额外加 class、保持普通超链接外观（含 hover 下划线）；图标由 CSS mask 绘制
     // （iconify 类在本仓库不生效，见正文页 .markdown-link-icon），只呈现不变样式。
     const href = token.attrGet("href");
-    const chipDomain = href ? getLinkChipDomain(href) : null;
+    const chipDomain = typeof href === "string" && href ? getLinkChipDomain(href) : null;
     const rendered = self.renderToken(tokens, idx, options);
     return chipDomain
       ? `${rendered}<span class="markdown-link-icon markdown-link-icon--${chipDomain.slug}" aria-hidden="true"></span>`
@@ -182,7 +180,7 @@ async function createMarkdownInstance(): Promise<MarkdownIt> {
       return "";
     }
 
-    const src = token.attrGet("src") || "";
+    const src = String(token.attrGet("src") ?? "");
     const alt = token.content || "";
     const isLiveImage = src.includes("#live") || alt.includes("[live]");
 

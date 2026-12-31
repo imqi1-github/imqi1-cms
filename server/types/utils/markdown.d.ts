@@ -1,4 +1,4 @@
-import type Renderer from "markdown-it/lib/renderer.mjs";
+import type { Renderer } from "markdown-it";
 
 export type RenderRule = NonNullable<Renderer["rules"]["link_open"]>;
 

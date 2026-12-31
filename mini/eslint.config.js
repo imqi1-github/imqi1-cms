@@ -26,6 +26,9 @@ export default [
     },
     rules: {
       'vue/multi-word-component-names': 'off',
+      // 小程序 <text> 是行内混排容器（文字 + 表情 image 分段），内容换行会引入空白节点改变排版
+      'vue/singleline-html-element-content-newline': ['error', { ignores: ['pre', 'textarea', 'text'] }],
+      'vue/multiline-html-element-content-newline': ['error', { ignores: ['pre', 'textarea', 'text'] }],
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },

@@ -11,11 +11,14 @@
     "dev": "bun run build && electron .",
     "dist": "bun run build && electron-builder"
   },
+  "overrides": {
+    "tar": "^8.2.3"
+  },
   "devDependencies": {
-    "@types/node": "^22.10.2",
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8",
-    "typescript": "^5.7.2"
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.9.3"
   },
   "build": {
     "appId": "com.imqi1.owner-tray",
@@ -52,6 +55,6 @@
     }
   },
   "allowScripts": {
-    "electron@33.4.11": true
+    "electron@45.8.3": true
   }
 }

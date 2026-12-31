@@ -19,6 +19,7 @@ metadata:
 - **MCP 运维工具组（MCP_OPS_TOKEN 门禁）** — /mcp 加 5 个运维工具，未配 MCP_OPS_TOKEN 整组不注册；clear_cache 是唯一非 readOnly；get_cache_info 统计真实 Redis 键前缀（rl: 是内部前缀）
 - **/link-audit 友链订阅合规审查** — 只走百度内容审核；结论映射为不合规0.90/疑似0.65；处置走 admin API 才失效 ISR 缓存；密钥只放 .env.local
 - **/audit Skill 体检流程** — 约定+真 bug+拍板+实测一条龙（/review 只扫约定、/check 只 lint/typecheck）；dev server 绑 [::1]:3001；绝不 kill 用户在跑的端口（自己在跑就用别的端口）
+- **依赖升级与 bun audit** — audit 必须走 npmjs registry；根目录升级前先停 dev server（rollup 原生 DLL 锁）；被上游锁死的传递依赖用 package.json overrides（含 parent>child）；markdown-it 15 自带类型
 - **教程以文档站为权威** — 教程正文写 X:/imqi1-docs 的 content/**/*.mdx（路由=文件路径）；README 只做速览+链接，不复述步骤；写完核实文件未被并发写入覆盖
 
 ## build-hash.json 写入机制与 nitro 路径脆弱性
@@ -184,3 +185,14 @@ metadata:
 - 已迁走的旧章节：开发/生产环境搭建、Docker 部署、EdgeOne CDN 接入、`site.config.ts` 全表、package.json 全表、小程序详解、更新日志导入格式、实况照片压缩、IP 查询、故障排查表、宝塔装 PostgreSQL。
 - `docker/README.md` 已缩成**纯指针**（连两套版本的说明都没有），全部内容在文档站 `/deployment/docker`（两套版本选择、build-arg、运行时覆盖、数据卷与会话、运维命令）。仓库里不再写任何部署文档 —— 根 README 与 docker/README 同此口径。
 - ⚠️ **写完务必 `git status` 核实新文件在、`MEMORY.md` 索引行在**——并发写入可能覆盖刚写的内容，被覆盖就重写。
+
+## 依赖升级与 bun audit
+
+五个子工程（根 / desktop / mini / test / scripts）各有独立 `package.json` + `bun.lock`，GitHub Dependabot 对每个 lockfile 都会报，排查口径与 Dependabot 一致的是 `bun audit`：
+
+- **audit 必须指定 npmjs registry**：本机 registry 是 npmmirror，其 `/-/npm/v1/security/advisories/bulk` 返回 404，要跑 `bun audit --registry https://registry.npmjs.org`（每个子目录各跑一次）。
+- **根目录 `bun update` 前先停 `bun run dev`**：nitropack 已加载 `@rollup/rollup-win32-x64-msvc` 原生 DLL，Windows 下覆盖报 EPERM，还会留下半空的 `node_modules/nitropack/node_modules/rollup`；残留目录删掉后再 `bun install` 才能过 postinstall。
+- **被上游精确锁死的传递依赖用 `overrides`**（根/mini/desktop 都已用）：bun 支持 `"parent>child"` 嵌套语法，`path-to-regexp`/`send` 这类新旧 API 不兼容的包**必须**嵌套限定到 `express>`，否则会把 vite/express 5 等新版消费方一起拖坏；minimatch（有 `^1.x` 远古消费方）和 `@intlify/*`（dcloud 内部多包精确互锁）不要全局 override。
+- **markdown-it 15 自带类型**：根目录已升 15 并移除 `@types/markdown-it`；默认导出只是构造函数值，实例类型用命名导出 `type MarkdownIt`；`attrGet()` 返回 `string | number | null`，取 `src`/`href` 时要 `typeof === "string"` 或 `String()` 收窄；`@shikijs/markdown-it` 依赖 ^15，若根目录停在 14 会出现两套类型打架。
+- **mini `bun run lint` 自带 `--fix`**：eslint-plugin-vue 的 `singleline/multiline-html-element-content-newline` 会把 `<text>{{ x }}</text>` 拆成三行，行首行尾空白会改变表情混排排版；已把 `text` 加进两条规则的 `ignores`，新增行内容器同样要加。
+- **desktop**：electron / electron-builder 的 `allowScripts` 键是 `electron@<精确版本>`，升 electron 后要同步改键名，否则 postinstall 不跑、`dist/electron.exe` 缺失（补救：`node node_modules/electron/install.js`）。

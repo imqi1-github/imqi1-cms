@@ -14,7 +14,6 @@ import type { RichInputHandle } from "~/types/composables/rich-input";
 // （评论框右键继承全站那个返回/前进/刷新菜单，在其内追加编辑项，而非另起独立浮层）。
 const props = withDefaults(
   defineProps<{
-    modelValue: string;
     id?: string;
     placeholder?: string;
     floating?: boolean;

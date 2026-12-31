@@ -429,7 +429,7 @@ function getAutoStart(): boolean {
 function applyAutoStart(enabled: boolean): boolean {
   try {
     if (process.platform !== "win32") {
-      app.setLoginItemSettings({ openAtLogin: enabled, openAsHidden: enabled });
+      app.setLoginItemSettings({ openAtLogin: enabled });
     } else if (enabled) {
       if (!setScheduledTask(true)) {
         updateTray();
