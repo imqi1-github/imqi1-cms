@@ -72,5 +72,8 @@ export function resolveClientIp(rawPeer: string | null | undefined, readHeader: 
 }
 
 export function getClientIp(event: H3Event): string {
+  // 回源校验通过后由 origin-verify 中间件写入的 EO-Connecting-IP：来源已确认，优先于代理转发头
+  const verified = event.context.originVerifiedClientIp;
+  if (typeof verified === "string" && verified) return verified;
   return resolveClientIp(event.context.clientAddress ?? event.node.req.socket.remoteAddress, name => getHeader(event, name));
 }

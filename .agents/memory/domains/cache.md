@@ -13,6 +13,7 @@ metadata:
 
 - **Nitro 源站缓存层：routeRules、键形态、精确失效** — node-server 只认 routeRules.cache、裸 isr 是死键；Redis 键冒号/文件键斜杠；精确失效用路径片段前缀+键后缀（驱动无关）；golden vector 测试锁算法；缓存处理器会盖掉 Cache-Control、文件驱动无 TTL（键空间无界只能 Redis）
 - **页面缓存三层结构与 EdgeOne 边缘失效（现状）** — 边缘/源站/短期三层；边缘/源站两档 TTL（边缘 内容页 3600、列表页 15；源站 21600）；写库失效链 + scope 展示面；搜索缓存恒开 TTL=足迹缓存；EdgeOne API 形态与 TC3 签名；nginx 须透传 Cache-Control
+- **回源校验（EdgeOne 免费版没有源站防护，用回源密钥头替代）** — EO 规则「修改 HTTP 回源请求头」必须选「设置」；nginx 片段与 `server/middleware/origin-verify.ts` 读同一份 `ORIGIN_VERIFY_*`，未配置即关闭；不能按 loopback 放行；首次上线先 `ORIGIN_VERIFY_MODE=log`；校验通过后 `EO-Connecting-IP` 直接作访客 IP
 - **Redis 配置源头、构建期烘焙与开关影响面** — 默认值在 site.config build.redis，构建期烘焙进 runtimeConfig+nitro，开发恒 null；Docker 两套 compose 即开关；开关不影响页面内容，只换短期缓存与限流的后端
 - **WebSocket 并发只在 dev 代理层 ECONNRESET** — /api/realtime 突发 ~200 连接时 Nuxt dev 的升级代理抛 read ECONNRESET（非业务代码）；生产 1000 连接实测全部返回快照/pong 且无未处理拒绝 ⇒ 压测用生产构建，dev 报错别当回归
 
@@ -229,7 +230,18 @@ metadata:
 - compose 解析：`docker compose --env-file .env -f docker/... config`（纯客户端解析，daemon 不运行也可用）。
 - 源站缓存落盘位置：无 Redis → `.nitro/cache/nitro/routes/_/<frag>.<hash>.json`；有 Redis → `nitro:routes:_:<frag>.<hash>.json`。
 
-相关：`domains/cache.md` 的「页面缓存三层结构与 EdgeOne 边缘失效（现状）」、`domains/cache.md` 的「Nitro 源站缓存层：routeRules、键形态、精确失效」、[[post-change-lint-chain]]
+### 十二、回源校验（EdgeOne 免费版没有源站防护，用回源密钥头替代）
+
+EdgeOne 免费版 **源站防护（回源 IP 白名单）不可用**，连回源 IP 段 API 也不开放；官方文档自己给的替代路线是「回源鉴权：回源时携带自定义鉴权信息，由源站校验」。
+
+- **EO 侧**：规则引擎「修改 HTTP 回源请求头」匹配站点 HOST，类型必须是**「设置」**——「增加」会把客户端自带的同名头一并透传，源站先读到客户端那条就绕过了。头名 `x-eo-origin-auth`（`shared/constants.ts` 的 `ORIGIN_VERIFY_DEFAULT_HEADER`），值 = `.env` 里 `ORIGIN_VERIFY_SECRETS` 之一。免费版有 20 条规则配额，支持该操作与回源 HTTPS。
+- **源站两道闸，同一份 `ORIGIN_VERIFY_*`**：`scripts/generate-nginx-conf.ts` 生成逐把 `if ($http_x = "…") { set $origin_verify_ok 1; }` 精确比较（不用正则：正则得把头值与 `$uri` 拼进一个变量，前缀碰撞可绕过），无密钥直连在 nginx 就 403；`server/middleware/origin-verify.ts` 是 Nitro 最终防线，覆盖 docker 直接映射端口的部署。**两者都要配**：只配 nginx 时 docker 直连裸奔，只配 Nitro 时静态文件（sw.js/robots.txt 由 nginx 直出）不受保护。
+- **未配置密钥 = 不启用**，dev 零影响。**旁路只有两种**：SSR 内部头 `x-ssr-internal-request`（否则 SSR 内 `$fetch` 全部 403）、`ORIGIN_VERIFY_BYPASS_PATHS` 精确路径（直连源站的健康检查）。**不能按「对端 loopback 放行」**——nginx 反代下所有请求对端都是 127.0.0.1，一放行就全废。
+- **首次上线先 `ORIGIN_VERIFY_MODE=log`**（只记 app 日志不拦），确认日志里没有 EO 回源请求再切 `enforce`；enforce 下 EO 规则误删/头名打错 = EO 回源全部 403，边缘缓存 TTL 到期（内容页 1h、列表 15s）后整站不可用。
+- **轮换零停机**：密钥支持逗号分隔多把 → EO 先改成新值 → `.env` 含新旧两把并重载 → 再删旧。生成的 nginx 片段与 Nitro 同一份配置，改完必须 `bun run nginx:generate` 重新上传。
+- **附带收益**：`EO-Connecting-IP` 是 EO 禁改的预设头，回源身份确认后即可信 → 中间件写入 `event.context.originVerifiedClientIp`，`getClientIp` 优先取它。免费版拿不到回源段、`DEPLOY_TRUSTED_PROXY` 填不了，这是生产上拿到真实访客 IP 的唯一可靠来源（限流键、评论 IP、足迹去重都靠它）。
+
+相关：`domains/cache.md` 的「页面缓存三层结构与 EdgeOne 边缘失效（现状）」、`domains/cache.md` 的「Nitro 源站缓存层：routeRules、键形态、精确失效」、`domains/security.md` 的「TRUSTED_PROXY 支持 CIDR + Docker 下 IP 塌缩」、[[post-change-lint-chain]]
 
 ## WebSocket 并发只在 dev 代理层 ECONNRESET
 

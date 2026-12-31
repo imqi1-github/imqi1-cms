@@ -437,3 +437,6 @@ export const TRAVEL_CACHE_ROUTES = ["/", "/map", "/about"];
 
 /** 只影响文章/独立页详情：附件/用户资料变更（列表页不展示这些字段） */
 export const CONTENT_DETAIL_CACHE_ROUTES = ["/content/**", AGREEMENT_ROUTE, GUESTBOOK_ROUTE];
+
+/** 回源校验默认头名：EdgeOne 规则引擎「修改 HTTP 回源请求头」注入，源站 nginx 与 Nitro 同名校验 */
+export const ORIGIN_VERIFY_DEFAULT_HEADER = "x-eo-origin-auth";

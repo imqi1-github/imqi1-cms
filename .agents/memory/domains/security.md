@@ -16,7 +16,7 @@ metadata:
 - **session 文件存储路径穿越** — sessionId 来自 cookie 未净化，`session=../../package` 可读/删任意 .json；cleanup() 曾是死代码致过期会话泄漏，已在 getSessionStore 内按 TTL 节流触发
 - **urlGuard IPv6 SSRF 判定** — Node URL 把 IPv4 映射成 hex `::ffff:a9fe:a9fe` ⇒ IPv6 按 CIDR 判而非字符串前缀；DNS rebinding 由 safe-fetch.ts 钉 IP 封掉（fetch 须从 undici 导入）；新外联一律走 fetchPublicUrl
 - **SSR 内部请求密钥不再回落公开常量** — x-ssr-internal-request 曾回落源码里写死的常量（公开=可伪造绕过 referer 门禁）⇒ 改启动时写 process.env 随机兜底，两侧取不到就不放行；发起端在 app bundle、校验端在 nitro bundle，只能靠进程级 process.env
-- **TRUSTED_PROXY 支持 CIDR + Docker 下 IP 塌缩** — 匹配逻辑在 server/utils/ip-match.ts；Docker 端口映射下对端是网桥网关非 loopback，不配则限流键塌缩成一个；ISR 文件缓存故意不挂卷；**CDN（EdgeOne）在源站 nginx 前面时**，nginx vhost 必须有 `set_real_ip_from <CDN 回源段>` + `real_ip_header X-Forwarded-For`（`bun run nginx:generate` 读 `DEPLOY_TRUSTED_PROXY`），否则 `$remote_addr` 是 CDN 节点、`X-Real-IP` 传给 node 的也是节点 IP，全站访客共用一个登录限流键
+- **TRUSTED_PROXY 支持 CIDR + Docker 下 IP 塌缩** — 匹配逻辑在 server/utils/ip-match.ts；Docker 端口映射下对端是网桥网关非 loopback，不配则限流键塌缩成一个；ISR 文件缓存故意不挂卷；**CDN（EdgeOne）在源站 nginx 前面时**，nginx vhost 必须有 `set_real_ip_from <CDN 回源段>` + `real_ip_header X-Forwarded-For`（`bun run nginx:generate` 读 `DEPLOY_TRUSTED_PROXY`），否则 `$remote_addr` 是 CDN 节点、`X-Real-IP` 传给 node 的也是节点 IP，全站访客共用一个登录限流键；EdgeOne 免费版拿不到回源段时改走回源校验——通过后 `EO-Connecting-IP` 由 origin-verify 写入 context、`getClientIp` 优先取（见 `domains/cache.md` 的「回源校验」）
 - **COS 签名三坑** — Node fetch 禁设 Date/Host 且别纳入签名 headerList（否则 403），只签 content-md5/content-type；SignKey/q-signature/Authorization 别 console.log（600s 窗口可伪造 PUT/DELETE）
 - **admin 页面审计九坑** — csrfToken 空仍发写请求（写函入口 !csrfToken 守卫 + 服务端硬防线）；双击重复提交用 submitting ref；列表竞态用 fetchSeq；URL page 负数 Math.max(1,..)；content-categories 缺 metas type 过滤；status || 吞 0；破坏性确认全 useConfirm
 

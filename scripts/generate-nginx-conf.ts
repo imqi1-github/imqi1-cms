@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 
 import dotenv from "dotenv";
 
-import { CDN_ROOT_STATIC_DIRS } from "../shared/constants";
+import { CDN_ROOT_STATIC_DIRS, ORIGIN_VERIFY_DEFAULT_HEADER } from "../shared/constants";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,6 +60,42 @@ const realIpRecursiveSetting = (process.env.DEPLOY_REAL_IP_RECURSIVE || "").trim
 const realIpRecursive =
   realIpRecursiveSetting === "on" || realIpRecursiveSetting === "off" ? realIpRecursiveSetting : trustsEverything ? "off" : "on";
 
+// ============================================================
+// 回源校验（EdgeOne 免费版没有「源站防护」，用回源密钥头替代）
+// ============================================================
+// EdgeOne 规则引擎「修改 HTTP 回源请求头」以「设置」方式注入密钥头，这里拦下没有/不匹配的直连请求；
+// Nitro 的 server/middleware/origin-verify.ts 用同一份 ORIGIN_VERIFY_* 做最终防线（覆盖 docker 直接映射端口）。
+// 逐把 `if (=) { set }` 精确比较而非正则：正则要把头值与 $uri 拼在一个变量里比较，前缀碰撞会被绕过。
+const originVerifyHeader = (process.env.ORIGIN_VERIFY_HEADER || ORIGIN_VERIFY_DEFAULT_HEADER).trim().toLowerCase();
+const originVerifySecrets = (process.env.ORIGIN_VERIFY_SECRETS || "")
+  .split(",")
+  .map(s => s.trim())
+  .filter(Boolean);
+const originVerifyBypassPaths = (process.env.ORIGIN_VERIFY_BYPASS_PATHS || "")
+  .split(",")
+  .map(s => s.trim())
+  .filter(Boolean);
+// 生成的值直接落在 nginx 字符串字面量里：含 " ; $ 等字符会产出非法配置（或被注入指令），只放行 URL-safe 字符
+const NGINX_LITERAL = /^[A-Za-z0-9_\-.~:/+=]+$/;
+if (originVerifySecrets.length && !/^[a-z0-9-]+$/.test(originVerifyHeader)) {
+  console.error(`❌ 错误: ORIGIN_VERIFY_HEADER 只能含小写字母、数字与连字符，当前为 "${originVerifyHeader}"`);
+  process.exit(1);
+}
+if (originVerifySecrets.some(s => !NGINX_LITERAL.test(s)) || originVerifyBypassPaths.some(s => !NGINX_LITERAL.test(s))) {
+  console.error("❌ 错误: ORIGIN_VERIFY_SECRETS / ORIGIN_VERIFY_BYPASS_PATHS 只能含字母、数字与 _-.~:/+= 字符");
+  process.exit(1);
+}
+const originVerifyVar = `$http_${originVerifyHeader.replace(/-/g, "_")}`;
+const originVerifyBlock = originVerifySecrets.length
+  ? `# 回源校验：没有/不匹配回源密钥头的请求直接 403（${originVerifySecrets.length} 把密钥${originVerifyBypassPaths.length ? `，旁路 ${originVerifyBypassPaths.join(", ")}` : ""}）
+set $origin_verify_ok 0;
+${originVerifySecrets.map(s => `if (${originVerifyVar} = "${s}") { set $origin_verify_ok 1; }`).join("\n")}
+${originVerifyBypassPaths.map(path => `if ($uri = "${path}") { set $origin_verify_ok 1; }`).join("\n")}
+if ($origin_verify_ok = 0) { return 403; }
+
+`
+  : "";
+
 console.log("📝 生成 Nginx 配置...");
 console.log(`  站点域名: ${siteDomain}`);
 console.log(`  CDN 域名: ${cdnDomain}`);
@@ -68,7 +104,10 @@ console.log(`  项目根目录: ${serverRoot}`);
 console.log(`  CDN 重定向: ${enableCdnRedirect ? "启用" : "禁用"}`);
 console.log(`  CDN 页面缓存: ${enableCdnPageCache ? "启用（透传源站 Cache-Control）" : "禁用（源站强制 no-cache）"}`);
 console.log(
-  `  真实IP恢复: ${trustedProxyList.length ? `启用（头=${realIpHeader}，回源段=${trustedProxyList.join(",")}，递归=${realIpRecursive}）` : "未启用（DEPLOY_TRUSTED_PROXY 为空）"}\n`,
+  `  真实IP恢复: ${trustedProxyList.length ? `启用（头=${realIpHeader}，回源段=${trustedProxyList.join(",")}，递归=${realIpRecursive}）` : "未启用（DEPLOY_TRUSTED_PROXY 为空）"}`,
+);
+console.log(
+  `  回源校验: ${originVerifySecrets.length ? `启用（头=${originVerifyHeader}，${originVerifySecrets.length} 把密钥）` : "未启用（ORIGIN_VERIFY_SECRETS 为空）"}\n`,
 );
 
 // 恢复真实客户端 IP 的指令块（仅在配置了回源段时输出；valid 于 server context）
@@ -96,7 +135,7 @@ proxy_no_cache 1;
 proxy_cache_bypass 1;
 ${serverCacheControl}
 
-${realIpBlock}# Service Worker（必须从主域名提供，不允许 CDN 跨域）
+${realIpBlock}${originVerifyBlock}# Service Worker（必须从主域名提供，不允许 CDN 跨域）
 location = /sw.js {
     root ${serverRoot};
     add_header Cache-Control "no-cache" always;

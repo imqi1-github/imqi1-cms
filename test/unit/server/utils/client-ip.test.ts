@@ -109,3 +109,15 @@ describe("getClientIp:TRUSTED_PROXY 白名单", () => {
     });
   });
 });
+
+describe("getClientIp:回源校验通过后的 EO-Connecting-IP", () => {
+  test("origin-verify 写入的 context 值优先于 x-real-ip 与对端地址", () => {
+    const event = makeEvent("127.0.0.1", { "x-real-ip": "9.9.9.9" });
+    (event.context as Record<string, unknown>).originVerifiedClientIp = "1.2.3.4";
+    expect(getClientIp(event)).toBe("1.2.3.4");
+  });
+
+  test("未写入 context 时沿用原链路", () => {
+    expect(getClientIp(makeEvent("8.8.8.8", { "x-real-ip": "9.9.9.9" }))).toBe("8.8.8.8");
+  });
+});
