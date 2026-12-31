@@ -7,7 +7,7 @@ Nuxt 4 前端（`app/`）+ Nitro API（`server/`）+ uni-app 小程序（`mini/`
 
 ## 常用命令
 - 装依赖 / 初始化：`bun install`（触发 `nuxt prepare`）
-- 本地开发：`bun run dev`（app + nitro 同起）
+- 本地开发：`bun run dev`（app + nitro 同起；**Agent 自起 dev 用 `PORT=3001`**，3000 留给用户，绝不 kill/占用已跑的端口——见 `.agents/memory/agent-dev-port.md`）
 - 构建：`bun run build`（= `nuxt build`；hash 由 nuxt.config `genBuildHash()` 生成、作 CDN 目录 `static/<hash>`，产物进 `.output/`；`postbuild` 跑 `copy-data.ts` + `update-sw-cdn.ts` → 写 `.output/build-hash.json` + 更新 sw.js CDN 引用）。构建哈希**不进 `__NUXT__`**（`runtimeConfig.public` 已清空、`buildHash` 非 public），由 `/api/site` 下发、前端 `useSiteSettings` 读取。
 - 静态预览：`bun run generate` / `preview`，`bun run serve`（本地 file-server）
 - 测试：`bun run test` 跑 `test/` 下全部（用 `bun:test`，零依赖、TypeScript 原生）；支持 `bun run test <pattern>` 指定文件 / 用 `-t "用例名"` 过滤；`--coverage` 出 bun:test 自带覆盖率报告。测试内用 `#shared/#server/#test` 别名导入（勿写多层相对路径）；Nitro 自动导入的运行时替身在 `test/helpers/nitro-globals.ts`。E2E（Playwright）：`bun run test:e2e`（首跑前置 `test:e2e:install` 装依赖 + `bun run --cwd test e2e:browsers` 装浏览器，后者内置 npmmirror 镜像），复用常驻 dev `localhost:3001`、无服务自启；`bun run test` 不收集 `test/e2e`（bun test 会误收 `*.spec.ts`，已在 `scripts/test.ts` ignore）。第三方冒烟：`bun run test:e2e:smoke`（只跑 `test/e2e/smoke/`，COS/高德/百度/SMTP/GitHub 真服务轻量探活；会登录 admin 踢现有后台会话；发版前手动跑）

@@ -67,7 +67,7 @@ metadata:
 
 **2026-07-23 Firefox 152 实测确认降级生效**(playwright-firefox):navigate 后 `document.querySelectorAll('video')=0`(video 全移除),console 仅 warning(`NS_ERROR_DOM_MEDIA_NOT_SUPPORTED_ERR (0x806e0003) ... Utility MF Media Engine CDM only support for media engine playback` + `[LivePhoto] 视频解码失败，已退化为静态图` @ LivePhoto.vue:316),**0 error**——降级 graceful,静态图正常。对照同站 Edge 150 下该页 video `readyState=4`、duration 正常、play() 成功。
 
-**How to apply:** Firefox 全部退化已生效。若将来要 Firefox/Chrome 都能播:① 批量 HEVC→H.264(compress-livephoto.ts 接入上传);② ⚠️ compress 脚本也用 findMp4Start 找第一个 ftyp,对**双 MP4 原始文件会切错**(只转出 preview 段),对单 MP4 文件无此问题。相关:`domains/media.md` 的「小程序实况照片点击播放」 `domains/media.md` 的「媒体直链 http 被 CSP 拦(Firefox)」
+**How to apply:** Firefox 全部退化已生效。若将来要 Firefox/Chrome 都能播:① 批量 HEVC→H.264(compress-livephoto.ts 接入上传);② ⚠️ compress 脚本也用 findMp4Start 找第一个 ftyp,对**双 MP4 原始文件会切错**(只转出 preview 段),对单 MP4 文件无此问题;③ compress 脚本的 sharp 必须先 `.rotate()` 再 .jpeg():sharp 默认剥离 EXIF,竖拍(Orientation=6)照片会横过来而视频段被 ffmpeg autorotate 转正,两段方向不一致。相关:`domains/media.md` 的「小程序实况照片点击播放」 `domains/media.md` 的「媒体直链 http 被 CSP 拦(Firefox)」
 
 ## 小程序实况照片点击播放
 
@@ -147,6 +147,7 @@ mini/ 小程序端实况照片(正文 + 封面)实现为「点击播放」:静�
 - **渲染进原生 `<dialog>` + `showModal()`** → 进浏览器 top layer，**天然盖住 z-9999 的页脚悬浮按钮**，并白拿 ESC（`cancel` 事件）、焦点陷阱、背景 inert ⇒ 完全绕开仓库那套 z-index 分层（Dialog/Sheet 是 z-200/201）。`::backdrop` 故意留透明，模糊+底色交给内部 `.lb-backdrop`。
 - **触发契约 `data-lightbox="gallery"`**。改名必须**四处一致**：渲染器（`server/utils/markdown.ts`、`useMarkdownWidgets`）、净化白名单（`shared/html.ts` 的 `ADD_ATTR`）、客户端（`useMarkdownImages`）、解析器（`useLightbox` 的 `closest/getAttribute/querySelector`）——**漏掉白名单会被 sanitize 剥掉**。
 - 页面侧只调 `register(container)` / `unregister(container)`，**不 bind**；点击走 document 委派、点击时才查 `[data-lightbox]` ⇒ Markdown 事后注入 DOM 的图片照样生效。`findScope` 取**最深**的已注册容器（封面轮播自己也注册），不随 onMounted 次序漂移。
+- **开合变形层在原图端取触发元素的可见盒子 + 沿用其 object-fit**（`--lb-morph-fit`），起止帧才与原图逐像素一致：按原图完整内容矩形走，cover 的封面会比看得见的那块大一圈、收尾时图片突然缩回裁切尺寸。尺寸未知（懒加载未解码、`intrinsicKnown` 为假）时跳过变形直接显示——16:9 占位比例对不上原图。`LivePhoto` 通过 `loaded` 事件回传固有尺寸（它的 `<img>` 不在灯箱模板里，挂不到 `@load`）。
 - 实况照片：灯箱里**直接渲染 `LivePhoto.vue`**（`:hover-play="false"`）。滑片识别靠 LivePhoto 注入的 `data-live-photo` 标记——**别想从 `<img src>` 反推**（live 分支的 img 渲染的是剥掉 `#live` 的干净地址）。
 
 ### 切图动画
@@ -183,7 +184,7 @@ mini/ 小程序端实况照片(正文 + 封面)实现为「点击播放」:静�
 
 - **模板 ref 在 `onUnmounted` 里已经是 `null`**：`runtime-core` 的 `unmount()` 中 `setRef(ref, null, …, true)` 跑在 `unmountComponent()` **之前** ⇒ `onUnmounted(() => unregister(lightboxContainer.value))` 传的是 null、注销成空操作 → 模块级 `containers` Set 永不收缩（每次离开注册页留下一整棵已分离 DOM），且「容器没了就关灯箱」的保险失效（开着灯箱按后退，灯箱留在新页且仍是 modal，新页完全点不动）。**正确写法：挂载时 `let el = ref.value` 留存元素本身，卸载时传 `el`**；`findScope` 另加 `!isConnected` 兜底剔除。
 - **`dialog.close()` 之后再 `focus()` 里面元素是静默失败**（dialog 已 `display:none`）。焦点归还跑在 `close` 事件里，此时若先试「聚焦当前缩略图」并在 `isConnected` 为真时直接 `return`，会跳过兜底、焦点掉到 `body`。必须**确认 `document.activeElement === 目标` 再 return**，否则退到原图（并给它补 `tabindex="-1"`）。
-- 指针捕获会把拖拽后的 `click` 重定向到捕获元素（舞台）→「拖完松手」被当成「点空白关闭」，要用「本手势是否移动过」区分（6px 容差），且该标记必须在**命中交互控件提前 return 之前**清；实况照片内部 `img` 缺 `-webkit-user-drag:none` 会被浏览器原生拖图抢走手势、`pointermove` 直接停发（`@dragstart.prevent` 兜 Firefox）。
+- 指针捕获会把 `click` 重定向到捕获元素（舞台），**点图也会**：关闭判定只能看「按下时目标是否舞台」（`pressedOnBackdrop`），不能看 click 的 `e.target`，否则单击图片就关灯箱、双击缩放永远触发不到；拖拽后的 click 另用「本手势是否移动过」区分（6px 容差），且该标记必须在**命中交互控件提前 return 之前**清；实况照片内部 `img` 缺 `-webkit-user-drag:none` 会被浏览器原生拖图抢走手势、`pointermove` 直接停发（`@dragstart.prevent` 兜 Firefox）。
 
 相关：`domains/media.md` 的「LivePhoto Firefox HEVC 降级」、`domains/media.md` 的「实况照片视频 Blob 全局缓存」、`domains/cache.md` 的「页面缓存三层结构与 EdgeOne 边缘失效（现状）」
 

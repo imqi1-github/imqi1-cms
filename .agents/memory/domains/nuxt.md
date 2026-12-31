@@ -258,6 +258,8 @@ if (import.meta.server) {
 - 指针位置由**一条全局委托的 pointermove**（按 `[data-glow]` 找最近祖先）写入 `--pointer-x/--pointer-y`，
   读 rect 前用 rAF 合并；做成 **plugin**（app/plugins/pointer-glow.client.ts）就不用每个使用处调一次
 - 全站推广只需给卡片外层加 `data-glow`、小胶囊/图标钮加 `data-glow="pill"`，无需调 composable（全局委托插件自动写变量）
+- **实色底元素用 `data-glow="solid"`（小胶囊 `"solid-pill"`）**：蓝底白字 / `bg-primary` 等深色面上默认蓝光不可见，该变体固定白光并把描边加粗到 2px（变量覆盖在 pointer-glow.css）。选中态（`aria-selected` / `aria-current="page"`）默认抑制 glow，但 `solid` 例外（`:not([data-glow^="solid"])`），所以分页当前页、搜索类型 tab、各筛选 chip 的选中态要用动态 `:data-glow="active ? 'solid-pill' : 'pill'"`，不要写死 `data-glow="pill"`
+- 图片取色 glow：`data-glow-image` 跟随图片主色相；`data-glow-image="invert"` 取互补色（色相 +180°），用于封面这类光斑直接压在图上的宿主（单封面、CoverSwiper 幻灯片），避免与图片同色糊在一起。灰阶图取不到色相时回落默认色；取色缓存键含取反标记，同一张图两种结果分开缓存
 - **data-glow 宿主不要再加 `hover:border-*` / `hover:shadow-*`**：边框环与投影反馈统一归 glow（2026-12 全站清理过 markdown 卡片、slug 扫码胶囊、MapEntryLinks、sitemap 卡片/标签、about CTA 的残留）。宿主自身的 `hover:bg-*`/`hover:text-*` 语义反馈可保留（如 LikeButton 的 rose 点赞预览、分页中性底、sitemap 标签变蓝）；输入框组件 FloatingInput/EmojiRichInput 用 `:hover-border="false"` 关掉自带 `hover:border-blue-600`（所有 `data-glow="field"` 包裹处都已传）
 - **嵌套链接**：链接不能嵌套 ⇒ 卡片根节点不能是 `<a>`；封面/标题/分类/标签做成分立的兄弟 `<a>`、命中区互不重叠。
   不要用标题链接的 `after:absolute after:inset-0` 拉伸层盖住封面 `<a>`

@@ -16,6 +16,7 @@
 - [site.config.ts 的值只写事实](site-config-values-stay-bare.md) — 静态资源写裸路径，CDN 前缀归消费点
 - [validation 长度上限须对齐列长](validation-length-caps.md) — 上限 ≤ 真实列长，否则「过校验 → 写库溢出 → 500」
 - [站点单人运营不变式](single-user-site-invariant.md) — 「任意已登录用户」= 站主本人，别当多用户漏洞
+- [Agent 自起 dev 用 3001，别碰用户的 3000](agent-dev-port.md) — 起服务前先查端口占用，绝不 kill/占用已跑服务；Ctrl+C 后确认 node 子进程真的退出
 - [久未触碰文件非必然 bug](stale-config-files-not-always-bug.md) — 先跑 lint / 查 alias 兜底 / 实际 fs 检查，无证据的改动只增技术债
 
 ## 域索引（动这些地方前先读）

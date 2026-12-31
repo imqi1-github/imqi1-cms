@@ -16,7 +16,7 @@ metadata:
 - **session 文件存储路径穿越** — sessionId 来自 cookie 未净化，`session=../../package` 可读/删任意 .json；cleanup() 曾是死代码致过期会话泄漏，已在 getSessionStore 内按 TTL 节流触发
 - **urlGuard IPv6 SSRF 判定** — Node URL 把 IPv4 映射成 hex `::ffff:a9fe:a9fe` ⇒ IPv6 按 CIDR 判而非字符串前缀；DNS rebinding 由 safe-fetch.ts 钉 IP 封掉（fetch 须从 undici 导入）；新外联一律走 fetchPublicUrl
 - **SSR 内部请求密钥不再回落公开常量** — x-ssr-internal-request 曾回落源码里写死的常量（公开=可伪造绕过 referer 门禁）⇒ 改启动时写 process.env 随机兜底，两侧取不到就不放行；发起端在 app bundle、校验端在 nitro bundle，只能靠进程级 process.env
-- **TRUSTED_PROXY 支持 CIDR + Docker 下 IP 塌缩** — 匹配逻辑在 server/utils/ip-match.ts；Docker 端口映射下对端是网桥网关非 loopback，不配则限流键塌缩成一个；ISR 文件缓存故意不挂卷
+- **TRUSTED_PROXY 支持 CIDR + Docker 下 IP 塌缩** — 匹配逻辑在 server/utils/ip-match.ts；Docker 端口映射下对端是网桥网关非 loopback，不配则限流键塌缩成一个；ISR 文件缓存故意不挂卷；**CDN（EdgeOne）在源站 nginx 前面时**，nginx vhost 必须有 `set_real_ip_from <CDN 回源段>` + `real_ip_header X-Forwarded-For`（`bun run nginx:generate` 读 `DEPLOY_TRUSTED_PROXY`），否则 `$remote_addr` 是 CDN 节点、`X-Real-IP` 传给 node 的也是节点 IP，全站访客共用一个登录限流键
 - **COS 签名三坑** — Node fetch 禁设 Date/Host 且别纳入签名 headerList（否则 403），只签 content-md5/content-type；SignKey/q-signature/Authorization 别 console.log（600s 窗口可伪造 PUT/DELETE）
 - **admin 页面审计九坑** — csrfToken 空仍发写请求（写函入口 !csrfToken 守卫 + 服务端硬防线）；双击重复提交用 submitting ref；列表竞态用 fetchSeq；URL page 负数 Math.max(1,..)；content-categories 缺 metas type 过滤；status || 吞 0；破坏性确认全 useConfirm
 
@@ -35,6 +35,10 @@ metadata:
 5. **「系统是否已初始化可登录用户」（hasUser）在 `/api/auth/verify` 的响应里**（无独立探针接口）。`verify.get.ts` 未登录分支查 `users.count()` 返回 `hasUser`，已登录分支字面量 `hasUser:true`（免查询、统一 shape）；`login.vue` 的 `onMounted` 从 verify 响应取 `hasUser`。权衡：hasUser 随这个公开接口暴露，但「管理员存在」本就是公开事实，换少一个常驻探测端点更值得。前端类型 `AuthVerifyResponse` 在 `app/types/apis/auth.d.ts`。
 
 6. **登录页 `redirectTo` 只允许站内绝对路径**（`login.vue`）：条件为**正则白名单** `/^\/[a-zA-Z0-9/?#&=_%.\-:@~]+$/` **且** `!to.startsWith('//')` **且** `!to.includes('\\')`，否则回落 `/admin`。白名单为拒控制字符（`%00` 等）、空白、反斜杠这类**浏览器规范化差异绕过**（`/\evil.com`、含 `\n\t` 的 payload）；`//` 与 `\` 两条是双保险。Nuxt 的 navigateTo 本已挡外链，这是防御性二次清洗。
+
+7. **2FA 第二因素一次性（`server/utils/login-replay-guard.ts`）**：challenge 是无状态 HMAC，用过后要把「已消费」标记写进**会话存储**（随 sessionStoreType 走 memory/file/database），同一 uid 的同一 TOTP 时间步也只接受一次；标记键名只能含 `[a-z0-9-]`——file 存储直接拼文件名，冒号在 NTFS 上是数据流分隔符。测试里多条用例会在同一 30 秒步内对 uid=1 建会话，beforeEach 须 `resetSessionStore()` 清标记，否则互相判成重放。`2fa/verify` 与 login 一样要 CSRF（login.vue 第二步也带 csrfToken）。停用 2FA 要连库里的 `trusted_devices` 一起撤回，只删 cookie 的话重新启用后旧设备仍免第二因素。
+
+8. **改密与 session 配置**：`users/[id].put` 提供新密码必须带 `oldPassword` 并 bcrypt 校验，成功后 `rotateAuthCode()` 旋转 `auth_code`（当前会话同步新值保持登录，其它设备失效）。`getSessionStore()` 对 storeType 查库结果缓存 60 秒（每个鉴权请求都会经过它），`settings.post` 改 `sessionStoreType` 后必须调 `resetSessionStoreCache()`，否则最多 1 分钟才切换。
 
 相关：[[admin-write-api-csrf-required]]、[[admin-write-catch-swallow-pattern]]（login.post.ts 的 try/catch 同范式：带 statusCode 的业务错误原样抛）、`domains/cache.md` 的「Redis 配置源头、构建期烘焙与开关影响面」
 

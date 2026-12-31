@@ -20,6 +20,7 @@ metadata:
 - **markdown 行内链接域名图标** — 已知域名的行内链接在文本前插空 span 图标（CSS mask + currentColor）；扩展 LINK_CHIP_DOMAINS 须具体子域排父域前（mp.weixin.qq.com 会错配成 tencent）
 - **表格转置羽化溢出检测测滚动容器** — 判「可否横滚」必须测滚动容器 wrapper（wrap.scrollWidth>clientWidth），测内层 table 永远判不出 ⇒ 羽化渐变永不触发
 - **后台编辑器自动保存+CSRF防丢** — 自动保存统一走 useEditorAutosave（Ctrl+S / 2s 空闲自动存）；CSRF token 1h 过期是长编辑保存 403 主因 ⇒ 每次保存前调 /api/csrf/token 刷新；401/403 落 localStorage 备份并提示重登
+- **MarkdownEditor 查找替换三坑** — Tiptap `insertContent(字符串)` 会按 HTML 解析（替换纯文本必须 `tr.replaceWith` + `schema.text`）；匹配位置是文档绝对偏移，内容变化后必须重算再替换；源码 textarea 高亮用 `text-transparent` 镜像层 + `scrollbar-gutter: stable` 对齐折行
 - **admin 确认弹窗走 useConfirm** — 统一 useConfirm() + 全局 `<ConfirmDialog/>`（挂 AdminLayout），禁原生 confirm/alert；await confirm({...}) 返回 Promise<boolean>
 
 ## Tiptap Link 禁止自动加链接
@@ -172,3 +173,11 @@ wrapper 才是 `overflow-x:auto` 的滚动体;`wrap.scrollLeft/clientWidth/scrol
 - 删除/清空用 `variant:"destructive"` + `lucide:trash-2`；批准用 `variant:"default"` + `lucide:check`；取消关联附件用 `lucide:unlink`。
 - 新增 admin 写操作别再用 `confirm("...")`。类型见 `app/types/composables/confirm.d.ts`。
 - 关联：[[public-api-explicit-field-whitelist]] [[admin-write-api-csrf-required]] 同属 admin 后台范式。
+
+## MarkdownEditor 查找替换三坑
+
+- **富文本「替换」不能用 `insertContent(字符串)`**：Tiptap 会把字符串当 HTML 解析（`<b>&amp;</b>` 变成真的加粗），与 `replaceAll` 的 `insertText` 行为不一致。纯文本替换统一走 `tr.replaceWith(from, to, [schema.text(part, marks)])`，换行拆 `hardBreak`；mark 从 `tr.doc.resolve(from).marks()` 继承，与手打一致。
+- **matches 是文档绝对位置，内容一变就过期**：查找后用户继续输入，再点「替换」会改错文字。富文本在 `onUpdate`、源码在 `watch(model)` 防抖 `doFind`，替换前以最新 matches 为准（`replaceCurrent` 开头同步 `doFind` 一次，防抖窗口内点替换不能用过期位置）；重算时按原匹配 from（替换则用 from + 替换文本长度）重新定位当前项，避免跳回第一处。
+- **富文本匹配按文本块拼接再查**：逐文本节点 `indexOf` 查不到跨加粗/链接 mark 的词；按 `node.isTextblock` 拼接（行内叶子节点用等长占位保证下标 = 文档偏移）后 inline Decoration 可跨 mark 绘制。计数须按非重叠匹配，否则与「全部替换」结果不一致。
+- **源码 textarea 无法原生高亮**：用同字体/内边距的镜像层 `v-html` 画 `<mark>`，镜像文字 `text-transparent`（否则与 textarea 文字叠画变粗）、无匹配时输出空串；两者都设 `scrollbar-gutter: stable` 保证折行一致，textarea `@scroll` 同步镜像 scrollTop/Left；滚动到当前匹配直接取 `<mark>` 的 offsetTop。
+
