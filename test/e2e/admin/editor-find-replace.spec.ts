@@ -70,6 +70,35 @@ test.describe("编辑器查找替换", () => {
     await expect(counter).toHaveText("2/3");
     await query.press("Shift+Enter");
     await expect(counter).toHaveText("1/3");
+
+    // 清空查询 → 计数归零且富文本高亮全部消失
+    await query.fill("");
+    await expect(counter).toHaveText("0/0");
+    await expect(richMarks).toHaveCount(0);
+  });
+
+  test("查找:输入法候选词上屏后立即触发搜索", async ({ page }) => {
+    await openEditor(page, "你好世界 hello");
+    const { query, counter, richMarks } = await openFind(page, "x");
+    await expect(counter).toHaveText("0/0");
+
+    // Playwright 无法驱动真实 IME,按浏览器的合成事件序列模拟:compositionstart → 组词 input → compositionend
+    await query.evaluate((el: HTMLInputElement) => {
+      const fire = (type: string, init: EventInit = {}) => {
+        const Ctor = type.startsWith("composition") ? CompositionEvent : InputEvent;
+        el.dispatchEvent(new Ctor(type, { bubbles: true, ...init }));
+      };
+      fire("compositionstart");
+      el.value = "ni";
+      fire("input", { isComposing: true });
+      el.value = "你好";
+      fire("input", { isComposing: true });
+      fire("compositionend", { data: "你好" });
+    });
+    // 组词期间不查,候选词上屏后按「你好」查到 1 处并高亮
+    await expect(query).toHaveValue("你好");
+    await expect(counter).toHaveText("1/1");
+    await expect(richMarks).toHaveCount(1);
   });
 
   test("替换:字面插入不解析 HTML,替换后停在下一处,替换框 Enter 可替换", async ({ page }) => {

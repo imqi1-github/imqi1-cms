@@ -407,9 +407,14 @@ function doFind(query: string, anchor?: number) {
   findMatches.value = [];
   findReplaceState.value.matchIndex = 0;
   findReplaceState.value.matchCount = 0;
-  if (!query.trim()) return;
-
-  const matches = viewMode.value === "md" ? matchIndices(model.value, query) : editor.value ? collectRichMatches(editor.value, query) : [];
+  // 查询清空时也要走到下面的装饰刷新，否则富文本里旧高亮会一直留着
+  const matches = query.trim()
+    ? viewMode.value === "md"
+      ? matchIndices(model.value, query)
+      : editor.value
+        ? collectRichMatches(editor.value, query)
+        : []
+    : [];
   findMatches.value = matches;
   findReplaceState.value.matchCount = matches.length;
   findReplaceState.value.matchIndex = pickMatchIndex(matches, anchor ?? prevAnchor);
@@ -523,6 +528,18 @@ function findPrev() {
 function toggleFindCaseSensitive() {
   findReplaceState.value.caseSensitive = !findReplaceState.value.caseSensitive;
   doFind(findReplaceState.value.query);
+}
+
+/** 查找框输入即查：IME 组词中不查（拼音字母无意义）；读 DOM 值而非 v-model——组词期间 v-model 不回写，
+ * 组词结束补发的 input 又先于 v-model 的监听器到达。 */
+function onFindQueryInput(event: Event) {
+  if ((event as InputEvent).isComposing) return;
+  doFind((event.target as HTMLInputElement).value);
+}
+
+/** 候选词上屏后立即按最新值查一次，不依赖 v-model 补发事件的监听顺序。 */
+function onFindQueryCompositionEnd() {
+  nextTick(() => doFind(findReplaceState.value.query));
 }
 
 /** 查找框回车 = 下一个，Shift+回车 = 上一个（IME 组词中的回车不响应）。 */
@@ -1775,7 +1792,8 @@ const actions = {
                 aria-label="查找内容"
                 data-find-query
                 class="h-7 flex-1 text-xs @2xl:h-8 @2xl:flex-none @2xl:w-40 @2xl:text-sm"
-                @input="doFind(findReplaceState.query)"
+                @input="onFindQueryInput"
+                @compositionend="onFindQueryCompositionEnd"
                 @keydown.enter.prevent="onFindQueryKeydown"
               />
               <AdminUiButton
