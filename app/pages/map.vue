@@ -298,6 +298,7 @@ onUnmounted(() => {
     <!-- 左侧浮层：视图选择器（毛玻璃，复用 SiteHeader 的 frosted 样式） -->
     <div class="pointer-events-none absolute left-4 top-1/2 z-20 -translate-y-1/2 sm:left-6">
       <div
+        data-glow
         class="pointer-events-auto flex flex-col gap-1 rounded-2xl p-1.5 shadow-[0_8px_16px_-4px_rgba(44,45,48,0.047)] backdrop-blur-[20px] bg-linear-to-b from-white/60 to-white/85 dark:from-black/60 dark:to-black/85"
       >
         <button
@@ -305,6 +306,7 @@ onUnmounted(() => {
           :key="opt.value"
           type="button"
           class="flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-sm transition-colors sm:justify-start sm:px-3 cursor-pointer"
+          :data-glow="view === opt.value ? 'solid-pill' : 'pill'"
           :class="
             view === opt.value
               ? 'bg-blue-600 text-white shadow'

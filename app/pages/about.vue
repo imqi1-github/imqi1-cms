@@ -39,6 +39,7 @@
           </div>
           <div class="pointer-events-auto flex justify-end max-md:justify-start">
             <div
+              data-glow="pill"
               class="profile-tag-carousel relative min-h-10 min-w-36 overflow-hidden rounded-full border border-slate-200 bg-slate-100 px-4 py-2 dark:border-slate-700 dark:bg-slate-800 transition-colors duration-300"
               @mouseenter="stopProfileTagCarousel"
               @mouseleave="startProfileTagCarousel"
@@ -967,6 +968,9 @@ let initAnimationsTimer: ReturnType<typeof setTimeout> | undefined;
 let disposed = false;
 
 onMounted(() => {
+  // 以挂载时刻判定是否处于转场：page:finish 后主线程可能被长任务拖慢，轮询结束时转场或已结束
+  const mountedDuringTransition = isPageTransitionActive();
+
   // 立即检查首屏元素
   const checkInitialElements = () => {
     const elements = document.querySelectorAll(".ready");
@@ -977,7 +981,7 @@ onMounted(() => {
 
       if (isInViewport) {
         // SPA 转场期间视口内区块直接出现（无渐入/无位移）；首屏遮罩阶段沿用只淡入不位移
-        if (isPageTransitionActive()) {
+        if (mountedDuringTransition) {
           el.classList.remove("ready");
         } else {
           el.classList.add("fadeIn-instant");
@@ -1040,7 +1044,7 @@ onMounted(() => {
       scrollObserver = new IntersectionObserver(
         entries => {
           entries.forEach(entry => {
-            if (entry.isIntersecting && entry.target.classList.contains("ready")) {
+            if (entry.isIntersecting && entry.target.classList.contains("ready") && !entry.target.classList.contains("fadeIn-instant")) {
               // 像素转场期间进入视口的区块直接出现；转场结束后进入的才播渐入
               if (isPageTransitionActive()) {
                 entry.target.classList.remove("ready");

@@ -2,3 +2,8 @@
 export interface ImageAccent {
   rgb: [number, number, number] | null;
 }
+
+export interface ImageAccentOptions {
+  /** 取主色相的互补色（转 180°），让 glow 与图片拉开对比 */
+  invert?: boolean;
+}

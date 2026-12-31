@@ -6,6 +6,7 @@ import { getImageAccent } from "~/utils/imageColor";
  * 指针移入带 [data-glow-image] 的元素时，按其内部图片取色并以行内样式写进 --pointer-glow-color
  * （行内样式优先于样式表，故同时覆盖浅色 / 深色两档默认色）。
  * 取不到色调（灰阶图、跨域未放行）时不写入，元素沿用 pointer-glow.css 的默认色。
+ * data-glow-image="invert"：取主色相的互补色，用于封面这类光斑直接压在图上的场景，避免与图片同色而糊在一起。
  *
  * 取色放在移入这一刻：glow 本就只在悬浮时出现，无需预扫描整页；
  * 正文动态插入的图片、轮播切换后的图片也都自然覆盖。结果按图片地址缓存，同一张图只取一次。
@@ -20,30 +21,38 @@ export default defineNuxtPlugin(() => {
   let hovered: HTMLElement | null = null;
   /** 每个元素最近一次取色所用的图片地址，用于识别取色期间元素换了图 */
   const lastSource = new WeakMap<HTMLElement, string>();
+  /** 取色结果缓存键：同一张图取不取反是两种结果 */
+  const cacheKey = (src: string, invert: boolean) => (invert ? "!" + src : src);
 
   /** 按图片地址取色并缓存；image 为页面上对应的 <img>，同源时直接复用、不重复请求 */
-  const read = (src: string, image: HTMLImageElement): Promise<string | null> => {
-    const hit = cache.get(src);
+  const read = (src: string, image: HTMLImageElement, invert: boolean): Promise<string | null> => {
+    const key = cacheKey(src, invert);
+    const hit = cache.get(key);
     if (hit !== undefined) return Promise.resolve(hit);
-    const inflight = pending.get(src);
+    const inflight = pending.get(key);
     if (inflight) return inflight;
-    const task = getImageAccent(image)
+    const task = getImageAccent(image, { invert })
       .then(result => (result.rgb ? result.rgb.join(" ") : null))
       .catch(() => null)
+      .then(value => {
+        cache.set(key, value);
+        return value;
+      })
       .finally(() => {
-        pending.delete(src);
+        pending.delete(key);
       });
-    pending.set(src, task);
+    pending.set(key, task);
     return task;
   };
 
   const apply = (host: HTMLElement) => {
+    const invert = host.getAttribute("data-glow-image") === "invert";
     const image = host.querySelector<HTMLImageElement>("img");
     const src = image?.currentSrc || image?.src;
     // 懒加载的图片在进入视口前不渲染 <img>：等它加载完成时由下方 load 监听补取
     if (!src || !image) return;
     lastSource.set(host, src);
-    void read(src, image).then(value => {
+    void read(src, image, invert).then(value => {
       // 取色期间元素换过图时不写入，下一次移入会按新图重新取
       if (lastSource.get(host) !== src) return;
       if (value) host.style.setProperty("--pointer-glow-color", value);

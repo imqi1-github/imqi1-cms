@@ -234,7 +234,8 @@ onMounted(() => {
           aria-label="本主题已开源于 GitHub"
           to="https://github.com/imqi1-github/imqi1-cms"
           target="_blank"
-          class="max-md:hidden group inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 px-2 py-0.5 text-[0.92em] font-medium text-slate-600 transition-all duration-300 hover:border-slate-300 hover:bg-slate-200/80 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700/70 dark:hover:text-slate-100"
+          data-glow="pill"
+          class="max-md:hidden group inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 px-2 py-0.5 text-[0.92em] font-medium text-slate-600 transition-all duration-300 hover:bg-slate-200/80 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-700/70 dark:hover:text-slate-100"
         >
           <Icon name="ri:github-fill" aria-hidden="true" class="size-3.5 shrink-0 transition-colors duration-300" />
           主题
@@ -243,7 +244,8 @@ onMounted(() => {
           aria-label="查看项目文档"
           to="https://docs.qi1.website"
           target="_blank"
-          class="max-md:hidden group inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 px-2 py-0.5 text-[0.92em] font-medium text-slate-600 transition-all duration-300 hover:border-slate-300 hover:bg-slate-200/80 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700/70 dark:hover:text-slate-100"
+          data-glow="pill"
+          class="max-md:hidden group inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 px-2 py-0.5 text-[0.92em] font-medium text-slate-600 transition-all duration-300 hover:bg-slate-200/80 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-700/70 dark:hover:text-slate-100"
         >
           <Icon name="ri:book-open-line" aria-hidden="true" class="size-3.5 shrink-0 transition-colors duration-300" />
           文档

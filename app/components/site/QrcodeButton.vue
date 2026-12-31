@@ -82,6 +82,7 @@ useEventListener(window, "keydown", e => {
       :class="{ 'opacity-100! scale-100! translate-y-0!': open }"
     >
       <div
+        data-glow
         class="rounded-lg bg-white dark:bg-[#1e1e1e] p-2 shadow-[0_6px_30px_#0000001a] dark:shadow-[0_6px_30px_#00000080] border border-slate-200 dark:border-gray-700"
       >
         <img

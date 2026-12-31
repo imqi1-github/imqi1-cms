@@ -44,7 +44,7 @@ function go(target: number) {
       :key="p"
       type="button"
       :aria-current="p === page ? 'page' : undefined"
-      data-glow="pill"
+      :data-glow="p === page ? 'solid-pill' : 'pill'"
       :class="[
         'inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-sm transition-colors',
         p === page

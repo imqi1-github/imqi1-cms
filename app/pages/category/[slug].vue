@@ -388,6 +388,7 @@ useHead({
         <p class="text-muted-foreground mb-4">请稍后重试</p>
         <button
           type="button"
+          data-glow="solid-pill"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 cursor-pointer"
           @click="refresh()"
         >

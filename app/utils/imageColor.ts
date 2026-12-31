@@ -1,4 +1,4 @@
-import type { ImageAccent } from "~/types/utils/image-color";
+import type { ImageAccent, ImageAccentOptions } from "~/types/utils/image-color";
 import { isOwnImageSrc } from "~/utils/asset";
 
 // 采样边长：48×48 足以代表整体色调，逐像素开销可忽略
@@ -26,7 +26,7 @@ const GLOW_SATURATION = 0.55;
  * 只读取页面上已加载的本站图片（不产生网络请求）；非本站图片、未加载完的图片一律返回 null，
  * 由调用方回落默认色。
  */
-export async function getImageAccent(image: HTMLImageElement): Promise<ImageAccent> {
+export async function getImageAccent(image: HTMLImageElement, options: ImageAccentOptions = {}): Promise<ImageAccent> {
   if (typeof createImageBitmap !== "function" || typeof OffscreenCanvas === "undefined") {
     return { rgb: null };
   }
@@ -71,7 +71,8 @@ export async function getImageAccent(image: HTMLImageElement): Promise<ImageAcce
       if (bucket.weight > (dominant?.weight ?? 0)) dominant = bucket;
     }
     if (!dominant || !dominant.weight) return { rgb: null };
-    return { rgb: hueToRgb(dominant.hue / dominant.weight / 360, GLOW_SATURATION, GLOW_LIGHTNESS) };
+    const hue = dominant.hue / dominant.weight / 360;
+    return { rgb: hueToRgb(options.invert ? (hue + 0.5) % 1 : hue, GLOW_SATURATION, GLOW_LIGHTNESS) };
   } catch {
     return { rgb: null };
   } finally {

@@ -215,6 +215,7 @@ const grid = computed<HeatmapGridBuildResult>(() => {
         v-for="option in viewOptions"
         :key="option.value"
         type="button"
+        :data-glow="selectedView === option.value ? 'solid-pill' : 'pill'"
         class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-200"
         :class="
           selectedView === option.value

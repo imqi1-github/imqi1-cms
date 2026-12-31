@@ -133,7 +133,7 @@ watch(
   <div ref="lightboxContainer">
     <div ref="swiperContainer" class="swiper-container">
       <div :class="['swiper-wrapper', !isPhotoCategory && 'noneed']">
-        <div v-for="(cover, index) in covers" :key="cover.url || index" data-glow data-glow-image class="swiper-slide">
+        <div v-for="(cover, index) in covers" :key="cover.url || index" data-glow data-glow-image="invert" class="swiper-slide">
           <LivePhoto
             :src="cover.url"
             :alt="cover.desc || '封面'"

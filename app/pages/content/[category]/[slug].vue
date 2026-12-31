@@ -614,6 +614,7 @@ onMounted(() => {
       <p class="text-muted-foreground mb-4">请稍后重试</p>
       <button
         type="button"
+        data-glow="solid-pill"
         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 cursor-pointer"
         @click="refresh()"
       >
@@ -656,6 +657,7 @@ onMounted(() => {
         <div
           v-else-if="hasCover"
           data-glow
+          data-glow-image="invert"
           class="relative mb-8 w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-slate-900 dark:border-slate-800"
         >
           <LivePhoto
@@ -680,6 +682,7 @@ onMounted(() => {
                 :key="cat.mid"
                 v-tooltip="'分类'"
                 :to="`/category/${cat.slug}`"
+                data-glow="solid-pill"
                 class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/25"
               >
                 <Icon name="ri:menu-line" class="size-3.5" aria-hidden="true" />
@@ -710,6 +713,7 @@ onMounted(() => {
                   :key="tag.slug || tag.name"
                   v-tooltip="'标签'"
                   :to="tag.slug ? `/tag/${tag.slug}` : '#'"
+                  data-glow="solid-pill"
                   :class="[
                     'inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-xs text-white backdrop-blur-sm transition-colors hover:bg-white/30',
                     tag.slug ? 'cursor-pointer' : 'cursor-default opacity-60',

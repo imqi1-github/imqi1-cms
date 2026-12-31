@@ -88,6 +88,21 @@
   --pointer-glow-blur: 12px;
 }
 
+/* 实色底元素（data-glow="solid"，小胶囊用 "solid-pill"）：蓝底白字等深色面上蓝光不可见，
+   改用白光并把描边加粗到 2px；浅色/深色主题都固定为白 */
+[data-glow^="solid"] {
+  --pointer-glow-color: 255 255 255;
+  --pointer-glow-opacity: 0.14;
+  --pointer-glow-border-opacity: 0.85;
+  --pointer-glow-border-width: 2px;
+}
+[data-glow="solid-pill"] {
+  overflow: hidden;
+  --pointer-glow-spot-size: 170px;
+  --pointer-glow-border-spot-size: 120px;
+  --pointer-glow-blur: 12px;
+}
+
 /* 细长输入框（data-glow="field"）：更小光斑；不能 overflow:hidden（浮动标签探出上边框） */
 [data-glow="field"] {
   --pointer-glow-spot-size: 180px;
@@ -164,10 +179,10 @@
 }
 
 /* 选中态（aria-selected / aria-current）：glow 淡出而非移除 data-glow 骤隐，交给 opacity transition */
-[data-glow][aria-selected="true"]::before,
-[data-glow][aria-selected="true"]::after,
-[data-glow][aria-current="page"]::before,
-[data-glow][aria-current="page"]::after {
+[data-glow][aria-selected="true"]:not([data-glow^="solid"])::before,
+[data-glow][aria-selected="true"]:not([data-glow^="solid"])::after,
+[data-glow][aria-current="page"]:not([data-glow^="solid"])::before,
+[data-glow][aria-current="page"]:not([data-glow^="solid"])::after {
   opacity: 0;
 }
 

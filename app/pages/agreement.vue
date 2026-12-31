@@ -255,6 +255,7 @@ onUnmounted(() => {
       <p class="text-lg text-slate-600 dark:text-slate-400 mb-6">加载失败，请稍后重试</p>
       <button
         type="button"
+        data-glow="solid-pill"
         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 cursor-pointer"
         @click="refresh()"
       >

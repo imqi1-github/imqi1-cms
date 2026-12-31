@@ -496,7 +496,7 @@ const emptyNoun = computed(() => {
           type="button"
           role="tab"
           :aria-selected="searchType === t.value"
-          data-glow="pill"
+          :data-glow="searchType === t.value ? 'solid-pill' : 'pill'"
           :class="[
             'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm transition-all cursor-pointer',
             searchType === t.value

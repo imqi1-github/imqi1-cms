@@ -75,6 +75,7 @@ const linkOf = (block: HomeCategoryBlock, content: HomeContent) => `/content/${b
           <li v-for="(block, index) in blocks" :key="block.category.slug">
             <button
               type="button"
+              data-glow="pill"
               class="group flex w-full items-baseline gap-3 rounded-lg border px-3 py-2 text-left transition-colors duration-300"
               :class="activeIndex === index ? 'border-blue-500 bg-slate-50 dark:border-blue-500 dark:bg-gray-800' : 'border-transparent'"
               @click="scrollToBlock(block.category.slug)"

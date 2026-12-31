@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 
 import { useScrollFadeMask } from "~/composables/useScrollFadeMask";
-import type { SubscribeSource } from "~/types/apis/subscribes";
+import type { SubscribePost, SubscribeSource } from "~/types/apis/subscribes";
 import { siteConfig } from "~~/site.config";
 
 // 使用全局站点设置
@@ -161,6 +161,43 @@ async function reload() {
   computeSubscribes();
 }
 
+// 封面加载失败：先换 no-referrer 重试一次（不少图床只拦外站 referer，不拦空 referer），仍失败则显示标题首字 + 失败原因
+const coverRetryIds = ref(new Set<number>());
+const coverErrors = ref(new Map<number, string>());
+
+// img 的 error 事件不带原因，只能从 URL（http 会被 CSP img-src 拦截）和资源计时里的 HTTP 状态推断
+function describeCoverError(src: string): string {
+  if (src.startsWith("http:")) return "HTTP 图片被策略拦截";
+  const entry = performance.getEntriesByName(src).at(-1) as PerformanceResourceTiming | undefined;
+  const status = entry?.responseStatus;
+  if (!status) return "被拦截或网络不可达";
+  if (status === 403) return "403 防盗链";
+  if (status >= 400) return String(status);
+  return "内容不是图片";
+}
+
+function onCoverError(content: SubscribePost) {
+  if (!content.cover) return;
+  if (!coverRetryIds.value.has(content.id)) {
+    coverRetryIds.value.add(content.id);
+    return;
+  }
+  coverErrors.value.set(content.id, describeCoverError(content.cover));
+}
+
+function coverErrorOf(content: SubscribePost): string | undefined {
+  return coverErrors.value.get(content.id);
+}
+
+// SSR 渲染的 <img> 若在水合前就加载失败，error 事件没人接；挂载后补查一次已失败的封面
+onMounted(() => {
+  document.querySelectorAll<HTMLImageElement>("img[data-subscribe-cover]").forEach(img => {
+    if (!img.complete || img.naturalWidth > 0) return;
+    const content = contents.value.find(item => item.id === Number(img.dataset.subscribeCover));
+    if (content) onCoverError(content);
+  });
+});
+
 function formatDate(dateStr: string | Date | null) {
   if (!dateStr) return "";
   const date = new Date(dateStr);
@@ -274,6 +311,7 @@ function clearFilter() {
         >
           <button
             v-tooltip.right="'全部订阅'"
+            :data-glow="!selectedSourceId ? 'solid-pill' : 'pill'"
             :class="[
               'flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg transition-all duration-300 border-2 cursor-pointer',
               !selectedSourceId
@@ -290,6 +328,7 @@ function clearFilter() {
             v-for="subscribe in displayedSubscribes"
             :key="subscribe.id"
             v-tooltip.right="subscribe.name"
+            :data-glow="selectedSourceId === subscribe.id ? 'solid-pill' : 'pill'"
             :class="[
               'flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg overflow-hidden transition-all border-2 cursor-pointer',
               selectedSourceId === subscribe.id
@@ -397,8 +436,27 @@ function clearFilter() {
               </div>
 
               <!-- 封面（有则显示；桌面 ≥ sm 右侧缩略图） -->
+              <div v-if="content.cover && coverErrorOf(content)" class="shrink-0 hidden sm:flex flex-col self-center w-28">
+                <a
+                  :href="content.link || undefined"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="group/cover overflow-hidden rounded-[15px] border border-slate-200 dark:border-slate-700 h-18 w-28 flex items-center justify-center bg-slate-100 dark:bg-slate-700"
+                  :title="content.title"
+                >
+                  <span class="text-xl font-bold leading-none text-slate-400 dark:text-slate-500">{{
+                    content.title.trim().charAt(0) || "?"
+                  }}</span>
+                </a>
+                <span
+                  class="mt-1 text-[10px] leading-tight text-red-500 dark:text-red-400 truncate"
+                  :title="`封面加载失败：${coverErrorOf(content)}`"
+                >
+                  封面加载失败：{{ coverErrorOf(content) }}
+                </span>
+              </div>
               <a
-                v-if="content.cover"
+                v-else-if="content.cover"
                 data-glow
                 data-glow-image
                 :href="content.link || undefined"
@@ -408,10 +466,14 @@ function clearFilter() {
                 :title="content.title"
               >
                 <img
+                  :key="coverRetryIds.has(content.id) ? 'retry' : 'first'"
                   :src="content.cover"
                   :alt="content.title"
+                  :referrerpolicy="coverRetryIds.has(content.id) ? 'no-referrer' : undefined"
+                  :data-subscribe-cover="content.id"
                   loading="lazy"
                   class="h-18 w-28 object-cover bg-slate-100 transition-transform duration-300 group-hover/cover:scale-[1.03] dark:bg-slate-700"
+                  @error="onCoverError(content)"
                 />
               </a>
 

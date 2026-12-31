@@ -506,6 +506,7 @@ onUnmounted(() => {
         </blockquote>
         <button
           :disabled="isCheckingLinks"
+          data-glow="solid-pill"
           class="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed text-sm flex items-center gap-1.5 w-fit cursor-pointer"
           @click="checkAllLinks"
         >
@@ -800,6 +801,7 @@ onUnmounted(() => {
             <div class="flex flex-wrap gap-2 mb-3">
               <button
                 type="button"
+                :data-glow="selectedFilterLetter === '全部' ? 'solid-pill' : 'pill'"
                 :class="[
                   'px-3 py-1 text-sm rounded transition-colors cursor-pointer',
                   selectedFilterLetter === '全部'
@@ -814,6 +816,7 @@ onUnmounted(() => {
                 v-for="letter in linkFirstLetters"
                 :key="letter"
                 type="button"
+                :data-glow="selectedFilterLetter === letter ? 'solid-pill' : 'pill'"
                 :class="[
                   'px-3 py-1 text-sm rounded transition-colors cursor-pointer',
                   selectedFilterLetter === letter
@@ -910,6 +913,7 @@ onUnmounted(() => {
         <button
           type="submit"
           :disabled="submitting || !isRequiredFieldsFilled"
+          data-glow="solid-pill"
           class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <span v-if="submitting">{{ formMode === "apply" ? "提交中..." : "修改中..." }}</span>
@@ -921,6 +925,7 @@ onUnmounted(() => {
         <button
           v-if="showForceSubmit && formMode === 'apply' && !submitting"
           type="button"
+          data-glow="solid-pill"
           class="ml-2 px-4 py-2 bg-amber-600 text-white rounded hover:bg-amber-700 transition-colors"
           @click="() => handleSubmit(true)"
         >
