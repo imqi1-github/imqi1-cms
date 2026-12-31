@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import "#test/helpers/mini-fake-off";
+
 import { callAdmin } from "#test/helpers/admin";
 import { mockSharedPrisma } from "#test/helpers/fake-prisma";
 

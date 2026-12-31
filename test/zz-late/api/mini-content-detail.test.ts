@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import "#test/helpers/mini-fake-off";
+
 import { callAdmin } from "#test/helpers/admin";
 import { mockSharedPrisma, sharedFake } from "#test/helpers/fake-prisma";
 

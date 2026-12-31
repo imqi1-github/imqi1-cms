@@ -10,6 +10,8 @@ import "#test/helpers/nitro-globals";
 
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
+import "#test/helpers/mini-fake-off";
+
 import { mockSharedPrisma, sharedFake } from "#test/helpers/fake-prisma";
 
 mockSharedPrisma();
