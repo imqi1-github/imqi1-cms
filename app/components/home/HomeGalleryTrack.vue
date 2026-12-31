@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useDebounceFn, useEventListener } from "@vueuse/core";
 
 import { useScrollRaf } from "~/composables/useScrollRaf";
@@ -9,6 +9,10 @@ import type { HomeContent } from "~/types/pages/homepage";
  * 横向滚动画廊：把纵向滚动映射为卡片的横向位移。
  *
  * 结构：外层撑高（数屏），内层 sticky 钉在视口；滚动进度 → 轨道 translateX。
+ * 宽屏下进度与位移线性对应；窄屏（< md）逐张吸附：每段行程先让当前卡片
+ * 停在屏幕中央，再用剩余行程缓动到下一张；滚动停下且离最近一张的居中位
+ * 还够远时，顺着滚动方向滑到前方那张（离居中已近就不动，免得和用户较劲；
+ * 补的位移记为偏移，用户再次滚动时按帧衰减，不劫持页面滚动）。
  * 卡片随「离视口中心的距离」做轻微 rotateY，形成穿行感（不做缩放：
  * 缩放以中心为原点会把卡片从两侧往里收，与标题/进度轨对不齐）。
  *
@@ -38,6 +42,19 @@ const props = withDefaults(
   },
 );
 
+/** 窄屏逐张吸附的断点（与 Tailwind md 一致） */
+const SNAP_BREAKPOINT = 768;
+/** 每段行程里卡片停住（居中）的占比，其余行程缓动到下一张 */
+const SNAP_HOLD = 0.42;
+/** 停止滚动多久后视为「停下」，触发补位 */
+const SNAP_IDLE_MS = 120;
+/** 补位时长 */
+const SNAP_TWEEN_MS = 240;
+/** 停下时离最近一张的居中位至少这么远（占一张卡步长的比例）才补位；离居中已经近就不动 */
+const SNAP_MIN_DISTANCE = 0.3;
+/** 停下吸附补的位移在用户再次滚动后按帧衰减 */
+const SNAP_OFFSET_DECAY = 0.7;
+
 const sectionRef = ref<HTMLElement | null>(null);
 const containerRef = ref<HTMLElement | null>(null);
 const trackRef = ref<HTMLElement | null>(null);
@@ -48,21 +65,43 @@ const rightFadeRef = ref<HTMLElement | null>(null);
 // —— 几何缓存 ——
 let sectionTop = 0;
 let sectionHeight = 0;
+let cardCount = 0;
 let cardWidth = 0;
 let cardStep = 0;
 let maxTranslate = 0;
 /** 已施加到轨道的横向位移（反推轨道基准左缘时用来抵消） */
 let lastTranslate = 0;
+/** 上一帧滚动进度对应的位移（吸附 tween 期间不变，用来折算吸附偏移） */
+let lastBase = 0;
+/** 停下吸附补的位移，用户再次滚动时逐帧衰减回纯滚动映射 */
+let snapOffset = 0;
+/** 进行中的吸附 tween */
+let snapRaf = 0;
+/** 进行中的偏移衰减 */
+let decayRaf = 0;
+/** 最近一次滚动方向（1 向下 / -1 向上 / 0 未知），补位只顺着这个方向去前方那张 */
+let scrollDir = 0;
+let lastScrollY = -1;
 /** 上一帧已写入的进度（-1 = 尚未写入） */
 let lastP = -1;
 /** 第一张卡的视口左坐标（未缩放，measure 时缓存） */
 let firstLeft = 0;
+
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+
+const isSnapViewport = () => window.innerWidth < SNAP_BREAKPOINT;
 
 const measure = () => {
   const section = sectionRef.value;
   const track = trackRef.value;
   const container = containerRef.value;
   if (!section || !track || !container) return;
+
+  // 几何变了，进行中的吸附作废，回到纯滚动映射
+  cancelSnap();
+  stopDecay();
+  snapOffset = 0;
 
   const rect = section.getBoundingClientRect();
   sectionTop = rect.top + window.scrollY;
@@ -71,6 +110,7 @@ const measure = () => {
   const cards = Array.from(track.querySelectorAll<HTMLElement>("[data-gallery-card]"));
   const first = cards[0];
   const second = cards[1];
+  cardCount = cards.length;
   if (!first) return;
 
   // 卡片有 rotateY 变换 ⇒ getBoundingClientRect 量到的是变换后的尺寸，
@@ -92,30 +132,40 @@ const measure = () => {
   maxTranslate = Math.max(0, contentRight - (containerRect.right - padRight));
 };
 
-const apply = (scrollY: number) => {
-  const track = trackRef.value;
-  if (!track || !sectionHeight) return;
-
+const progressOf = (scrollY: number) => {
   // 内层 sticky 高度 = 视口高 - 顶部导航（80px）
   const travel = Math.max(sectionHeight - (window.innerHeight - 80), 1);
-  let p = (scrollY - sectionTop) / travel;
-  if (p < 0) p = 0;
-  else if (p > 1) p = 1;
+  return Math.min(Math.max((scrollY - sectionTop) / travel, 0), 1);
+};
 
-  // 章节不在视口内时轨道停在端点，无需逐帧重写卡片变量
-  const visible = scrollY + window.innerHeight > sectionTop && scrollY < sectionTop + sectionHeight;
-  if (!visible && p === lastP) return;
-  lastP = p;
+/** 第 index 张卡居中时轨道应有的位移 */
+const centeredTranslate = (index: number) => firstLeft + index * cardStep + cardWidth / 2 - window.innerWidth / 2;
 
-  const translate = p * maxTranslate;
+/** 滚动进度 → 轨道位移：宽屏线性；窄屏阶梯（停住 → 缓动到下一张） */
+const translateOf = (p: number, snap: boolean) => {
+  if (!snap) return p * maxTranslate;
+  const steps = Math.max(cardCount - 1, 0);
+  if (steps === 0) return centeredTranslate(0);
+  const scaled = p * steps;
+  const index = Math.min(Math.floor(scaled), steps - 1);
+  const local = scaled - index;
+  const t = local <= SNAP_HOLD ? 0 : easeInOutCubic((local - SNAP_HOLD) / (1 - SNAP_HOLD));
+  return centeredTranslate(index) + cardStep * t;
+};
+
+/** 写入轨道位移、卡片倾斜、进度轨与两端渐隐 */
+const render = (translate: number, p: number) => {
+  const track = trackRef.value;
+  if (!track) return;
   lastTranslate = translate;
   track.style.transform = `translate3d(${-translate.toFixed(2)}px, 0, 0)`;
 
   // 卡片随离中心的距离做 3D 倾斜（几何由卡宽/步长推导，不读 rect）
-  const viewportCenter = window.innerWidth / 2;
+  const viewportWidth = window.innerWidth;
+  const viewportCenter = viewportWidth / 2;
   track.querySelectorAll<HTMLElement>("[data-gallery-card]").forEach((card, index) => {
     const cardLeft = firstLeft + index * cardStep - translate;
-    const distance = (cardLeft + cardWidth / 2 - viewportCenter) / window.innerWidth;
+    const distance = (cardLeft + cardWidth / 2 - viewportCenter) / viewportWidth;
     // 角度压到 8° 以内：透视收窄不足 1px，卡片左缘才能与标题/进度轨严格对齐
     card.style.setProperty("--ry", `${(distance * 8).toFixed(2)}deg`);
   });
@@ -127,10 +177,105 @@ const apply = (scrollY: number) => {
   if (rightFadeRef.value) rightFadeRef.value.style.opacity = Math.min(1, (1 - p) * 8).toFixed(3);
 };
 
+const apply = (scrollY: number) => {
+  const track = trackRef.value;
+  if (!track || !sectionHeight) return;
+
+  if (lastScrollY >= 0 && scrollY !== lastScrollY) scrollDir = scrollY > lastScrollY ? 1 : -1;
+  lastScrollY = scrollY;
+
+  // 用户重新滚动：进行中的吸附让位，已补的位移转为按帧衰减的偏移
+  if (snapRaf) {
+    cancelSnap();
+    snapOffset = lastTranslate - lastBase;
+  }
+  if (snapOffset !== 0 && !decayRaf) startDecay();
+
+  const p = progressOf(scrollY);
+
+  // 章节不在视口内时轨道停在端点，无需逐帧重写卡片变量
+  const visible = scrollY + window.innerHeight > sectionTop && scrollY < sectionTop + sectionHeight;
+  if (!visible && p === lastP) return;
+  lastP = p;
+
+  const snap = isSnapViewport();
+  lastBase = translateOf(p, snap);
+  if (!snap) snapOffset = 0;
+  render(lastBase + snapOffset, p);
+};
+
+/** 停止滚动后离最近一张的居中位够远，才顺着滚动方向滑到前方那张；离居中已近则不动 */
+const snapToResting = () => {
+  if (props.reduced || !trackRef.value || !sectionHeight || !cardCount || !isSnapViewport()) return;
+
+  const p = progressOf(window.scrollY);
+  lastBase = translateOf(p, true);
+  const steps = Math.max(cardCount - 1, 0);
+  if (steps === 0) return;
+  const position = (lastBase - centeredTranslate(0)) / cardStep;
+  // 离最近一张的居中位不够远就不动
+  if (Math.abs(position - Math.round(position)) < SNAP_MIN_DISTANCE) return;
+  // 顺着最近一次滚动方向取前方那张（方向未知时退化为取最近一张）；ε 防止恰好居中时取到下一张
+  const index =
+    scrollDir > 0
+      ? Math.min(Math.ceil(position - 1e-3), steps)
+      : scrollDir < 0
+        ? Math.max(Math.floor(position + 1e-3), 0)
+        : Math.round(position);
+  const target = centeredTranslate(index);
+  if (Math.abs(target - lastTranslate) < 0.5) return;
+
+  stopDecay();
+  const from = lastTranslate;
+  const startedAt = performance.now();
+  const frame = (now: number) => {
+    const t = Math.min((now - startedAt) / SNAP_TWEEN_MS, 1);
+    render(from + (target - from) * easeOutCubic(t), p);
+    if (t < 1) {
+      snapRaf = requestAnimationFrame(frame);
+    } else {
+      snapRaf = 0;
+      snapOffset = target - lastBase;
+    }
+  };
+  snapRaf = requestAnimationFrame(frame);
+};
+
+const cancelSnap = () => {
+  if (!snapRaf) return;
+  cancelAnimationFrame(snapRaf);
+  snapRaf = 0;
+};
+
+/** 补位被滚动打断后，剩余偏移按帧衰减到 0；不依赖后续是否还有滚动事件 */
+const startDecay = () => {
+  stopDecay();
+  const frame = () => {
+    snapOffset *= SNAP_OFFSET_DECAY;
+    if (Math.abs(snapOffset) < 0.5) {
+      snapOffset = 0;
+      decayRaf = 0;
+    } else {
+      decayRaf = requestAnimationFrame(frame);
+    }
+    render(lastBase + snapOffset, lastP >= 0 ? lastP : progressOf(window.scrollY));
+  };
+  decayRaf = requestAnimationFrame(frame);
+};
+
+const stopDecay = () => {
+  if (!decayRaf) return;
+  cancelAnimationFrame(decayRaf);
+  decayRaf = 0;
+};
+
+const settle = useDebounceFn(snapToResting, SNAP_IDLE_MS);
+
 // 滚动调度：整站共享一条 scroll 监听 + 一条 rAF（见 useScrollRaf）
 useScrollRaf(scrollY => {
   if (props.reduced) return;
   apply(scrollY);
+  void settle();
 });
 
 onMounted(() => {
@@ -151,6 +296,11 @@ if (import.meta.client) {
   );
 }
 
+onBeforeUnmount(() => {
+  cancelSnap();
+  stopDecay();
+});
+
 const linkOf = (content: HomeContent) => `/content/${content.categories?.[0]?.slug || "content"}/${content.slug || content.cid}`;
 </script>
 
@@ -170,21 +320,26 @@ const linkOf = (content: HomeContent) => `/content/${content.categories?.[0]?.sl
             <h2 class="mt-2 text-3xl font-black tracking-tight text-slate-900 md:text-[2.4rem] dark:text-white">
               {{ heading }}
             </h2>
-            <p v-if="subtitle" class="mt-2 max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            <p
+              v-if="subtitle"
+              class="mt-2 max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400 [@media(max-height:560px)]:hidden"
+            >
               {{ subtitle }}
             </p>
           </div>
         </div>
 
-        <!-- 轨道：裁在容器边界内，两端各留一段渐隐，卡片不会硬切在屏幕上 -->
-        <div class="relative mt-8">
-          <div :class="reduced ? 'overflow-x-auto pb-4' : 'overflow-hidden'">
+        <!-- 轨道：裁在容器边界内，两端各留一段渐隐，卡片不会硬切在屏幕上。
+             减少动效时退化为原生横向滚动，窄屏靠 scroll-snap 逐张居中 -->
+        <!-- 矮视口缩小卡片与间距：粘性区高度固定为 100svh-80px 且 overflow-hidden，否则标题与进度轨会被裁掉 -->
+        <div class="relative mt-8 [@media(max-height:600px)]:mt-5">
+          <div :class="reduced ? 'snap-x snap-mandatory overflow-x-auto pb-4 md:snap-none' : 'overflow-hidden'">
             <div ref="trackRef" class="flex w-max gap-5 px-5 will-change-transform pb-1">
               <div
                 v-for="content in contents"
                 :key="content.cid"
                 data-gallery-card
-                class="w-[78vw] max-w-100 shrink-0"
+                class="w-[78vw] max-w-100 shrink-0 snap-center [@media(max-height:600px)]:max-w-80 [@media(max-height:480px)]:max-w-64"
                 :style="
                   reduced
                     ? undefined
@@ -215,7 +370,7 @@ const linkOf = (content: HomeContent) => `/content/${content.categories?.[0]?.sl
         </div>
 
         <!-- 进度轨 -->
-        <div v-if="!reduced" class="mt-8 px-5">
+        <div v-if="!reduced" class="mt-8 px-5 [@media(max-height:600px)]:mt-5">
           <div class="h-px w-full bg-slate-200 dark:bg-gray-700">
             <div ref="railRef" class="h-px w-full origin-left bg-blue-600 dark:bg-blue-400" style="transform: scaleX(var(--gp, 0))" />
           </div>

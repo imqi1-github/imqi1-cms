@@ -27,7 +27,7 @@ test("订阅源添加与删除", async ({ page }) => {
   await page
     .getByPlaceholder("RSS URL")
     .first()
-    .fill(`http://localhost:${process.env.E2E_PORT ?? "3001"}/feed`);
+    .fill(`http://localhost:${process.env.E2E_PORT ?? "3000"}/feed`);
   await page.getByRole("button", { name: "添加", exact: true }).click();
   await expect(page.getByText("添加成功")).toBeVisible({ timeout: 10_000 });
 

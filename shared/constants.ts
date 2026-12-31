@@ -232,7 +232,7 @@ export const UA_SMOKE = "imqi1-cms-smoke";
  * 站内音乐播放器的音量上限（相对 HTMLAudioElement 的 0~1）。
  * 页脚音乐与文章内 APlayer 共用：音量条仍是 0~100%，实际音量 = 条上比例 × 本系数。
  */
-export const MUSIC_MAX_VOLUME = 0.2;
+export const MUSIC_MAX_VOLUME = 0.3;
 
 /** 页脚跑马灯（音乐胶囊 / 站主状态）共用：匀速滚动线速度与单圈时长上下限 */
 export const MARQUEE_SPEED_PX_PER_SEC = 36;

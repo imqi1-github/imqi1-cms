@@ -12,8 +12,8 @@
 
 ## 环境准备
 
-- [bun ≥ 1.3](https://bun.sh)（包管理用 `bun`，`package.json` 的 `packageManager` 已钉死 `bun@1.4.0`）
-- Node（交由 bun 管理）
+- [bun ≥ 1.4](https://bun.sh)（包管理用 `bun`，`package.json` 的 `packageManager` 已钉死具体版本）
+- Nodejs ≥ 22.12（`package.json` 的 `engines` 字段）
 - PostgreSQL（本地或 Docker）
 - 小程序端（`mini/`）是仓内独立前端工程，首次开发在 `mini/` 内安装依赖：
   ```bash
@@ -31,11 +31,12 @@ bun run db:init        # 初始化数据库（幂等，默认账号 admin/123456
 
 ## 校验（每次改动后必须，提交前再跑一遍）
 
-> 项目根没有封装 lint/type-check 脚本，直接 `bunx`。CWD 务必在根目录（曾因残留在 mini/ 而验错项目）。
+> 一条 `bun run check` 依次跑下面四项；CWD 务必在根目录（曾因残留在 mini/ 而验错项目）。格式不对时用 `bun run fmt` 统一修正。
 
 ```bash
-bunx eslint .          # ESLint（flat config，error 驱动，刻意不降级为 warn）
-bunx nuxi typecheck    # Nuxt 类型检查（根 vue-tsc 不走 .nuxt/tsconfig 会漏报）
+bun run fmt:check      # bun 内置格式化器的只读检查
+bun run lint           # ESLint（error 驱动，刻意不降级为 warn）
+bun run typecheck      # Nuxt 类型检查（根 vue-tsc 不走 .nuxt/tsconfig 会漏报）
 bun run tailwindcss:lint
 ```
 

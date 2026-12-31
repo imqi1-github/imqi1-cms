@@ -1,22 +1,23 @@
-﻿---
+---
 name: agent-dev-port
-description: Agent 自己起 dev server 一律 PORT=3001（绑 [::1]），3000 及其它端口留给用户；起服务前先查端口占用，绝不 kill / 占用用户在跑的服务，结束后确认子进程真的退出
+description: dev server 常驻 3000（绑 [::1]）；Agent、E2E、用户共用同一个服务——已启动就复用、没启动就自启；绝不 kill 已在跑的 dev，自启的在收尾时确认子进程真的退出
 metadata:
   type: feedback
 ---
 
-**Agent 需要真浏览器实测 / 起服务时：`PORT=3001 bun run dev`，不要用默认的 3000。**
+**dev server 只认一个端口：`http://localhost:3000`。Agent 起服务、Playwright E2E、/audit 脚本全部以它为准：先探测，有服务就复用，没有就自启。**
 
 ## 为什么
 
-- 3000 是用户自己习惯起的端口；Agent 一上来 `bun run dev` 会默认抢 3000，与用户的服务冲突，还可能误杀用户的进程。
-- 3001 是仓库约定端口：Playwright E2E 复用常驻 dev `localhost:3001`，`/audit` skill 与 ops / e2e 两域记忆也都以它为准。
-- Nuxt dev 绑定 `[::1]`：`http://localhost:3001` 可达，`127.0.0.1:3001` 未必通。
+- Nuxt dev 不支持同一仓库起端口不同的多实例：`.nuxt/nuxt.lock` 是项目级锁，已有 dev 在跑时再执行 `bun run dev`（即使换了端口）会直接退出，所以 Agent 与用户只能共用同一个 dev 进程。
+- 单一端口让 Agent、E2E、/audit 与用户自起的 dev 共用同一服务，不用猜"谁在哪个端口"。
+- Nuxt dev 绑定 `[::1]`：`http://localhost:3000` 可达，`127.0.0.1:3000` 未必通。
 
 ## 怎么做
 
-- 起服务前先看端口占用：`Get-NetTCPConnection -LocalPort 3000,3001 -State Listen`；有服务就复用（浏览器 / E2E 直接访问它），**绝不 kill 或占用已占用的端口**。
-- PowerShell 起：`$env:PORT="3001"; bun run dev`；bash / Git Bash：`PORT=3001 bun run dev`。启动输出里的「Local:」才是实际端口，以它为准。
-- 收尾时确认 node 子进程真的退出：对 `bun run dev` 的 PowerShell 包装按 Ctrl+C 可能只杀包装、留下 node 子进程继续占端口；要清只能按 PID 且先核对进程确是自己起的（命令行 / 启动时间），不可按端口盲目 kill。
+- 起服务前先探测：`Get-NetTCPConnection -LocalPort 3000 -State Listen`（或直接请求 `http://localhost:3000`）；有服务就直接复用，**绝不 kill 或重启它**。
+- 没服务才自启：`bun run dev`（默认 3000，无需再设 PORT）。启动输出里的「Local:」才是实际端口，以它为准。
+- 自启的服务在任务结束时收尾：对 `bun run dev` 的 PowerShell 包装按 Ctrl+C 可能只杀包装、留下 node 子进程继续占端口；要清只能按 PID 且先核对进程确是自己起的（命令行 / 启动时间），不可按端口盲目 kill。
+- 自启进程被杀后可能残留 `.nuxt/nuxt.lock` 挡死下次 dev，兜底删除该 lock 文件（Playwright 的 webServer 命令已内置先清 lock 再起）。
 
 相关：[[post-change-lint-chain]]；E2E 侧细节见 domains/e2e.md，/audit 流程见 domains/ops.md

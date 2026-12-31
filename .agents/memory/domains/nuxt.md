@@ -27,6 +27,7 @@ metadata:
 - **ogl 的 Renderer 自建 canvas 但不挂 DOM** — `new Renderer()` 内部 `document.createElement('canvas')` 拿 context 后**不 appendChild**；必须自己 `container.appendChild(renderer.gl.canvas)`，否则画面全白且查不到 canvas 元素
 - **v-scroll-reveal 修饰符名编译器不 camelize** — `.no-transform` 编译成 `{"no-transform":true}`（带连字符），指令读 `modifiers.noTransform` 恒为 undefined ⇒ 该修饰符曾从未生效；两种键都要认（`noTransform` + `"no-transform"`）。sticky 容器上用渐入必须配 `.no-transform`（transform 会破坏 sticky 定位）
 - **首页渐入粒度 = 一个 section 一个渐入** — 分类章节例外：每个分类块单独渐入。HomeSection 的 `reveal` prop 切换「壳整体渐入」↔「仅章节头渐入、内容各自渐入」（内部用指令的 `disabled` 选项关掉壳的渐入）；内容槽里不要再加渐入，否则一层内容多段位移
+- **滚动驱动的横向画廊要做逐张吸附时别劫持页面滚动** — 窄屏吸附 = 滚动进度→位移的阶梯映射（每段先停住再缓动）+ 停下后**离居中够远才**顺着滚动方向 tween 到前方那张（死区内不动，否则和用户滚动打架），tween 补的位移记成偏移、用户再滚动后用 rAF 按帧衰减到 0；不要 scrollTo 修正页面滚动、也不要给根滚动容器加 scroll-snap（会干扰路由滚动/还原与遮罩）
 - **全站动效降级走 reduced-motion.css** — `app/assets/css/reduced-motion.css` 是唯一的降级层（main.css 里 @import），覆盖四套渐入机制：`[data-scroll-reveal]` 指令、`.fade-in-element`/`.entry-fade-element`（分类/标签页）、文章页 `.animate-fade-in`/`.article-body`/`.related-contents-section`/`.comment-section`/`.meta-license-box`、about 页 `.ready`/`.fadeIn`。降级 = 内容直接可见（opacity:1、transform:none、transition:none），用 `!important` 压平 Tailwind 工具类与页面 scoped 样式
 - **新增入场动效必须同步降级** — 在 reduced-motion.css 里加对应选择器；JS 侧用 `prefersReducedMotion()`（app/composables/useReducedMotion.ts，**用 typeof window 判定、不是 import.meta.client**——后者是 Vite 编译期常量、bun:test 里恒 undefined，测试无法覆盖）短路。v-scroll-reveal 指令在降级时直接标 `data-revealed`、不进 IntersectionObserver
 - **scoped CSS 里 `:global(A) B` 会丢掉 B** — Vue 编译成 `A`（后代选择器消失）⇒ 声明落到错误元素上（`:global(html.x) .y` 变成 `html.x`，实测把整页 `display:none`）。要作用于后代必须写 `:global(A B)`（整段包进同一个 `:global()`）
@@ -258,6 +259,7 @@ if (import.meta.server) {
 - 指针位置由**一条全局委托的 pointermove**（按 `[data-glow]` 找最近祖先）写入 `--pointer-x/--pointer-y`，
   读 rect 前用 rAF 合并；做成 **plugin**（app/plugins/pointer-glow.client.ts）就不用每个使用处调一次
 - 全站推广只需给卡片外层加 `data-glow`、小胶囊/图标钮加 `data-glow="pill"`，无需调 composable（全局委托插件自动写变量）
+- **文字边缘光用 `data-glow-text`**（同一插件的委托选择器也认它）：宿主必须同时带 `data-text`，且 `data-text` 等于宿主**自身全部**可见文字——副本用 `inset:0` + 继承 `text-align` 定位，多段不同色的字（如首页 IM / QI1）要拆成多个 inline-block 宿主各自挂属性，合成一个宿主会把副本居中错位。`--glow-text-*` 默认值定义在 `:root`（不能定义在 `[data-glow-text]` 宿主上，否则宿主自身声明会压过祖先的覆盖，外层按区域调色/调粗细不生效）；只有描边环没有柔光填充层：`::before` 1px 常驻环 + `::after` 2px 环（`color:transparent` + `-webkit-text-stroke` 贴字形轮廓），后者径向 mask 跟随指针且末端归零 ⇒ 悬浮时指针附近 2px 高亮、远处 1px 细环；mask 绘制区只覆盖元素盒子，宿主 `line-height<1` 时 Q 等下伸笔画会被裁掉，所以 `::after` 用负 `inset` + 等量 `padding` 扩盒、`mask-origin: content-box` 保持指针百分比不变；悬浮时宿主 `color` 过渡为透明呈现空心，该规则只在 `hover:hover` + 非减少动效下生效（触屏 / reduced-motion 下 `::after` 被关闭，空心会让文字消失）；宿主若在 `pointer-events-none` 层里要单独放开指针事件
 - **实色底元素用 `data-glow="solid"`（小胶囊 `"solid-pill"`）**：蓝底白字 / `bg-primary` 等深色面上默认蓝光不可见，该变体固定白光并把描边加粗到 2px（变量覆盖在 pointer-glow.css）。选中态（`aria-selected` / `aria-current="page"`）默认抑制 glow，但 `solid` 例外（`:not([data-glow^="solid"])`），所以分页当前页、搜索类型 tab、各筛选 chip 的选中态要用动态 `:data-glow="active ? 'solid-pill' : 'pill'"`，不要写死 `data-glow="pill"`
 - 固定蓝光用 `data-glow="blue"` / `"blue-pill"`（深色模式不换白）：侧栏「选中项 solid-pill 白光、其余项 blue-pill」的成对用法（更新日志、我的订阅左侧）。宿主自带 `transition-[width]` 等非颜色过渡时，`[data-glow]{transition}` 会把它压掉，需在组件 scoped 样式里合并声明（OwnerStatusWidget 胶囊）；用 `before:` 伪元素做 hover 桥接的宿主（分类下拉面板）不能挂 glow
 - 地图标记（TravelMap 用 HTML 字符串/元素生成）同样可用：蓝底聚合点与单点 `solid-pill`，头像/封面标记在包裹 div 上挂 `pill` + `data-glow-image`（封面 `invert`），包裹层要补 `border-radius:9999px` 让描边环跟随圆形
@@ -300,3 +302,12 @@ Vue SFC 的 scoped 编译把 `:global(A) B` 编译成 **`A`**（后代选择器 
 
 **How to apply:** 只给当前视口内的元素打 `data-revealed`，视口外的留给 IntersectionObserver；视口内的元素本就会被 observer 立即命中，这段只是兜底。
 
+## 滚动驱动的横向画廊逐张吸附（HomeGalleryTrack）
+
+窄屏要让横向卡片「随滚动逐张停到屏幕中央」时，吸附做在**轨道位移**上，不碰页面滚动位置：
+
+- 进度→位移用阶梯映射：每段行程前 `SNAP_HOLD` 比例位移为 0（当前卡居中），其余用 easeInOutCubic 缓动到下一张；这样用户停在大多数位置时卡片都是居中的
+- 停下（debounce 120ms 无滚动）后，只有离**最近一张**居中位 ≥ 30% 卡步长才补位（每张居中位周围是死区，离得近就不动）；目标取**顺着最近滚动方向**的前方那张（向下 ceil / 向上 floor / 方向未知 round），绝不往回拽，否则慢滚一停一续会来回打架
+- tween 补的位移记为 `snapOffset`；用户再次滚动时取消 tween 并用 rAF 把偏移按帧衰减到 0（×0.7，<0.5px 清零）——不能按 scroll 事件衰减，轻滚一下只触发一两次 scroll 会让偏移残留在那里
+- 几何重算（measure / resize）时必须取消 tween / 衰减并清零偏移；`lastTranslate` 始终记录实际写入的位移，measure 反推轨道基准左缘才正确
+- 减少动效模式退化为原生横向滚动，用 `snap-x snap-mandatory` + 卡片 `snap-center`（`md:snap-none` 关掉宽屏吸附）即可，不要给根滚动容器加 scroll-snap：会干扰路由滚动/还原与首屏遮罩期间的 sticky

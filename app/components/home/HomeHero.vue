@@ -71,7 +71,7 @@ const bands = computed<MarqueeItem[][]>(() =>
 
 <template>
   <div ref="root" data-hero-root class="relative" :class="reduced ? 'h-svh' : 'h-[calc(170svh-5rem)]'">
-    <div class="sticky top-0 h-svh overflow-hidden">
+    <div class="sticky top-0 flex h-svh flex-col overflow-hidden">
       <!-- ── 词带背景 ───────────────────────────────────────────── -->
       <div class="absolute inset-0 z-0">
         <div class="pixel-paper pointer-events-none absolute inset-0" />
@@ -95,15 +95,21 @@ const bands = computed<MarqueeItem[][]>(() =>
       </div>
 
       <!-- ── 标题 ───────────────────────────────────────────────── -->
-      <div class="gallery-title pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 px-5 text-center">
+      <!-- 标题在「导航以下、头像签名以上」的剩余空间内居中；矮视口收紧行距与字号，避免与底部签名重叠 -->
+      <div
+        class="gallery-title pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-5 pt-20 text-center [@media(max-height:520px)]:gap-3"
+      >
         <!-- 描述文字 -->
         <p class="max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
           {{ siteConfig.seo.description }}
         </p>
 
         <!-- 站名取自站点信息 -->
-        <h1 class="text-[clamp(3rem,12vw,9rem)] leading-[0.9] font-black tracking-tighter text-slate-900 dark:text-white">
-          IM<span class="text-red-600 dark:text-red-500">QI1</span>
+        <h1
+          class="hero-wordmark pointer-events-auto text-[clamp(3rem,12vw,9rem)] leading-[0.9] font-black [@media(max-height:520px)]:text-[clamp(2.5rem,10vw,6rem)] tracking-tighter text-slate-900 dark:text-white"
+        >
+          <span class="hero-wordmark-part" data-glow-text data-text="IM">IM</span
+          ><span class="hero-wordmark-part hero-wordmark-accent text-red-600 dark:text-red-500" data-glow-text data-text="QI1">QI1</span>
         </h1>
 
         <!-- 联系/入口图标行 -->
@@ -126,7 +132,7 @@ const bands = computed<MarqueeItem[][]>(() =>
       </div>
 
       <!-- ── 前景：头像 + 签名 ──────────────────────────────────── -->
-      <div class="gallery-front absolute inset-x-0 bottom-0 z-20 px-5 pb-10 md:px-10 md:pb-12">
+      <div class="gallery-front relative z-20 shrink-0 px-5 pb-10 md:px-10 md:pb-12">
         <div class="flex items-center gap-4 justify-center pointer-events-none">
           <img
             :src="publicAsset(siteConfig.site.avatarPath)"
@@ -149,6 +155,32 @@ const bands = computed<MarqueeItem[][]>(() =>
 
 :global(.dark .hero-glow) {
   background-image: radial-gradient(90% 70% at 50% 50%, rgb(37 99 235 / 0.2), transparent 70%);
+}
+
+/* 字标用 data-glow-text 的文字边缘光；大字号配更大光斑，QI1 换红光 */
+.hero-wordmark {
+  --glow-text-spot-size: 120px;
+  --glow-text-stroke: 3px;
+  --glow-text-color: 148 163 184;
+  --glow-text-stroke-opacity: 0.9;
+  cursor: default;
+}
+
+/* 两段各是一个 glow 宿主，data-text 必须等于自身全部文字，副本才会与原字重合 */
+.hero-wordmark-part {
+  display: inline-block;
+}
+
+.hero-wordmark-accent {
+  --glow-text-color: 248 113 113;
+}
+
+:global(.dark .hero-wordmark) {
+  --glow-text-color: 203 213 225;
+}
+
+:global(.dark .hero-wordmark-accent) {
+  --glow-text-color: 248 113 113;
 }
 
 /**

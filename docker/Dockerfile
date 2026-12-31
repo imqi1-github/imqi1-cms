@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# 带 / 不带 Redis 共用：docker-compose.yml 默认开启，docker-compose.noredis.yml 以 --build-arg REDIS_ENABLED=false 关闭
+# 带 / 不带 Redis 共用：docker-compose.yml 默认开启，docker-compose.noredis.yml 通过 extends 继承并以 REDIS_ENABLED=false 关闭（其余 REDIS_* 参数可用 --build-arg 覆盖）
 
 # ---- Stage 1: 依赖安装 + 构建 ----
 # 匹配 package.json 的 packageManager，避免 bun 版本不一致导致 --frozen-lockfile 失败

@@ -11,7 +11,7 @@ metadata:
 
 ## 本域索引
 
-- **Playwright webServer 杀自启 dev → .nuxt/nuxt.lock 残留挡死下次 dev** — 现行约定 = 手动常驻 dev(3001) + reuseExistingServer（自启 dev 测完必杀会留 .nuxt/nuxt.lock 挡死下次 dev）；测试依赖隔离在 test/package.json；chromium v1243 win64 在 builds/cft/<ver>/win64/ 路径
+- **Playwright webServer 杀自启 dev → .nuxt/nuxt.lock 残留挡死下次 dev** — 现行约定 = 常驻 dev(3000) + reuseExistingServer，有则复用、无则自启（自启 dev 测完必杀会留 .nuxt/nuxt.lock 挡死下次 dev）；测试依赖隔离在 test/package.json；chromium v1243 win64 在 builds/cft/<ver>/win64/ 路径
 - **第三方服务测试分层:常规测试拦截、冒烟真探活** — 三层：单测守协议面 / 常规 E2E 拦截 / 冒烟真探活；test:e2e:smoke 跑 COS+高德+百度+SMTP+GitHub，微信默认 skip；冒烟会踢 admin 会话，发版前手动跑
 - **E2E 用户操作用例踩坑(comment/link/search)** — 评论框是 EmojiRichInput(contenteditable) 用 role 定位；访客评论强制图形验证码⇒登录态；单端登录互踢⇒一用例只登录一次（全用 page.request）；写库用例 finally 无条件清 marker
 
@@ -26,13 +26,13 @@ metadata:
 
 ### 处理
 - 兜底：`rm .nuxt/nuxt.lock` 后重起 dev。
-- 规避（现行约定）：**手动常驻 dev（PORT=3001）+ playwright 复用**，别依赖 webServer 自启。config 里 webServer 保留（无服务时兜底自启），但跑完记得清 lock。
+- 规避（现行约定）：**dev 常驻 3000 + playwright 复用**。config 里 webServer 保留（无服务时兜底自启，命令已先清 lock），但自启路径测完仍会杀进程，跑完记得清 lock。
 
 ### E2E 框架要点（test/e2e/）
 - 依赖隔离：`test/package.json`（@playwright/test + bun-types + happy-dom，`bun run test:e2e:install` 独立装，模式同 scripts/package.json）。
 - 浏览器镜像：`e2e:browsers` 脚本内置 `PLAYWRIGHT_DOWNLOAD_HOST=https://npmmirror.com/mirrors/playwright`；**chromium v1243 的 win64 包实际放在 `builds/cft/153.x/win64/` 路径**（不是 builds/chromium/1243/，那里只有 linux 包，按 1243 路径猜会误判镜像没货），npmmirror 实测 cft/ffmpeg/winldd 全 200。
 - `scripts/test.ts` 的 `--path-ignore-patterns` 必须含 `test/e2e`（bun test 默认收集 `*.spec.ts`，会误跑 playwright spec）和 `test/node_modules`。
-- dev 绑 `[::1]`，webServer url 用 `http://localhost:3001` 可达；`/agreement` 内容存 CMS，本地 dev DB 未建 → 404 是合法状态（spec 已按 200/404 双合法断言）。
+- dev 绑 `[::1]`，webServer url 用 `http://localhost:3000` 可达；`/agreement` 内容存 CMS，本地 dev DB 未建 → 404 是合法状态（spec 已按 200/404 双合法断言）。
 
 ## 第三方服务测试分层:常规测试拦截、冒烟真探活
 

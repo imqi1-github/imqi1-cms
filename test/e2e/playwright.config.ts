@@ -2,9 +2,9 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig, devices } from "@playwright/test";
 
-// 复用常驻 dev(约定 localhost:3001,绑 [::1]);无服务时以 PORT 自启 bun run dev
+// 复用常驻 dev(约定 localhost:3000,绑 [::1]);无服务时以 PORT 自启 bun run dev
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const PORT = Number(process.env.E2E_PORT || 3001);
+const PORT = Number(process.env.E2E_PORT || 3000);
 const baseURL = `http://localhost:${PORT}`;
 // E2E_SMOKE=1 只跑 smoke/(第三方真服务探活),默认排除
 const SMOKE = !!process.env.E2E_SMOKE;

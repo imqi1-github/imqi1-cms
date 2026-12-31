@@ -18,7 +18,7 @@ metadata:
 - **宝塔 API 白名单是动态 IP** — restart:server 报 IP校验失败 = 本机公网 IP 变了；改 /www/server/panel/config/api.json 的 limit_addr（IPv4+IPv6），改前备份
 - **MCP 运维工具组（MCP_OPS_TOKEN 门禁）** — /mcp 加 5 个运维工具，未配 MCP_OPS_TOKEN 整组不注册；clear_cache 是唯一非 readOnly；get_cache_info 统计真实 Redis 键前缀（rl: 是内部前缀）
 - **/link-audit 友链订阅合规审查** — 只走百度内容审核；结论映射为不合规0.90/疑似0.65；处置走 admin API 才失效 ISR 缓存；密钥只放 .env.local
-- **/audit Skill 体检流程** — 约定+真 bug+拍板+实测一条龙（/review 只扫约定、/check 只 lint/typecheck）；dev server 绑 [::1]:3001；绝不 kill 用户在跑的端口（自己在跑就用别的端口）
+- **/audit Skill 体检流程** — 约定+真 bug+拍板+实测一条龙（/review 只扫约定、/check 只 lint/typecheck）；dev server 绑 [::1]:3000，有则复用、无则自启；绝不 kill 已在跑的 dev
 - **依赖升级与 bun audit** — audit 必须走 npmjs registry；根目录升级前先停 dev server（rollup 原生 DLL 锁）；被上游锁死的传递依赖用 package.json overrides（含 parent>child）；markdown-it 15 自带类型
 - **教程以文档站为权威** — 教程正文写 X:/imqi1-docs 的 content/**/*.mdx（路由=文件路径）；README 只做速览+链接，不复述步骤；写完核实文件未被并发写入覆盖
 
@@ -163,7 +163,7 @@ metadata:
 本项目有 `/audit` skill（`.agents/skills/audit/SKILL.md`）：先列目录 → 套 AGENTS.md 硬性约定 + 记忆约定 → 读逻辑找真 bug → 用选择题问用户修哪些 → `bunx eslint` + `bunx nuxi typecheck` → chrome-devtools / playwright 真浏览器实测。与 `/review`(只扫约定只报告)、`/check`(只 lint/typecheck) 分工。
 
 **它固化的运行时事实（都是踩过的坑）**：
-- dev server 常驻 `http://localhost:3001`，**绑定 `[::1]`**——`localhost` 可解析、`127.0.0.1` 不通；重复 `bun run dev` 会被 Nuxt dev lock 挡（见 PID 占用 `[::1]:3001`），用已跑的那个即可。**用户可能自起 dev server 在 3000 等其他端口——绝不 kill/占用用户已在跑的端口；要用自己起的另开端口（如 3001），测试直接访问用户已跑的那个即可。**（跨域常驻版见 [[agent-dev-port]]）
+- dev server 常驻 `http://localhost:3000`，**绑定 `[::1]`**——`localhost` 可解析、`127.0.0.1` 不通；Nuxt dev lock 是项目级的，已有 dev 在跑时重复 `bun run dev` 会被挡（换端口也不行），直接用已跑的那个即可。**用户自起与 Agent 自起共用 3000：有服务就复用，没服务才自启，绝不 kill 已在跑的 dev。**（跨域常驻版见 [[agent-dev-port]]）
 - 后台登录 `admin / 123456`（`db:init` 种子）；后台页未登录会 302 到 `/login?to=...`。
 - chrome-devtools MCP 报 `browser already running for chrome-profile` → 有残留进程锁，杀掉该 chrome-devtools-mcp 浏览器进程，或回退 playwright MCP。
 - 测试产物 `.playwright-mcp` / `.playwright` 已 gitignore。

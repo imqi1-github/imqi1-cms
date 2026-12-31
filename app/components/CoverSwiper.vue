@@ -175,7 +175,8 @@ watch(
 /* Swiper 包装器 - 关键：使用 slidesPerView: 'auto' 实现横向填充 */
 .swiper-wrapper {
   display: flex;
-  height: 650px;
+  /* 封面上限随视口高度收缩，矮屏不让封面占满整屏 */
+  height: min(650px, 72svh);
   transition-timing-function: ease;
   width: 100%;
   z-index: 1;
@@ -189,7 +190,7 @@ watch(
 } */
 
 .swiper-wrapper.noneed {
-  height: 350px;
+  height: min(350px, 72svh);
 }
 
 /* Swiper 幻灯片 - 关键样式实现图片停靠左侧并填充容器 */
@@ -327,11 +328,11 @@ watch(
 /* 响应式 */
 @media (max-width: 768px) {
   .swiper-wrapper {
-    height: 350px;
+    height: min(350px, 60svh);
   }
 
   .swiper-wrapper.noneed {
-    height: 250px;
+    height: min(250px, 60svh);
   }
 }
 </style>

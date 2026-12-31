@@ -11,11 +11,11 @@
 #   bash scripts/audit-shared-session.sh          # 打印 SID（已有且有效则复用，否则新登录）
 #   bash scripts/audit-shared-session.sh --renew  # 强制重新登录（注意：会使其它还在用旧 SID 的会话失效）
 #
-# 环境变量：PORT(默认3001)、ADMIN_USER(默认admin)、ADMIN_PASS(默认123456)
+# 环境变量：PORT(默认3000)、ADMIN_USER(默认admin)、ADMIN_PASS(默认123456)
 # 输出：stdout=会话值（供 SID=$(...)，stderr=人读日志）。先播种一次，再并行跑。
 set -euo pipefail
 
-PORT="${PORT:-3001}"
+PORT="${PORT:-3000}"
 USER="${ADMIN_USER:-admin}"
 PASS="${ADMIN_PASS:-123456}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

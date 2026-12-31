@@ -11,7 +11,8 @@ import type { HomeCategoryBlock, HomeContent } from "~/types/pages/homepage";
  * 目录项是按钮而不是带锚点的链接：点击用平滑滚动跳到对应分类，
  * URL 不带 # 锚点（不污染历史、不打断阅读位置），并预留顶部导航的高度。
  *
- * 目录会跟着滚动高亮当前所在分类（离视口中心最近的那个）。
+ * 目录会跟着滚动高亮「判定线」所在的分类；判定线紧贴导航下方，与点击跳转的落点一致，
+ * 这样只有一行卡片的短分类跳转后也能被高亮。
  */
 const props = defineProps<{
   blocks: HomeCategoryBlock[];
@@ -19,6 +20,8 @@ const props = defineProps<{
 
 /** 顶部导航高度 + 一点呼吸：跳转后标题不会被导航遮住 */
 const NAV_OFFSET = 96;
+/** 高亮判定线距视口顶部的距离：必须落在跳转落点之后、最短分类块高度之前 */
+const READING_OFFSET = NAV_OFFSET + 48;
 
 const activeIndex = ref(0);
 
@@ -35,7 +38,7 @@ const invalidate = () => {
   offsets = null;
 };
 
-const computeActive = (scrollY: number, viewportHeight: number) => {
+const computeActive = (scrollY: number) => {
   if (!offsets) {
     offsets = props.blocks.map(block => {
       const el = document.getElementById(`cat-${block.category.slug}`);
@@ -43,20 +46,20 @@ const computeActive = (scrollY: number, viewportHeight: number) => {
       return el.getBoundingClientRect().top + scrollY;
     });
   }
-  const center = scrollY + viewportHeight / 2;
+  const line = scrollY + READING_OFFSET;
   const list = offsets;
   let index = 0;
   list.forEach((offset, i) => {
-    if (offset <= center) index = i;
+    if (offset <= line) index = i;
   });
   if (index !== activeIndex.value) activeIndex.value = index;
 };
 
-useScrollRaf((scrollY, viewportHeight) => computeActive(scrollY, viewportHeight));
+useScrollRaf(scrollY => computeActive(scrollY));
 
 onMounted(() => {
   invalidate();
-  computeActive(window.scrollY, window.innerHeight);
+  computeActive(window.scrollY);
 });
 
 if (import.meta.client) {

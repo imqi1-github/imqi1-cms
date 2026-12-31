@@ -106,6 +106,81 @@
   --pointer-glow-color: 96 165 250;
 }
 
+/* 文字边缘光（data-glow-text）：把描边环从盒子边框搬到字形轮廓上。
+   宿主需同时带 data-text（与可见文字同文），两层伪元素各复制一份只描边不填充的文字：
+   ::before 1px 常驻环（悬浮时整圈可见）；::after 2px 环用径向 mask 跟随指针，
+   只在指针附近显示 ⇒ 近处 2px 高亮、远处 1px。悬浮时宿主填充淡出，文字只剩细线。
+   多段不同色的文字可拆成多个 data-glow-text 宿主 */
+/* 默认值放 :root 而非宿主：定义在宿主上会压过祖先的覆盖，调用方就没法按区域调粗细/颜色 */
+:root {
+  --glow-text-color: var(--pointer-glow-color);
+  --glow-text-stroke: 2px;
+  --glow-text-thin-stroke: 1px;
+  --glow-text-stroke-opacity: 0.85;
+  --glow-text-spot-size: 260px;
+}
+
+[data-glow-text] {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  position: relative;
+  isolation: isolate;
+}
+
+[data-glow-text]::before,
+[data-glow-text]::after {
+  content: attr(data-text);
+  position: absolute;
+  /* 盒子向外扩再用等量 padding 顶回：line-height 小于 1 时 Q 的下伸部分会超出宿主盒子，
+     而 mask 绘制区只覆盖本元素盒子，不扩出去描边就会被裁掉 */
+  inset: -0.35em -0.1em;
+  padding: 0.35em 0.1em;
+  color: transparent;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  /* 指针百分比按内容盒（= 宿主盒子）解析，扩出去的 padding 不影响光斑位置 */
+  -webkit-mask-origin: content-box;
+  mask-origin: content-box;
+}
+
+[data-glow-text]::before {
+  -webkit-text-stroke: var(--glow-text-thin-stroke) rgb(var(--glow-text-color) / var(--glow-text-stroke-opacity));
+}
+
+/* 2px 高亮环：mask 归零，远处的细环交给 ::before */
+[data-glow-text]::after {
+  -webkit-text-stroke: var(--glow-text-stroke) rgb(var(--glow-text-color) / var(--glow-text-stroke-opacity));
+  -webkit-mask: radial-gradient(
+    circle var(--glow-text-spot-size) at var(--pointer-x) var(--pointer-y),
+    #000 0%,
+    rgb(0 0 0 / 0.5) 45%,
+    transparent 85%
+  );
+  mask: radial-gradient(
+    circle var(--glow-text-spot-size) at var(--pointer-x) var(--pointer-y),
+    #000 0%,
+    rgb(0 0 0 / 0.5) 45%,
+    transparent 85%
+  );
+}
+
+[data-glow-text]:hover::before,
+[data-glow-text]:hover::after {
+  opacity: 1;
+}
+/* 悬浮时空心显示：填充淡出、只剩描边环；放在 hover + 非减少动效条件下，
+   因为触屏与 prefers-reduced-motion 下 ::after 已被关闭，空心会让文字直接消失 */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-glow-text] {
+    transition: color 0.22s ease;
+  }
+
+  [data-glow-text]:hover {
+    color: transparent;
+  }
+}
+
 /* 不能裁剪的胶囊宿主（内部有探出的下拉层）：data-glow-clip="none" 关掉 overflow:hidden，
    并去掉光斑 blur（模糊会把光斑画出宿主边界），靠渐变自身收边 */
 [data-glow][data-glow-clip="none"] {
@@ -208,7 +283,9 @@
 /* 移动端：整体关闭 pointer glow，节省渲染开销（触屏本无 hover） */
 @media (max-width: 767px) {
   [data-glow]::before,
-  [data-glow]::after {
+  [data-glow]::after,
+  [data-glow-text]::before,
+  [data-glow-text]::after {
     display: none;
   }
 }
@@ -216,7 +293,9 @@
 /* 减少动效：不做跟随高亮 */
 @media (prefers-reduced-motion: reduce) {
   [data-glow]::before,
-  [data-glow]::after {
+  [data-glow]::after,
+  [data-glow-text]::before,
+  [data-glow-text]::after {
     display: none;
   }
 }

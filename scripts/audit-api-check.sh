@@ -7,10 +7,10 @@
 #   bash scripts/audit-api-check.sh                       # 用内置默认接口清单
 #
 # 依赖：先跑过 scripts/audit-shared-session.sh（生成 .audit-session）
-# 环境变量：PORT(默认3001)
+# 环境变量：PORT(默认3000)
 set -euo pipefail
 
-PORT="${PORT:-3001}"
+PORT="${PORT:-3000}"
 URL="http://localhost:$PORT"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SID=$(cat "$ROOT/.audit-session" 2>/dev/null || true)

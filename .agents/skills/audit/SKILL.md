@@ -77,21 +77,21 @@ rg -n 'method:\s*[\x22\x27](POST|PUT|PATCH|DELETE)' app -g '*.ts' -g '*.vue'
 - Nuxt / admin / 组件改动：跑 `bun run check`（`fmt:check` + `lint` + `typecheck` + `tailwindcss:lint`）。快速定位可先跑 `bunx eslint <改动路径>`，但最终仍以 `bun run check` 为准；`nuxi typecheck` 慢属正常，不能降级或跳过。
 - 只改 `mini/`：`bun run mini:lint` + `bun run mini:type-check`。
 - 相关单测/集成测：`bun run test <pattern>`（内部已隔离并串行，不收集 `test/e2e`）。
-- Playwright E2E：`bun run test:e2e`，默认 `E2E_PORT=3001`，会复用已有 dev / 无服务时自启，`workers=1`。首次先装 `test/package.json` 依赖与浏览器（`bun run test:e2e:install`、`bun run --cwd test e2e:browsers`）。
+- Playwright E2E：`bun run test:e2e`，默认 `E2E_PORT=3000`，会复用已有 dev / 无服务时自启，`workers=1`。首次先装 `test/package.json` 依赖与浏览器（`bun run test:e2e:install`、`bun run --cwd test e2e:browsers`）。
 - `bun run test:e2e:smoke` 会访问真实第三方并登录 admin，可能踢掉现有后台会话；不要在并行审计或共享会话审计中顺手跑。
 - 改代码必须如实贴报错；若全量校验被另一会话的未提交改动阻塞，指出具体文件，别把自己的错误也算外部问题。只改文档时至少跑 `git diff --check`，无需强跑代码检查。
 
 ### 5.2 会话策略（浏览器实测前）
 后台是**单端登录**（`server/lib/auth.ts`）：每次登录 admin 都会清掉该用户其它 session。多子智能体/并行审计禁止各自登录，否则互相踢下线。
 
-- **确定实际 dev 服务**：常见是 `http://localhost:3001`（可能绑定 `[::1]`，`127.0.0.1` 未必通），但用户也可能自起 3000 或其它端口。先复用已运行服务；**绝不 kill 或占用用户已跑的端口**。没服务时自己在空闲端口起并记录实际 URL；端口可按 `PORT` / `E2E_PORT` 或服务启动输出确定，不硬编码。
+- **确定实际 dev 服务**：固定 `http://localhost:3000`（绑定 `[::1]`，`127.0.0.1` 未必通）。先探测，有服务就复用；**绝不 kill 或重启已跑的服务**。没服务时自启并记录实际 URL（Nuxt 不支持同仓库多实例，不要另开端口）；端口以启动输出里的「Local:」为准。
 - **并行 / 多子智能体审计（推荐）**：只播种一次共享会话，所有并行会话只读缓存 cookie，不重复登录：
   ```bash
   # Bash；PowerShell 先设 $env:PORT=<实际端口>
-  PORT=3001 bash scripts/audit-shared-session.sh
+  PORT=3000 bash scripts/audit-shared-session.sh
   ```
   脚本把 SID 写入 `.audit-session`（gitignored）；各会话读取该值注入 `session` cookie（HttpOnly）到同一 `http://localhost:<端口>`。并行会话各自用独立 Playwright browser/context/profile；不要让多个会话共用同一个 Chrome profile。
-- **API 快速巡检（不启浏览器）**：`PORT=3001 bash scripts/audit-api-check.sh /api/admin/...`（脚本内置一批只读 GET；写接口另取 CSRF token 按方法发送）。
+- **API 快速巡检（不启浏览器）**：`PORT=3000 bash scripts/audit-api-check.sh /api/admin/...`（脚本内置一批只读 GET；写接口另取 CSRF token 按方法发送）。
 - **Chrome DevTools MCP**：不便于设置 HttpOnly cookie，只用于单会话交互排查；并行审计优先 Playwright 脚本/独立 context 或 API 巡检。
 - `--renew` 会让其它会话的旧 SID 失效，只有在确认没有其它审计会话时才用。单会话 fallback 才直接登录种子账号；一旦登录就会踢掉其它会话。
 - `.audit-session`、`.audit-cookies*`、`.playwright*` 已 gitignore，测试产物不要提交。

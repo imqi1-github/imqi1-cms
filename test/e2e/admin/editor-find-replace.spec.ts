@@ -84,7 +84,7 @@ test.describe("编辑器查找替换", () => {
 
     // Playwright 无法驱动真实 IME,按浏览器的合成事件序列模拟:compositionstart → 组词 input → compositionend
     await query.evaluate((el: HTMLInputElement) => {
-      const fire = (type: string, init: EventInit = {}) => {
+      const fire = (type: string, init: InputEventInit & CompositionEventInit = {}) => {
         const Ctor = type.startsWith("composition") ? CompositionEvent : InputEvent;
         el.dispatchEvent(new Ctor(type, { bubbles: true, ...init }));
       };

@@ -22,23 +22,23 @@
 
 ## 三、API 路径（需要批量/自动化时）
 
-本机 dev 环境（`localhost:3001`）：
+本机 dev 环境（`localhost:3000`）：
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 SID=$(bash scripts/audit-shared-session.sh)      # 复用共享会话，别重复登录（单端登录会互踢）
-TOKEN=$(curl -s -H "Cookie: session=$SID" http://localhost:3001/api/csrf/token | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p')
+TOKEN=$(curl -s -H "Cookie: session=$SID" http://localhost:3000/api/csrf/token | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p')
 
 # 1) 看当前状态（enabled=true 表示在展示）
-curl -s -H "Cookie: session=$SID" http://localhost:3001/api/admin/links
+curl -s -H "Cookie: session=$SID" http://localhost:3000/api/admin/links
 
 # 2) 禁用友链（该端点是「翻转」语义：true → false）
-curl -s -X PATCH "http://localhost:3001/api/admin/links/<id>/toggle" \
+curl -s -X PATCH "http://localhost:3000/api/admin/links/<id>/toggle" \
   -H "Cookie: session=$SID" -H "Content-Type: application/json" \
   -d "{\"csrfToken\":\"$TOKEN\"}"
 
 # 3) 删除订阅源（DELETE 从 header 取 CSRF）
-curl -s -X DELETE "http://localhost:3001/api/admin/subscribes/<id>" \
+curl -s -X DELETE "http://localhost:3000/api/admin/subscribes/<id>" \
   -H "Cookie: session=$SID" -H "x-csrf-token: $TOKEN"
 ```
 

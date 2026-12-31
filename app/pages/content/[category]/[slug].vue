@@ -667,7 +667,7 @@ onMounted(() => {
             :hover-play="false"
             data-lightbox="gallery"
             :data-caption="covers[0]?.desc || '封面'"
-            class="block w-full cursor-zoom-in object-cover"
+            class="block w-full max-h-[70svh] cursor-zoom-in object-cover"
           />
           <!-- 底部压暗渐变，保证白字可读 -->
           <div

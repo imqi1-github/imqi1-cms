@@ -22,7 +22,7 @@ export default defineNuxtPlugin(() => {
     lastEvent = null;
     if (!event) return;
 
-    const target = (event.target as HTMLElement | null)?.closest?.("[data-glow]");
+    const target = (event.target as HTMLElement | null)?.closest?.("[data-glow], [data-glow-text]");
     if (!(target instanceof HTMLElement)) return;
 
     const rect = target.getBoundingClientRect();
