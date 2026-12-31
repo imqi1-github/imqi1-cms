@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { fetchTravels } from '@/api/travel'
+import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { TravelItem, TravelContent } from '@/types/travel'
 
 const travels = ref<TravelItem[]>([])
@@ -39,15 +40,28 @@ function markOf(item: TravelItem) {
   <view class="page">
     <!-- 标题 -->
     <view class="title-bar">
-      <text class="title-bar__text">
-        足迹
-      </text>
+      <view class="title-bar__main">
+        <text class="title-bar__text">
+          足迹
+        </text>
+        <view class="title-bar__accent" />
+      </view>
       <text
         v-if="!loading"
         class="title-bar__sub"
       >
         去过 {{ travelCount }} 个地方
       </text>
+    </view>
+
+    <view
+      v-if="loading"
+      class="travel-list"
+    >
+      <skeleton
+        type="travel"
+        :rows="6"
+      />
     </view>
 
     <!-- 空态 -->
@@ -104,6 +118,8 @@ function markOf(item: TravelItem) {
             v-for="content in item.contents"
             :key="content.id"
             class="travel-content"
+            hover-class="travel-content--press"
+            :hover-stay-time="80"
             @tap="goContent(content)"
           >
             <wd-icon
@@ -139,22 +155,22 @@ function markOf(item: TravelItem) {
 }
 
 .title-bar__text {
-  font-size: 56rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .title-bar__sub {
   padding-bottom: 10rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
 /* ===== 空态 ===== */
 .empty {
   padding: 120rpx 0;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
 }
@@ -167,9 +183,9 @@ function markOf(item: TravelItem) {
 .travel-card {
   margin-bottom: 24rpx;
   padding: 28rpx;
-  border-radius: 22rpx;
+  border: 1rpx solid var(--border);
+  border-radius: var(--r-lg);
   background: var(--card);
-  box-shadow: 0 8rpx 24rpx rgb(15 23 42 / 6%);
 }
 
 .travel-card__head {
@@ -186,16 +202,15 @@ function markOf(item: TravelItem) {
   height: 104rpx;
   margin-right: 24rpx;
   overflow: hidden;
-  border-radius: 24rpx;
-  background: linear-gradient(135deg, #4f8cff 0%, #2563eb 100%);
-  box-shadow: 0 10rpx 22rpx rgb(37 99 235 / 22%);
+  border-radius: var(--r-lg);
+  background: var(--brand-soft);
   flex-shrink: 0;
 }
 
 .travel-card__mark-text {
   font-size: 40rpx;
-  font-weight: 800;
-  color: #fff;
+  font-weight: 700;
+  color: var(--brand);
 }
 
 :deep(.travel-card__cover) {
@@ -212,8 +227,8 @@ function markOf(item: TravelItem) {
 .travel-card__title {
   display: block;
   overflow: hidden;
-  font-size: 32rpx;
-  font-weight: 800;
+  font-size: var(--fs-lg);
+  font-weight: 700;
   color: var(--ink);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -223,7 +238,7 @@ function markOf(item: TravelItem) {
   display: block;
   overflow: hidden;
   margin-top: 12rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--muted);
   text-overflow: ellipsis;
@@ -241,15 +256,16 @@ function markOf(item: TravelItem) {
   display: flex;
   align-items: center;
   padding: 16rpx 0;
+  transition: opacity 0.15s ease;
 
-  &:active {
+  &--press {
     opacity: 0.6;
   }
 }
 
 :deep(.travel-post__icon) {
   margin-right: 12rpx;
-  font-size: 30rpx;
+  font-size: var(--fs-md);
   color: var(--muted);
   flex-shrink: 0;
 }
@@ -258,7 +274,7 @@ function markOf(item: TravelItem) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 27rpx;
+  font-size: var(--fs-md);
   color: var(--ink);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -266,7 +282,7 @@ function markOf(item: TravelItem) {
 
 .travel-post__arrow {
   margin-left: 12rpx;
-  font-size: 32rpx;
+  font-size: var(--fs-lg);
   color: var(--muted);
   flex-shrink: 0;
 }

@@ -75,6 +75,8 @@ onMounted(() => {
     <view
       v-else-if="info"
       class="repo__card"
+      hover-class="repo__card--press"
+      :hover-stay-time="80"
       @tap="openRepo"
     >
       <!-- 顶部：平台 + 公开/私有 -->
@@ -143,21 +145,21 @@ onMounted(() => {
 
 .repo__state {
   padding: 40rpx;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
   background: var(--card);
   border: 1rpx solid var(--line);
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
 }
 
 .repo__card {
   overflow: hidden;
   background: var(--card);
   border: 1rpx solid var(--line);
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
 
-  &:active {
+  &--press {
     border-color: var(--brand);
   }
 }
@@ -171,7 +173,7 @@ onMounted(() => {
 }
 
 .repo__platform {
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -185,8 +187,8 @@ onMounted(() => {
 
 .repo__badge {
   padding: 2rpx 14rpx;
-  font-size: 20rpx;
-  border-radius: 20rpx;
+  font-size: var(--fs-xs);
+  border-radius: var(--r-lg);
 }
 
 .repo__badge--public {
@@ -213,7 +215,7 @@ onMounted(() => {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 30rpx;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
@@ -223,7 +225,7 @@ onMounted(() => {
 .repo__ext {
   flex-shrink: 0;
   margin-left: 12rpx;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
 }
 
@@ -231,7 +233,7 @@ onMounted(() => {
   display: block;
   margin-top: 12rpx;
   overflow: hidden;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   line-height: 1.6;
   color: var(--muted);
 }
@@ -244,7 +246,7 @@ onMounted(() => {
 
 .repo__stat {
   margin-right: 28rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -261,7 +263,7 @@ onMounted(() => {
 }
 
 .repo__lang-text {
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 </style>

@@ -6,7 +6,6 @@ import CommentSection from '@/components/comment-section/comment-section.vue'
 
 // 留言板绑定的文章 id：<=0 表示未配置或加载中，评论区不加载。
 const contentId = ref(0)
-const loading = ref(true)
 const error = ref('')
 // 小程序评论总开关关闭时，留言页视为不存在（展示 404）
 const notFound = ref(false)
@@ -29,9 +28,6 @@ onLoad(async () => {
   catch (e) {
     console.error(e)
     error.value = e instanceof Error ? e.message : '留言板加载失败'
-  }
-  finally {
-    loading.value = false
   }
 })
 </script>
@@ -64,22 +60,17 @@ onLoad(async () => {
     </view>
 
     <view
-      v-if="loading"
-      class="state"
-    >
-      加载中…
-    </view>
-    <view
-      v-else-if="error"
+      v-if="error"
       class="state"
     >
       {{ error }}
     </view>
 
-    <!-- 评论区与文章详情页完全一致 -->
+    <!-- 评论区与文章详情页完全一致；配置加载中 cid 为 0 不发请求，配置确认开启后由组件内的骨架接管 -->
     <comment-section
       v-else
       :cid="contentId"
+      enabled
       title="留言"
     />
   </view>
@@ -99,22 +90,22 @@ onLoad(async () => {
 
 .intro__title {
   display: block;
-  font-size: 46rpx;
-  font-weight: 800;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
   color: var(--ink);
 }
 
 .intro__desc {
   display: block;
   margin-top: 16rpx;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   line-height: 1.6;
   color: var(--muted);
 }
 
 .state {
   padding: 120rpx 0;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
 }
@@ -131,14 +122,14 @@ onLoad(async () => {
 
 .notfound__code {
   font-size: 140rpx;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   color: var(--line);
 }
 
 .notfound__text {
   margin-top: 20rpx;
-  font-size: 30rpx;
+  font-size: var(--fs-md);
   color: var(--muted);
 }
 </style>

@@ -1,6 +1,6 @@
 {
   "name": "imqi1-mini",
-  "version": "1.0.0",
+  "version": "2.3.0",
   "description": "imqi1 小程序端 (uni-app + Vue 3 + wot-design-uni + UnoCSS)",
   "private": true,
   "type": "module",

@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { fetchLatestContents } from '@/api/home'
+import Skeleton from '@/components/skeleton/skeleton.vue'
 import { siteConfig } from '@/site.config'
 import type { ArticleCard } from '@/types/content'
 
@@ -47,18 +48,7 @@ const goArchive = () => {
 
 <template>
   <view class="page">
-    <!-- 英雄区：蓝色渐变卡片 -->
     <view class="hero">
-      <view class="hero__glow" />
-      <view class="hero__bar">
-        <view class="brand">
-          <view class="brand__dot" />
-          <text class="brand__name">
-            {{ siteConfig.siteName }}
-          </text>
-        </view>
-      </view>
-
       <text class="hero__eyebrow">
         {{ siteConfig.home.eyebrow }}
       </text>
@@ -78,7 +68,7 @@ const goArchive = () => {
         <wd-button
           type="primary"
           size="medium"
-          custom-style="height:72rpx;padding:0 32rpx;background-color:#ffffff;color:#2563eb;border:none;border-radius:999rpx;font-size:26rpx"
+          custom-style="height:72rpx;padding:0 36rpx;background-color:var(--brand);color:#fff;border:none;border-radius:var(--r-pill);font-size:26rpx;font-weight:600"
           @click="goWebsite"
         >
           {{ siteConfig.home.primaryButton.label }}
@@ -86,7 +76,7 @@ const goArchive = () => {
         <wd-button
           type="primary"
           size="medium"
-          custom-style="height:72rpx;padding:0 32rpx;background-color:rgba(255,255,255,0.14);color:#ffffff;border:1px solid rgba(255,255,255,0.55);border-radius:999rpx;font-size:26rpx"
+          custom-style="height:72rpx;padding:0 36rpx;background-color:var(--brand-soft);color:var(--brand);border:none;border-radius:var(--r-pill);font-size:26rpx;font-weight:600"
           @click="goAbout"
         >
           {{ siteConfig.home.secondaryButton.label }}
@@ -94,39 +84,40 @@ const goArchive = () => {
       </view>
     </view>
 
-    <!-- 最近发布 -->
     <view class="section">
       <view class="section__head">
-        <view class="section__title">
+        <view class="section__main">
           <text class="section__name">
             最近发布的文章
           </text>
+          <view class="section__accent" />
         </view>
         <view
           class="section__more"
+          hover-class="section__more--press"
           @tap="goArchive"
         >
           <text>查看全部</text>
-          <wd-icon
-            class-prefix="ri"
-            name="arrow-right-s-line"
-            custom-class="section__more-icon"
-          />
         </view>
       </view>
 
-      <!-- 加载中占位：避免文章返回前下方内容跳动 -->
-      <view
+      <!-- 骨架屏：与真实卡片同构，避免数据返回后布局跳动 -->
+      <skeleton
         v-if="loading"
-        class="state"
-      >
-        加载中…
-      </view>
+        type="grid"
+        :rows="6"
+      />
+
       <view
         v-else-if="!articles.length"
         class="state"
       >
-        还没有文章
+        <wd-icon
+          class-prefix="ri"
+          name="file-text-line"
+          custom-class="state__icon"
+        />
+        <text>还没有文章</text>
       </view>
 
       <template v-else>
@@ -135,6 +126,8 @@ const goArchive = () => {
             v-for="a in articles"
             :key="a.id"
             class="card"
+            hover-class="card--press"
+            :hover-stay-time="80"
             @tap="goArticle(a)"
           >
             <view class="card__cover">
@@ -159,14 +152,30 @@ const goArchive = () => {
                 {{ a.title }}
               </text>
               <view class="card__meta">
-                <wd-icon
-                  class-prefix="ri"
-                  name="time-line"
-                  custom-class="card__time-icon"
-                />
-                <text class="card__time">
-                  {{ a.publishedAt }}
-                </text>
+                <view class="card__meta-left">
+                  <text
+                    v-for="cat in a.categories"
+                    :key="cat.slug"
+                    class="card__cat"
+                  >
+                    {{ cat.name }}
+                  </text>
+                  <text class="card__time">
+                    {{ a.publishedAt }}
+                  </text>
+                </view>
+                <view
+                  v-if="a.tags.length"
+                  class="card__tags"
+                >
+                  <text
+                    v-for="tag in a.tags"
+                    :key="tag"
+                    class="card__tag"
+                  >
+                    {{ tag }}
+                  </text>
+                </view>
               </view>
             </view>
           </view>
@@ -192,171 +201,126 @@ const goArchive = () => {
 
 /* ===== 英雄区 ===== */
 .hero {
-  position: relative;
-  overflow: hidden;
-  margin: 24rpx 24rpx 0;
-  padding: 40rpx 36rpx 44rpx;
-  border-radius: 28rpx;
-  background: linear-gradient(135deg, #4f8cff 0%, #2563eb 100%);
-  box-shadow: 0 16rpx 40rpx rgb(37 99 235 / 28%);
-  color: #fff;
-}
-
-/* 暗色模式：降低英雄区亮度，避免亮蓝在深色页面上过于刺眼 */
-@media (prefers-color-scheme: dark) {
-  .hero {
-    background: linear-gradient(135deg, #2c4a7a 0%, #1b3a63 100%);
-    box-shadow: 0 16rpx 40rpx rgb(0 0 0 / 40%);
-  }
-
-  .hero__glow {
-    background: radial-gradient(circle, rgb(255 255 255 / 10%) 0%, rgb(255 255 255 / 0%) 70%);
-  }
-}
-
-/* 装饰光晕 */
-.hero__glow {
-  position: absolute;
-  top: -120rpx;
-  right: -80rpx;
-  width: 320rpx;
-  height: 320rpx;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 255 255 / 22%) 0%, rgb(255 255 255) 70%);
-  pointer-events: none;
-}
-
-.hero__bar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-}
-
-.brand__dot {
-  width: 16rpx;
-  height: 16rpx;
-  border-radius: 50%;
-  background: #fff;
-  margin-right: 14rpx;
-}
-
-.brand__name {
-  font-size: 32rpx;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #fff;
+  padding: 48rpx 24rpx 8rpx;
 }
 
 .hero__eyebrow {
-  position: relative;
   display: block;
-  margin-top: 56rpx;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.4em;
-  color: rgb(255 255 255 / 85%);
+  letter-spacing: 0.24em;
+  color: var(--brand);
 }
 
 .hero__title {
-  position: relative;
   margin-top: 20rpx;
-  font-size: 60rpx;
-  font-weight: 800;
-  line-height: 1.28;
-  letter-spacing: -0.01em;
-  color: #fff;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
 .hero__sub {
-  position: relative;
   display: block;
-  margin-top: 24rpx;
-  font-size: 26rpx;
+  margin-top: 20rpx;
+  font-size: var(--fs-base);
   line-height: 1.7;
-  color: rgb(255 255 255 / 82%);
+  color: var(--ink-2);
 }
 
 .hero__actions {
-  position: relative;
   display: flex;
-  gap: 24rpx;
-  margin-top: 48rpx;
+  gap: 20rpx;
+  margin-top: 40rpx;
 }
 
 /* ===== 最近发布 ===== */
 .section {
-  padding: 48rpx 24rpx 64rpx;
-}
-
-/* 加载 / 空态占位 */
-.state {
-  padding: 80rpx 0;
-  font-size: 26rpx;
-  color: var(--muted);
-  text-align: center;
+  padding: 56rpx 24rpx 64rpx;
 }
 
 .section__head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 32rpx;
+  margin-bottom: 24rpx;
 }
 
-.section__title {
+.section__main {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+}
+
+.section__accent {
+  width: 48rpx;
+  height: 6rpx;
+  margin-top: 10rpx;
+  border-radius: 3rpx;
+  background: var(--brand);
 }
 
 .section__name {
-  font-size: 36rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .section__more {
   display: flex;
   align-items: center;
-  font-size: 24rpx;
+  padding: 8rpx 0 8rpx 20rpx;
+  font-size: var(--fs-sm);
   color: var(--brand);
-
-  text {
-    margin-right: 6rpx;
-  }
+  transition: opacity 0.15s ease;
 }
 
-:deep(.section__more-icon) {
-  font-size: 28rpx;
+.section__more--press {
+  opacity: 0.6;
+}
+
+/* ===== 空态 ===== */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 120rpx 24rpx;
+  font-size: var(--fs-base);
+  color: var(--muted);
+}
+
+:deep(.state__icon) {
+  margin-bottom: 20rpx;
+  font-size: 80rpx;
+  color: var(--border);
 }
 
 /* ===== 卡片网格 ===== */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 24rpx;
+  gap: 20rpx;
 }
 
 .card {
-  background: var(--card);
-  border-radius: 20rpx;
+  @include card-surface;
+
   overflow: hidden;
-  box-shadow: 0 8rpx 24rpx rgb(15 23 42 / 6%);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.card--press {
+  @include press-scale;
+
+  border-color: var(--brand);
 }
 
 .card__cover {
-  position: relative;
   height: 200rpx;
   overflow: hidden;
-  /* 封面加载中/失败时以柔和蓝渐变兜底（与无封面 fallback 同风格但更淡），避免纯灰块突兀 */
-  background: linear-gradient(135deg, rgb(59 130 246 / 14%) 0%, rgb(37 99 235 / 24%) 100%);
   line-height: 0;
+  background: var(--line);
 }
 
 .card__cover-fallback {
@@ -364,12 +328,12 @@ const goArchive = () => {
   align-items: center;
   justify-content: center;
   height: 100%;
-  background: linear-gradient(135deg, rgb(59 130 246 / 16%) 0%, rgb(37 99 235 / 28%) 100%);
+  background: var(--brand-soft);
 }
 
 .card__cover-char {
   font-size: 72rpx;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   color: var(--brand);
 }
@@ -383,30 +347,57 @@ const goArchive = () => {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 27rpx;
+  /* 单行标题也占满两行高度，保证卡片底对齐 */
+  min-height: 82rpx;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.45;
   color: var(--ink);
-  /* 单行标题也占满两行高度，保证卡片底对齐 */
-  min-height: 78rpx;
 }
 
 .card__meta {
   display: flex;
   align-items: center;
   margin-top: 14rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
-.card__time {
-  margin-left: 4rpx;
-  font-size: 22rpx;
+/* 左：分类胶囊 + 时间；右：标签 */
+.card__meta-left {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10rpx;
+  min-width: 0;
+  overflow: hidden;
 }
 
-/* wd-icon 在 mp-weixin 下 virtualHost 会丢弃 size 生成的行内 style，
-   故字号走 custom-class + :deep（与本项目其他图标一致） */
-:deep(.card__time-icon) {
-  font-size: 22rpx;
+.card__cat {
+  flex-shrink: 0;
+  padding: 0 14rpx;
+  font-size: 20rpx;
+  line-height: 1.7;
+  color: #fff;
+  background: var(--brand);
+  border-radius: var(--r-pill);
+}
+
+.card__time {
+  flex-shrink: 0;
+}
+
+.card__tags {
+  display: flex;
+  flex-shrink: 0;
+  gap: 15rpx;
+  max-width: 45%;
+  margin-left: 12rpx;
+  overflow: hidden;
+}
+
+.card__tag {
+  white-space: nowrap;
 }
 
 /* ===== 底部 ===== */
@@ -425,7 +416,7 @@ const goArchive = () => {
 
 .end__text {
   margin: 0 20rpx;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   letter-spacing: 0.15em;
   color: var(--muted);
 }

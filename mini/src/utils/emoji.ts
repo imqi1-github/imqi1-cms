@@ -11,6 +11,7 @@
 // 注意 capoo 分类为 .gif、Heo/Cat 为 .png，扩展名不统一，故 path 必须查表而非从 key 推导。
 
 import emojisData from '@/assets/emojis.json'
+import { apiBaseUrl } from '@/config/env'
 import { siteConfig } from '@/site.config'
 import type { CommentEmojiToken, CommentToken } from '@/types/emoji'
 
@@ -53,13 +54,15 @@ function stripEmojiPrefix(key: string): string {
 
 const ABSOLUTE_RE = /^(https?:)?\/\//i
 
-// 站点根相对路径补全为完整 URL：小程序域名非网站域名，/emojis/... 必须拼上 siteUrl
-// 才能加载（与 app/utils/asset publicAsset 语义一致；绝对地址原样返回）。
+// 表情图基址：生产走 CDN（siteConfig.cdnUrl），dev 走本地 dev 服务（与 API 同源，去掉 /api/mini 后缀）。
+const EMOJI_BASE_URL = import.meta.env.DEV ? apiBaseUrl.replace(/\/api\/mini$/i, '') : siteConfig.cdnUrl
+
+// 站点根相对路径补全为完整 URL：小程序域名非网站域名，/emojis/... 必须拼上基址才能加载；绝对地址原样返回。
 function resolveAssetUrl(path: string): string {
   if (!path) return ''
   if (ABSOLUTE_RE.test(path)) return path
   if (!path.startsWith('/')) return path
-  return `${siteConfig.siteUrl.replace(/\/$/, '')}${path}`
+  return `${EMOJI_BASE_URL.replace(/\/$/, '')}${path}`
 }
 
 const EMOJI_PLACEHOLDER_RE = /:\[([^\]]+)\]/g

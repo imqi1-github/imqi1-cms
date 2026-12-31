@@ -95,16 +95,16 @@ const placeholderText = computed(() => replyTo.value ? `回复 @${replyTo.value.
   padding: 12rpx 20rpx;
   margin-bottom: 16rpx;
   background: var(--line);
-  border-radius: 10rpx;
+  border-radius: var(--r-sm);
 }
 
 .comment-form__reply-text {
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--brand);
 }
 
 .comment-form__reply-cancel {
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -119,11 +119,11 @@ const placeholderText = computed(() => replyTo.value ? `回复 @${replyTo.value.
   min-width: 0;
   height: 72rpx;
   padding: 0 20rpx;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--ink);
   background: var(--bg);
   border: 1rpx solid var(--line);
-  border-radius: 10rpx;
+  border-radius: var(--r-sm);
 }
 
 .comment-form__input--block {
@@ -138,12 +138,12 @@ const placeholderText = computed(() => replyTo.value ? `回复 @${replyTo.value.
   width: 100%;
   height: 180rpx; /* 固定高度：微信 textarea 的 auto-height 在初始无内容时会把高度撑得畸形高、占位符竖排（闪烁），改固定高度避免 */
   padding: 20rpx;
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   line-height: 1.6;
   color: var(--ink);
   background: var(--bg);
   border: 1rpx solid var(--line);
-  border-radius: 10rpx;
+  border-radius: var(--r-sm);
 }
 
 .comment-form__ph {
@@ -157,11 +157,11 @@ const placeholderText = computed(() => replyTo.value ? `回复 @${replyTo.value.
 
 .comment-form__submit {
   margin-top: 20rpx;
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: #fff;
   background: var(--brand);
-  border-radius: 12rpx;
+  border-radius: var(--r-pill);
 
   &::after {
     border: none;

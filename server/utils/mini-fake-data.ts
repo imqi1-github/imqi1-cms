@@ -56,6 +56,8 @@ export const MINI_FAKE_LATEST_CONTENT: MiniLatestContent = {
   cover: "",
   publishedAt: FAKE_PUBLISHED_AT,
   created: FAKE_CREATED,
+  categories: [{ name: MINI_FAKE_CATEGORY.name, slug: MINI_FAKE_CATEGORY.slug }],
+  tags: [],
 };
 
 /** 分类列表里的占位分类（contentCount 固定 1，与「只显示一篇」一致） */
@@ -89,6 +91,7 @@ export const MINI_FAKE_CONTENT: MiniContentDetail = {
   categories: [{ mid: MINI_FAKE_CATEGORY.mid, name: MINI_FAKE_CATEGORY.name, slug: MINI_FAKE_CATEGORY.slug }],
   publishedAt: FAKE_PUBLISHED_AT,
   created: FAKE_CREATED,
+  commentEnabled: false,
 };
 
 /** 归档：只保留一个分组，内含那篇占位文章 */

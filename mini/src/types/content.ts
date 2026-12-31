@@ -12,6 +12,16 @@ export interface ArticleCard {
   publishedAt: string
   /** 原始发布时间 ISO 字符串，便于后续扩展 */
   created: string
+  /** 所属分类 */
+  categories: ArticleCategory[]
+  /** 标签名 */
+  tags: string[]
+}
+
+/** 首页卡片用的精简分类 */
+export interface ArticleCategory {
+  name: string
+  slug: string
 }
 
 /** 文章所属分类 */
@@ -48,4 +58,6 @@ export interface ContentDetail {
   publishedAt: string
   /** 原始发布时间 ISO 字符串 */
   created: string
+  /** 小程序评论开关（服务端下发）；false 时评论区（含加载骨架）不渲染 */
+  commentEnabled: boolean
 }

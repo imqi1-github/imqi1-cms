@@ -70,6 +70,8 @@ function onCellTap(image: WaterfallImage) {
         v-for="cell in col.items"
         :key="cell.index"
         class="waterfall__item"
+        hover-class="waterfall__item--press"
+        :hover-stay-time="80"
         @tap="onCellTap(cell.image)"
       >
         <!-- 实况照片：live-photo 组件自带点击播放，圆角需传入（原生 video 不受父级裁剪）。
@@ -128,10 +130,10 @@ function onCellTap(image: WaterfallImage) {
   position: relative;
   margin-bottom: 12rpx;
   overflow: hidden;
-  border-radius: 12rpx;
+  border-radius: var(--r-sm);
   background: var(--line);
 
-  &:active {
+  &--press {
     opacity: 0.85;
   }
 }
@@ -154,7 +156,7 @@ function onCellTap(image: WaterfallImage) {
 .waterfall__caption-text {
   display: block;
   overflow: hidden;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   color: #fff;
   white-space: nowrap;

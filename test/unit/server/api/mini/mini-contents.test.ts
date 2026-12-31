@@ -28,8 +28,18 @@ const contents = [
     title: "文章一",
     covers: JSON.stringify([{ url: "/imgs/a.webp" }]),
     create_time: new Date("2026-03-01T00:00:00Z"),
+    contentrelations: [
+      { metas: { name: "笔记", slug: "note", type: "category" } },
+      { metas: { name: "随笔", slug: "essay", type: "tag" } },
+    ],
   },
-  { cid: 2, title: "文章二", covers: "[]", create_time: new Date("2026-02-01T00:00:00Z") },
+  {
+    cid: 2,
+    title: "文章二",
+    covers: "[]",
+    create_time: new Date("2026-02-01T00:00:00Z"),
+    contentrelations: [],
+  },
 ];
 
 sharedFake.on("contents", "findMany", async () => contents.map(c => ({ ...c })));
@@ -83,6 +93,11 @@ describe("mini/latest-contents", () => {
     expect(typeof r.data[0]!.publishedAt).toBe("string");
     // 无封面文章 cover 空串(不炸)
     expect(r.data[1]!.cover).toBe("");
+    // 分类 / 标签来自关联 metas，按 type 拆分
+    expect(r.data[0]!.categories).toEqual([{ name: "笔记", slug: "note" }]);
+    expect(r.data[0]!.tags).toEqual(["随笔"]);
+    expect(r.data[1]!.categories).toEqual([]);
+    expect(r.data[1]!.tags).toEqual([]);
   });
 
   test("配置了相册分类时,查询排除该分类", async () => {

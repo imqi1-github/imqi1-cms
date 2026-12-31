@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { fetchCategories } from '@/api/category'
 import { fetchMessagesConfig } from '@/api/messages'
+import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { CategoryItem } from '@/types/category'
 
 const categories = ref<CategoryItem[]>([])
@@ -75,9 +76,12 @@ function goPage(url: string) {
   <view class="page">
     <!-- 标题 -->
     <view class="title-bar">
-      <text class="title-bar__text">
-        分类
-      </text>
+      <view class="title-bar__main">
+        <text class="title-bar__text">
+          分类
+        </text>
+        <view class="title-bar__accent" />
+      </view>
       <text
         v-if="!loading"
         class="title-bar__sub"
@@ -87,11 +91,24 @@ function goPage(url: string) {
     </view>
 
     <!-- 加载中占位：避免分类返回前下方内容跳动 -->
-    <view
-      v-if="loading"
-      class="state"
-    >
-      加载中…
+    <view v-if="loading">
+      <view class="category-list">
+        <skeleton
+          type="list"
+          :rows="6"
+        />
+      </view>
+      <view class="section-bar">
+        <text class="section-bar__text">
+          页面
+        </text>
+      </view>
+      <view class="page-grid">
+        <skeleton
+          type="chips"
+          :rows="6"
+        />
+      </view>
     </view>
 
     <template v-else>
@@ -101,6 +118,8 @@ function goPage(url: string) {
           v-for="item in categories"
           :key="item.mid"
           class="category-card"
+          hover-class="category-card--press"
+          :hover-stay-time="80"
           @tap="goCategory(item)"
         >
           <view class="category-card__mark">
@@ -149,6 +168,8 @@ function goPage(url: string) {
           v-for="page in visiblePages"
           :key="page.key"
           class="page-chip"
+          hover-class="page-chip--press"
+          :hover-stay-time="80"
           @tap="goPage(page.url)"
         >
           <wd-icon
@@ -180,22 +201,22 @@ function goPage(url: string) {
 }
 
 .title-bar__text {
-  font-size: 56rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .title-bar__sub {
   padding-bottom: 10rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
 /* 加载中占位 */
 .state {
   padding: 120rpx 0;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
 }
@@ -211,8 +232,8 @@ function goPage(url: string) {
 }
 
 .section-bar__text {
-  font-size: 30rpx;
-  font-weight: 800;
+  font-size: var(--fs-md);
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -229,22 +250,23 @@ function goPage(url: string) {
   align-items: center;
   gap: 12rpx;
   padding: 20rpx 28rpx;
-  border-radius: 16rpx;
+  border: 1rpx solid var(--border);
+  border-radius: var(--r-pill);
   background: var(--card);
-  box-shadow: 0 6rpx 18rpx rgb(15 23 42 / 5%);
+  transition: transform 0.15s ease;
 
-  &:active {
-    background: var(--line);
+  &--press {
+    @include press-scale;
   }
 }
 
 :deep(.page-chip__icon) {
-  font-size: 32rpx;
+  font-size: var(--fs-lg);
   color: var(--brand);
 }
 
 .page-chip__title {
-  font-size: 27rpx;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--ink);
 }
@@ -254,13 +276,14 @@ function goPage(url: string) {
   align-items: center;
   margin-bottom: 24rpx;
   padding: 28rpx;
-  border-radius: 22rpx;
+  border: 1rpx solid var(--border);
+  border-radius: var(--r-lg);
   background: var(--card);
-  box-shadow: 0 8rpx 24rpx rgb(15 23 42 / 6%);
   color: var(--muted);
+  transition: transform 0.15s ease;
 
-  &:active {
-    background: var(--line);
+  &--press {
+    @include press-scale;
   }
 }
 
@@ -273,17 +296,16 @@ function goPage(url: string) {
   height: 104rpx;
   margin-right: 24rpx;
   overflow: hidden;
-  border-radius: 24rpx;
-  background: linear-gradient(135deg, #4f8cff 0%, #2563eb 100%);
-  box-shadow: 0 6rpx 14rpx rgb(37 99 235 / 14%);
+  border-radius: var(--r-lg);
+  background: var(--brand-soft);
   flex-shrink: 0;
 }
 
 .category-card__mark-text {
   font-size: 40rpx;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.04em;
-  color: #fff;
+  color: var(--brand);
 }
 
 :deep(.category-card__cover) {
@@ -305,8 +327,8 @@ function goPage(url: string) {
 
 .category-card__title {
   overflow: hidden;
-  font-size: 32rpx;
-  font-weight: 800;
+  font-size: var(--fs-lg);
+  font-weight: 700;
   color: var(--ink);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -315,7 +337,7 @@ function goPage(url: string) {
 .category-card__count {
   margin-left: 16rpx;
   flex-shrink: 0;
-  font-size: 23rpx;
+  font-size: var(--fs-xs);
   color: var(--brand);
 }
 
@@ -323,7 +345,7 @@ function goPage(url: string) {
   display: block;
   overflow: hidden;
   margin-top: 12rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--muted);
   text-overflow: ellipsis;

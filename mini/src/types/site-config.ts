@@ -23,6 +23,8 @@ export interface SiteConfig {
    * 根相对链接补全为完整地址。
    */
   siteUrl: string
+  /** 静态资源（表情图、字体等）CDN 域名（协议 + 域名，无尾斜杠）；dev 下表情图改走本地服务，字体仍走 CDN */
+  cdnUrl: string
   /** 首页展示配置 */
   home: HomeConfig
   /** 分类页展示配置 */

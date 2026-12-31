@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { fetchArchiveGroups } from '@/api/archive'
+import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { ArchiveArticle, ArchiveMonthGroup } from '@/types/archive'
 
 const archiveGroups = ref<ArchiveMonthGroup[]>([])
@@ -30,9 +31,12 @@ function goArticle(item: ArchiveArticle) {
   <view class="page">
     <!-- 标题 -->
     <view class="title-bar">
-      <text class="title-bar__text">
-        归档
-      </text>
+      <view class="title-bar__main">
+        <text class="title-bar__text">
+          归档
+        </text>
+        <view class="title-bar__accent" />
+      </view>
       <text
         v-if="!loading"
         class="title-bar__sub"
@@ -44,9 +48,12 @@ function goArticle(item: ArchiveArticle) {
     <!-- 加载 / 空态占位：避免时间线返回前布局跳动 -->
     <view
       v-if="loading"
-      class="state"
+      class="timeline"
     >
-      加载中…
+      <skeleton
+        type="timeline"
+        :rows="6"
+      />
     </view>
     <view
       v-else-if="!archiveGroups.length"
@@ -79,6 +86,8 @@ function goArticle(item: ArchiveArticle) {
             v-for="(item, i) in group.items"
             :key="item.id"
             class="article"
+            hover-class="article--press"
+            :hover-stay-time="80"
             :class="{ 'article--last': i === group.items.length - 1 }"
             @tap="goArticle(item)"
           >
@@ -118,22 +127,22 @@ function goArticle(item: ArchiveArticle) {
 }
 
 .title-bar__text {
-  font-size: 56rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .title-bar__sub {
   padding-bottom: 10rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
 /* 加载 / 空态占位 */
 .state {
   padding: 120rpx 0;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
 }
@@ -161,14 +170,14 @@ function goArticle(item: ArchiveArticle) {
 
 .month__title {
   flex: 1;
-  font-size: 34rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .month__count {
-  font-size: 23rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -176,9 +185,9 @@ function goArticle(item: ArchiveArticle) {
   position: relative;
   z-index: 1;
   overflow: hidden;
-  border-radius: 22rpx;
+  border: 1rpx solid var(--border);
+  border-radius: var(--r-lg);
   background: var(--card);
-  box-shadow: 0 8rpx 24rpx rgb(15 23 42 / 6%);
 }
 
 .article {
@@ -186,7 +195,7 @@ function goArticle(item: ArchiveArticle) {
   align-items: center;
   padding: 28rpx 28rpx 28rpx 24rpx;
 
-  &:active {
+  &--press {
     background: var(--line);
   }
 }
@@ -199,7 +208,7 @@ function goArticle(item: ArchiveArticle) {
   width: 72rpx;
   flex-shrink: 0;
   font-size: 38rpx;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   color: var(--brand);
   text-align: center;
@@ -215,13 +224,13 @@ function goArticle(item: ArchiveArticle) {
 }
 
 :deep(.article__arrow) {
-  font-size: 28rpx;
+  font-size: var(--fs-md);
 }
 
 .article__title {
   flex: 1;
   overflow: hidden;
-  font-size: 29rpx;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.45;
   color: var(--ink);

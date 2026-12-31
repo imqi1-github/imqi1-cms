@@ -30,11 +30,18 @@ export default defineEventHandler(async event => {
         title: true,
         covers: true,
         create_time: true,
+        contentrelations: {
+          where: { metas: { type: { in: ["category", "tag"] } } },
+          select: {
+            metas: { select: { name: true, slug: true, type: true } },
+          },
+        },
       },
     });
 
     const data: MiniLatestContent[] = contents.map(content => {
       const cover = parseCovers(content.covers)[0]?.url ?? "";
+      const metas = content.contentrelations.map(relation => relation.metas);
 
       return {
         id: content.cid,
@@ -42,6 +49,8 @@ export default defineEventHandler(async event => {
         cover: toAbsoluteUrl(cover, requestUrl.origin),
         publishedAt: formatRelativeTime(content.create_time),
         created: content.create_time.toISOString(),
+        categories: metas.filter(meta => meta.type === "category").map(meta => ({ name: meta.name, slug: meta.slug ?? "" })),
+        tags: metas.filter(meta => meta.type === "tag").map(meta => meta.name),
       };
     });
 

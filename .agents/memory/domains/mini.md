@@ -15,6 +15,7 @@ metadata:
 - **小程序评论表情混排** — mini 无 v-html 且 `<text>` 不能嵌 `<image>`，行内表情靠 parseCommentContent 切 token 分段渲染；mini 无 shared 别名，emojis.json 与 EMOJI_CATEGORIES 手动同步（capoo 扩展名不统一，必查表）
 - **小程序页面标题左边距** — 列表/聚合页 `.title-bar` 左右 padding 统一 24rpx（40 24 8）；卡片式头部自成 40rpx 体系不纳入；新增列表页别再写 40rpx
 - **mini 端 HMAC 签名是防滥用非强认证** — /api/mini/* 密钥可被反编译提取是有意取舍（勿报高危）；生产未配 MINI_API_SECRET 时 fail-closed 401，dev 跳过；nonce 防重放是单实例内存，多副本需迁 Redis
+- **设计 token 走 App.vue CSS 变量，卡片/按压态用 uni.scss mixin** — 颜色/圆角/阴影/字号/间距只在 `App.vue` 的 `page {}` 定义（含暗色覆盖），页面禁止写死 rpx 圆角与 hex；可点 `view` 必带 `hover-class="x--press"`（小程序 `:active` 不生效）
 - **评论内容：入库纯文本 + 渲染转义一次** — 入库存纯文本（DOMPurify 空标签表 + decodeEntities），渲染只转义一次；换行存 \n，主站靠 EmojiParser 的 whitespace-pre-wrap 显示；裸链须在原文上匹配
 
 ## 小程序评论独立开关
@@ -29,7 +30,7 @@ metadata:
 
 小程序端显示含表情的评论(占位符 `:[heo-微笑]`)时:无 v-html、`<text>` 不能嵌 `<image>`,须把文本切成有序 text/emoji token 数组,`<view>` 内 `<block v-for>` 出 `<text>`(文字段)+ `<image class="inline-block;vertical-align:middle;48rpx">(表情段)。范式见 `mini/src/components/comment-node/comment-node.vue` + `mini/src/utils/emoji.ts` 的 `parseCommentContent`(用 `matchAll(/:\[([^\]]+)\]/g)` 切片,未命中表的占位符原样并入 text 段,绝不丢字)。
 
-根相对资源路径(`/emojis/heo-sticker/微笑.png`)在小程序自己的域名下打不开,必须用 `siteConfig.siteUrl` 补全成 `https://imqi1.com/emojis/...`(与 markdown-nodes 的 resolveHref 同理;http/https 绝对地址原样返回)。
+根相对资源路径(`/emojis/heo-sticker/微笑.png`)在小程序自己的域名下打不开,必须补全基址(http/https 绝对地址原样返回)。**小程序 CDN 域名只在 `mini/src/site.config.ts` 的 `cdnUrl` 定义一次**(字体 URL 也由它拼),勿在别处写死 `cdn.imqi1.com`;**表情图基址按 `import.meta.env.DEV` 判断**:dev 走本地服务(由 `apiBaseUrl` 去掉 `/api/mini` 得到 `http://localhost:3000`,因 CDN 上没有本地未发布的表情),生产走 `siteConfig.cdnUrl`;**链接类补全仍用 `siteConfig.siteUrl`**(markdown-nodes / changelog-entry 的 resolveHref,复制给用户打开的应是站点地址而非 CDN)。另:`<skeleton>` 等自写组件须显式 import,easycom autoscan 只在 dev 启动时扫描,新增组件目录后不重启会报 Failed to resolve component。
 
 **Why:** 小程序组件模型与 web 差异大(text 是纯文本组件、image 默认带宽高偏块状);且 mini 是独立子项目,tsconfig 仅 include `src/`,没有 `~~`/shared/app 别名。
 **How to apply:** 跨边界数据/常量手动同步复制——`app/assets/emojis.json` 复制一份到 `mini/src/assets/emojis.json`、EMOJI_CATEGORIES 常量内联进 `mini/src/utils/emoji.ts`(与 `mini/src/types/changelog.ts` 手动同步主站常量同一惯例)。注意 capoo 分类是 `.gif`、Heo/Cat 是 `.png`,扩展名不统一 → path 必须查 EMOJI_PATH_MAP 表,不能从 key 推导。同类"文字+图片行内混排"需求(如 markdown 行内表情)可复用此 token 分段范式。相关:`domains/media.md` 的「小程序实况照片点击播放」
@@ -88,3 +89,10 @@ metadata:
 - `shared/html.ts` 里别用 NUL 等控制字符当占位符：Windows 下 Edit/Write 会把文件当二进制拒写（改用可打印哨兵或分段实现）
 - 评论相关的 e2e（`test/e2e/user-actions/comment-reply.spec.ts`）会被百度审核把 `e2e-parent-<时间戳>` 判成「疑似违规」→ 待审核不进公开列表 → 用例失败；**与代码改动无关**（stash 后基线同样失败）
 - 服务端按 IP 限评论间隔 60s，连着跑两个 e2e 会撞 429
+
+## 设计 token 与按压态
+
+mini 端设计 token 统一定义在 `mini/src/App.vue` 的 `page {}`（`--r-sm/md/lg/pill`、`--shadow-1/2`、`--fs-xs~display`、`--sp-*`、`--border`、`--ink-2`、`--brand-soft`、`--danger`），暗色在 `prefers-color-scheme` 块里覆盖；页面/组件样式只用 `var(--…)`，不写死圆角 rpx、阴影和 hex（代码块配色、图片浮层白字、语义色标签除外）。共享 mixin 在 `mini/src/uni.scss`（`card-surface`、`press-scale`）。 视觉基线对齐 antd 默认（纯白页底、卡片靠 `--border` 浅色边框分隔、不用投影（`--shadow-1/2` 为 none）、主色 `#1677ff`、大标题下主色短下划线 `.title-bar__accent`），改 token 前先确认仍与该基线一致。
+
+**Why:** 小程序 `view` 不响应 `:active`，按压反馈只能靠 `hover-class`；暗色模式也只跟随 CSS 变量，硬编码色不会切。
+**How to apply:** 可点击的 `view` 加 `hover-class="x--press"` + `:hover-stay-time="80"`，样式里写 `&--press { @include press-scale; }`（列表行用 `background: var(--line)`）并给元素 `transition`；`<text>` 不支持 hover-class，保持原样。新增图标须加入 `mini/scripts/subset-font.py` 的 `ICONS` 并重跑，否则真机无字形。

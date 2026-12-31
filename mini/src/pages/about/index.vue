@@ -16,9 +16,12 @@ function onItem(item: AboutInfo) {
   <view class="page">
     <!-- 标题 -->
     <view class="title-bar">
-      <text class="title-bar__text">
-        关于
-      </text>
+      <view class="title-bar__main">
+        <text class="title-bar__text">
+          关于
+        </text>
+        <view class="title-bar__accent" />
+      </view>
     </view>
 
     <!-- 博客信息 -->
@@ -34,6 +37,8 @@ function onItem(item: AboutInfo) {
           :key="item.label"
           class="row"
           :class="{ 'row--clickable': item.action === 'copy', 'row--last': i === blogInfo.length - 1 }"
+          :hover-class="item.action === 'copy' ? 'row--press' : ''"
+          :hover-stay-time="80"
           @tap="onItem(item)"
         >
           <view class="row__icon">
@@ -75,6 +80,8 @@ function onItem(item: AboutInfo) {
           v-for="item in contactInfo"
           :key="item.label"
           class="row row--last row--clickable"
+          hover-class="row--press"
+          :hover-stay-time="80"
           @tap="onItem(item)"
         >
           <view class="row__icon">
@@ -147,9 +154,9 @@ function onItem(item: AboutInfo) {
 }
 
 .title-bar__text {
-  font-size: 56rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
@@ -163,17 +170,17 @@ function onItem(item: AboutInfo) {
 }
 
 .section__name {
-  font-size: 36rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 /* ===== 信息卡片 / 行 ===== */
 .card {
   background: var(--card);
-  border-radius: 20rpx;
-  box-shadow: 0 8rpx 24rpx rgb(15 23 42 / 6%);
+  border: 1rpx solid var(--border);
+  border-radius: var(--r-lg);
   overflow: hidden;
 }
 
@@ -181,16 +188,15 @@ function onItem(item: AboutInfo) {
   display: flex;
   align-items: center;
   padding: 26rpx 28rpx;
+  transition: background-color 0.15s ease;
 }
 
 .row:not(.row--last) {
   border-bottom: 1rpx solid var(--line);
 }
 
-.row--clickable {
-  &:active {
-    background: var(--line);
-  }
+.row--press {
+  background: var(--line);
 }
 
 .row__icon {
@@ -205,18 +211,18 @@ function onItem(item: AboutInfo) {
 
 /* wd-icon 在 mp-weixin 下 virtualHost 会丢弃 size 行内样式，字号走 custom-class + :deep */
 :deep(.row__icon-glyph) {
-  font-size: 34rpx;
+  font-size: var(--fs-lg);
 }
 
 .row__label {
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   color: var(--muted);
 }
 
 .row__value {
   flex: 1;
   margin-left: 16rpx;
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   font-weight: 500;
   color: var(--ink);
   text-align: right;
@@ -229,7 +235,7 @@ function onItem(item: AboutInfo) {
 }
 
 :deep(.row__chevron-icon) {
-  font-size: 28rpx;
+  font-size: var(--fs-md);
 }
 
 /* ===== 技术栈 ===== */
@@ -248,9 +254,9 @@ function onItem(item: AboutInfo) {
   align-items: center;
   gap: 10rpx;
   padding: 10rpx 22rpx;
-  border-radius: 10rpx;
+  border-radius: var(--r-sm);
   background: var(--line);
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--ink);
 }
 
@@ -267,7 +273,7 @@ function onItem(item: AboutInfo) {
 }
 
 .footer__text {
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   color: var(--muted);
 }

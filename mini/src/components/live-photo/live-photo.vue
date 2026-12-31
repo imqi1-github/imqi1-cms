@@ -188,6 +188,8 @@ onBeforeUnmount(() => {
     <view
       v-if="!videoReady"
       class="live-photo__play"
+      hover-class="live-photo__play--press"
+      :hover-stay-time="80"
       :class="{ 'live-photo__play--loading': buffering }"
       @tap.stop="play"
     >
@@ -247,11 +249,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   padding: 5rpx 14rpx;
-  font-size: 19rpx;
+  font-size: var(--fs-xs);
   color: #fff;
   pointer-events: none;
   background: rgb(0 0 0 / 35%);
-  border-radius: 999rpx;
+  border-radius: var(--r-pill);
 }
 
 .live-photo__badge-icon {
@@ -291,7 +293,7 @@ onBeforeUnmount(() => {
   background: rgb(0 0 0 / 35%);
   border-radius: 50%;
 
-  &:active {
+  &--press {
     background: rgb(0 0 0 / 55%);
   }
 }

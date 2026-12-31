@@ -4,6 +4,7 @@ import { fetchContentComments, submitComment } from '@/api/comment'
 import { commentFormKey } from '@/components/comment-node/context'
 import CommentForm from '@/components/comment-form/comment-form.vue'
 import CommentNodeItem from '@/components/comment-node/comment-node.vue'
+import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { CommentNode } from '@/types/comment'
 import { loadCommentIdentity, saveCommentIdentity } from '@/utils/comment-identity'
 
@@ -12,8 +13,11 @@ const props = withDefaults(defineProps<{
   cid: number
   /** 区块标题 */
   title?: string
+  /** 父级已知的服务端评论开关（文章详情 / 留言配置接口下发）；仅决定列表加载期间是否展示骨架，最终渲染仍以评论接口的 commentEnabled 为准 */
+  enabled?: boolean
 }>(), {
   title: '评论',
+  enabled: false,
 })
 
 const comments = ref<CommentNode[]>([])
@@ -181,12 +185,11 @@ provide(commentFormKey, {
     <!-- 默认：表单固定在评论区顶端；回复时移动到目标评论上方 -->
     <comment-form v-if="!replyTo" />
 
-    <view
+    <skeleton
       v-if="commentsLoading"
-      class="comments__state"
-    >
-      评论加载中…
-    </view>
+      type="comment-list"
+      :rows="6"
+    />
     <view
       v-else-if="!comments.length"
       class="comments__state"
@@ -203,6 +206,17 @@ provide(commentFormKey, {
         :comment="item"
       />
     </view>
+  </view>
+
+  <!-- 列表加载中：仅在服务端已确认开启评论时展示标题 + 表单 + 列表骨架 -->
+  <view
+    v-else-if="commentsLoading && enabled"
+    class="comments"
+  >
+    <skeleton
+      type="comments"
+      :rows="6"
+    />
   </view>
 </template>
 
@@ -221,19 +235,19 @@ provide(commentFormKey, {
 }
 
 .comments__title-text {
-  font-size: 32rpx;
-  font-weight: 800;
+  font-size: var(--fs-lg);
+  font-weight: 700;
   color: var(--ink);
 }
 
 .comments__count {
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
 .comments__state {
   padding: 48rpx 0;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
 }

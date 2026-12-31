@@ -127,13 +127,13 @@ const contentTokens = computed(() => parseCommentContent(props.comment.content))
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    background: var(--brand-soft);
   }
 
   &__avatar-text {
-    font-size: 28rpx;
+    font-size: var(--fs-md);
     font-weight: 700;
-    color: #fff;
+    color: var(--brand);
   }
 
   &__body {
@@ -150,25 +150,25 @@ const contentTokens = computed(() => parseCommentContent(props.comment.content))
   }
 
   &__name {
-    font-size: 28rpx;
+    font-size: var(--fs-md);
     font-weight: 700;
     color: var(--ink);
   }
 
   &__reply {
-    font-size: 22rpx;
+    font-size: var(--fs-xs);
     color: var(--brand);
   }
 
   &__time {
     margin-left: auto;
-    font-size: 22rpx;
+    font-size: var(--fs-xs);
     color: var(--muted);
   }
 
   &__content {
     display: block;
-    font-size: 28rpx;
+    font-size: var(--fs-md);
     line-height: 1.7;
     color: var(--ink);
     word-break: break-word;
@@ -185,7 +185,7 @@ const contentTokens = computed(() => parseCommentContent(props.comment.content))
   }
 
   &__action {
-    font-size: 22rpx;
+    font-size: var(--fs-xs);
     color: var(--muted);
 
     &:active {

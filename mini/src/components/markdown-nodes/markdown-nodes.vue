@@ -279,6 +279,8 @@ function previewImages(urls: string[], current: string) {
     >
       <view
         class="md-details__summary"
+        hover-class="md-details__summary--press"
+        :hover-stay-time="80"
         @tap="toggleDetails(bi)"
       >
         <text
@@ -317,6 +319,8 @@ function previewImages(urls: string[], current: string) {
     <view
       v-else-if="block.type === 'card' && block.variant === 'big'"
       class="md-card"
+      hover-class="md-card--press"
+      :hover-stay-time="80"
       @tap="openLink(block.url)"
     >
       <image
@@ -350,6 +354,8 @@ function previewImages(urls: string[], current: string) {
     <view
       v-else-if="block.type === 'card' && block.variant === 'simple'"
       class="md-simple-card"
+      hover-class="md-simple-card--press"
+      :hover-stay-time="80"
       @tap="openLink(block.url)"
     >
       <text class="md-simple-card__title">
@@ -450,7 +456,7 @@ function previewImages(urls: string[], current: string) {
 <style lang="scss" scoped>
 /* ===== 行内样式 ===== */
 .md-inline {
-  font-size: 30rpx;
+  font-size: var(--fs-md);
   line-height: 1.8;
   color: var(--ink);
   word-break: break-word;
@@ -472,10 +478,10 @@ function previewImages(urls: string[], current: string) {
   padding: 2rpx 10rpx;
   margin: 0 4rpx;
   font-family: var(--code-font-family);
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--brand-2);
   background: var(--line);
-  border-radius: 8rpx;
+  border-radius: var(--r-sm);
 }
 
 .md-inline--link {
@@ -496,12 +502,12 @@ function previewImages(urls: string[], current: string) {
   color: var(--ink);
 }
 
-.md-heading--h1 { font-size: 44rpx; }
+.md-heading--h1 { font-size: var(--fs-2xl); }
 .md-heading--h2 { font-size: 38rpx; }
-.md-heading--h3 { font-size: 34rpx; }
-.md-heading--h4 { font-size: 32rpx; }
-.md-heading--h5 { font-size: 30rpx; }
-.md-heading--h6 { font-size: 28rpx; color: var(--muted); }
+.md-heading--h3 { font-size: var(--fs-lg); }
+.md-heading--h4 { font-size: var(--fs-lg); }
+.md-heading--h5 { font-size: var(--fs-md); }
+.md-heading--h6 { font-size: var(--fs-md); color: var(--muted); }
 
 .md-heading .md-inline {
   font-size: inherit;
@@ -520,7 +526,7 @@ function previewImages(urls: string[], current: string) {
   margin: 24rpx 0;
   background: var(--line);
   border-left: 6rpx solid var(--brand);
-  border-radius: 0 12rpx 12rpx 0;
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
 }
 
 .md-quote .md-inline {
@@ -540,7 +546,7 @@ function previewImages(urls: string[], current: string) {
 .md-list__marker {
   flex-shrink: 0;
   margin-right: 14rpx;
-  font-size: 30rpx;
+  font-size: var(--fs-md);
   line-height: 1.8;
   color: var(--brand);
 }
@@ -557,7 +563,7 @@ function previewImages(urls: string[], current: string) {
   margin: 24rpx 0;
   overflow: hidden;
   background: var(--code-bg);
-  border-radius: 14rpx;
+  border-radius: var(--r-sm);
 }
 
 /* 语言 / 文件名标题栏 */
@@ -572,7 +578,7 @@ function previewImages(urls: string[], current: string) {
 
 .md-code__lang {
   font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   color: #7dd3fc;
@@ -581,7 +587,7 @@ function previewImages(urls: string[], current: string) {
 
 .md-code__file {
   font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: #94a3b8;
 }
 
@@ -604,7 +610,7 @@ function previewImages(urls: string[], current: string) {
 
 .md-code__token {
   font-family: var(--code-font-family);
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   line-height: 1.7;
   color: var(--code-ink);
 }
@@ -622,7 +628,7 @@ function previewImages(urls: string[], current: string) {
 .md-image {
   width: 100%;
   margin: 24rpx 0;
-  border-radius: 12rpx;
+  border-radius: var(--r-sm);
 }
 
 /* ===== 分割线 ===== */
@@ -645,7 +651,7 @@ function previewImages(urls: string[], current: string) {
   min-width: 100%;
   overflow: hidden;
   border: 1rpx solid var(--line);
-  border-radius: 12rpx;
+  border-radius: var(--r-sm);
 }
 
 .md-table__row {
@@ -681,7 +687,7 @@ function previewImages(urls: string[], current: string) {
 .md-table__cell--right { text-align: right; }
 
 .md-table__cell .md-inline {
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   line-height: 1.6;
 }
 
@@ -690,7 +696,7 @@ function previewImages(urls: string[], current: string) {
   margin: 24rpx 0;
   overflow: hidden;
   border: 1rpx solid var(--line);
-  border-radius: 12rpx;
+  border-radius: var(--r-sm);
 }
 
 .md-details__summary {
@@ -699,14 +705,14 @@ function previewImages(urls: string[], current: string) {
   padding: 20rpx 24rpx;
   background: var(--line);
 
-  &:active {
+  &--press {
     opacity: 0.85;
   }
 }
 
 .md-details__arrow {
   margin-right: 14rpx;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
   transition: transform 0.2s;
 }
@@ -716,7 +722,7 @@ function previewImages(urls: string[], current: string) {
 }
 
 .md-details__title {
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--ink);
 }
@@ -735,7 +741,7 @@ function previewImages(urls: string[], current: string) {
   padding: 4rpx 24rpx;
   margin: 24rpx 0;
   border: 1rpx solid;
-  border-radius: 14rpx;
+  border-radius: var(--r-sm);
 }
 
 .md-callout__icon {
@@ -743,7 +749,7 @@ function previewImages(urls: string[], current: string) {
   /* 与正文首个段落的 margin-top(20rpx) 对齐，避免图标高于首行文字 */
   margin-top: 22rpx;
   margin-right: 16rpx;
-  font-size: 30rpx;
+  font-size: var(--fs-md);
   font-weight: 700;
   line-height: 1.6;
 }
@@ -797,9 +803,9 @@ function previewImages(urls: string[], current: string) {
   overflow: hidden;
   background: var(--card);
   border: 1rpx solid var(--line);
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
 
-  &:active {
+  &--press {
     border-color: var(--brand);
   }
 }
@@ -830,7 +836,7 @@ function previewImages(urls: string[], current: string) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 32rpx;
+  font-size: var(--fs-lg);
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink);
@@ -839,13 +845,13 @@ function previewImages(urls: string[], current: string) {
 .md-card__ext {
   flex-shrink: 0;
   margin-left: 12rpx;
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   color: var(--muted);
 }
 
 .md-card__desc {
   margin-top: 12rpx;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   line-height: 1.6;
   color: var(--muted);
 }
@@ -853,7 +859,7 @@ function previewImages(urls: string[], current: string) {
 .md-card__url {
   margin-top: 18rpx;
   overflow: hidden;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--muted);
   white-space: nowrap;
@@ -868,9 +874,9 @@ function previewImages(urls: string[], current: string) {
   margin: 24rpx 0;
   background: var(--card);
   border: 1rpx solid var(--line);
-  border-radius: 12rpx;
+  border-radius: var(--r-sm);
 
-  &:active {
+  &--press {
     border-color: var(--brand);
   }
 }
@@ -879,7 +885,7 @@ function previewImages(urls: string[], current: string) {
   flex-shrink: 0;
   max-width: 50%;
   overflow: hidden;
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
@@ -891,7 +897,7 @@ function previewImages(urls: string[], current: string) {
   min-width: 0;
   margin: 0 16rpx;
   overflow: hidden;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
   text-align: right;
   white-space: nowrap;
@@ -900,7 +906,7 @@ function previewImages(urls: string[], current: string) {
 
 .md-simple-card__ext {
   flex-shrink: 0;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
 }
 
@@ -913,7 +919,7 @@ function previewImages(urls: string[], current: string) {
   width: 100%;
   height: 460rpx;
   overflow: hidden;
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
   background: var(--line);
 }
 
@@ -934,7 +940,7 @@ function previewImages(urls: string[], current: string) {
 .md-swiper__caption-text {
   display: block;
   overflow: hidden;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: #fff;
   white-space: nowrap;
@@ -951,6 +957,6 @@ function previewImages(urls: string[], current: string) {
   height: 422rpx; /* 约 16:9（750rpx 宽） */
   overflow: hidden;
   background: #000;
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
 }
 </style>

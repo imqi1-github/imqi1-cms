@@ -4,6 +4,10 @@ export interface MiniLatestContent {
   cover: string;
   publishedAt: string;
   created: string;
+  /** 所属分类（按关联查询顺序） */
+  categories: { name: string; slug: string }[];
+  /** 标签名 */
+  tags: string[];
 }
 
 export interface MiniLatestContentsResponse {
@@ -107,6 +111,8 @@ export interface MiniContentDetail {
   categories: MiniContentCategory[];
   publishedAt: string;
   created: string;
+  /** 小程序评论开关（与 /comments 的 commentEnabled 同源）；端上据此决定评论列表加载期间是否展示骨架，关闭时评论区（含骨架）不渲染 */
+  commentEnabled: boolean;
 }
 
 export interface MiniContentDetailResponse {

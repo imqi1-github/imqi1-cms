@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad, onReachBottom } from '@dcloudio/uni-app'
 import { fetchCategoryContents } from '@/api/category'
+import Skeleton from '@/components/skeleton/skeleton.vue'
 import { siteConfig } from '@/site.config'
 import type { CategoryContent } from '@/types/category'
 
@@ -129,15 +130,29 @@ function coverRatio(item: CategoryContent) {
   <view class="page">
     <!-- 标题 -->
     <view class="title-bar">
-      <text class="title-bar__text">
-        {{ title }}
-      </text>
+      <view class="title-bar__main">
+        <text class="title-bar__text">
+          {{ title }}
+        </text>
+        <view class="title-bar__accent" />
+      </view>
       <text
         v-if="page > 0"
         class="title-bar__sub"
       >
         共 {{ total }} 篇文章
       </text>
+    </view>
+
+    <!-- 首屏加载骨架：与真实版式同构（图片分类双列 / 普通分类列表） -->
+    <view
+      v-if="loading && page === 0"
+      :class="isPhoto ? 'waterfall-skeleton' : 'detail-skeleton'"
+    >
+      <skeleton
+        :type="isPhoto ? 'grid' : 'list'"
+        :rows="6"
+      />
     </view>
 
     <!-- 图片分类：双列封面瀑布流 -->
@@ -154,6 +169,8 @@ function coverRatio(item: CategoryContent) {
           v-for="item in col"
           :key="item.id"
           class="photo-card"
+          hover-class="photo-card--press"
+          :hover-stay-time="80"
           @tap="goArticle(item)"
         >
           <view
@@ -210,6 +227,8 @@ function coverRatio(item: CategoryContent) {
         v-for="item in contents"
         :key="item.id"
         class="content-item"
+        hover-class="content-item--press"
+        :hover-stay-time="80"
         @tap="goArticle(item)"
       >
         <wd-img
@@ -236,12 +255,23 @@ function coverRatio(item: CategoryContent) {
       </view>
     </view>
 
+    <!-- 追加加载：骨架接在已有内容下方，版式同首屏 -->
+    <view
+      v-if="loading && page > 0"
+      :class="isPhoto ? 'waterfall-skeleton' : 'detail-skeleton'"
+    >
+      <skeleton
+        :type="isPhoto ? 'grid' : 'list'"
+        :rows="2"
+      />
+    </view>
+
     <!-- 加载状态 -->
-    <view class="loadmore">
-      <text v-if="loading">
-        加载中…
-      </text>
-      <text v-else-if="finished && total > 0">
+    <view
+      v-else-if="finished"
+      class="loadmore"
+    >
+      <text v-if="total > 0">
         没有更多了
       </text>
       <text v-else-if="finished && total === 0">
@@ -267,15 +297,15 @@ function coverRatio(item: CategoryContent) {
 }
 
 .title-bar__text {
-  font-size: 56rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .title-bar__sub {
   padding-bottom: 10rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -297,11 +327,12 @@ function coverRatio(item: CategoryContent) {
 .photo-card {
   position: relative;
   overflow: hidden;
-  border-radius: 22rpx;
+  border: 1rpx solid var(--border);
+  border-radius: var(--r-lg);
   background: var(--card);
-  box-shadow: 0 8rpx 24rpx rgb(15 23 42 / 6%);
+  transition: transform 0.15s ease;
 
-  &:active {
+  &--press {
     opacity: 0.9;
   }
 }
@@ -328,13 +359,13 @@ function coverRatio(item: CategoryContent) {
   align-items: center;
   justify-content: center;
   height: 240rpx;
-  background: linear-gradient(135deg, #4f8cff 0%, #2563eb 100%);
+  background: var(--brand-soft);
 }
 
 .photo-card__char {
   font-size: 64rpx;
-  font-weight: 800;
-  color: #fff;
+  font-weight: 700;
+  color: var(--brand);
 }
 
 /* 多图角标 */
@@ -345,21 +376,21 @@ function coverRatio(item: CategoryContent) {
   display: flex;
   align-items: center;
   padding: 6rpx 14rpx;
-  border-radius: 999rpx;
+  border-radius: var(--r-pill);
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(4rpx);
 }
 
 .photo-card__count-text {
   margin-left: 6rpx;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1;
   color: #fff;
 }
 
 :deep(.photo-card__count-icon) {
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: #fff;
 }
 
@@ -377,7 +408,7 @@ function coverRatio(item: CategoryContent) {
   display: block;
   width: 100%;
   overflow: hidden;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.4;
   color: #fff;
@@ -389,22 +420,23 @@ function coverRatio(item: CategoryContent) {
 .content-list {
   margin: 32rpx 24rpx 0;
   overflow: hidden;
-  border-radius: 22rpx;
+  border: 1rpx solid var(--border);
+  border-radius: var(--r-lg);
   background: var(--card);
-  box-shadow: 0 8rpx 24rpx rgb(15 23 42 / 6%);
 }
 
 .content-item {
   display: flex;
   align-items: center;
   padding: 28rpx;
+  transition: background-color 0.15s ease;
   color: var(--muted);
 
   &:not(:last-child) {
     border-bottom: 1rpx solid var(--line);
   }
 
-  &:active {
+  &--press {
     background: var(--line);
   }
 }
@@ -420,14 +452,14 @@ function coverRatio(item: CategoryContent) {
   height: 96rpx;
   margin-right: 22rpx;
   overflow: hidden;
-  border-radius: 12rpx;
+  border-radius: var(--r-sm);
   background: var(--line);
 }
 
 .content-item__title {
   display: block;
   overflow: hidden;
-  font-size: 29rpx;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.45;
   color: var(--ink);
@@ -437,26 +469,34 @@ function coverRatio(item: CategoryContent) {
 
 .content-item__time {
   margin-top: 8rpx;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 :deep(.content-item__arrow) {
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   color: var(--muted);
 }
 
 /* ===== 加载状态 ===== */
+.detail-skeleton {
+  margin: 32rpx 24rpx 0;
+}
+
+.waterfall-skeleton {
+  padding: 32rpx 16rpx 0;
+}
+
 .loadmore {
   padding: 36rpx 0 16rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
   text-align: center;
 }
 
 /* ===== 其他 ===== */
 .wd-icon-picture {
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: #fff;
 }
 </style>

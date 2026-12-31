@@ -1,5 +1,8 @@
 import { defineSiteConfig } from '@/utils/site-config'
 
+// 静态资源（表情图、字体等）CDN 域名，无尾斜杠
+const cdnUrl = 'https://cdn.imqi1.com'
+
 /**
  * 小程序站点静态配置实例。
  *
@@ -9,6 +12,7 @@ import { defineSiteConfig } from '@/utils/site-config'
 export const siteConfig = defineSiteConfig({
   siteName: 'ImQi1',
   siteUrl: 'https://imqi1.com',
+  cdnUrl,
   home: {
     eyebrow: 'MINI PROGRAM',
     titleLines: ['记录代码，', '也记录生活。'],
@@ -29,6 +33,6 @@ export const siteConfig = defineSiteConfig({
     // 家族名：uni.loadFontFace 与 CSS 都按它引用。
     family: 'JetBrainsMono',
     // 字体文件 URL：CDN 需加入微信「downloadFile 合法域名」否则真机加载失败。
-    url: 'https://cdn.imqi1.com/fonts/JetBrainsMono-Rest.woff2',
+    url: `${cdnUrl}/fonts/JetBrainsMono-Rest.woff2`,
   },
 })

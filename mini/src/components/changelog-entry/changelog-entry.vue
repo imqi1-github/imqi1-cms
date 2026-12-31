@@ -87,7 +87,7 @@ function openLink(href: string) {
 <style lang="scss" scoped>
 /* ===== 行内 Markdown 片段（与 markdown-nodes 的行内类保持同名同义） ===== */
 .md-inline {
-  font-size: 27rpx;
+  font-size: var(--fs-md);
   line-height: 1.6;
   color: var(--ink);
   word-break: break-word;
@@ -109,10 +109,10 @@ function openLink(href: string) {
   padding: 2rpx 10rpx;
   margin: 0 4rpx;
   font-family: var(--code-font-family);
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--brand-2);
   background: var(--line);
-  border-radius: 8rpx;
+  border-radius: var(--r-sm);
 }
 
 .md-inline--link {
@@ -145,7 +145,7 @@ function openLink(href: string) {
   flex-shrink: 0;
   min-width: 28rpx;
   margin-right: 28rpx;
-  font-size: 27rpx;
+  font-size: var(--fs-md);
   line-height: 1.6;
   color: var(--brand);
 }

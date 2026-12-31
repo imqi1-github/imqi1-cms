@@ -1,10 +1,11 @@
+import pkg from '../../package.json'
 import type { AboutInfo, TechStackItem } from '@/types/about'
 
 // 关于页写死数据 —— 仅用于 UI 预览，后续替换为真实接口
 export const blogInfo: AboutInfo[] = [
   { label: '站点名称', value: 'ImQi1', icon: 'window-fill' },
   { label: '作者', value: '棋', icon: 'account-circle-fill' },
-  { label: '小程序版本', value: '2.0.0', icon: 'notification-fill' },
+  { label: '小程序版本', value: pkg.version, icon: 'notification-fill' },
   { label: '网站地址', value: 'imqi1.com', icon: 'links-fill', action: 'copy' },
 ]
 

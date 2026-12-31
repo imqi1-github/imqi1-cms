@@ -4,6 +4,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { fetchContentDetail } from '@/api/content'
 import CommentSection from '@/components/comment-section/comment-section.vue'
 import MarkdownNodes from '@/components/markdown-nodes/markdown-nodes.vue'
+import Skeleton from '@/components/skeleton/skeleton.vue'
 import LivePhoto from '@/components/live-photo/live-photo.vue'
 import type { ContentDetail, ContentCategory, ContentCover } from '@/types/content'
 import type { MarkdownBlock } from '@/types/markdown'
@@ -93,9 +94,12 @@ function goCategory(cat: ContentCategory) {
     <!-- 加载 / 错误态 -->
     <view
       v-if="loading"
-      class="state"
+      class="detail-skeleton"
     >
-      加载中…
+      <skeleton
+        type="detail"
+        :rows="8"
+      />
     </view>
     <view
       v-else-if="error"
@@ -289,7 +293,10 @@ function goCategory(cat: ContentCategory) {
       </view>
 
       <!-- 评论区 -->
-      <comment-section :cid="contentId" />
+      <comment-section
+        :cid="contentId"
+        :enabled="content.commentEnabled"
+      />
     </template>
   </view>
 </template>
@@ -300,9 +307,13 @@ function goCategory(cat: ContentCategory) {
   background: var(--bg);
 }
 
+.detail-skeleton {
+  padding: 40rpx;
+}
+
 .state {
   padding: 120rpx 0;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
 }
@@ -324,7 +335,7 @@ function goCategory(cat: ContentCategory) {
   height: 320rpx;
   margin-bottom: 28rpx;
   overflow: hidden;
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
   background: var(--line);
 }
 
@@ -347,7 +358,7 @@ function goCategory(cat: ContentCategory) {
 .header__cover-caption-text {
   display: block;
   overflow: hidden;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: #fff;
   white-space: nowrap;
@@ -356,8 +367,8 @@ function goCategory(cat: ContentCategory) {
 
 .header__title {
   display: block;
-  font-size: 46rpx;
-  font-weight: 800;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
   line-height: 1.35;
   color: var(--ink);
 }
@@ -365,7 +376,7 @@ function goCategory(cat: ContentCategory) {
 .header__time {
   display: block;
   margin-top: 16rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -378,11 +389,11 @@ function goCategory(cat: ContentCategory) {
 
 .cat-tag {
   padding: 8rpx 22rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: var(--brand);
   background: rgb(59 130 246 / 10%);
-  border-radius: 999rpx;
+  border-radius: var(--r-pill);
 
   &:active {
     background: rgb(59 130 246 / 20%);
@@ -415,7 +426,7 @@ function goCategory(cat: ContentCategory) {
 
 .photo-hero__caption-text {
   display: block;
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   line-height: 1.5;
   color: #fff;
 }
@@ -433,7 +444,7 @@ function goCategory(cat: ContentCategory) {
 .photo-meta__desc {
   display: block;
   margin-top: 16rpx;
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   line-height: 1.7;
   color: var(--muted);
 }

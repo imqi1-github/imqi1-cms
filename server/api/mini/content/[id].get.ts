@@ -1,7 +1,7 @@
 import type { MiniContentDetail, MiniContentDetailResponse } from "#server/types/apis/mini";
 import { parseCovers } from "#server/utils/covers";
 import { formatRelativeTime, toAbsoluteUrl } from "#server/utils/mini";
-import { isMiniFakeDataEnabled, MINI_FAKE_CONTENT, MINI_FAKE_CONTENT_ID } from "#server/utils/mini-fake-data";
+import { isMiniFakeDataEnabled, MINI_FAKE_CONTENT, MINI_FAKE_CONTENT_ID, miniCommentsEnabled } from "#server/utils/mini-fake-data";
 import { prisma } from "#server/utils/prisma";
 
 export default defineEventHandler(async event => {
@@ -79,6 +79,7 @@ export default defineEventHandler(async event => {
       categories,
       publishedAt: formatRelativeTime(content.create_time),
       created: content.create_time.toISOString(),
+      commentEnabled: miniCommentsEnabled(),
     };
 
     return {

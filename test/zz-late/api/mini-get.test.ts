@@ -23,6 +23,7 @@ contentRows.push({
   status: 1,
   create_time: new Date(Date.UTC(2026, 2, 10)),
   covers: "[]",
+  contentrelations: [],
 });
 contentRows.push({
   cid: 2,
@@ -32,6 +33,7 @@ contentRows.push({
   status: 1,
   create_time: new Date(Date.UTC(2026, 1, 5)),
   covers: "[]",
+  contentrelations: [],
 });
 
 const changelogRows: Array<Record<string, unknown>> = [];
@@ -132,6 +134,7 @@ beforeEach(() => {
     status: 1,
     create_time: new Date(Date.UTC(2026, 2, 10)),
     covers: "[]",
+    contentrelations: [],
   });
   contentRows.push({
     cid: 2,
@@ -141,6 +144,7 @@ beforeEach(() => {
     status: 1,
     create_time: new Date(Date.UTC(2026, 1, 5)),
     covers: "[]",
+    contentrelations: [],
   });
 });
 

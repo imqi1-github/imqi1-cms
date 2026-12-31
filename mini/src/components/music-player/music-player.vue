@@ -164,6 +164,8 @@ onBeforeUnmount(() => {
         <view class="music__ctrl">
           <view
             class="music__btn"
+            hover-class="music__btn--press"
+            :hover-stay-time="80"
             :aria-label="playing ? '暂停' : '播放'"
             @tap="toggle"
           >
@@ -198,6 +200,8 @@ onBeforeUnmount(() => {
         v-for="(item, index) in songs"
         :key="index"
         class="music__item"
+        hover-class="music__item--press"
+        :hover-stay-time="80"
         :class="{ 'music__item--active': index === currentIndex }"
         @tap="playSong(index)"
       >
@@ -236,12 +240,12 @@ onBeforeUnmount(() => {
 
 .music__state {
   padding: 40rpx;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
   background: var(--card);
   border: 1rpx solid var(--line);
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
 }
 
 .music__box {
@@ -250,7 +254,7 @@ onBeforeUnmount(() => {
   padding: 24rpx;
   background: var(--card);
   border: 1rpx solid var(--line);
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
 }
 
 .music__main {
@@ -267,7 +271,7 @@ onBeforeUnmount(() => {
 .music__name {
   flex-shrink: 1;
   overflow: hidden;
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
@@ -278,7 +282,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   margin-left: 12rpx;
   overflow: hidden;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -287,7 +291,7 @@ onBeforeUnmount(() => {
 .music__err {
   display: block;
   margin-top: 8rpx;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: var(--danger);
 }
 
@@ -306,7 +310,7 @@ onBeforeUnmount(() => {
   background: var(--brand);
   border-radius: 50%;
 
-  &:active {
+  &--press {
     opacity: 0.85;
   }
 }
@@ -342,7 +346,7 @@ onBeforeUnmount(() => {
 .music__time {
   flex-shrink: 0;
   margin-left: 20rpx;
-  font-size: 20rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -352,7 +356,7 @@ onBeforeUnmount(() => {
   margin-top: 16rpx;
   background: var(--card);
   border: 1rpx solid var(--line);
-  border-radius: 16rpx;
+  border-radius: var(--r-md);
 }
 
 .music__item {
@@ -365,7 +369,7 @@ onBeforeUnmount(() => {
     border-bottom: none;
   }
 
-  &:active {
+  &--press {
     opacity: 0.85;
   }
 }
@@ -388,7 +392,7 @@ onBeforeUnmount(() => {
 }
 
 .music__item-index {
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
@@ -428,7 +432,7 @@ onBeforeUnmount(() => {
 .music__item-name {
   flex-shrink: 1;
   overflow: hidden;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--ink);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -439,7 +443,7 @@ onBeforeUnmount(() => {
   margin-left: 16rpx;
   overflow: hidden;
   max-width: 40%;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
   white-space: nowrap;
   text-overflow: ellipsis;

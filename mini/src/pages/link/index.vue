@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { fetchLinks } from '@/api/link'
+import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { LinkItem } from '@/types/link'
 
 const links = ref<LinkItem[]>([])
@@ -39,15 +40,28 @@ function markOf(item: LinkItem) {
   <view class="page">
     <!-- 标题 -->
     <view class="title-bar">
-      <text class="title-bar__text">
-        链接
-      </text>
+      <view class="title-bar__main">
+        <text class="title-bar__text">
+          链接
+        </text>
+        <view class="title-bar__accent" />
+      </view>
       <text
         v-if="!loading"
         class="title-bar__sub"
       >
         共 {{ linkCount }} 个
       </text>
+    </view>
+
+    <view
+      v-if="loading"
+      class="link-grid"
+    >
+      <skeleton
+        type="avatars"
+        :rows="12"
+      />
     </view>
 
     <!-- 空态 -->
@@ -64,6 +78,8 @@ function markOf(item: LinkItem) {
         v-for="item in links"
         :key="item.key"
         class="link-card"
+        hover-class="link-card--press"
+        :hover-stay-time="80"
         @tap="copyUrl(item)"
       >
         <view class="link-card__avatar">
@@ -108,22 +124,22 @@ function markOf(item: LinkItem) {
 }
 
 .title-bar__text {
-  font-size: 56rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .title-bar__sub {
   padding-bottom: 10rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
 /* ===== 空态 ===== */
 .empty {
   padding: 120rpx 0;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
 }
@@ -135,9 +151,15 @@ function markOf(item: LinkItem) {
   padding: 40rpx 16rpx 0;
 }
 
+.link-card--press {
+  @include press-scale;
+}
+
 .link-card {
   box-sizing: border-box;
   display: flex;
+  border-radius: var(--r-lg);
+  transition: transform 0.15s ease, opacity 0.15s ease;
   flex-direction: column;
   align-items: center;
   width: 50%;
@@ -156,8 +178,8 @@ function markOf(item: LinkItem) {
 }
 
 .link-card__avatar-text {
-  font-size: 36rpx;
-  font-weight: 800;
+  font-size: var(--fs-xl);
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -172,7 +194,7 @@ function markOf(item: LinkItem) {
   max-width: 100%;
   margin-top: 16rpx;
   overflow: hidden;
-  font-size: 28rpx;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--ink);
   text-overflow: ellipsis;
@@ -183,7 +205,7 @@ function markOf(item: LinkItem) {
   max-width: 100%;
   margin-top: 6rpx;
   overflow: hidden;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;

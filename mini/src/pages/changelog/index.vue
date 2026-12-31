@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { fetchChangelogs } from '@/api/changelog'
 import ChangelogEntry from '@/components/changelog-entry/changelog-entry.vue'
+import Skeleton from '@/components/skeleton/skeleton.vue'
 import { parseEntryBlocks } from '@/utils/changelog-entry'
 import type { ChangelogGroup, ChangelogType } from '@/types/changelog'
 
@@ -37,6 +38,11 @@ function formatDay(iso: string) {
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
+// 当月变更条目总数：一次发布（一条日志）可含多条变更，右上角计数按条目累加
+function entryCount(group: ChangelogGroup) {
+  return group.logs.reduce((sum, log) => sum + log.entries.length, 0)
+}
+
 onLoad(async () => {
   try {
     groups.value = await fetchChangelogs()
@@ -55,9 +61,12 @@ onLoad(async () => {
   <view class="page">
     <!-- 标题 -->
     <view class="title-bar">
-      <text class="title-bar__text">
-        更新日志
-      </text>
+      <view class="title-bar__main">
+        <text class="title-bar__text">
+          更新日志
+        </text>
+        <view class="title-bar__accent" />
+      </view>
       <text class="title-bar__sub">
         记录每一次迭代与改进
       </text>
@@ -66,9 +75,12 @@ onLoad(async () => {
     <!-- 状态 -->
     <view
       v-if="loading"
-      class="state"
+      class="timeline"
     >
-      加载中…
+      <skeleton
+        type="logs"
+        :rows="3"
+      />
     </view>
     <view
       v-else-if="error"
@@ -98,7 +110,7 @@ onLoad(async () => {
             {{ group.year }}年{{ group.month }}月
           </text>
           <text class="month__count">
-            {{ group.logs.length }} 条
+            {{ entryCount(group) }} 条
           </text>
         </view>
 
@@ -151,22 +163,22 @@ onLoad(async () => {
 }
 
 .title-bar__text {
-  font-size: 56rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .title-bar__sub {
   padding-bottom: 10rpx;
-  font-size: 24rpx;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }
 
 /* ===== 状态 ===== */
 .state {
   padding: 120rpx 0;
-  font-size: 26rpx;
+  font-size: var(--fs-base);
   color: var(--muted);
   text-align: center;
 }
@@ -188,14 +200,14 @@ onLoad(async () => {
 
 .month__title {
   flex: 1;
-  font-size: 34rpx;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .month__count {
-  font-size: 23rpx;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -216,8 +228,8 @@ onLoad(async () => {
 .log__day {
   width: 88rpx;
   flex-shrink: 0;
-  font-size: 30rpx;
-  font-weight: 800;
+  font-size: var(--fs-md);
+  font-weight: 700;
   line-height: 1.5;
   color: var(--brand);
   text-align: center;
@@ -242,10 +254,10 @@ onLoad(async () => {
 .tag {
   padding: 4rpx 14rpx;
   margin-top: 4rpx;
-  font-size: 22rpx;
+  font-size: var(--fs-xs);
   font-weight: 700;
   line-height: 1.5;
-  border-radius: 8rpx;
+  border-radius: var(--r-sm);
   flex-shrink: 0;
 }
 
