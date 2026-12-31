@@ -166,10 +166,16 @@ function syncViewportSize() {
   if (grid && revealing.value && !revealed.value) drawTiles(0);
 }
 
+function unlockScroll() {
+  document.documentElement.classList.remove("site-loader-active");
+}
+
 function startReveal() {
   if (revealing.value || revealed.value) return;
   revealing.value = true;
   revealStart = performance.now();
+  // 遮罩自此刻透明且不再拦截指针，瓦片只是视觉残留，滚动锁随揭示一并解除
+  unlockScroll();
 
   const prefersReduced = props.reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (prefersReduced) {
@@ -231,7 +237,7 @@ onBeforeUnmount(() => {
   if (doneTimer) clearTimeout(doneTimer);
   if (revealTimer) clearTimeout(revealTimer);
   resizeObserver?.disconnect();
-  document.documentElement.classList.remove("site-loader-active");
+  unlockScroll();
 });
 
 // 暴露给父级键盘/点击跳过
