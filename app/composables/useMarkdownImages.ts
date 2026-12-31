@@ -1,4 +1,4 @@
-import { createVNode, render, type Component } from "vue";
+﻿import { createVNode, render, type Component } from "vue";
 
 import LivePhoto from "~/components/LivePhoto.vue";
 import { isOwnImageSrc } from "~/utils/asset";
@@ -79,7 +79,11 @@ export const useMarkdownImages = () => {
           : null;
       const hasAspectRatio = imageRatio !== null;
       const aspectRatio = hasAspectRatio ? `${numericWidth} / ${numericHeight}` : undefined;
-      const wrapperStyle = [aspectRatio ? `aspect-ratio: ${aspectRatio};` : "", imageRatio ? `--markdown-image-ratio: ${imageRatio};` : ""]
+      const wrapperStyle = [
+        aspectRatio ? `aspect-ratio: ${aspectRatio};` : "",
+        imageRatio ? `--markdown-image-ratio: ${imageRatio};` : "",
+        numericWidth ? `--markdown-image-width: ${numericWidth}px;` : "",
+      ]
         .filter(Boolean)
         .join(" ");
 

@@ -644,7 +644,7 @@ onUnmounted(() => {
       <h2 class="text-xl font-bold mb-4">本站信息</h2>
       <div
         data-glow
-        class="bg-linear-to-br from-blue-50 to-indigo-50 dark:from-slate-800/50 dark:to-slate-900/50 border border-blue-200 dark:border-blue-800 rounded-xl p-6"
+        class="bg-linear-to-br from-blue-50 to-indigo-50 dark:from-slate-800/50 dark:to-slate-900/50 border border-blue-200 dark:border-blue-950 rounded-xl p-6"
       >
         <div class="flex flex-col md:flex-row gap-6">
           <!-- 头像 -->

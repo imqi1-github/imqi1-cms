@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="markdown-body article-body" v-html="html" />
 </template>
 
@@ -180,10 +180,20 @@ onUnmounted(() => {
 
 .markdown-body :deep(.markdown-image-wrapper),
 .markdown-body :deep(.markdown-live-photo-container > .live-photo-wrapper) {
-  width: min(100%, calc(var(--markdown-image-max-height) * var(--markdown-image-ratio, 999)));
+  /* 已知原图尺寸时宽度同时受原图宽度限制，避免边框比窄图宽出一圈 */
+  width: min(
+    100%,
+    calc(var(--markdown-image-max-height) * var(--markdown-image-ratio, 999)),
+    var(--markdown-image-width, 100%)
+  );
   max-width: 100%;
   max-height: var(--markdown-image-max-height);
   margin-inline: auto;
+}
+
+/* 尺寸未知的图没有比例占位，直接按内容收缩 */
+.markdown-body :deep(.markdown-image-wrapper:not([style*="--markdown-image-ratio"])) {
+  width: fit-content;
 }
 
 .markdown-body :deep(.markdown-image-wrapper) {
@@ -358,6 +368,16 @@ onUnmounted(() => {
   overflow: clip;
 }
 
+/* 柔光斑压到代码下层：光斑盖在文字上会糊住代码，描边环仍在上层 */
+.markdown-body :deep(pre.shiki[data-glow]::before) {
+  z-index: 0;
+}
+
+.markdown-body :deep(pre.shiki > code) {
+  position: relative;
+  z-index: 1;
+}
+
 /* 代码内容单独处理滚动 */
 .markdown-body :deep(pre.shiki > code) {
   display: flex;
@@ -428,6 +448,12 @@ onUnmounted(() => {
   font-style: var(--shiki-dark-font-style) !important;
   font-weight: var(--shiki-dark-font-weight) !important;
   text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+
+/* 背景只留在 pre 上，code/行透明才能透出下层柔光斑（底色相同，视觉不变） */
+.dark .markdown-body :deep(pre.shiki code),
+.dark .markdown-body :deep(pre.shiki .line) {
+  background-color: transparent !important;
 }
 
 /* 暗色模式下行号颜色 */
