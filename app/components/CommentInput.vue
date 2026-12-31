@@ -454,15 +454,16 @@ async function submitComment() {
             />
           </div>
         </div>
-        <img
-          v-if="captchaUrl"
-          :src="captchaUrl"
-          class="h-7 w-auto shrink-0 cursor-pointer rounded border border-slate-200 bg-slate-50 transition-opacity duration-150 hover:opacity-80 dark:border-slate-600"
-          alt="验证码"
-          title="点击刷新验证码"
-          loading="lazy"
-          @click="refreshCaptcha"
-        />
+        <span v-if="captchaUrl" data-glow class="relative inline-flex shrink-0 rounded">
+          <img
+            :src="captchaUrl"
+            class="h-7 w-auto cursor-pointer rounded border border-slate-200 bg-slate-50 transition-opacity duration-150 hover:opacity-80 dark:border-slate-600"
+            alt="验证码"
+            title="点击刷新验证码"
+            loading="lazy"
+            @click="refreshCaptcha"
+          />
+        </span>
       </div>
 
       <div class="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:justify-end">

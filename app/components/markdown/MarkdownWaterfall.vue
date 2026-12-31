@@ -10,6 +10,7 @@ defineProps<{ images: Array<{ url: string; caption: string; width: number | null
       <div v-for="(img, i) in images" :key="i" class="waterfall-item">
         <div
           data-glow
+          data-glow-image
           class="waterfall-img-wrapper"
           :style="img.width && img.height ? { aspectRatio: `${img.width} / ${img.height}` } : undefined"
         >

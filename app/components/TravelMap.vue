@@ -281,7 +281,7 @@ function buildBlogCard(place: Place) {
   const metaHtml = meta
     ? `<span class="travel-info-desc" style="font-size:11px;font-weight:400;margin-left:6px;">${escapeHtml(meta)}</span>`
     : "";
-  return `<div class="travel-info" style="position:relative;min-width:240px;max-width:360px;border-radius:12px;overflow:visible;box-shadow:0 10px 30px rgba(0,0,0,.2)">
+  return `<div class="travel-info" data-glow data-glow-tone="info" data-glow-clip="none" style="position:relative;min-width:240px;max-width:360px;border-radius:12px;overflow:visible">
     <div style="padding:12px;padding-left:40px;display:flex;gap:10px;align-items:center;">
       ${avatar}
       <div style="min-width:0;flex:1;">
@@ -327,7 +327,7 @@ function buildMergedBlogCard(places: Place[]) {
     arr.length
       ? `<div style="margin-top:8px;">${mixed ? `<div class="travel-info-desc" style="font-size:11px;font-weight:600;margin-bottom:2px;">${label}</div>` : ""}${arr.map(blogEntryHtml).join("")}</div>`
       : "";
-  return `<div class="travel-info" style="position:relative;min-width:240px;max-width:300px;border-radius:12px;overflow:visible;box-shadow:0 10px 30px rgba(0,0,0,.2)">
+  return `<div class="travel-info" data-glow data-glow-tone="info" data-glow-clip="none" style="position:relative;min-width:240px;max-width:300px;border-radius:12px;overflow:visible">
     <div style="padding:12px;padding-left:40px">
       <h3 class="travel-info-title" style="margin:0;font-size:14px;font-weight:700;">${places.length} 个站点</h3>
       <span class="travel-info-desc" style="font-size:12px;">${subtitle}</span>
@@ -408,7 +408,7 @@ function buildInfoContent(place: Place) {
         </div>`
       : "";
 
-  return `<div class="travel-info" style="position:relative;min-width:260px;max-width:360px;border-radius:12px;overflow:visible;box-shadow:0 10px 30px rgba(0,0,0,.2)">
+  return `<div class="travel-info" data-glow data-glow-tone="info" data-glow-clip="none" style="position:relative;min-width:260px;max-width:360px;border-radius:12px;overflow:visible">
     ${coverHtml}
     <div style="padding:${bodyPadding};">
       <h3 class="travel-info-title" style="margin:0;font-size:14px;font-weight:700;">${escapeHtml(place.name)}</h3>
@@ -942,6 +942,42 @@ onUnmounted(() => {
   background: #1e293b;
   border: 1px solid rgba(148, 163, 184, 0.15);
 }
+
+/* 带底部指针的浮层：跟随亮边环在指针根部由 z-index:21 的实体指针遮盖，外层辉光用整组 drop-shadow 沿「卡片 + 指针」合并轮廓成像 */
+.travel-info[data-glow] {
+  --pointer-glow-opacity: 0.12;
+  --pointer-glow-spot-size: 250px;
+  --pointer-glow-border-spot-size: 200px;
+  --travel-drop: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.2));
+  --travel-glow: drop-shadow(0 0 4px rgb(var(--pointer-glow-color) / 0.28)) drop-shadow(0 0 12px rgb(var(--pointer-glow-color) / 0.2))
+    drop-shadow(0 0 25px rgb(var(--pointer-glow-color) / 0.12));
+  filter: var(--travel-drop);
+  transition: filter 0.25s ease;
+}
+.dark .travel-info[data-glow] {
+  --pointer-glow-opacity: 0.18;
+  --travel-drop: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+  --travel-glow: drop-shadow(0 0 4px rgb(var(--pointer-glow-color) / 0.34)) drop-shadow(0 0 12px rgb(var(--pointer-glow-color) / 0.24))
+    drop-shadow(0 0 25px rgb(var(--pointer-glow-color) / 0.14));
+}
+/* 内部柔光在指针根部渐隐，不染花与卡片同色的小三角 */
+.travel-info[data-glow]::before {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .travel-info[data-glow]:hover {
+    filter: var(--travel-drop) var(--travel-glow);
+  }
+}
+.travel-info[data-glow]:focus-within {
+  filter: var(--travel-drop) var(--travel-glow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .travel-info[data-glow] {
+    transition: none;
+  }
+}
 .travel-info-title {
   color: #0f172a;
   white-space: nowrap;
@@ -970,6 +1006,7 @@ onUnmounted(() => {
   color: #60a5fa;
 }
 .travel-info-tip {
+  z-index: 21;
   background: #fff;
 }
 .dark .travel-info-tip {

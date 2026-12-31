@@ -40,14 +40,15 @@
             <Label for="captcha">验证码</Label>
             <div class="flex items-center gap-2">
               <Input id="captcha" v-model="form.captcha" placeholder="输入图中字符" class="flex-1" @keyup.enter="handleLogin" />
-              <img
-                v-if="captchaUrl"
-                :src="captchaUrl"
-                alt="验证码"
-                class="h-9 w-27.5 shrink-0 cursor-pointer rounded-md border"
-                title="点击刷新"
-                @click="loadCaptcha"
-              />
+              <span v-if="captchaUrl" data-glow class="relative inline-flex shrink-0 rounded-md">
+                <img
+                  :src="captchaUrl"
+                  alt="验证码"
+                  class="h-9 w-27.5 cursor-pointer rounded-md border"
+                  title="点击刷新"
+                  @click="loadCaptcha"
+                />
+              </span>
             </div>
           </div>
 

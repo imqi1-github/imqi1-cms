@@ -7,6 +7,7 @@ import { GLOW_FALLBACK, getImageAccent } from "~/utils/imageColor";
  * （行内样式优先于样式表，故同时覆盖浅色 / 深色两档默认色）。
  * 读不到像素（跨域未放行、未加载完）时写中性灰，不沿用主题默认色。
  * data-glow-image="invert"：取主色相的互补色，用于封面这类光斑直接压在图上的场景，避免与图片同色而糊在一起。
+ * data-glow-image="gray"：不取色，固定中性灰，用于视频这类没有可识别主色的宿主。
  * 灰阶图（偏白 / 偏灰）与读不到像素的图由 imageColor 决定浅灰 / 白 / 中性灰，不走主题默认色。
  *
  * 取色放在移入这一刻：glow 本就只在悬浮时出现，无需预扫描整页；
@@ -53,7 +54,12 @@ export default defineNuxtPlugin(() => {
 
   const apply = (host: HTMLElement) => {
     ensureFallback(host);
-    const invert = host.getAttribute("data-glow-image") === "invert";
+    const mode = host.getAttribute("data-glow-image");
+    if (mode === "gray") {
+      host.style.setProperty("--pointer-glow-color", GLOW_FALLBACK.join(" "));
+      return;
+    }
+    const invert = mode === "invert";
     const image = host.querySelector<HTMLImageElement>("img");
     const src = image?.currentSrc || image?.src;
     // 懒加载的图片在进入视口前不渲染 <img>：等它加载完成时由下方 load 监听补取

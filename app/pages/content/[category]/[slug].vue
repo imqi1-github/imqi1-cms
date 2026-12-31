@@ -957,6 +957,7 @@ onMounted(() => {
             v-for="relatedContent in relatedContents"
             :key="relatedContent.cid"
             data-glow
+            data-glow-image
             class="flex-1 min-w-50 min-h-50 relative flex flex-col overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800 transition-all duration-300"
           >
             <NuxtLink
