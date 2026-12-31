@@ -316,6 +316,24 @@ describe("useAudioPlayer 切歌状态不变式", () => {
     for (const el of created) expect(el.volume).toBeCloseTo(MUSIC_MAX_VOLUME * 0.5, 5);
   });
 
+  test("每首 <audio> 都不预载：访客未点播放前不拉整首 MP3", async () => {
+    const created: FakeAudio[] = [];
+    class RecordingAudio extends FakeAudio {
+      constructor(src?: string) {
+        super(src);
+        created.push(this);
+      }
+    }
+    (globalThis as unknown as { Audio: unknown }).Audio = RecordingAudio;
+    setFetchOk();
+    const { useAudioPlayer } = await import("~/composables/useAudioPlayer");
+    const player = useAudioPlayer();
+    await player.initPlayer({ id: "p", server: "netease" });
+
+    player.playNext();
+    expect(created.length).toBe(2);
+    for (const el of created) expect(el.preload).toBe("none");
+  });
   test("两个实例共用同一份 <audio>：旧元素 pause 事件不会打到另一份闭包", async () => {
     (globalThis as unknown as { Audio: unknown }).Audio = FakeAudio;
     setFetchOk();

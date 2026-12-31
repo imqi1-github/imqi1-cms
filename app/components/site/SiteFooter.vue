@@ -494,6 +494,9 @@ onMounted(() => {
       <ClientOnly>
         <button
           v-tooltip="isMobileButtonsOpen ? '收起' : '展开'"
+          type="button"
+          :aria-label="isMobileButtonsOpen ? '收起菜单' : '展开菜单'"
+          :aria-expanded="isMobileButtonsOpen"
           class="rounded-full border p-2 flex items-center justify-center transition-all duration-300 md:hidden"
           :class="toggleBtnShell"
           @click="toggleMobileButtons"

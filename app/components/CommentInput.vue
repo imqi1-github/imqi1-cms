@@ -47,8 +47,24 @@ function refreshCaptcha() {
   captchaInput.value = "";
 }
 
-// CSRF Token
+// CSRF Token：访客聚焦评论框或提交时才取，未交互不请求
 const csrfToken = ref("");
+let csrfRequest: Promise<void> | null = null;
+function ensureCsrfToken(): Promise<void> {
+  if (csrfToken.value) return Promise.resolve();
+  // 共享在途请求：聚焦后立刻提交不会重复取
+  csrfRequest ??= $fetch<CsrfTokenResponse>(CSRF_TOKEN_ENDPOINT, { credentials: "include" })
+    .then(res => {
+      if (res?.data?.token) csrfToken.value = res.data.token;
+    })
+    .catch(() => {
+      // 提交时会提示 CSRF token 未通过，取不到不阻塞表单显示
+    })
+    .finally(() => {
+      csrfRequest = null;
+    });
+  return csrfRequest;
+}
 
 // 用户登录状态
 const { isLoggedIn, isLoadingAuth, currentUser } = useAuth();
@@ -105,17 +121,6 @@ function fillCommentUserInfo() {
 onMounted(() => {
   if (import.meta.client) {
     fillCommentUserInfo();
-
-    // 评论框只需要单独获取 CSRF token；登录状态和站点设置复用全局状态。
-    $fetch<CsrfTokenResponse>(CSRF_TOKEN_ENDPOINT, { credentials: "include" })
-      .then(csrfRes => {
-        if (csrfRes?.data?.token) {
-          csrfToken.value = csrfRes.data.token;
-        }
-      })
-      .catch(() => {
-        // 提交时会提示 CSRF token 未通过，初始化阶段静默失败不阻塞表单显示。
-      });
 
     // 加载保存的评论内容
     const savedContent = localStorage.getItem("comment_content");
@@ -223,6 +228,8 @@ async function submitComment() {
     showError("请输入链接");
     return;
   }
+
+  await ensureCsrfToken();
 
   submitting.value = true;
   try {
@@ -342,7 +349,7 @@ async function submitComment() {
       >。
     </div>
 
-    <div data-glow="field" class="mb-2.5 w-full rounded">
+    <div data-glow="field" class="mb-2.5 w-full rounded" @focusin="ensureCsrfToken">
       <EmojiRichInput
         id="comment-content-input"
         ref="richContentRef"

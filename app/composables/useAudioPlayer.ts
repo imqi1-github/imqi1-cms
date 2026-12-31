@@ -334,7 +334,8 @@ export function useAudioPlayer() {
 
     // 创建新实例
     audio = new Audio(song.url);
-    audio.preload = "auto";
+    // 未点播放前不预载：整首 MP3 数 MB，访客多数不会点播放
+    audio.preload = "none";
     audio.volume = FOOTER_VOLUME_RATIO * MUSIC_MAX_VOLUME;
 
     // 绑定事件
