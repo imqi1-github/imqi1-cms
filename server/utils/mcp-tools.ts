@@ -35,7 +35,7 @@ import { clearMemoryRateLimits } from "./rate-limit";
 import { createCdnProvider, purgeCdnRoutes } from "./cdn";
 import { detectDocker, getBuildHash } from "./runtime-info";
 
-import { LOG_TAG_LABELS } from "#shared/constants";
+import { FOOTPRINT_CACHE_KEY, LOG_TAG_LABELS } from "#shared/constants";
 
 /** 运维工具组开关：读进程环境（每请求判定，生产补配令牌无需重新构建） */
 function opsEnabled(): boolean {
@@ -1602,7 +1602,7 @@ function registerOpsTools(server: McpServer): void {
           if (target === "search") {
             cleared = await cacheClearByPrefix(["search:"]);
           } else if (target === "footprint") {
-            cleared = await cacheClearByPrefix(["custom:footprint"]);
+            cleared = await cacheClearByPrefix([FOOTPRINT_CACHE_KEY]);
           } else if (target === "rl") {
             // 限流计数分散在三处：中间件（rl:）、登录锁定（login:）、点赞限速（likes:）
             cleared = (await cacheClearByPrefix(["rl:", "login:", "likes:"])) + clearMemoryRateLimits() + clearMemoryLoginLocks();

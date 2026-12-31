@@ -2,6 +2,7 @@
 // 归一化字段后返回，使小程序合法域名只需站点自身、无需额外配置 api.github.com。
 
 import type { MiniRepo, MiniRepoResponse, RepoApiData } from "#server/types/apis/mini";
+import { UA_MINI } from "#shared/constants";
 
 export default defineEventHandler(async event => {
   const query = getQuery(event);
@@ -26,7 +27,7 @@ export default defineEventHandler(async event => {
       // redirect:"error"：拒绝任何重定向，防止上游 30x 跳转到其他主机（SSRF 防护）
       redirect: "error",
       headers: {
-        "User-Agent": "imqi1-mini",
+        "User-Agent": UA_MINI,
         Accept: "application/json",
       },
     });

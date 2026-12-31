@@ -28,26 +28,18 @@
  *   占位 `<中文类型>` 在 html:false 下被 markdown-it 转义成 `&lt;中文类型&gt;` 实体，
  *   去标签正则只匹配真标签碰不到它，最后 decodeEntities 恢复成字面的 `<中文类型>`。
  *   容器名 → 中文 label 与 app/components/markdown-editor/containerMeta.ts 的
- *   CONTAINER_META 保持一致（受控的服务端小段重复，不共享以免牵入客户端依赖）。
+ *   shared/markdown-containers.ts 的 CONTAINER_LABELS 保持一致。
  */
 import MarkdownIt from "markdown-it";
 
-import { CONTAINER_CLOSE_RE, CONTAINER_NAME, CONTAINER_OPEN_RE, FENCE_OPEN_RE } from "#shared/markdown-containers";
-
-// 容器名 → RSS 纯文本里的中文占位标签。
-// 与服务端 server/utils/markdown.ts 注册的 10 种容器、客户端 containerMeta.ts 的 label 一致。
-const CONTAINER_LABELS: Record<string, string> = {
-  "live-photo": "实况照片",
-  video: "视频",
-  callout: "提示框",
-  card: "链接卡片",
-  "simple-card": "外链卡片",
-  swiper: "轮播图",
-  waterfall: "瀑布流",
-  repo: "仓库卡片",
-  music: "音乐播放器",
-  details: "折叠区块",
-};
+import {
+  CONTAINER_CLOSE_RE,
+  CONTAINER_LABELS,
+  CONTAINER_NAME,
+  CONTAINER_OPEN_RE,
+  FENCE_OPEN_RE,
+  type ContainerType,
+} from "#shared/markdown-containers";
 
 /** 容器名标识符片段：字母开头，允许字母数字与连字符（与 splitMarkdown 一致）。 */
 
@@ -162,7 +154,7 @@ function livePhotoPlaceholder(openLine: string): string {
 function containerPlaceholder(openLine: string, contentLines: string[] = []): string {
   const m = openLine.match(new RegExp(`^:::(${CONTAINER_NAME})`));
   const type = m?.[1];
-  const label = (type && CONTAINER_LABELS[type]) || "自定义容器";
+  const label = (type && CONTAINER_LABELS[type as ContainerType]) || "自定义容器";
   if (!type) return `<${label}>`;
 
   if (type === "live-photo") return livePhotoPlaceholder(openLine);
@@ -177,7 +169,7 @@ function containerPlaceholder(openLine: string, contentLines: string[] = []): st
     const params = openLine.replace(new RegExp(`^:::${type}\\s+`), "").trim();
     const parts = params.split(/\s*\|\s*/);
     const title = parts[1]?.trim() ?? "";
-    const label = CONTAINER_LABELS[type] || "卡片";
+    const label = CONTAINER_LABELS[type as ContainerType] || "卡片";
     return title ? `<${label}：${title}>` : `<${label}>`;
   }
 

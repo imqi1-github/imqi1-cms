@@ -8,7 +8,7 @@ import { EMOJI_CATEGORIES, getEmojiList, loadedEmojiCategories } from "~/utils/e
 const emit = defineEmits<{ (e: "insert", key: string): void }>();
 
 const showEmoji = ref(false);
-const activeCategory = ref(EMOJI_CATEGORIES[0]?.dataKey ?? "Heo-Sticker");
+const activeCategory = ref(EMOJI_CATEGORIES[0]?.dataKey ?? "");
 const panelRef = ref<HTMLElement>();
 
 // 当前分类的表情列表（~/utils/emoji 内按分类缓存，url 已过 publicAsset）

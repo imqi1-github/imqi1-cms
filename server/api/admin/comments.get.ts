@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { ADMIN_PAGE_SIZE_MAX, ADMIN_PAGE_SIZE_MIN, PAGE_MAX } from "#shared/constants";
+import { ADMIN_PAGE_SIZE_MAX, ADMIN_PAGE_SIZE_MIN, DEFAULT_COMMENT_AVATAR_SERVICE, PAGE_MAX } from "#shared/constants";
 import { prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { getIpLocation } from "#server/utils/qqwry";
@@ -88,7 +88,7 @@ export default defineEventHandler(async event => {
 
     // 读取后台配置的头像服务（默认 gravatar）
     const avatarSetting = await prisma.informations.findUnique({ where: { key: "commentAvatarService" } });
-    const avatarService = avatarSetting?.value || "gravatar";
+    const avatarService = avatarSetting?.value || DEFAULT_COMMENT_AVATAR_SERVICE;
 
     const [comments, total] = await Promise.all([
       prisma.comments.findMany({

@@ -17,10 +17,11 @@ import { getMethod, getRequestURL } from "h3";
 
 import { log } from "#server/utils/log";
 import { getClientIp } from "#server/utils/client-ip";
+import { CSRF_TOKEN_ENDPOINT } from "#shared/constants";
 
 const SKIP_PATH_PREFIXES = [
   "/api/health",
-  "/api/csrf/token", // 每次保存都取 token，会刷屏
+  CSRF_TOKEN_ENDPOINT, // 每次保存都取 token，会刷屏
   "/api/site", // SSR 预取 + 客户端首屏各一次，高频低价值
   "/api/amap/config",
 ];

@@ -4,6 +4,7 @@ import { getUser } from "#server/lib/auth";
 import { prisma } from "#server/utils/prisma";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { generateTOTPSecret, otpauthUrl } from "#server/utils/totp";
+import { TOTP_ISSUER } from "#shared/constants";
 
 /**
  * 开始启用两步验证（已登录 + CSRF）：
@@ -28,7 +29,7 @@ export default defineEventHandler(async event => {
     data: { totp_secret: secret, totp_enabled: false },
   });
 
-  const uri = otpauthUrl({ secret, account: user.name, issuer: "imqi1" });
+  const uri = otpauthUrl({ secret, account: user.name, issuer: TOTP_ISSUER });
   // errorCorrectionLevel: "M" 兼顾容错与图案复杂度；margin/w 控制留白与尺寸
   const qrDataUrl = await QRCode.toDataURL(uri, { errorCorrectionLevel: "M", margin: 1, width: 240 });
 

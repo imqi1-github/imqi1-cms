@@ -9,6 +9,7 @@ import { invalidateContentCaches } from "#server/utils/content-cache";
 import { purgeCdnRoutes } from "#server/utils/cdn";
 import type { CacheClearBody, CacheClearResponse } from "#server/types/apis/cache";
 import { logAdminAudit } from "#server/utils/audit";
+import { FOOTPRINT_CACHE_KEY } from "#shared/constants";
 
 /**
  * 后台缓存清理。
@@ -67,7 +68,7 @@ export default defineEventHandler(async event => {
 
     // 自定义缓存：足迹地理位置等（footprint.get.ts 写入 custom:footprint 前缀，非 ISR）
     if (action === "footprint") {
-      const total = await cacheClearByPrefix(["custom:footprint"]);
+      const total = await cacheClearByPrefix([FOOTPRINT_CACHE_KEY]);
       return clearedResponse(total, "没有匹配的足迹缓存键");
     }
 

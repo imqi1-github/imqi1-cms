@@ -10,9 +10,7 @@
 
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
-/** 服务端 server/utils/markdown.ts 支持的自定义容器名（::: 后的标识符）。 */
-export type ContainerType =
-  "live-photo" | "video" | "callout" | "card" | "simple-card" | "swiper" | "waterfall" | "repo" | "music" | "details";
+export type { ContainerType } from "#shared/markdown-containers";
 
 /** 容器在编辑器内占位块展示用的元信息：图标 + 友好标签。 */
 export interface ContainerMeta {

@@ -3,6 +3,7 @@ import * as path from "path";
 
 import { prisma } from "#server/utils/prisma";
 import type { SessionData, SessionStore, SessionStoreType } from "#server/types/utils/session-store";
+import { DEFAULT_SESSION_STORE_TYPE } from "#shared/constants";
 
 // 内存存储
 export class MemorySessionStore implements SessionStore {
@@ -241,7 +242,7 @@ function maybeCleanupStore(store: SessionStore) {
 
 export async function getSessionStore(): Promise<SessionStore> {
   const config = await getSessionConfig();
-  const storeType = config.storeType || "memory";
+  const storeType = config.storeType || DEFAULT_SESSION_STORE_TYPE;
 
   if (globalStore.__imqiSessionStore && globalStore.__imqiSessionStoreType === storeType) {
     maybeCleanupStore(globalStore.__imqiSessionStore);

@@ -1,25 +1,23 @@
 /**
  * 自定义 `:::xxx` 容器在编辑器占位块里的展示元信息（图标 + 友好标签）。
  *
- * 这里是一份**受控的小段客户端重复**——不共享 server/utils/markdown.ts，因为
- * 服务端那份内联在 markdown-it-container 插件配置里、无法干净导出，且会牵入
- * Shiki/prisma 等服务端依赖。客户端只需"选个图标/标签"，不做任何容器渲染，
- * 容器的真正渲染仍由服务端管线负责。容器名集合与服务端保持一致。
+ * 容器名集合与中文标签以 shared/markdown-containers.ts 为单一来源，这里只补图标。
  */
 
 import type { CalloutVariant, ContainerMeta, ContainerType } from "~/types/markdown-editor";
+import { CONTAINER_LABELS } from "#shared/markdown-containers";
 
 export const CONTAINER_META: Record<ContainerType, ContainerMeta> = {
-  "live-photo": { type: "live-photo", label: "实况照片", icon: "lucide:aperture" },
-  video: { type: "video", label: "视频", icon: "lucide:video" },
-  callout: { type: "callout", label: "提示框", icon: "lucide:info" },
-  card: { type: "card", label: "链接卡片", icon: "lucide:layout-template" },
-  "simple-card": { type: "simple-card", label: "外链卡片", icon: "lucide:link-2" },
-  swiper: { type: "swiper", label: "轮播图", icon: "lucide:images" },
-  waterfall: { type: "waterfall", label: "瀑布流", icon: "lucide:gallery-vertical" },
-  repo: { type: "repo", label: "仓库卡片", icon: "lucide:github" },
-  music: { type: "music", label: "音乐播放器", icon: "lucide:disc-3" },
-  details: { type: "details", label: "折叠区块", icon: "lucide:chevrons-up-down" },
+  "live-photo": { type: "live-photo", label: CONTAINER_LABELS["live-photo"], icon: "lucide:aperture" },
+  video: { type: "video", label: CONTAINER_LABELS["video"], icon: "lucide:video" },
+  callout: { type: "callout", label: CONTAINER_LABELS["callout"], icon: "lucide:info" },
+  card: { type: "card", label: CONTAINER_LABELS["card"], icon: "lucide:layout-template" },
+  "simple-card": { type: "simple-card", label: CONTAINER_LABELS["simple-card"], icon: "lucide:link-2" },
+  swiper: { type: "swiper", label: CONTAINER_LABELS["swiper"], icon: "lucide:images" },
+  waterfall: { type: "waterfall", label: CONTAINER_LABELS["waterfall"], icon: "lucide:gallery-vertical" },
+  repo: { type: "repo", label: CONTAINER_LABELS["repo"], icon: "lucide:github" },
+  music: { type: "music", label: CONTAINER_LABELS["music"], icon: "lucide:disc-3" },
+  details: { type: "details", label: CONTAINER_LABELS["details"], icon: "lucide:chevrons-up-down" },
 };
 
 /** 未知容器类型的兜底展示。 */

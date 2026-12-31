@@ -240,7 +240,9 @@ export const ABSOLUTE_URL_RE = /^(https?:)?/; //i;
 export const TEST_SITE_URL = "https://imqi1.test";
 
 /** TOTP issuer fixture：扫除测试内多处硬编码 "imqi1" 字符串 */
-export const TEST_TOTP_ISSUER = "imqi1";
+/** 两步验证 otpauth URI 里的 issuer（验证器 App 显示的站点名） */
+export const TOTP_ISSUER = "imqi1";
+export const TEST_TOTP_ISSUER = TOTP_ISSUER;
 
 // ==================== 站主状态 / 桌面助手 ====================
 

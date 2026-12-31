@@ -12,6 +12,7 @@
 import { fetchPublicUrl } from "#server/utils/safe-fetch";
 import { redis } from "#server/utils/redis";
 import type { RepoInfo, RepoResponse } from "#server/types/apis/repo";
+import { PUBLIC_CACHE_CONTROL_SHORT } from "#shared/constants";
 
 const PLATFORM_API_BASE: Record<"github" | "gitee", string> = {
   github: "https://api.github.com/repos",
@@ -127,7 +128,7 @@ export default defineEventHandler(async event => {
   } catch (error) {
     // 回源失败（上游 404/限流/网络）：7 天内的旧值兜底展示，超出则报错
     if (cached && now - cached.at < STALE_MAX_MS) {
-      setHeader(event, "Cache-Control", "public, max-age=300");
+      setHeader(event, "Cache-Control", PUBLIC_CACHE_CONTROL_SHORT);
       return { success: true, data: cached.data, stale: true } satisfies RepoResponse;
     }
     console.error("[repo] 获取仓库信息失败:", error instanceof Error ? error.message : error);

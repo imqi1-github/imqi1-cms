@@ -1,5 +1,11 @@
 import { commentAvatarUrl } from "#server/utils/comment-avatar";
-import { UNBOUNDED_TAKE_FALLBACK, PUBLIC_CACHE_CONTROL, FOOTPRINT_CACHE_KEY, FOOTPRINT_CACHE_TTL } from "#shared/constants";
+import {
+  DEFAULT_COMMENT_AVATAR_SERVICE,
+  FOOTPRINT_CACHE_KEY,
+  FOOTPRINT_CACHE_TTL,
+  PUBLIC_CACHE_CONTROL,
+  UNBOUNDED_TAKE_FALLBACK,
+} from "#shared/constants";
 import { resolveCity } from "#server/utils/ip-location";
 import { prisma } from "#server/utils/prisma";
 import { cacheGet, cacheSetex } from "#server/utils/cache/store";
@@ -53,7 +59,7 @@ export default defineEventHandler(async event => {
   }
 
   const avatarSetting = await prisma.informations.findUnique({ where: { key: "commentAvatarService" } });
-  const avatarService = avatarSetting?.value || "gravatar";
+  const avatarService = avatarSetting?.value || DEFAULT_COMMENT_AVATAR_SERVICE;
 
   // 取 ip + 昵称(name) + 网址(link) + 邮箱(mail，仅去重用) + coid + 正文(content) + 关联文章；
   // 按时间倒序，使每个身份遍历时首条即其最新评论。take 兜底防止异常规模下全量扫描。

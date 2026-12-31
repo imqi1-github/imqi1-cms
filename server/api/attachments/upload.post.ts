@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import * as fs from "fs/promises";
 import * as path from "path";
 
-import { MAX_ATTACHMENT_BYTES, MAX_LIVE_PHOTO_BYTES } from "#shared/constants";
+import { DEFAULT_UPLOAD_LOCATION, MAX_ATTACHMENT_BYTES, MAX_LIVE_PHOTO_BYTES } from "#shared/constants";
 import { getUser } from "#server/lib/auth";
 import type { AttachmentUploadLocation, LocalUploadResult } from "#server/types/apis/upload-strategy";
 import { createAttachmentMetadata } from "#server/utils/attachmentMetadata";
@@ -192,7 +192,7 @@ export default defineEventHandler(async event => {
     const uploadLocationMeta = await prisma.informations.findUnique({
       where: { key: "uploadLocation" },
     });
-    const uploadLocation = (uploadLocationMeta?.value === "cos" ? "cos" : "local") satisfies AttachmentUploadLocation;
+    const uploadLocation = (uploadLocationMeta?.value === "cos" ? "cos" : DEFAULT_UPLOAD_LOCATION) satisfies AttachmentUploadLocation;
 
     // 获取图片后缀配置
     const imageSuffixMeta =
