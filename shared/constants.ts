@@ -440,3 +440,6 @@ export const CONTENT_DETAIL_CACHE_ROUTES = ["/content/**", AGREEMENT_ROUTE, GUES
 
 /** 回源校验默认头名：EdgeOne 规则引擎「修改 HTTP 回源请求头」注入，源站 nginx 与 Nitro 同名校验 */
 export const ORIGIN_VERIFY_DEFAULT_HEADER = "x-eo-origin-auth";
+
+/** Nuxt Icon 的服务端图标接口（@nuxt/icon 默认 localApiEndpoint）；referer-check 与回源校验都放行它 */
+export const NUXT_ICON_API_PREFIX = "/api/_nuxt_icon";

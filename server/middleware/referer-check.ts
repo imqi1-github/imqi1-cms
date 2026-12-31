@@ -1,5 +1,5 @@
 import { siteConfig } from "~~/site.config";
-import { AGENT_API_PREFIX, MINI_API_PREFIX } from "#shared/constants";
+import { AGENT_API_PREFIX, MINI_API_PREFIX, NUXT_ICON_API_PREFIX } from "#shared/constants";
 
 export default defineEventHandler(event => {
   // 跳过开发环境
@@ -28,7 +28,7 @@ export default defineEventHandler(event => {
   // @nuxt/icon 客户端按需取图端点：返回公开图标 SVG、无敏感数据。
   // 客户端 fetch 在部分场景（无 document referrer、经代理被剥离 Referer 等）
   // 不带 Referer 会被下方校验 403，导致图标加载超时/失败，故放行。
-  if (path === "/api/_nuxt_icon" || path.startsWith("/api/_nuxt_icon/")) {
+  if (path === NUXT_ICON_API_PREFIX || path.startsWith(`${NUXT_ICON_API_PREFIX}/`)) {
     return;
   }
 

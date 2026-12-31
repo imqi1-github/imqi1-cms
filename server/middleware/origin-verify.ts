@@ -9,14 +9,14 @@
  * 未配置密钥 = 不启用（dev / 裸跑不受影响）。ORIGIN_VERIFY_MODE=log 只记日志不拦，
  * 供首次上线确认 EO 确实带了头；enforce 下误配会让 EO 回源全部 403，边缘缓存 TTL 到期即全站不可用。
  *
- * 旁路：SSR 内部请求（x-ssr-internal-request）、ORIGIN_VERIFY_BYPASS_PATHS（直连源站的健康检查）。
+ * 旁路：SSR 内部请求（x-ssr-internal-request）、Nuxt Icon 服务端接口、ORIGIN_VERIFY_BYPASS_PATHS（直连源站的健康检查）。
  * 不能按「对端是 loopback」放行：nginx 反代下所有请求对端都是 127.0.0.1，一放行就全废。
  */
 import { timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 
 import { log } from "#server/utils/log";
-import { ORIGIN_VERIFY_DEFAULT_HEADER } from "#shared/constants";
+import { NUXT_ICON_API_PREFIX, ORIGIN_VERIFY_DEFAULT_HEADER } from "#shared/constants";
 
 /** 环境变量里的逗号列表 → 去空项；密钥按原文比对，不额外归一（避免改写后与 EO 控制台里的值对不上） */
 function parseList(raw: string | undefined): string[] {
@@ -52,6 +52,8 @@ export default defineEventHandler(event => {
   }
 
   const path = (event.node.req.url ?? "").split("?")[0] ?? "";
+  // Nuxt Icon 在 SSR 里经 Nitro localFetch 自请求该接口取图标，不带任何自定义头（接口只返回公开图标 SVG）
+  if (path === NUXT_ICON_API_PREFIX || path.startsWith(`${NUXT_ICON_API_PREFIX}/`)) return;
   if (parseList(process.env.ORIGIN_VERIFY_BYPASS_PATHS).includes(path)) return;
 
   const mode = process.env.ORIGIN_VERIFY_MODE === "log" ? "log" : "enforce";
