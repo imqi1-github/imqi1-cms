@@ -1,12 +1,13 @@
-import { getImageAccent } from "~/utils/imageColor";
+import { GLOW_FALLBACK, getImageAccent } from "~/utils/imageColor";
 
 /**
  * 图片 glow 跟随图片整体颜色。
  *
  * 指针移入带 [data-glow-image] 的元素时，按其内部图片取色并以行内样式写进 --pointer-glow-color
  * （行内样式优先于样式表，故同时覆盖浅色 / 深色两档默认色）。
- * 取不到色调（灰阶图、跨域未放行）时不写入，元素沿用 pointer-glow.css 的默认色。
+ * 读不到像素（跨域未放行、未加载完）时写中性灰，不沿用主题默认色。
  * data-glow-image="invert"：取主色相的互补色，用于封面这类光斑直接压在图上的场景，避免与图片同色而糊在一起。
+ * 灰阶图（偏白 / 偏灰）与读不到像素的图由 imageColor 决定浅灰 / 白 / 中性灰，不走主题默认色。
  *
  * 取色放在移入这一刻：glow 本就只在悬浮时出现，无需预扫描整页；
  * 正文动态插入的图片、轮播切换后的图片也都自然覆盖。结果按图片地址缓存，同一张图只取一次。
@@ -45,7 +46,13 @@ export default defineNuxtPlugin(() => {
     return task;
   };
 
+  /** 取色前的兜底：首次移入先亮中性灰，避免用主题默认色闪一下再换色 */
+  const ensureFallback = (host: HTMLElement) => {
+    if (!host.style.getPropertyValue("--pointer-glow-color")) host.style.setProperty("--pointer-glow-color", GLOW_FALLBACK.join(" "));
+  };
+
   const apply = (host: HTMLElement) => {
+    ensureFallback(host);
     const invert = host.getAttribute("data-glow-image") === "invert";
     const image = host.querySelector<HTMLImageElement>("img");
     const src = image?.currentSrc || image?.src;
@@ -55,8 +62,7 @@ export default defineNuxtPlugin(() => {
     void read(src, image, invert).then(value => {
       // 取色期间元素换过图时不写入，下一次移入会按新图重新取
       if (lastSource.get(host) !== src) return;
-      if (value) host.style.setProperty("--pointer-glow-color", value);
-      else host.style.removeProperty("--pointer-glow-color");
+      host.style.setProperty("--pointer-glow-color", value ?? GLOW_FALLBACK.join(" "));
     });
   };
 

@@ -17,14 +17,26 @@ const HUE_BUCKETS = 12;
 const GLOW_LIGHTNESS = 0.66;
 const GLOW_SATURATION = 0.55;
 
+// 灰阶图的平均亮度高于此值视为「偏白」：白底上白光不可见，改用浅灰光
+const WHITE_LIGHTNESS = 0.85;
+
+/** 偏白图片的光色：浅灰，在白底上仍能分辨 */
+export const GLOW_ON_WHITE: [number, number, number] = [190, 190, 190];
+/** 偏灰图片（无彩像素平均亮度未到偏白）的光色：白 */
+export const GLOW_ON_GRAY: [number, number, number] = [255, 255, 255];
+/** 读不到像素（跨域、未加载、不支持位图）时的兜底光色：中性灰 */
+export const GLOW_FALLBACK: [number, number, number] = [150, 150, 150];
+
 /**
  * 取图片的整体色调（用于 glow 跟随图片颜色）。
  *
  * 不用全图平均色：照片里的阴影、白色区域会把色调稀释掉，同一组照片有的达标有的不达标。
  * 改为只统计有彩像素，取其中占比最大的色相桶作为主色调。
  *
- * 只读取页面上已加载的本站图片（不产生网络请求）；非本站图片、未加载完的图片一律返回 null，
- * 由调用方回落默认色。
+ * 灰阶图（白底截图、黑白照）取不到色相：按无彩像素的平均亮度二分——偏白用浅灰光、偏灰用白光；
+ * 只有完全读不到像素时才返回 null，由调用方回落中性灰。
+ *
+ * 只读取页面上已加载的本站图片（不产生网络请求）；非本站图片、未加载完的图片一律返回 null。
  */
 export async function getImageAccent(image: HTMLImageElement, options: ImageAccentOptions = {}): Promise<ImageAccent> {
   if (typeof createImageBitmap !== "function" || typeof OffscreenCanvas === "undefined") {
@@ -43,6 +55,7 @@ export async function getImageAccent(image: HTMLImageElement, options: ImageAcce
     const buckets = Array.from({ length: HUE_BUCKETS }, () => ({ weight: 0, hue: 0 }));
     let total = 0;
     let colorful = 0;
+    let lightnessSum = 0;
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3]! < 125) continue;
       const r = data[i]!;
@@ -53,7 +66,10 @@ export async function getImageAccent(image: HTMLImageElement, options: ImageAcce
       const max = Math.max(r, g, b);
       const min = Math.min(r, g, b);
       const chroma = max - min;
-      if (chroma < PIXEL_MIN_CHROMA) continue;
+      if (chroma < PIXEL_MIN_CHROMA) {
+        lightnessSum += (max + min) / 2 / 255;
+        continue;
+      }
       colorful += 1;
 
       const hue = hueDegrees(r, g, b, max, min, chroma);
@@ -64,7 +80,10 @@ export async function getImageAccent(image: HTMLImageElement, options: ImageAcce
       bucket.hue += hue * chroma;
     }
 
-    if (!total || colorful / total < MIN_COLORFUL_RATIO) return { rgb: null };
+    if (!total) return { rgb: null };
+    if (colorful / total < MIN_COLORFUL_RATIO) {
+      return { rgb: neutralGlow(lightnessSum / (total - colorful)) };
+    }
 
     let dominant = buckets[0];
     for (const bucket of buckets) {
@@ -78,6 +97,11 @@ export async function getImageAccent(image: HTMLImageElement, options: ImageAcce
   } finally {
     bitmap?.close();
   }
+}
+
+/** 灰阶图按平均亮度选光色：偏白用浅灰、偏灰用白 */
+export function neutralGlow(meanLightness: number): [number, number, number] {
+  return [...(meanLightness >= WHITE_LIGHTNESS ? GLOW_ON_WHITE : GLOW_ON_GRAY)];
 }
 
 const BITMAP_OPTIONS = { resizeWidth: SAMPLE_SIZE, resizeHeight: SAMPLE_SIZE, resizeQuality: "low" as const };

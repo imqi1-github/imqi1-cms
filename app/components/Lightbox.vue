@@ -7,6 +7,7 @@ import { useEventListener, useMediaQuery, usePreferredReducedMotion } from "@vue
 import type { LightboxMorphRect, LightboxSlide, LightboxState, LightboxTransition } from "~/types/composables/lightbox";
 import { clearLivePhotoMediaCache, useLivePhoto } from "~/composables/useLivePhoto";
 import { useScrollFadeMask } from "~/composables/useScrollFadeMask";
+import { isOwnImageSrc } from "~/utils/asset";
 
 /**
  * 图片灯箱（自研，替代商用许可的 Fancybox）
@@ -1066,14 +1067,13 @@ watch(stageRef, el => {
       <div class="lb-backdrop" @click="close" />
 
       <div class="lb-toolbar">
-        <div class="lb-pill is-left">
+        <div class="lb-pill is-left" data-glow="solid-pill">
           <span class="lb-counter" aria-live="polite">{{ index + 1 }} / {{ slides.length }}</span>
         </div>
 
-        <div class="lb-pill is-middle">
+        <div class="lb-pill is-middle" data-glow="solid-pill">
           <button
             type="button"
-            data-glow="solid-pill"
             class="lb-btn"
             :aria-label="LABELS.zoomIn"
             :disabled="scale >= MAX_SCALE"
@@ -1081,34 +1081,33 @@ watch(stageRef, el => {
           >
             <Icon name="lucide:zoom-in" mode="svg" />
           </button>
-          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.zoomOut" :disabled="scale <= 1" @click="zoomOut">
+          <button type="button" class="lb-btn" :aria-label="LABELS.zoomOut" :disabled="scale <= 1" @click="zoomOut">
             <Icon name="lucide:zoom-out" mode="svg" />
           </button>
-          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.toggleZoom" @click="toggleZoom">
+          <button type="button" class="lb-btn" :aria-label="LABELS.toggleZoom" @click="toggleZoom">
             <Icon name="lucide:maximize" mode="svg" />
           </button>
-          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.rotateCcw" @click="rotate(-90)">
+          <button type="button" class="lb-btn" :aria-label="LABELS.rotateCcw" @click="rotate(-90)">
             <Icon name="lucide:rotate-ccw" mode="svg" />
           </button>
-          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.rotateCw" @click="rotate(90)">
+          <button type="button" class="lb-btn" :aria-label="LABELS.rotateCw" @click="rotate(90)">
             <Icon name="lucide:rotate-cw" mode="svg" />
           </button>
-          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.flipX" @click="flipX = !flipX">
+          <button type="button" class="lb-btn" :aria-label="LABELS.flipX" @click="flipX = !flipX">
             <Icon name="lucide:flip-horizontal" mode="svg" />
           </button>
-          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.flipY" @click="flipY = !flipY">
+          <button type="button" class="lb-btn" :aria-label="LABELS.flipY" @click="flipY = !flipY">
             <Icon name="lucide:flip-vertical" mode="svg" />
           </button>
-          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.reset" @click="animateZoom(resetView)">
+          <button type="button" class="lb-btn" :aria-label="LABELS.reset" @click="animateZoom(resetView)">
             <Icon name="lucide:undo-2" mode="svg" />
           </button>
         </div>
 
-        <div class="lb-pill is-right">
+        <div class="lb-pill is-right" data-glow="solid-pill">
           <button
             v-if="hasMultiple"
             type="button"
-            data-glow="solid-pill"
             class="lb-btn"
             :class="{ 'is-active': thumbsVisible }"
             :aria-label="LABELS.thumbs"
@@ -1117,7 +1116,7 @@ watch(stageRef, el => {
           >
             <Icon name="lucide:layout-grid" mode="svg" />
           </button>
-          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.close" @click="close">
+          <button type="button" class="lb-btn" :aria-label="LABELS.close" @click="close">
             <Icon name="lucide:x" mode="svg" />
           </button>
         </div>
@@ -1167,6 +1166,7 @@ watch(stageRef, el => {
                 :key="`img:${current.src}`"
                 :src="current.src"
                 :alt="current.caption"
+                :crossorigin="isOwnImageSrc(current.src) ? 'anonymous' : undefined"
                 class="lb-image size-full"
                 decoding="async"
                 @load="onMediaLoaded"
@@ -1202,6 +1202,7 @@ watch(stageRef, el => {
           :key="item.src"
           :src="item.src"
           alt=""
+          :crossorigin="isOwnImageSrc(item.src) ? 'anonymous' : undefined"
           class="lb-preload"
           @load="onPreloadLoad($event, item.cleanSrc)"
         />
@@ -1249,7 +1250,7 @@ watch(stageRef, el => {
           @click="goToIndex(i)"
         >
           <!-- caption 即图片标题（data-caption 优先，缺失则回落到 alt）；都没写就让 alt 空着，不写「第 N 张」占位 -->
-          <img :src="item.cleanSrc" :alt="item.caption" loading="lazy" />
+          <img :src="item.cleanSrc" :alt="item.caption" :crossorigin="isOwnImageSrc(item.cleanSrc) ? 'anonymous' : undefined" loading="lazy" />
         </button>
       </div>
 

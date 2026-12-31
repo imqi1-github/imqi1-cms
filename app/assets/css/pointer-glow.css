@@ -97,6 +97,10 @@
   --pointer-glow-border-opacity: 0.85;
   --pointer-glow-border-width: 2px;
 }
+/* 图片 glow（data-glow-image）：描边统一 3px，照片上细描边不显眼；光色由 pointer-glow-image 插件按图片写入 */
+[data-glow-image] {
+  --pointer-glow-border-width: 3px;
+}
 /* 固定蓝光（data-glow="blue"，小胶囊用 "blue-pill"）：不随主题换成白色，
    用于「选中项蓝底白光、其余项统一蓝光」的侧栏 */
 [data-glow^="blue"] {
