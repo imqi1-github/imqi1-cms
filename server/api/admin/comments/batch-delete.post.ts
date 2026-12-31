@@ -44,7 +44,7 @@ export default defineEventHandler(async event => {
   try {
     // 删除评论 + 逐文章回减计数需原子：否则中途某步抛错（文章被删/B 更新失败）评论已删、计数没跟上，
     // batch 跨多篇影响面大；包进 $transaction 保证同成功同失败
-    const affectedCids = await prisma.$transaction(async tx => {
+    const { affectedCids, deletedCount } = await prisma.$transaction(async tx => {
       // 获取要删除的评论信息（用于更新文章计数）
       const commentsToDelete = await tx.comments.findMany({
         where: {
@@ -53,8 +53,8 @@ export default defineEventHandler(async event => {
         select: { coid: true, cid: true, status: true },
       });
 
-      // 删除评论
-      await tx.comments.deleteMany({
+      // 删除评论（按实际删除数回执，请求的 id 可能已不存在）
+      const deleted = await tx.comments.deleteMany({
         where: {
           coid: { in: ids },
         },
@@ -79,7 +79,7 @@ export default defineEventHandler(async event => {
         }
       }
 
-      return [...new Set(commentsToDelete.map(c => c.cid))];
+      return { affectedCids: [...new Set(commentsToDelete.map(c => c.cid))], deletedCount: deleted.count };
     });
 
     // 评论（含数）变更 → 立即失效首页/分类/标签/详情/归档 ISR 缓存（best-effort）
@@ -97,8 +97,8 @@ export default defineEventHandler(async event => {
 
     return {
       success: true,
-      message: `成功删除 ${ids.length} 条评论`,
-      count: ids.length,
+      message: `成功删除 ${deletedCount} 条评论`,
+      count: deletedCount,
     };
   } catch (error) {
     // 已带 statusCode 的错误（400/403）原样抛出，避免被统一吞成 500

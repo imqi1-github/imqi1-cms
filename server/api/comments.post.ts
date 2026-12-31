@@ -264,8 +264,9 @@ export default defineTypedApiHandler(
       }
 
       // 3. 评论回复通知 - 通知被回复的评论者
-      // 如果是回复评论(parent_id不为null)
-      if (parent_id) {
+      // 只对已发布的回复发：待审/垃圾回复的原文不能未经审核就进被回复者邮箱，
+      // 审核通过后的补发在 admin/comments/[id].patch 里做
+      if (parent_id && commentStatus === 1) {
         // 获取父评论信息
         const parentComment = await prisma.comments.findUnique({
           where: { coid: parent_id },

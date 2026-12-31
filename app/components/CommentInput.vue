@@ -164,6 +164,37 @@ function cancelReply() {
   emit("cancel-reply");
 }
 
+function postComment(): Promise<CommentSubmitResponse> {
+  return $fetch<CommentSubmitResponse>("/api/comments", {
+    method: "POST",
+    credentials: "include",
+    body: {
+      csrfToken: csrfToken.value,
+      cid: props.contentId,
+      content: formData.value.content,
+      name: formData.value.name,
+      mail: formData.value.mail,
+      link: formData.value.link,
+      parent_id: props.isReply ? props.replyTo?.id : null,
+      website: honeypot.value, // 蜜罐字段
+      captcha: captchaInput.value, // 图形验证码（未登录用户）
+    },
+  });
+}
+
+// CSRF cookie 有效期 1 小时，页面缓存的 token 可能已过期：403 时重取一次再提交，用户无感
+async function postCommentWithCsrfRetry(): Promise<CommentSubmitResponse> {
+  try {
+    return await postComment();
+  } catch (error) {
+    const statusCode = (error as { data?: { statusCode?: number } } | null)?.data?.statusCode;
+    if (statusCode !== 403) throw error;
+    csrfToken.value = "";
+    await ensureCsrfToken();
+    return await postComment();
+  }
+}
+
 // 提交评论
 async function submitComment() {
   // 重置状态
@@ -233,21 +264,7 @@ async function submitComment() {
 
   submitting.value = true;
   try {
-    const response = await $fetch<CommentSubmitResponse>("/api/comments", {
-      method: "POST",
-      credentials: "include",
-      body: {
-        csrfToken: csrfToken.value,
-        cid: props.contentId,
-        content: formData.value.content,
-        name: formData.value.name,
-        mail: formData.value.mail,
-        link: formData.value.link,
-        parent_id: props.isReply ? props.replyTo?.id : null,
-        website: honeypot.value, // 蜜罐字段
-        captcha: captchaInput.value, // 图形验证码（未登录用户）
-      },
-    });
+    const response = await postCommentWithCsrfRetry();
 
     // 检查响应状态码
     if (response.code === 200) {
@@ -452,6 +469,7 @@ async function submitComment() {
         <EmojiPicker @insert="key => richContentRef?.insertEmoji(key)" />
         <button
           type="button"
+          data-glow="solid-pill"
           class="flex h-7 cursor-pointer items-center justify-center rounded-md border-0 bg-blue-600 px-3 text-[0.875em] font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
           :disabled="submitting"
           @click="submitComment"

@@ -6,6 +6,24 @@ import { sanitizeCommentContent } from "#server/utils/comment-content";
 import { invalidateContentCaches } from "#server/utils/content-cache";
 import { COMMENT_CACHE_ROUTES } from "#shared/constants";
 import { logAdminAudit } from "#server/utils/audit";
+import { notifyCommentReply } from "#server/utils/mail";
+
+// 回复审核通过后补发被回复者通知（提交时因未发布而跳过的那一封）；非回复直接跳过
+async function notifyApprovedReply(comment: {
+  coid: number;
+  cid: number;
+  name: string;
+  content: string;
+  parent_id: number | null;
+}): Promise<void> {
+  if (!comment.parent_id) return;
+  const parent = await prisma.comments.findFirst({
+    where: { coid: comment.parent_id, cid: comment.cid },
+    select: { name: true, mail: true, content: true },
+  });
+  if (!parent?.mail) return;
+  await notifyCommentReply(comment.cid, parent.name, parent.mail, parent.content, comment.name, comment.content, comment.coid);
+}
 
 export default defineEventHandler(async event => {
   // 验证用户登录
@@ -74,7 +92,7 @@ export default defineEventHandler(async event => {
 
   try {
     // 更新评论 + 状态变化时的文章计数更新需同事务：否则状态已改、计数没跟上（或相反）产生脏数据
-    const comment = await prisma.$transaction(async tx => {
+    const { comment, replyApproved } = await prisma.$transaction(async tx => {
       // 获取原评论信息（用于比较状态变化）
       const oldComment = await tx.comments.findUnique({
         where: { coid },
@@ -144,8 +162,13 @@ export default defineEventHandler(async event => {
         }
       }
 
-      return updated;
+      return { comment: updated, replyApproved: statusActuallyChanged && normalizedStatus === 1 };
     });
+
+    // 审核通过后补发回复通知；邮件失败不影响审核结果
+    if (replyApproved) {
+      void notifyApprovedReply(comment).catch(err => console.error("[mail] 回复审核通过通知失败", err));
+    }
 
     // 评论（含数）变更 → 立即失效首页/分类/标签/详情/归档 ISR 缓存（best-effort）
     void invalidateContentCaches({ routes: COMMENT_CACHE_ROUTES, contentCids: [comment.cid], countOnly: true }).catch(err =>

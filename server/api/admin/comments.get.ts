@@ -3,45 +3,13 @@ import { ADMIN_PAGE_SIZE_MAX, ADMIN_PAGE_SIZE_MIN, PAGE_MAX } from "#shared/cons
 import { prisma } from "#server/utils/prisma";
 import { getUser } from "#server/lib/auth";
 import { getIpLocation } from "#server/utils/qqwry";
+import { formatCommentLocation } from "#shared/comment-location";
 
 // 生成评论头像 URL（根据后台配置的头像服务镜像）
 function getAvatarUrl(email: string | null, service: string): string | null {
   if (!email) return null;
 
   return email ? commentAvatarUrl(email, service) : null;
-}
-
-// 处理 location 格式：只显示城市，没有城市则显示省份
-function formatLocation(location: string): string {
-  if (!location) return "";
-
-  // 去掉"中国"前缀；若 IP 数据只能定位到国家级，则保底显示「中国」。
-  const loc = location.replace(/^中国[–—-]?/, "");
-  if (!loc.trim() && location.startsWith("中国")) return "中国";
-
-  // 按"–"或"—"或"-"分割
-  const parts = loc
-    .split(/[–—-]/)
-    .map(p => p.trim())
-    .filter(p => p);
-
-  if (parts.length === 0) return "";
-
-  // 优先返回城市（第2部分），没有城市则返回省份（第1部分）
-  let result: string;
-  if (parts.length >= 2) {
-    result = parts[1] ?? ""; // 例如：辽宁-沈阳-沈河区 → 沈阳
-  } else {
-    result = parts[0] ?? ""; // 只有省份，例如：辽宁
-  }
-
-  // 去行政区划后缀。特别行政区先转「特区」（要先于普通后缀，否则会被 /(区)$/ 整体剥成香港/澳门）；
-  // 再用负向断言跳过「特区」结尾的区，避免「香港特区」被剥成「香港特」。
-  result = result
-    .replace(/(特别行政区)$/g, "特区")
-    .replace(/(?<!特)(市|县|镇|乡|街道|地区|开发区|高新区|新区|新城|自治区|自治州|盟|旗|区)$/g, "");
-
-  return result;
 }
 
 export default defineEventHandler(async event => {
@@ -133,7 +101,7 @@ export default defineEventHandler(async event => {
         ...rest,
         contents: content_ref, // 保持前端契约：关联文章仍以 contents 返回
         avatarUrl: getAvatarUrl(comment.mail, avatarService),
-        location: formatLocation(ipInfo?.location || ""),
+        location: formatCommentLocation(ipInfo?.location || ""),
         isp: ipInfo?.isp || "",
       };
     });

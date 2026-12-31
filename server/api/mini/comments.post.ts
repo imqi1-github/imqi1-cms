@@ -194,7 +194,8 @@ export default defineEventHandler(async event => {
       notifyAdminPendingComment(cid, name, content, commentStatus, comment.coid);
     }
 
-    if (parentId) {
+    // 回复通知只对已发布回复发（待审/垃圾内容不能未经审核进被回复者邮箱）
+    if (parentId && commentStatus === 1) {
       const parentComment = await prisma.comments.findUnique({
         where: { coid: parentId },
         select: { name: true, mail: true, content: true },

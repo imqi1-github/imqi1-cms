@@ -264,6 +264,19 @@ describe("comments.post:写入与通知", () => {
     expect(mailCalls.reply).toHaveLength(0);
   });
 
+  test("待审回复 → 不向被回复者发通知(未审核内容不能进访客邮箱),只通知站长", async () => {
+    parentRow = { coid: 10, parent_id: null };
+    sharedFake.on("comments", "findUnique", async ({ where }: { where: { coid: number } }) => {
+      if (where.coid === 10) return { name: "父君", mail: "p@x.com", content: "父评论", parent_id: null };
+      return null;
+    });
+    commentSettings.__moderation = "true";
+    await call({ ...validBody(), parent_id: 10 });
+    expect(created[0]!.status).toBe(0);
+    expect(mailCalls.reply).toHaveLength(0);
+    expect(mailCalls.pending).toHaveLength(1);
+  });
+
   test("已登录用户免验证码", async () => {
     const { loginSessionCookie } = await import("#test/helpers/auth-fakes");
     const cookie = await loginSessionCookie();
