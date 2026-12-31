@@ -39,6 +39,7 @@ const hasCdn = siteConfig.site.cdnUrl && siteConfig.site.cdnUrl.startsWith("http
 const cdnURL = isProduction && hasCdn ? `${siteConfig.site.cdnUrl}${buildHashDir}` : siteConfig.site.cdnUrl;
 // 绝对 URL 原样返回，避免调用点对「定义处已带前缀」的值二次拼接
 const publicCdnAsset = (p: string) => (isProduction && hasCdn && !ABSOLUTE_URL_RE.test(p) ? `${siteConfig.site.cdnUrl}${p}` : p);
+const fontCssHref = publicCdnAsset("/fonts/font.css");
 const nitroIgnore = siteConfig.features.miniApi ? [] : ["api/mini/**"];
 const redisConfig = getRedisConfig();
 const SEARCH_PAGE_CACHE_SECONDS = 60 * 5;
@@ -305,9 +306,13 @@ export default defineNuxtConfig({
           title: "RSS 订阅",
           href: "/feed",
         },
+        // 字体表不阻塞首绘：preload 拉取后另插 stylesheet 节点，保留 preload 的 rel 供 Unhead 水合认领，避免重复插入
         {
-          rel: "stylesheet",
-          href: publicCdnAsset("/fonts/font.css"),
+          rel: "preload",
+          as: "style",
+          href: fontCssHref,
+          onload:
+            "this.onload=null;var l=document.createElement('link');l.rel='stylesheet';l.href=this.href;this.parentNode.insertBefore(l,this.nextSibling)",
         },
         // 条件分支里的对象须保留字面量类型，否则整个数组的 rel 会被放宽成 string
         ...(isProduction
@@ -377,6 +382,11 @@ export default defineNuxtConfig({
         {
           name: "googlebot",
           content: "index, follow",
+        },
+      ],
+      noscript: [
+        {
+          innerHTML: `<link rel="stylesheet" href="${fontCssHref}">`,
         },
       ],
       script: [

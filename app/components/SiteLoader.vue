@@ -56,11 +56,14 @@ let canvasRaf = 0;
 let revealStart = 0;
 let revealTimer: ReturnType<typeof setTimeout> | null = null;
 let resizeObserver: ResizeObserver | null = null;
+let resizeRaf = 0;
 let grid: {
   ctx: CanvasRenderingContext2D;
-  cols: number;
-  rows: number;
   cell: number;
+  width: number;
+  height: number;
+  xs: Float32Array;
+  ys: Float32Array;
   thresholds: Float32Array;
   flashAccent: Uint8Array;
   bg: string;
@@ -76,18 +79,14 @@ function readCssVar(style: CSSStyleDeclaration, name: string, fallback: string) 
 function drawTiles(time: number) {
   const g = grid;
   if (!g) return;
-  const { ctx, cols, cell, thresholds, flashAccent, bg, ink, accent } = g;
-  const width = window.innerWidth;
-  const height = window.innerHeight;
+  const { ctx, width, height, xs, ys, cell, thresholds, flashAccent, bg, ink, accent } = g;
 
   ctx.clearRect(0, 0, width, height);
   for (let i = 0; i < thresholds.length; i += 1) {
     const elapsed = time - thresholds[i]!;
     if (elapsed >= FLASH_UNIT + SHRINK_UNIT) continue;
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const x = col * cell;
-    const y = row * cell;
+    const x = xs[i]!;
+    const y = ys[i]!;
     if (elapsed < 0) {
       // 未到阈值：用背景色盖住页面
       ctx.fillStyle = bg;
@@ -129,11 +128,15 @@ function buildGrid() {
   const rows = Math.ceil(height / cell);
   const thresholds = new Float32Array(cols * rows);
   const flashAccent = new Uint8Array(cols * rows);
+  const xs = new Float32Array(cols * rows);
+  const ys = new Float32Array(cols * rows);
   // 本次揭示的固定种子：同一轮内阈值稳定，不随帧闪烁
   const seed = (Math.random() * 0xffffffff) >>> 0;
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
       const i = r * cols + c;
+      xs[i] = c * cell;
+      ys[i] = r * cell;
       const rowBias = (r + 0.5) / rows;
       const colBias = (c + 0.5) / cols;
       // 行列的整数哈希：承担每格独立的随机量
@@ -151,7 +154,16 @@ function buildGrid() {
   const ink = readCssVar(computedStyle, "--loader-ink", "#0f172a");
   const accent = readCssVar(computedStyle, "--loader-blue", "#2563eb");
 
-  grid = { ctx, cols, rows, cell, thresholds, flashAccent, bg, ink, accent };
+  grid = { ctx, cell, width, height, xs, ys, thresholds, flashAccent, bg, ink, accent };
+}
+
+function syncViewportSize() {
+  resizeRaf = 0;
+  const width = Math.max(1, window.innerWidth);
+  const height = Math.max(1, window.innerHeight);
+  if (grid && grid.width === width && grid.height === height) return;
+  buildGrid();
+  if (grid && revealing.value && !revealed.value) drawTiles(0);
 }
 
 function startReveal() {
@@ -188,12 +200,11 @@ function startReveal() {
 
 onMounted(() => {
   document.documentElement.classList.add("site-loader-active");
-  // 字体加载完成后再量一次，避免回退字体的宽度偏差
   buildGrid();
 
   resizeObserver = new ResizeObserver(() => {
-    buildGrid();
-    if (grid && revealing.value && !revealed.value) drawTiles(0);
+    // documentElement 尺寸会随内容高度变化（字体换行、图片撑开），合并到下一帧并只在视口宽高真变时重建
+    if (!resizeRaf) resizeRaf = requestAnimationFrame(syncViewportSize);
   });
   resizeObserver.observe(document.documentElement);
 
@@ -216,6 +227,7 @@ watch(
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(canvasRaf);
+  cancelAnimationFrame(resizeRaf);
   if (doneTimer) clearTimeout(doneTimer);
   if (revealTimer) clearTimeout(revealTimer);
   resizeObserver?.disconnect();

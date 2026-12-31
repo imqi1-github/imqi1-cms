@@ -32,6 +32,7 @@ metadata:
 - **新增入场动效必须同步降级** — 在 reduced-motion.css 里加对应选择器；JS 侧用 `prefersReducedMotion()`（app/composables/useReducedMotion.ts，**用 typeof window 判定、不是 import.meta.client**——后者是 Vite 编译期常量、bun:test 里恒 undefined，测试无法覆盖）短路。v-scroll-reveal 指令在降级时直接标 `data-revealed`、不进 IntersectionObserver
 - **scoped CSS 里 `:global(A) B` 会丢掉 B** — Vue 编译成 `A`（后代选择器消失）⇒ 声明落到错误元素上（`:global(html.x) .y` 变成 `html.x`，实测把整页 `display:none`）。要作用于后代必须写 `:global(A B)`（整段包进同一个 `:global()`）
 - **html 被 `display:none` 会毒化几何缓存** — 整页隐藏 ⇒ body 高度塌成 0（实测 9102→0）⇒ 组件 `onMounted` 量到 0 高度并缓存 ⇒ 视差/横向滚动等几何驱动的动画此后永久失效（须 resize 才重算），且无任何报错。锁滚用的 `html,body { overflow:hidden }` 本身不塌陷，塌陷只来自 display:none
+- **改动 SSR head link 的属性会让 Unhead 水合重复插入** — Unhead 按 dedupeKey（link 为 rel+href）认领 SSR 标签：首屏脚本改写 rel/media（如 preload→stylesheet）后水合对不上 ⇒ 再插一份；认领后 trackCtx 还会把改过的属性写回 SSR 值。别直接改 Unhead 管理的属性，preload 的 onload 里另建 stylesheet link 插入
 
 ## nuxt.config 拆分结构与加载约束
 
@@ -312,3 +313,11 @@ Vue SFC 的 scoped 编译把 `:global(A) B` 编译成 **`A`**（后代选择器 
 - tween 补的位移记为 `snapOffset`；用户再次滚动时取消 tween 并用 rAF 把偏移按帧衰减到 0（×0.7，<0.5px 清零）——不能按 scroll 事件衰减，轻滚一下只触发一两次 scroll 会让偏移残留在那里
 - 几何重算（measure / resize）时必须取消 tween / 衰减并清零偏移；`lastTranslate` 始终记录实际写入的位移，measure 反推轨道基准左缘才正确
 - 减少动效模式退化为原生横向滚动，用 `snap-x snap-mandatory` + 卡片 `snap-center`（`md:snap-none` 关掉宽屏吸附）即可，不要给根滚动容器加 scroll-snap：会干扰路由滚动/还原与首屏遮罩期间的 sticky
+
+## 改动 SSR head link 的属性会让 Unhead 水合重复插入
+
+Unhead 客户端水合按 `dedupeKey` 认领 SSR head 标签（link 无 key 时为 `link:rel:href`）：首屏内联 onload 把 `rel="preload"` 改成 `stylesheet` 后，SSR 标签 key 对不上 ⇒ Unhead 新建一个同样的 link 插进 head（实测两个 stylesheet 节点）。换 `media` 改法同理，且认领成功时 trackCtx 会把被脚本改过的属性写回 SSR 值。
+
+**How to apply:**
+- 不要改写 Unhead 管理的 SSR 标签属性；preload 链接保持 `rel="preload"` 不动，在 onload 里 `document.createElement('link')` 另建 stylesheet 节点插入（见 nuxt.config.ts `font.css` 项）
+- 验证：水合后 `document.querySelectorAll('link[href*=font.css]')` 的 stylesheet 只有 1 个、`document.styleSheets` 里 1 条

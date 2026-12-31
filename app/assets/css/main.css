@@ -489,3 +489,10 @@ html.theme-tooltip-suppress .v-popper__popper {
     transform: translate(-8px, -8px) rotate(360deg);
   }
 }
+
+/* 首屏遮罩不透明期间，被遮住的无限滚动动画暂停，把合成与主线程留给揭示动画（撤罩后自动继续） */
+html.site-loader-active .marquee-track,
+html.site-loader-active .music-marquee,
+html.site-loader-active .status-marquee {
+  animation-play-state: paused;
+}
