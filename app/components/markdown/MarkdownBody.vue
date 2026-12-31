@@ -181,11 +181,7 @@ onUnmounted(() => {
 .markdown-body :deep(.markdown-image-wrapper),
 .markdown-body :deep(.markdown-live-photo-container > .live-photo-wrapper) {
   /* 已知原图尺寸时宽度同时受原图宽度限制，避免边框比窄图宽出一圈 */
-  width: min(
-    100%,
-    calc(var(--markdown-image-max-height) * var(--markdown-image-ratio, 999)),
-    var(--markdown-image-width, 100%)
-  );
+  width: min(100%, calc(var(--markdown-image-max-height) * var(--markdown-image-ratio, 999)), var(--markdown-image-width, 100%));
   max-width: 100%;
   max-height: var(--markdown-image-max-height);
   margin-inline: auto;
