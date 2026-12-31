@@ -19,6 +19,7 @@
       <div class="ready grid grid-cols-1 md:grid-cols-2 gap-16 items-end mb-32 max-md:gap-32">
         <div class="pl-8">
           <div
+            data-glow="solid"
             class="w-48 h-48 rounded-full border-6 border-slate-100 dark:border-slate-700 shadow-lg overflow-hidden mb-8 transition-colors duration-300"
           >
             <img :src="publicAsset(siteConfig.site.avatarPath)" :alt="siteConfig.site.ownerName" class="w-full h-full object-cover" />
@@ -71,7 +72,7 @@
           游山玩水
         </h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div data-glow class="aspect-video rounded-2xl overflow-hidden relative">
+          <div data-glow="solid" class="aspect-video rounded-2xl overflow-hidden relative">
             <img
               class="w-full h-full object-cover transition-transform duration-300"
               :src="publicAsset('/imgs/shenyang.webp')"
@@ -82,14 +83,14 @@
               <div class="text-lg font-semibold">辽宁省沈阳市</div>
             </div>
           </div>
-          <div data-glow class="aspect-video rounded-2xl overflow-hidden relative">
+          <div data-glow="solid" class="aspect-video rounded-2xl overflow-hidden relative">
             <img class="w-full h-full object-cover transition-transform duration-300" :src="publicAsset('/imgs/ysu.webp')" alt="燕山大学" />
             <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
               <div class="text-xs mb-1 opacity-80">毕业于</div>
               <div class="text-lg font-semibold">燕山大学</div>
             </div>
           </div>
-          <div data-glow class="aspect-video rounded-2xl overflow-hidden relative">
+          <div data-glow="solid" class="aspect-video rounded-2xl overflow-hidden relative">
             <img
               class="w-full h-full object-cover transition-transform duration-300"
               :src="publicAsset('/imgs/guangzhou.webp')"

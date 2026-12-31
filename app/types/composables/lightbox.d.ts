@@ -17,6 +17,14 @@ export interface LightboxState {
   index: number;
 }
 
+/** 开合变形层一端的矩形（视口坐标） */
+export interface LightboxMorphRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 /** 灯箱切图过渡：出场层（上一张图 + 说明文字）的渲染参数 */
 export interface LightboxTransition {
   /** 出场图的干净地址；上一张本身就加载失败时为 null——出场层是张 <img>，破图标会从里面冒出来 */

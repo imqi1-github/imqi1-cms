@@ -460,11 +460,10 @@ onUnmounted(() => {
   <div class="max-w-225 mx-auto">
     <!-- 标题区域 -->
     <header ref="lightboxContainer" v-scroll-reveal>
-      <!-- 封面图片：glow 挂在包裹层（img 不能承载伪元素），取色按封面规则反色 -->
+      <!-- 封面图片：glow 挂在包裹层（img 不能承载伪元素）；浅色插画取不到色相，用白光 -->
       <div
-        data-glow
-        data-glow-image="invert"
-        class="mb-2.5 overflow-hidden rounded-2xl border border-gray-200 bg-gray-100 dark:border-gray-700 dark:bg-gray-800"
+        data-glow="solid"
+        class="mb-2.5 overflow-hidden border border-gray-200 bg-gray-100 dark:border-gray-700 dark:bg-gray-800"
       >
         <img
           data-lightbox="gallery"

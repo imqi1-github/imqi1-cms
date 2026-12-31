@@ -4,7 +4,7 @@ import "@/assets/css/lightbox.css";
 import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, useTemplateRef, watch } from "vue";
 import { useEventListener, useMediaQuery, usePreferredReducedMotion } from "@vueuse/core";
 
-import type { LightboxSlide, LightboxState, LightboxTransition } from "~/types/composables/lightbox";
+import type { LightboxMorphRect, LightboxSlide, LightboxState, LightboxTransition } from "~/types/composables/lightbox";
 import { clearLivePhotoMediaCache, useLivePhoto } from "~/composables/useLivePhoto";
 import { useScrollFadeMask } from "~/composables/useScrollFadeMask";
 
@@ -64,18 +64,17 @@ const isNarrow = useMediaQuery("(max-width: 640px)");
 const visible = ref(false);
 /** 退出中：让按钮/缩略图随图片一起淡出 */
 const closing = ref(false);
-/** 开合变形层：从原图位置放大 / 缩回。视觉由 CSS animation 驱动（元素新建即播） */
+/** 开合变形层：盒子矩形在原图端与灯箱端之间插值（CSS animation 驱动，元素新建即播） */
 const morph = ref<{
   src: string;
-  /** 起点（open）或终点（close）相对目标矩形的 transform */
-  away: string;
-  /** away 里的缩放系数：整层被缩放，圆角要用它反向补偿（见 lb-morph-* keyframes） */
-  scale: number;
   phase: "open" | "close";
-  /** 原图那端的填充方式：跟随触发元素的 object-fit，变形层起/止帧才与原图逐像素一致 */
+  /** 原图端的填充方式：跟随触发元素的 object-fit，起止帧才与原图逐像素一致 */
   fit: "cover" | "contain";
-  /** 目标矩形在创建时就固定：关闭时 current 已清空，不能再从 visual 推算 */
-  rect: { left: number; top: number; width: number; height: number };
+  /** 两端矩形在创建时就固定：关闭时 current 已清空，不能再从 visual 推算 */
+  from: LightboxMorphRect;
+  to: LightboxMorphRect;
+  /** 原图端实际呈现的 filter：暗色主题下全站 img 被压暗，变形层起点不沿用就会先亮一下 */
+  filter: string;
 } | null>(null);
 const mediaVisible = ref(false);
 const loadError = ref(false);
@@ -528,13 +527,13 @@ const onStageClick = () => {
 // ---- 开合动画 ----
 
 /** 舞台可用区（去掉顶部工具栏内边距）+ 给定的适配尺寸 → 视口坐标矩形 */
-const rectFromFit = (fit: { w: number; h: number } | null) => {
+const rectFromFit = (fit: { w: number; h: number } | null): LightboxMorphRect | null => {
   const el = stageRef.value;
   if (!el || !fit || fit.w <= 0 || fit.h <= 0) return null;
   const r = el.getBoundingClientRect();
   const padTop = stagePadTop(el);
   const innerH = r.height - padTop;
-  return { cx: r.left + r.width / 2, cy: r.top + padTop + innerH / 2, w: fit.w, h: fit.h };
+  return { left: r.left + (r.width - fit.w) / 2, top: r.top + padTop + (innerH - fit.h) / 2, width: fit.w, height: fit.h };
 };
 
 /** 触发元素自身的 object-fit：封面轮播用 cover，正文图片是 contain */
@@ -566,42 +565,47 @@ const focusElement = (el: HTMLElement | null) => {
 };
 
 /** 变形层在原图那端取触发元素可见的盒子：按完整内容矩形走的话，cover 的封面会比看得见的那块大一圈 */
-const triggerBoxRect = (box: DOMRect) => ({ cx: box.left + box.width / 2, cy: box.top + box.height / 2, w: box.width, h: box.height });
+const triggerBoxRect = (box: DOMRect): LightboxMorphRect => ({ left: box.left, top: box.top, width: box.width, height: box.height });
 
-/** 由源矩形与目标矩形构造变形层；away 即另一端（open 为起点 / close 为终点） */
-const buildMorph = (
-  from: { cx: number; cy: number; w: number; h: number } | null,
-  target: { cx: number; cy: number; w: number; h: number } | null,
-  src: string,
-  phase: "open" | "close",
-) => {
-  if (!target || !from || from.w <= 0 || target.w <= 0 || reducedMotion.value === "reduce") return null;
-  const dx = from.cx - target.cx;
-  const dy = from.cy - target.cy;
-  const s = Math.max(0.02, from.w / target.w);
-  return {
-    src,
-    fit: triggerFit(),
-    away: `translate3d(${dx}px, ${dy}px, 0) scale(${s})`,
-    // 整层会被 scale 缩，圆角也跟着缩（收敛回原图时角就变尖了）。系数交给 CSS，在缩小端补回来
-    scale: s,
-    phase,
-    rect: { left: target.cx - target.w / 2, top: target.cy - target.h / 2, width: target.w, height: target.h },
-  };
+const NO_FILTER = "brightness(1)";
+
+/** 触发图当前的 filter；取不到或为 none 时按原亮度 */
+const triggerFilter = (): string => {
+  const el = triggerForCurrent();
+  const img = el instanceof HTMLImageElement ? el : el?.querySelector<HTMLImageElement>("img");
+  const filter = img ? getComputedStyle(img).filter : "";
+  return !filter || filter === "none" ? NO_FILTER : filter;
+};
+
+/** 两端任一量不到、或减弱动效时不做变形（退化为淡入淡出） */
+const buildMorph = (from: LightboxMorphRect | null, to: LightboxMorphRect | null, src: string, phase: "open" | "close") => {
+  if (!from || !to || from.width <= 0 || from.height <= 0 || to.width <= 0 || to.height <= 0) return null;
+  if (reducedMotion.value === "reduce") return null;
+  return { src, fit: triggerFit(), filter: triggerFilter(), phase, from, to };
 };
 
 const morphStyle = computed((): Record<string, string> => {
   const m = morph.value;
   if (!m) return {};
+  // 行内样式落在起点，动画未起播那一帧也不会闪到另一端
+  const a = m.phase === "open" ? m.from : m.to;
+  const b = m.phase === "open" ? m.to : m.from;
   return {
-    left: `${m.rect.left}px`,
-    top: `${m.rect.top}px`,
-    width: `${m.rect.width}px`,
-    height: `${m.rect.height}px`,
-    "--lb-morph-away": m.away,
-    "--lb-morph-scale": `${m.scale}`,
+    left: `${a.left}px`,
+    top: `${a.top}px`,
+    width: `${a.width}px`,
+    height: `${a.height}px`,
     "--lb-morph-fit": m.fit,
-    "--lb-morph-anim": m.phase === "open" ? "lb-morph-open" : "lb-morph-close",
+    "--lb-morph-filter-0": m.phase === "open" ? m.filter : NO_FILTER,
+    "--lb-morph-filter-1": m.phase === "open" ? NO_FILTER : m.filter,
+    "--lb-morph-x0": `${a.left}px`,
+    "--lb-morph-y0": `${a.top}px`,
+    "--lb-morph-w0": `${a.width}px`,
+    "--lb-morph-h0": `${a.height}px`,
+    "--lb-morph-x1": `${b.left}px`,
+    "--lb-morph-y1": `${b.top}px`,
+    "--lb-morph-w1": `${b.width}px`,
+    "--lb-morph-h1": `${b.height}px`,
   };
 });
 
@@ -1067,28 +1071,35 @@ watch(stageRef, el => {
         </div>
 
         <div class="lb-pill is-middle">
-          <button type="button" class="lb-btn" :aria-label="LABELS.zoomIn" :disabled="scale >= MAX_SCALE" @click="zoomIn">
+          <button
+            type="button"
+            data-glow="solid-pill"
+            class="lb-btn"
+            :aria-label="LABELS.zoomIn"
+            :disabled="scale >= MAX_SCALE"
+            @click="zoomIn"
+          >
             <Icon name="lucide:zoom-in" mode="svg" />
           </button>
-          <button type="button" class="lb-btn" :aria-label="LABELS.zoomOut" :disabled="scale <= 1" @click="zoomOut">
+          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.zoomOut" :disabled="scale <= 1" @click="zoomOut">
             <Icon name="lucide:zoom-out" mode="svg" />
           </button>
-          <button type="button" class="lb-btn" :aria-label="LABELS.toggleZoom" @click="toggleZoom">
+          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.toggleZoom" @click="toggleZoom">
             <Icon name="lucide:maximize" mode="svg" />
           </button>
-          <button type="button" class="lb-btn" :aria-label="LABELS.rotateCcw" @click="rotate(-90)">
+          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.rotateCcw" @click="rotate(-90)">
             <Icon name="lucide:rotate-ccw" mode="svg" />
           </button>
-          <button type="button" class="lb-btn" :aria-label="LABELS.rotateCw" @click="rotate(90)">
+          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.rotateCw" @click="rotate(90)">
             <Icon name="lucide:rotate-cw" mode="svg" />
           </button>
-          <button type="button" class="lb-btn" :aria-label="LABELS.flipX" @click="flipX = !flipX">
+          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.flipX" @click="flipX = !flipX">
             <Icon name="lucide:flip-horizontal" mode="svg" />
           </button>
-          <button type="button" class="lb-btn" :aria-label="LABELS.flipY" @click="flipY = !flipY">
+          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.flipY" @click="flipY = !flipY">
             <Icon name="lucide:flip-vertical" mode="svg" />
           </button>
-          <button type="button" class="lb-btn" :aria-label="LABELS.reset" @click="animateZoom(resetView)">
+          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.reset" @click="animateZoom(resetView)">
             <Icon name="lucide:undo-2" mode="svg" />
           </button>
         </div>
@@ -1097,6 +1108,7 @@ watch(stageRef, el => {
           <button
             v-if="hasMultiple"
             type="button"
+            data-glow="solid-pill"
             class="lb-btn"
             :class="{ 'is-active': thumbsVisible }"
             :aria-label="LABELS.thumbs"
@@ -1105,7 +1117,7 @@ watch(stageRef, el => {
           >
             <Icon name="lucide:layout-grid" mode="svg" />
           </button>
-          <button type="button" class="lb-btn" :aria-label="LABELS.close" @click="close">
+          <button type="button" data-glow="solid-pill" class="lb-btn" :aria-label="LABELS.close" @click="close">
             <Icon name="lucide:x" mode="svg" />
           </button>
         </div>
@@ -1133,7 +1145,14 @@ watch(stageRef, el => {
                  接着新图加载失败前的几十 ms 里 <img> 已是破图占位 + visibility 还是 visible。
                  不在 .lb-media / LivePhoto 上挂 :key：让 Vue 按位置/类型复用实例，
                  切图省掉 setup 重跑 + refs 重置 + IntersectionObserver 重绑那一大段——只有 src 真正变化时由组件内 watch 响应。 -->
-            <div v-if="!loadError" class="lb-media" :style="mediaStyle" :class="{ 'is-visible': mediaVisible, 'has-error': loadError }">
+            <div
+              v-if="!loadError"
+              class="lb-media"
+              data-glow
+              data-glow-image
+              :style="mediaStyle"
+              :class="{ 'is-visible': mediaVisible, 'has-error': loadError }"
+            >
               <LivePhoto
                 v-if="current.isLive"
                 :src="current.src"
@@ -1188,10 +1207,10 @@ watch(stageRef, el => {
         />
 
         <!-- 箭头放在舞台内：top 的 100% 才对得上图片区（放在 .lb-root 会按整屏居中，偏低） -->
-        <button v-if="hasMultiple" type="button" class="lb-arrow is-prev" :aria-label="LABELS.prev" @click="goPrev">
+        <button v-if="hasMultiple" type="button" data-glow="solid-pill" class="lb-arrow is-prev" :aria-label="LABELS.prev" @click="goPrev">
           <Icon name="lucide:chevron-left" mode="svg" />
         </button>
-        <button v-if="hasMultiple" type="button" class="lb-arrow is-next" :aria-label="LABELS.next" @click="goNext">
+        <button v-if="hasMultiple" type="button" data-glow="solid-pill" class="lb-arrow is-next" :aria-label="LABELS.next" @click="goNext">
           <Icon name="lucide:chevron-right" mode="svg" />
         </button>
       </div>
@@ -1219,6 +1238,8 @@ watch(stageRef, el => {
           :key="i"
           :ref="el => setThumbRef(el as Element | null, i)"
           type="button"
+          data-glow="pill"
+          data-glow-image
           class="lb-thumb"
           :class="{ 'is-selected': i === index }"
           :style="{ aspectRatio: thumbRatio(item) }"

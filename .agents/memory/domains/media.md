@@ -147,7 +147,7 @@ mini/ 小程序端实况照片(正文 + 封面)实现为「点击播放」:静�
 - **渲染进原生 `<dialog>` + `showModal()`** → 进浏览器 top layer，**天然盖住 z-9999 的页脚悬浮按钮**，并白拿 ESC（`cancel` 事件）、焦点陷阱、背景 inert ⇒ 完全绕开仓库那套 z-index 分层（Dialog/Sheet 是 z-200/201）。`::backdrop` 故意留透明，模糊+底色交给内部 `.lb-backdrop`。
 - **触发契约 `data-lightbox="gallery"`**。改名必须**四处一致**：渲染器（`server/utils/markdown.ts`、`useMarkdownWidgets`）、净化白名单（`shared/html.ts` 的 `ADD_ATTR`）、客户端（`useMarkdownImages`）、解析器（`useLightbox` 的 `closest/getAttribute/querySelector`）——**漏掉白名单会被 sanitize 剥掉**。
 - 页面侧只调 `register(container)` / `unregister(container)`，**不 bind**；点击走 document 委派、点击时才查 `[data-lightbox]` ⇒ Markdown 事后注入 DOM 的图片照样生效。`findScope` 取**最深**的已注册容器（封面轮播自己也注册），不随 onMounted 次序漂移。
-- **开合变形层在原图端取触发元素的可见盒子 + 沿用其 object-fit**（`--lb-morph-fit`），起止帧才与原图逐像素一致：按原图完整内容矩形走，cover 的封面会比看得见的那块大一圈、收尾时图片突然缩回裁切尺寸。尺寸未知（懒加载未解码、`intrinsicKnown` 为假）时跳过变形直接显示——16:9 占位比例对不上原图。`LivePhoto` 通过 `loaded` 事件回传固有尺寸（它的 `<img>` 不在灯箱模板里，挂不到 `@load`）。
+- **开合变形层在原图端取触发元素的可见盒子 + 沿用其 object-fit**（`--lb-morph-fit`），起止帧才与原图逐像素一致：按原图完整内容矩形走，cover 的封面会比看得见的那块大一圈、收尾时图片突然缩回裁切尺寸。盒子矩形用单一 `lb-morph` keyframes 在 `--lb-morph-*0/*1` 两端之间**插值 left/top/width/height**，不用 transform 均匀缩放——两端宽高比不同（留言/友链的 898×150 宽扁封面 vs 灯箱整图）时缩放只能对上一条边。尺寸未知（懒加载未解码、`intrinsicKnown` 为假）时跳过变形直接显示——16:9 占位比例对不上原图。变形层起点沿用触发图的 computed `filter`（暗色主题下 main.css 把全站 `img` 压到 `brightness(0.75)`，而灯箱内 `img` 是 `filter: none`），否则开图瞬间先亮一下、关图末帧再暗一下。`LivePhoto` 通过 `loaded` 事件回传固有尺寸（它的 `<img>` 不在灯箱模板里，挂不到 `@load`）。
 - 实况照片：灯箱里**直接渲染 `LivePhoto.vue`**（`:hover-play="false"`）。滑片识别靠 LivePhoto 注入的 `data-live-photo` 标记——**别想从 `<img src>` 反推**（live 分支的 img 渲染的是剥掉 `#live` 的干净地址）。
 
 ### 切图动画
@@ -165,7 +165,7 @@ mini/ 小程序端实况照片(正文 + 封面)实现为「点击播放」:静�
 
 1. `goTo` 给 state 赋的是**新对象** ⇒ `watch(state)` 在**切图时也会触发**。用一个 watcher + `opened` 标志区分「开 / 关 / 同画廊切图」：切图只同步内容，不重放开场动画（否则每切一张白屏 350ms）。
 2. **关闭序列读不到值**：`close()` 先把 state 置 null ⇒ `index`/`current`/`intrinsic`/`visual` 立刻归零（比例退化 16:9）、计数跳成 `m/0`。故渲染与几何**一律读冻结快照 `display`**（打开时写入、关闭动画播完才清），`state` 只用于判断开合跳变。
-3. **动画用 CSS `animation`，不要 `transition` + 双 rAF 编排**：元素本帧新建时 animation 插入即播；transition 得先落一帧初始状态，要 `rAF(rAF(…))` 手工编排——而这段编排在**关闭路径里实测根本不执行**（dataset 探针证实回调一次都没进），开合会冻在起始帧。开合（两个 keyframes + `--lb-morph-away`）、切图交叉淡化、进出场淡入淡出**全走 animation**。
+3. **动画用 CSS `animation`，不要 `transition` + 双 rAF 编排**：元素本帧新建时 animation 插入即播；transition 得先落一帧初始状态，要 `rAF(rAF(…))` 手工编排——而这段编排在**关闭路径里实测根本不执行**（dataset 探针证实回调一次都没进），开合会冻在起始帧。开合（`lb-morph` keyframes 插值盒子矩形）、切图交叉淡化、进出场淡入淡出**全走 animation**。
 
 ### 测动画的两个环境陷阱（判「动画没跑」前先看这里）
 

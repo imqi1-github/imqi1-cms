@@ -266,8 +266,11 @@ html .lb-dialog img {
   font-family: var(--font-serif, "Noto Serif SC", serif);
 }
 
+/* glow 挂在这一层：按图片圆角裁切光斑与描边环 */
 .lb-media {
+  border-radius: var(--lb-radius);
   height: 100%;
+  overflow: hidden;
   opacity: 0;
   width: 100%;
 }
@@ -649,37 +652,33 @@ html .lb-dialog img {
 /* ---------- 开合变形层 ---------- */
 
 .lb-morph {
-  animation: var(--lb-morph-anim, lb-morph-open) 0.35s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: lb-morph 0.35s cubic-bezier(0.22, 0.61, 0.36, 1) both;
   /* 固定 8px，与原图和灯箱里的图一致 */
   border-radius: var(--lb-radius);
+  /* 原图端的亮度（暗色主题下全站 img 压暗），动画未起播那一帧也不先亮 */
+  filter: var(--lb-morph-filter-0, brightness(1));
   pointer-events: none;
   position: fixed;
-  transform-origin: center center;
   z-index: 30;
 }
 
-@keyframes lb-morph-open {
+/* 盒子矩形在两端之间插值，而不是 transform 均匀缩放：原图端（cover 裁出的宽扁封面）与灯箱端宽高比不同，
+   均匀缩放只能对上一条边，起止帧另一条边就会与原图对不上 */
+@keyframes lb-morph {
   from {
-    /* 这一端整层被缩了 scale 倍，圆角要乘回 1/scale，屏幕上才还是 --lb-radius */
-    border-radius: calc(var(--lb-radius) / var(--lb-morph-scale, 1));
-    transform: var(--lb-morph-away);
+    left: var(--lb-morph-x0);
+    top: var(--lb-morph-y0);
+    width: var(--lb-morph-w0);
+    height: var(--lb-morph-h0);
+    filter: var(--lb-morph-filter-0, brightness(1));
   }
 
   to {
-    border-radius: var(--lb-radius);
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes lb-morph-close {
-  from {
-    border-radius: var(--lb-radius);
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-
-  to {
-    border-radius: calc(var(--lb-radius) / var(--lb-morph-scale, 1));
-    transform: var(--lb-morph-away);
+    left: var(--lb-morph-x1);
+    top: var(--lb-morph-y1);
+    width: var(--lb-morph-w1);
+    height: var(--lb-morph-h1);
+    filter: var(--lb-morph-filter-1, brightness(1));
   }
 }
 

@@ -199,9 +199,9 @@
   opacity: 0;
 }
 
-/* 禁用按钮不亮起 */
-[data-glow]:disabled::before,
-[data-glow]:disabled::after {
+/* 禁用按钮不亮起；实色底例外：表单提交钮在必填项填完前一直是禁用态，白光要保留 */
+[data-glow]:disabled:not([data-glow^="solid"])::before,
+[data-glow]:disabled:not([data-glow^="solid"])::after {
   opacity: 0;
 }
 
