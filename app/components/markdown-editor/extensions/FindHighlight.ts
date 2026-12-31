@@ -52,9 +52,8 @@ export const FindHighlight = Extension.create<FindHighlightOptions>({
       create: () => {
         const matches = this.options.getMatches();
         const currentIndex = this.options.getCurrentIndex();
-        // 跨多个文本节点（如容器内文本）的 match 在这里用单一 inline 装饰，
-        // 仅 from/to 同节点时 ProseMirror 才会渲染。跨节点的 match 退化为仅第一段高亮——
-        // 仍是视觉提示，且 scrollToCurrentMatch 会把用户带到该位置。
+        // match 可跨多个行内节点（跨加粗/链接等 mark），inline 装饰会由视图按节点分段绘制。
+
         const out = matches.flatMap((m, i): Decoration[] => {
           if (m.from >= m.to) return [];
           return [Decoration.Inline(m.from, m.to, matchAttrs(i + 1 === currentIndex))];

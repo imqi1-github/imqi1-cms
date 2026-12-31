@@ -15,7 +15,8 @@ import TableHeader from "@tiptap/extension-table-header";
 import { Markdown } from "tiptap-markdown";
 import { createDocument, type Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { NodeSelection } from "@tiptap/pm/state";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import type { Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
 import { CustomContainer } from "./markdown-editor/extensions/CustomContainer";
@@ -30,6 +31,7 @@ import { deriveCalloutVariant } from "./markdown-editor/containerMeta";
 // Markdown 源码 tab 的光标/选区插入原语（富文本 ⇄ 源码 视图切换用）
 import { mdInsertSnippet, mdInsertText, mdPrefixLine, mdWrap } from "./markdown-editor/mdInsert";
 
+import { escapeHtml } from "#shared/html";
 import { deriveContainerType, splitMarkdown } from "~/utils/markdownSplit";
 import type { PublicAttachmentUploadResponse } from "~/types/apis/attachments";
 import type { ToolbarActiveFlags, MarkdownStorage, LinkImagePromptState, TableCreateState } from "~/types/markdown-editor";
@@ -173,12 +175,18 @@ onMounted(() => {
   window.addEventListener("keydown", handleGlobalKeydown);
   // 恢复查找弹窗拖拽位置
   loadFindPanelPos();
+  // 容器尺寸变化（窗口缩放 / 编辑器高度拖拽）时把已打开的查找面板重新 clamp 回可视区
+  if (typeof ResizeObserver !== "undefined" && editorAreaRef.value) {
+    findPanelResizeObserver = new ResizeObserver(() => clampFindPanel());
+    findPanelResizeObserver.observe(editorAreaRef.value);
+  }
 });
 onBeforeUnmount(() => {
   // 拖拽进行中卸载组件时清理监听与全局样式
   window.removeEventListener("pointermove", onResizeMove);
   window.removeEventListener("pointerup", endResize);
   window.removeEventListener("keydown", handleGlobalKeydown);
+  findPanelResizeObserver?.disconnect();
   // 只在富文本模式冲刷编辑器→model：md 模式下 model 已是 textarea 当前内容，
   // 若再用旧 tiptap doc 回写会把用户刚输入的正文覆盖回编辑前；上传期间跳过（占位 URL）。
   if (suppressEmit.value || viewMode.value !== "rich") return;
@@ -194,6 +202,7 @@ const findReplaceState = ref({
   open: false,
   query: "",
   replace: "",
+  caseSensitive: false,
   matchIndex: 0,
   matchCount: 0,
 });
@@ -210,6 +219,8 @@ const findPanelPos = ref<{ left: number; top: number }>({ ...FIND_PANEL_DEFAULT_
 /** 是否用户拖拽过：false 时让 CSS 默认值生效（不写 left/top），避免首次出现位置闪一下 */
 const findPanelPosInitialized = ref(false);
 const findPanelRef = ref<HTMLElement | null>(null);
+/** 源码模式查找高亮的镜像层（与 textarea 同布局，只画 <mark> 背景） */
+const mdMirrorRef = ref<HTMLElement | null>(null);
 
 // 拖拽过程态
 let dragStartX = 0;
@@ -217,6 +228,8 @@ let dragStartY = 0;
 let dragOriginLeft = 0;
 let dragOriginTop = 0;
 let dragMoved = false;
+/** 只有在本面板拖拽柄上按下过才允许移动，避免编辑器拖选文字经过面板时把面板拖走 */
+let findPanelDragging = false;
 const DRAG_THRESHOLD = 3; // 移动 >3px 才算拖拽，避免与 click 冲突
 
 function loadFindPanelPos() {
@@ -264,24 +277,27 @@ function onFindPanelPointerDown(event: PointerEvent) {
   const target = event.target as HTMLElement | null;
   if (!target?.closest("[data-find-panel-drag-handle]")) return;
   event.preventDefault();
+  findPanelDragging = true;
   dragStartX = event.clientX;
   dragStartY = event.clientY;
   dragOriginLeft = findPanelPos.value.left;
   dragOriginTop = findPanelPos.value.top;
   dragMoved = false;
-  // capture 到弹窗，确保即使鼠标移出弹窗也持续接收 pointermove
+  // capture 到拖拽柄，确保即使鼠标移出弹窗也持续接收 pointermove
   const handle = target.closest("[data-find-panel-drag-handle]") as HTMLElement | null;
   handle?.setPointerCapture(event.pointerId);
 }
 
 function onFindPanelPointerMove(event: PointerEvent) {
-  if (!(event.buttons & 1)) return; // 左键未按下，忽略（防止 capture 丢失后乱跳）
+  // 必须是本面板按下后才开始拖：编辑器里拖选文字经过面板时不能把面板拖走
+  if (!findPanelDragging) return;
+  if (!(event.buttons & 1)) return;
   const dx = event.clientX - dragStartX;
   const dy = event.clientY - dragStartY;
   if (!dragMoved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
   dragMoved = true;
-  // 初次拖拽前若没初始化（CSS 默认位置），把当前 DOM 位置快照为起点，
-  // 避免第一次移动时相对 [0,0] 跳到屏幕中央
+  // 首次拖拽前若未初始化（CSS 默认位置），把当前 DOM 位置快照为起点，
+  // 避免第一次移动时相对 [0,0] 跑到屏幕中央
   if (!findPanelPosInitialized.value) {
     const panel = findPanelRef.value;
     const container = editorAreaRef.value;
@@ -298,9 +314,12 @@ function onFindPanelPointerMove(event: PointerEvent) {
 }
 
 function onFindPanelPointerUp(event: PointerEvent) {
-  if (!dragMoved) return;
   const handle = (event.target as HTMLElement | null)?.closest("[data-find-panel-drag-handle]") as HTMLElement | null;
   handle?.releasePointerCapture?.(event.pointerId);
+  if (!findPanelDragging) return;
+  findPanelDragging = false;
+  if (!dragMoved) return;
+  dragMoved = false;
   // 落盘到 localStorage
   if (typeof window !== "undefined") {
     try {
@@ -309,98 +328,111 @@ function onFindPanelPointerUp(event: PointerEvent) {
       // ignore quota errors
     }
   }
+}
+
+function onFindPanelPointerCancel() {
+  findPanelDragging = false;
   dragMoved = false;
+}
+
+let findPanelResizeObserver: ResizeObserver | null = null;
+
+/** 已持久化的弹窗位置在更小的容器里会整块跑到可视区外（且不可拖回），打开时与容器 resize 时重新 clamp。 */
+function clampFindPanel() {
+  if (!findPanelPosInitialized.value || !findReplaceState.value.open) return;
+  const next = clampFindPanelPos(findPanelPos.value.left, findPanelPos.value.top);
+  if (next.left !== findPanelPos.value.left || next.top !== findPanelPos.value.top) findPanelPos.value = next;
 }
 
 /** 触发 FindHighlight extension 重算装饰（仅富文本模式有效）。
  *
  * manual update 模式下，matches/currentIndex 通过 closure getter 实时读取——只要强制重算，
- * 装饰就会用最新值。无 docChanged / selection 变化，**不会动用户的 selection 与 focus**。
- *
- * 调用方在以下时机调一次：
- *   - doFind 后（matches 列表 / matchIndex 变化）
- *   - findNext / findPrev 后（matchIndex 变化）
- *   - replaceCurrent / replaceAll 后（matches 列表变化）
- *   - 视图切换后（doFind 会顺带调，装饰基于新 doc 重建）
- *
- * 失败静默：editor 未挂载或查询为空时 updateDecorations 是 no-op，无需特判。 */
+ * 装饰就会用最新值。无 docChanged / selection 变化，**不会动用户的 selection 与 focus**。 */
 function refreshFindDecorations() {
   const ed = editor.value;
   if (!ed) return;
-  // updateDecorations 内部走 setMeta(force) 路径，无 doc change，纯重画视图。
   ed.commands.updateDecorations("findHighlight");
 }
 
-/** 执行查找：遍历文档找出所有匹配（兼容富文本和 Markdown 模式）。
- *
- * 仅收集 matches 列表与计数，**不动 selection、不动 focus、不动滚动**——
- * 用户输入查询时焦点与光标留在原位，避免每次输入都把光标拽到第一个匹配。
- * 当前匹配的可视化交给 ProseMirror Decoration（编辑态）和 textarea selectionStart/End（md），
- * 滚动由「上一个/下一个」按钮 + 替换前的两处主动触发。 */
-function doFind(query: string) {
+/** 非重叠匹配（重叠匹配会让计数与「全部替换」结果对不上），大小写按面板开关。 */
+function matchIndices(text: string, query: string): Array<{ from: number; to: number }> {
+  const out: Array<{ from: number; to: number }> = [];
+  if (!query) return out;
+  const cs = findReplaceState.value.caseSensitive;
+  const haystack = cs ? text : text.toLowerCase();
+  const needle = cs ? query : query.toLowerCase();
+  let pos = 0;
+  while (true) {
+    const idx = haystack.indexOf(needle, pos);
+    if (idx === -1) break;
+    out.push({ from: idx, to: idx + query.length });
+    pos = idx + query.length;
+  }
+  return out;
+}
+
+/** 富文本匹配：按文本块拼接文本再查，跨加粗/链接等 mark 的词也能命中；
+ * 行内叶子节点（换行、行内图片等）用等长占位，使拼接串下标与文档位置一一对应。
+ * customContainer 等 atom 节点的原始 markdown 不在文本块内，富文本模式下不参与查找。 */
+function collectRichMatches(ed: Editor, query: string): Array<{ from: number; to: number }> {
+  const matches: Array<{ from: number; to: number }> = [];
+  ed.state.doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    let text = "";
+    node.forEach(child => {
+      if (child.isText) text += child.text;
+      else text += "\ufffc".repeat(Math.max(1, child.nodeSize));
+    });
+    for (const m of matchIndices(text, query)) {
+      matches.push({ from: pos + 1 + m.from, to: pos + 1 + m.to });
+    }
+    return false;
+  });
+  return matches;
+}
+
+/** 重算后选择「当前匹配」：有 anchor（替换后的下一处）取 anchor 起第一个；
+ * 否则沿用重算前当前匹配的位置（编辑后位置漂移也能停在同一处附近）；都没有则取第一个。 */
+function pickMatchIndex(matches: Array<{ from: number; to: number }>, anchor: number | undefined): number {
+  if (matches.length === 0) return 0;
+  if (anchor === undefined) return 1;
+  const next = matches.findIndex(m => m.from >= anchor);
+  return next === -1 ? matches.length : next + 1;
+}
+
+/** 执行查找：收集 matches 与计数，**不动 selection、不动 focus**。
+ * 文档/源码变化后由 scheduleFindRefresh 防抖重算，保证「替换」落点永远基于最新内容。 */
+function doFind(query: string, anchor?: number) {
+  const prevAnchor = findReplaceState.value.matchIndex ? findMatches.value[findReplaceState.value.matchIndex - 1]?.from : undefined;
   findMatches.value = [];
   findReplaceState.value.matchIndex = 0;
   findReplaceState.value.matchCount = 0;
-
   if (!query.trim()) return;
 
-  // Markdown 源码模式：直接操作字符串
-  if (viewMode.value === "md") {
-    const text = model.value;
-    const matches: Array<{ from: number; to: number }> = [];
-    let pos = 0;
-    while (true) {
-      const idx = text.indexOf(query, pos);
-      if (idx === -1) break;
-      matches.push({ from: idx, to: idx + query.length });
-      pos = idx + 1;
-    }
-    findMatches.value = matches;
-    findReplaceState.value.matchCount = matches.length;
-    findReplaceState.value.matchIndex = matches.length > 0 ? 1 : 0;
-    // md 模式不走 PM 装饰，无需刷新；只在富文本模式刷
-    return;
-  }
-
-  // 富文本模式：遍历 ProseMirror 文档的文本节点
-  const ed = editor.value;
-  if (!ed) return;
-
-  const doc = ed.state.doc;
-  const matches: Array<{ from: number; to: number }> = [];
-
-  // 使用 descendants 遍历所有节点，包括嵌套的文本节点
-  doc.descendants((node, nodePos) => {
-    if (node.isText && node.text) {
-      const nodeText = node.text;
-      let searchPos = 0;
-      while (true) {
-        const idx = nodeText.indexOf(query, searchPos);
-        if (idx === -1) break;
-        // 文本节点内的位置偏移量 + 节点在文档中的绝对位置
-        const from = nodePos + idx;
-        const to = from + query.length;
-        matches.push({ from, to });
-        searchPos = idx + 1;
-      }
-    }
-    return true; // 继续遍历子节点
-  });
-
+  const matches = viewMode.value === "md" ? matchIndices(model.value, query) : editor.value ? collectRichMatches(editor.value, query) : [];
   findMatches.value = matches;
   findReplaceState.value.matchCount = matches.length;
-  findReplaceState.value.matchIndex = matches.length > 0 ? 1 : 0;
-  refreshFindDecorations();
+  findReplaceState.value.matchIndex = pickMatchIndex(matches, anchor ?? prevAnchor);
+  if (viewMode.value === "md") {
+    nextTick(syncMdMirrorScroll);
+  } else {
+    refreshFindDecorations();
+  }
 }
+
+/** 编辑中内容变化 → 防抖重算匹配（富文本 onUpdate / 源码 watch(model) 都走这里）。 */
+const scheduleFindRefresh = useDebounceFn(() => {
+  if (findReplaceState.value.open) doFind(findReplaceState.value.query);
+}, 200);
+watch(model, () => {
+  if (viewMode.value === "md") scheduleFindRefresh();
+});
 
 /** 仅滚动编辑区视口到当前匹配（富文本模式）：不改 selection、不抢焦点。
  *
- * 触发器（输入框/上下按钮）保持原焦点——这是查找替换不打断用户编辑的关键。
- * 编辑区滚动容器是 .overflow-auto（见 <template>），其内是 ProseMirror dom。
- *
+ * 编辑区滚动容器是 .overflow-auto，其内是 ProseMirror dom。
  * 用 view.coordsAtPos 取目标纵向位置，自己算 scrollTop；内置的 `tr.scrollIntoView()`
- * 默认会把目标贴顶，与右上角查找弹窗冲突且贴顶看着突兀。这里强制把匹配放
- * 视口中部偏上——避开顶部弹窗遮挡，视觉上也更稳。 */
+ * 默认会把目标贴顶，与右上角查找弹窗冲突。这里把匹配放视口中部偏上，避开顶部弹窗。 */
 function scrollToCurrentMatch() {
   const ed = editor.value;
   if (!ed) return;
@@ -416,10 +448,7 @@ function scrollToCurrentMatch() {
 
   const coords = view.coordsAtPos(match.from);
   const visibleTop = scrollEl.getBoundingClientRect().top;
-  // 目标位置相对滚动容器顶的纵向偏移
   const targetOffset = coords.top - visibleTop + scrollEl.scrollTop;
-  // 留出顶部 margin 避开查找弹窗（约 56px）+ 底部 margin 留工具栏缓冲；
-  // 把匹配落在「margin 与 clientHeight-margin」的中点（即视口中部偏上）
   const margin = 56;
   const desired = targetOffset - (scrollEl.clientHeight - margin * 2) / 2;
   const max = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
@@ -429,54 +458,13 @@ function scrollToCurrentMatch() {
   });
 }
 
-/** 查找下一个 */
-function findNext() {
-  if (findMatches.value.length === 0) return;
-  const nextIdx = findReplaceState.value.matchIndex >= findMatches.value.length ? 1 : findReplaceState.value.matchIndex + 1;
-  findReplaceState.value.matchIndex = nextIdx;
-  refreshFindDecorations();
-  if (viewMode.value === "md") {
-    scrollMdToMatch();
-  } else {
-    scrollToCurrentMatch();
-  }
-}
-
-/** 查找上一个 */
-function findPrev() {
-  if (findMatches.value.length === 0) return;
-  const prevIdx = findReplaceState.value.matchIndex <= 1 ? findMatches.value.length : findReplaceState.value.matchIndex - 1;
-  findReplaceState.value.matchIndex = prevIdx;
-  refreshFindDecorations();
-  if (viewMode.value === "md") {
-    scrollMdToMatch();
-  } else {
-    scrollToCurrentMatch();
-  }
-}
-
-/** 滚动 textarea 视口到当前匹配位置（Markdown 模式）：不抢焦点、不改 selectionStart/End。
- *
- * textarea 在失焦状态下 setSelectionRange 不会绘制选区高亮（浏览器只对焦点元素画 caret），
- * 故不调 focus——用户的真实 caret 仍在原位，输入查询时不被挪走。
- *
- * 当前匹配位置靠「行数 × 行高」估算并设 scrollTop：把目标行放到视口中部偏上（避开顶部弹窗）。 */
+/** 滚动源码 textarea 到当前匹配：镜像层里的 <mark> 与 textarea 同布局，直接取其 offsetTop，折行后也准。 */
 function scrollMdToMatch() {
   const ta = mdTextareaRef.value;
-  if (!ta) return;
-  const matches = findMatches.value;
-  const idx = findReplaceState.value.matchIndex;
-  if (matches.length === 0 || idx === 0) return;
-  const match = matches[idx - 1];
-  if (!match) return;
-
-  // 估算行高：textarea 默认 font-size 14px + line-height 取 1.5 ≈ 21px；这里取 20 与原实现一致
-  const lineHeight = 20;
-  // 把目标行的纵向像素位置算出来；目标偏移 - (可视高 - 上下 margin) / 2 = 滚动位置
-  const targetLine = model.value.substring(0, match.from).split("\n").length;
-  const targetOffset = targetLine * lineHeight;
+  const mark = mdMirrorRef.value?.querySelector<HTMLElement>(".find-match-current");
+  if (!ta || !mark) return;
   const margin = 56;
-  const desired = targetOffset - (ta.clientHeight - margin * 2) / 2;
+  const desired = mark.offsetTop - (ta.clientHeight - margin * 2) / 2;
   const max = Math.max(0, ta.scrollHeight - ta.clientHeight);
   ta.scrollTo({
     top: Math.min(max, Math.max(0, desired)),
@@ -484,128 +472,184 @@ function scrollMdToMatch() {
   });
 }
 
-/** 替换当前匹配
- *
- * 副作用：替换时必须把编辑器选区移到当前 match（insertContent 才能命中正确位置），
- * 故不可避免地改 selection；替换完成后**显式把 selection/focus 还原到用户原位**，避免
- * 每次点「替换」后焦点/光标留在被替换处打断连续编辑。
- *
- * md 模式：直接拼接字符串改 model.value（v-model 双向绑定到 textarea），不需 caret 操作。 */
+/** 源码模式高亮镜像层内容：无匹配时为空（避免镜像文字与 textarea 文字叠画变粗）。 */
+const mdMirrorHtml = computed(() => {
+  const text = model.value;
+  const matches = findMatches.value;
+  if (viewMode.value !== "md" || !findReplaceState.value.open || matches.length === 0) return "";
+  const current = findReplaceState.value.matchIndex;
+  let html = "";
+  let last = 0;
+  matches.forEach((m, i) => {
+    const cls = i + 1 === current ? "find-match-current" : "find-match";
+    html += escapeHtml(text.slice(last, m.from)) + `<mark class="${cls}">${escapeHtml(text.slice(m.from, m.to))}</mark>`;
+    last = m.to;
+  });
+  return html + escapeHtml(text.slice(last));
+});
+
+function syncMdMirrorScroll() {
+  const ta = mdTextareaRef.value;
+  const mirror = mdMirrorRef.value;
+  if (!ta || !mirror) return;
+  mirror.scrollTop = ta.scrollTop;
+  mirror.scrollLeft = ta.scrollLeft;
+}
+
+function findNext() {
+  if (findMatches.value.length === 0) return;
+  const nextIdx = findReplaceState.value.matchIndex >= findMatches.value.length ? 1 : findReplaceState.value.matchIndex + 1;
+  findReplaceState.value.matchIndex = nextIdx;
+  if (viewMode.value === "md") {
+    nextTick(scrollMdToMatch);
+  } else {
+    refreshFindDecorations();
+    scrollToCurrentMatch();
+  }
+}
+
+function findPrev() {
+  if (findMatches.value.length === 0) return;
+  const prevIdx = findReplaceState.value.matchIndex <= 1 ? findMatches.value.length : findReplaceState.value.matchIndex - 1;
+  findReplaceState.value.matchIndex = prevIdx;
+  if (viewMode.value === "md") {
+    nextTick(scrollMdToMatch);
+  } else {
+    refreshFindDecorations();
+    scrollToCurrentMatch();
+  }
+}
+
+function toggleFindCaseSensitive() {
+  findReplaceState.value.caseSensitive = !findReplaceState.value.caseSensitive;
+  doFind(findReplaceState.value.query);
+}
+
+/** 查找框回车 = 下一个，Shift+回车 = 上一个（IME 组词中的回车不响应）。 */
+function onFindQueryKeydown(event: KeyboardEvent) {
+  if (event.isComposing) return;
+  if (event.shiftKey) findPrev();
+  else findNext();
+}
+
+/** 替换框回车 = 替换当前（IME 组词中的回车不响应）。 */
+function onFindReplaceKeydown(event: KeyboardEvent) {
+  if (event.isComposing) return;
+  replaceCurrent();
+}
+
+/** 把富文本 [from,to) 替换为 text：换行拆成 hardBreak 节点，其余文本继承 from 处的 mark（与手打一致）。 */
+function insertRichReplacement(tr: Transaction, ed: Editor, from: number, to: number, text: string) {
+  const schema = ed.schema;
+  const marks = tr.doc.resolve(from).marks();
+  const nodes: ProseMirrorNode[] = [];
+  if (schema.nodes.hardBreak) {
+    const parts = text.split("\n");
+    parts.forEach((part, i) => {
+      if (i > 0) nodes.push(schema.nodes.hardBreak!.create());
+      if (part) nodes.push(schema.text(part, marks));
+    });
+  } else if (text) {
+    nodes.push(schema.text(text, marks));
+  }
+  tr.replaceWith(from, to, nodes);
+}
+
+/** 替换当前匹配；替换后当前项落到紧随其后的下一处匹配。 */
 function replaceCurrent() {
-  const query = findReplaceState.value.query;
-  const replace = findReplaceState.value.replace;
+  const { query, replace } = findReplaceState.value;
+  if (!query.trim()) return;
+  // 内容变化后的防抖重算可能还没触发，替换前同步重算，避免按过期位置改错文字
+  doFind(query);
   const idx = findReplaceState.value.matchIndex;
   if (idx === 0 || idx > findMatches.value.length) return;
-
-  // Markdown 源码模式：直接替换字符串
-  if (viewMode.value === "md") {
-    const text = model.value;
-    const match = findMatches.value[idx - 1];
-    if (!match) return;
-    model.value = text.substring(0, match.from) + replace + text.substring(match.to);
-    doFind(query);
-    return;
-  }
-
-  // 富文本模式：替换选区内容
-  const ed = editor.value;
-  if (!ed) return;
-
   const match = findMatches.value[idx - 1];
   if (!match) return;
+  const anchor = match.from + replace.length;
 
-  // 记一下用户原来焦点状态：决定替换后要不要把焦点拉回编辑器（用户可能在外）
-  const wasFocused = ed.isFocused;
-
-  ed.chain().setTextSelection({ from: match.from, to: match.to }).insertContent(replace).run();
-
-  // 把光标移到被替换内容之后（原来 match.to 的位置 = now match.from + replace.length），
-  // 让用户连续按 Enter「替换」时，光标跟着前进到下一处匹配附近，编辑节奏自然
-  const afterPos = match.from + replace.length;
-  if (wasFocused) {
-    ed.chain().focus().setTextSelection(afterPos).run();
-  } else {
-    ed.commands.setTextSelection(afterPos);
-  }
-
-  doFind(query);
-}
-
-/** 替换所有匹配 */
-function replaceAll() {
-  const query = findReplaceState.value.query;
-  const replace = findReplaceState.value.replace;
-  if (!query.trim()) return;
-
-  // Markdown 源码模式：直接替换字符串
   if (viewMode.value === "md") {
-    model.value = model.value.split(query).join(replace);
-    doFind(query);
+    const text = model.value;
+    model.value = text.slice(0, match.from) + replace + text.slice(match.to);
+    doFind(query, anchor);
     return;
   }
 
-  // 富文本模式：遍历所有文本节点替换
   const ed = editor.value;
   if (!ed) return;
-
-  const doc = ed.state.doc;
-  let tr = ed.state.tr;
-
-  // 从后往前替换，避免位置偏移问题
-  const allMatches: Array<{ from: number; to: number; text: string }> = [];
-  doc.descendants((node, nodePos) => {
-    if (node.isText && node.text) {
-      const nodeText = node.text;
-      let searchPos = 0;
-      while (true) {
-        const idx = nodeText.indexOf(query, searchPos);
-        if (idx === -1) break;
-        allMatches.push({
-          from: nodePos + idx,
-          to: nodePos + idx + query.length,
-          text: nodeText,
-        });
-        searchPos = idx + 1;
-      }
-    }
-    return true;
-  });
-
-  // 从后往前替换，保持位置正确
-  allMatches.sort((a, b) => b.from - a.from);
-  for (const m of allMatches) {
-    tr = tr.insertText(replace, m.from, m.to);
-  }
+  const wasFocused = ed.isFocused;
+  const tr = ed.state.tr;
+  insertRichReplacement(tr, ed, match.from, match.to, replace);
+  tr.setSelection(TextSelection.near(tr.doc.resolve(anchor)));
   ed.view.dispatch(tr);
-  doFind(query);
+  // 用户原本在编辑器内时把焦点还回去（链式 focus 会触发额外 onTransaction，故单独调）
+  if (wasFocused) ed.commands.focus();
+  doFind(query, anchor);
+  scrollToCurrentMatch();
 }
 
-/** 打开查找对话框 */
+/** 全部替换：单事务提交（一步撤销），完成后当前项回到第一处剩余匹配。 */
+function replaceAll() {
+  const { query, replace } = findReplaceState.value;
+  if (!query.trim()) return;
+
+  if (viewMode.value === "md") {
+    const text = model.value;
+    const matches = matchIndices(text, query);
+    let out = "";
+    let last = 0;
+    for (const m of matches) {
+      out += text.slice(last, m.from) + replace;
+      last = m.to;
+    }
+    model.value = out + text.slice(last);
+  } else {
+    const ed = editor.value;
+    if (!ed) return;
+    const tr = ed.state.tr;
+    // 从后往前替换，前面的位置不受影响
+    const matches = collectRichMatches(ed, query).sort((a, b) => b.from - a.from);
+    for (const m of matches) insertRichReplacement(tr, ed, m.from, m.to, replace);
+    ed.view.dispatch(tr);
+  }
+  doFind(query, 0);
+}
+
+/** 打开查找面板：聚焦并全选查找框，直接输入即可覆盖上次查询。 */
 function openFind() {
   findReplaceState.value.open = true;
-  if (findReplaceState.value.query) {
-    doFind(findReplaceState.value.query);
-  }
+  if (findReplaceState.value.query.trim()) doFind(findReplaceState.value.query, 0);
+  nextTick(() => {
+    clampFindPanel();
+    syncMdMirrorScroll();
+    const input = findPanelRef.value?.querySelector<HTMLInputElement>("input[data-find-query]");
+    input?.focus();
+    input?.select();
+  });
 }
 
-/** 关闭查找对话框 */
+/** 关闭查找面板：清掉匹配与高亮，焦点还给编辑区。 */
 function closeFind() {
+  if (!findReplaceState.value.open) return;
   findReplaceState.value.open = false;
+  findMatches.value = [];
+  findReplaceState.value.matchIndex = 0;
+  findReplaceState.value.matchCount = 0;
+  refreshFindDecorations();
+  nextTick(() => {
+    if (viewMode.value === "md") mdTextareaRef.value?.focus();
+    else editor.value?.commands.focus();
+  });
 }
 
-/** 全局键盘事件：处理查找面板的 Escape 和 Enter 键 */
+/** 全局键盘事件：处理查找面板的 Escape 和 Ctrl+F。 */
 function handleGlobalKeydown(event: KeyboardEvent) {
-  // Escape 关闭查找面板
   if (event.key === "Escape" && findReplaceState.value.open) {
     closeFind();
     return;
   }
-
-  // Ctrl+F 打开查找
   if ((event.ctrlKey || event.metaKey) && event.key === "f") {
     event.preventDefault();
     openFind();
-    return;
   }
 }
 
@@ -1383,6 +1427,7 @@ const editor = useEditor({
   },
   onUpdate: () => {
     emitMarkdown();
+    if (findReplaceState.value.open) scheduleFindRefresh();
   },
   onTransaction: () => {
     syncState();
@@ -1512,9 +1557,9 @@ watch(viewMode, mode => {
           }
         }, 0);
       }
-      // 切换到 Markdown 模式后，重新执行查找
+      // 切换到 Markdown 模式后，重新执行查找（两种模式位置体系不同，回到第一处）
       if (findReplaceState.value.query) {
-        doFind(findReplaceState.value.query);
+        doFind(findReplaceState.value.query, 0);
       }
     });
   } else {
@@ -1532,7 +1577,7 @@ watch(viewMode, mode => {
     }
     // 切换到富文本模式后，重新执行查找
     if (findReplaceState.value.query) {
-      nextTick(() => doFind(findReplaceState.value.query));
+      nextTick(() => doFind(findReplaceState.value.query, 0));
     }
   }
 });
@@ -1697,7 +1742,7 @@ const actions = {
         <div ref="editorAreaRef" class="@container relative min-h-0 flex-1 overflow-hidden bg-background">
           <!-- 查找和替换悬浮面板：右上角初始位置 + 可拖拽。
                默认落点 top-2 right-2 = 8/8 偏移；拖拽后坐标写到 inline style（左/上）。
-               拖拽柄：弹窗左侧 GripVertical 图标 + 全弹窗头部拖拽区。
+               拖拽柄：弹窗左侧 GripVertical 图标。
                inline style 只在 findPanelPosInitialized=true 时写，避免首次水合时 left=0 跳到左上角。 -->
           <div
             v-if="findReplaceState.open"
@@ -1709,10 +1754,9 @@ const actions = {
             @pointerdown="onFindPanelPointerDown"
             @pointermove="onFindPanelPointerMove"
             @pointerup="onFindPanelPointerUp"
+            @pointercancel="onFindPanelPointerCancel"
           >
-            <!-- Row 1: 拖拽柄 + 查找 input + 桌面分隔条
-                 移动端 Row 1 是「查找」一行；桌面端是横向布局的第一段。
-                 桌面分隔条放 Row 1 末尾 → 桌面端视觉上分隔查找组与替换组。 -->
+            <!-- Row 1: 拖拽柄 + 查找 input + 大小写开关 + 分隔条 -->
             <div class="flex items-center gap-1 @2xl:gap-1.5">
               <button
                 type="button"
@@ -1728,35 +1772,62 @@ const actions = {
               <Input
                 v-model="findReplaceState.query"
                 placeholder="查找…"
+                aria-label="查找内容"
+                data-find-query
                 class="h-7 flex-1 text-xs @2xl:h-8 @2xl:flex-none @2xl:w-40 @2xl:text-sm"
                 @input="doFind(findReplaceState.query)"
+                @keydown.enter.prevent="onFindQueryKeydown"
               />
+              <AdminUiButton
+                variant="ghost"
+                size="icon"
+                class="size-7 shrink-0 font-semibold @2xl:size-7"
+                :class="findReplaceState.caseSensitive ? 'bg-muted text-foreground' : 'text-muted-foreground'"
+                title="区分大小写"
+                aria-label="区分大小写"
+                :aria-pressed="findReplaceState.caseSensitive"
+                @click="toggleFindCaseSensitive"
+              >
+                Aa
+              </AdminUiButton>
               <div class="mx-0.5 hidden h-4 w-px bg-border @2xl:block @2xl:h-5" />
             </div>
-            <!-- Row 2: 移动端第一个元素是与拖拽柄同宽的占位，让替换 input 左边对齐查找 input 左边（垂直方向"上下一个位置"）；
-                 占位只移动端显示，桌面端隐藏（桌面端 Row 1 已自带拖拽柄宽度，无需重复占位）。 -->
+            <!-- Row 2: 替换 input；移动端左侧占位与拖拽柄同宽，使两个输入框左对齐。 -->
             <div class="flex items-center gap-1 @2xl:gap-1.5">
-              <!-- 移动端占位：与拖拽柄同尺寸（h-7 w-3.5），透明不可见 -->
               <div class="h-7 w-3.5 shrink-0 @2xl:hidden" aria-hidden="true" />
               <Input
                 v-model="findReplaceState.replace"
                 placeholder="替换…"
+                aria-label="替换为"
+                data-find-replace
                 class="h-7 flex-1 text-xs @2xl:h-8 @2xl:flex-none @2xl:w-40 @2xl:text-sm"
+                @keydown.enter.prevent="onFindReplaceKeydown"
               />
             </div>
-            <!-- Row 3: 计数 + 上/下 + 替换 + 全部 + 关闭（移动端独占一行；桌面端是最右段）。
-                 移动端第一个元素是与拖拽柄同宽的占位，让「计数」左边对齐查找/替换 input 左边。
-                 移动端按钮 flex-1 等宽铺满；桌面端按钮自然尺寸 + 关闭 ml-auto 推到弹窗右端。 -->
+            <!-- Row 3: 计数 + 上/下 + 替换 + 全部替换 + 关闭。 -->
             <div class="flex items-center gap-1 @2xl:gap-1.5">
-              <!-- 移动端占位：与拖拽柄同尺寸（h-7 w-3.5），桌面端隐藏 -->
               <div class="h-7 w-7 shrink-0 @2xl:hidden" aria-hidden="true" />
-              <span class="whitespace-nowrap text-muted-foreground text-[11px] @2xl:text-xs">
+              <span class="whitespace-nowrap text-muted-foreground text-[11px] @2xl:text-xs" aria-live="polite">
                 {{ findReplaceState.matchIndex }}/{{ findReplaceState.matchCount }}
               </span>
-              <AdminUiButton variant="ghost" size="icon" class="size-7 @2xl:size-7" title="上一个" @click="findPrev">
+              <AdminUiButton
+                variant="ghost"
+                size="icon"
+                class="size-7 @2xl:size-7"
+                title="上一个 (Shift+Enter)"
+                aria-label="上一个"
+                @click="findPrev"
+              >
                 <Icon name="lucide:chevron-up" class="size-3.5 @2xl:size-4" />
               </AdminUiButton>
-              <AdminUiButton variant="ghost" size="icon" class="size-7 @2xl:size-7" title="下一个" @click="findNext">
+              <AdminUiButton
+                variant="ghost"
+                size="icon"
+                class="size-7 @2xl:size-7"
+                title="下一个 (Enter)"
+                aria-label="下一个"
+                @click="findNext"
+              >
                 <Icon name="lucide:chevron-down" class="size-3.5 @2xl:size-4" />
               </AdminUiButton>
               <AdminUiButton
@@ -1775,24 +1846,41 @@ const actions = {
                 :disabled="findReplaceState.matchCount === 0"
                 @click="replaceAll"
               >
-                全部
+                全部替换
               </AdminUiButton>
-              <AdminUiButton variant="ghost" size="icon" class="size-7 ml-auto @2xl:ml-0" title="关闭 (Esc)" @click="closeFind">
+              <AdminUiButton
+                variant="ghost"
+                size="icon"
+                class="size-7 ml-auto @2xl:ml-0"
+                title="关闭 (Esc)"
+                aria-label="关闭查找面板"
+                @click="closeFind"
+              >
                 <Icon name="lucide:x" class="size-3.5 @2xl:size-4" />
               </AdminUiButton>
             </div>
           </div>
-
           <div v-show="viewMode === 'rich'" ref="richScrollRef" class="absolute inset-0 overflow-auto">
             <EditorContent v-if="editor" :editor="editor" />
           </div>
+          <!-- 源码模式查找高亮：与 textarea 同字体/内边距/折行规则的镜像层，按匹配位置画 <mark>；
+               textarea 背景透明叠在其上，滚动时同步 scrollTop/Left。 -->
+          <div
+            v-show="viewMode === 'md' && findReplaceState.open"
+            ref="mdMirrorRef"
+            class="md-mirror pointer-events-none absolute inset-0 overflow-hidden p-4 font-mono text-sm whitespace-pre-wrap wrap-break-word text-transparent"
+            aria-hidden="true"
+            v-html="mdMirrorHtml"
+          />
           <textarea
             v-show="viewMode === 'md'"
             ref="mdTextareaRef"
             v-model="model"
-            class="absolute inset-0 resize-none overflow-auto bg-background p-4 font-mono text-sm"
+            class="md-source absolute inset-0 resize-none overflow-auto bg-transparent p-4 font-mono text-sm"
             placeholder="开始写作…"
+            aria-label="Markdown 源码"
             spellcheck="false"
+            @scroll="syncMdMirrorScroll"
             @paste="handleMdPaste"
             @keydown="handleMdKeydown"
           />
@@ -1991,26 +2079,32 @@ const actions = {
   bottom: auto;
 }
 
+/* 源码模式查找高亮镜像层与 textarea 同时预留滚动条槽，保证两者折行一致 */
+.markdown-editor .md-mirror,
+.markdown-editor .md-source {
+  scrollbar-gutter: stable;
+}
+
 /* 查找替换匹配高亮：FindHighlight extension 通过 ProseMirror Decoration.inline
-   给每个匹配文本节点挂 class，CSS 只画背景不改文档。
+   给每个匹配文本节点挂 class，源码模式镜像层的 <mark> 复用同一套 class；CSS 只画背景不改文档。
    - .find-match：所有匹配（淡黄），用户一眼看出有几处、分布在哪
    - .find-match-current：当前匹配（深黄 + 圆角 + 微 inset），与计数器同步高亮
    两套颜色在亮/暗主题下都用主题友好的半透明色，不挡底层文字颜色。 */
-.markdown-editor :deep(.ProseMirror .find-match) {
+.markdown-editor :deep(.find-match) {
   background-color: rgba(250, 204, 21, 0.35);
   border-radius: 2px;
   outline: 1px solid rgba(202, 138, 4, 0.35);
 }
-.dark .markdown-editor :deep(.ProseMirror .find-match) {
+.dark .markdown-editor :deep(.find-match) {
   background-color: rgba(250, 204, 21, 0.22);
   outline: 1px solid rgba(250, 204, 21, 0.35);
 }
-.markdown-editor :deep(.ProseMirror .find-match-current) {
+.markdown-editor :deep(.find-match-current) {
   background-color: rgba(250, 204, 21, 0.65);
   border-radius: 2px;
   outline: 2px solid rgba(202, 138, 4, 0.6);
 }
-.dark .markdown-editor :deep(.ProseMirror .find-match-current) {
+.dark .markdown-editor :deep(.find-match-current) {
   background-color: rgba(250, 204, 21, 0.45);
   outline: 2px solid rgba(250, 204, 21, 0.6);
 }
