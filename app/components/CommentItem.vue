@@ -96,7 +96,7 @@ const carrier = computed<CarrierInfo | null>(() => resolveCarrier(props.comment.
           class="flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
           :class="nested ? 'size-6 text-[0.65rem]' : 'size-8 text-xs'"
         >
-          <img v-if="avatarUrl" :src="avatarUrl" :alt="comment.name" class="size-full object-cover" loading="lazy" />
+          <img v-if="avatarUrl" :src="avatarUrl" :alt="comment.name" class="size-full object-cover" loading="lazy" decoding="async" />
           <template v-else>{{ getAvatarLetter(comment.name) }}</template>
         </span>
         <div class="flex min-w-0 flex-1 items-center gap-2">

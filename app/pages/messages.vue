@@ -115,9 +115,10 @@ onUnmounted(() => {
         <img
           data-lightbox="gallery"
           data-caption="封面"
-          :src="publicAsset('/imgs/message-cover.png')"
+          :src="optimizedImageUrl(publicAsset('/imgs/message-cover.png'), 960)"
           alt="封面"
           loading="lazy"
+          decoding="async"
           class="w-full aspect-video max-h-37.5 object-cover cursor-zoom-in"
           @error="handleCoverError"
         />

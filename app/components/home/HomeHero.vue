@@ -136,9 +136,10 @@ const bands = computed<MarqueeItem[][]>(() =>
         <div class="flex items-center gap-4 justify-center pointer-events-none">
           <div data-glow="blue" data-glow-halo class="hero-avatar pointer-events-auto relative shrink-0 rounded-full">
             <img
-              :src="publicAsset(siteConfig.site.avatarPath)"
+              :src="optimizedImageUrl(publicAsset(siteConfig.site.avatarPath), 192, 85)"
               alt="头像"
               fetchpriority="high"
+              decoding="async"
               class="relative z-10 block size-14 rounded-full object-cover shadow-lg ring-2 ring-white/70 md:size-16 dark:ring-white/10"
             />
           </div>

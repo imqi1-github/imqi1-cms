@@ -19,6 +19,7 @@ metadata:
 - **QQ音乐听歌数据拿不到** — 听歌排行/播放历史被锁 App 端，官方开放平台无个人接口，主流逆向项目也没有 ⇒ 只能歌单逆向+个人 cookie / Last.fm 中转 / 手动录 admin
 - **图片灯箱 = 自研 top-layer dialog** — 渲染进原生 dialog+showModal；trigger 契约 data-lightbox（改名须四处一致）；启动清源站缓存保证旧 ISR 不残留
 - **媒体直链 http 被 CSP 拦(Firefox)** — media-src/img-src 故意无 http:，网易云等直链在 Firefox 被 CSP + 混合内容双拦 ⇒ 连续失败停用页脚音乐；/api/meting 的 url/pic 重定向须升级 https
+- **CDN 图片按需处理（imageMogr2）** — `app/utils/image-url.ts` 只处理本站 CDN 上无查询串/无 hash 的 jpg/png/webp；`#live` 实况照片必须原样跳过（改 URL 会破坏内嵌视频提取），开发态 `publicAsset` 返回相对路径因此 helper 自动退回原图
 
 ## 实况照片视频 Blob 全局缓存
 
@@ -197,3 +198,11 @@ buildCsp()（server/utils/csp.ts）的 media-src/img-src 故意只放 https（�
 **修复**:server/api/meting.ts 加 `toHttps(url)`,url/pic 两个 case 的 sendRedirect 目标统一 http→https（126.net 等节点同时支持 https）。Chrome 下 no-op,Firefox 下放行。
 
 **How to apply**:后续任何第三方媒体/图片直链走后端代理重定向的,都要 toHttps;遇"Firefox 媒体加载失败 + Chrome 正常"先查 CSP media-src 是否漏了源/是否 http 被拦。个别歌曲 url 返回空（版权/VIP）会被 validateRedirectUrl 拦成 400,属源头问题非 bug,代码已切下一首。相关:[[public-api-explicit-field-whitelist]]
+
+## CDN 图片按需处理（imageMogr2）
+
+`app/utils/image-url.ts` 的 `optimizedImageUrl(src, width, quality)` / `responsiveImageSrcSet(src, widths, quality)` 给腾讯云 CDN 图片拼 `?imageMogr2/thumbnail/<w>x/format/webp/quality/<q>`（`cdn.imqi1.com` 已确认支持，边缘缓存 30 天，响应头带 `tencent-ci`）。
+
+**跳过规则（不要放宽）**：只处理与 `siteConfig.site.cdnUrl` 同源的 http(s) 静态位图（jpg/jpeg/png/webp），且 URL 不带查询串和 hash；站外图片、GIF/SVG、相对路径一律原样返回。**`#live` 实况照片必须跳过**——实况照片地址以 `#live` 结尾，`useLivePhoto` 靠 `fetch(src)` 整包扫描内嵌 MP4，改写成处理后的单帧 WebP 会让视频段提取失败。开发态 `publicAsset` 不拼 CDN 前缀（返回 `/imgs/...` 相对路径），helper 自动退回原图，所以本地 dev 看不到缩放效果是预期。
+
+**模板约定**：卡片封面统一 `:src="optimizedImageUrl(url, 960)"` + `:srcset="responsiveImageSrcSet(url) || undefined"` + `sizes`（默认宽度档 400/640/800/960/1280，q75）；小图（头像、二维码）用单档 `optimizedImageUrl` + 更高 quality。`srcset` 返回空串时靠 `|| undefined` 省略属性，别输出空的 `srcset=""`。

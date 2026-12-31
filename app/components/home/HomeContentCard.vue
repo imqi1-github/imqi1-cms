@@ -17,12 +17,15 @@ const props = withDefaults(
     showCategory?: boolean;
     /** 显示标签（可点击 → 标签页） */
     showTags?: boolean;
+    /** 封面 sizes 描述（按所在网格选宽度） */
+    sizes?: string;
   }>(),
   {
     categoryName: "",
     compact: false,
     showCategory: false,
     showTags: true,
+    sizes: "(max-width: 768px) 92vw, (max-width: 1023px) 46vw, (max-width: 1279px) 36vw, 300px",
   },
 );
 
@@ -45,10 +48,13 @@ const tags = computed(() => (props.content.tags ?? []).filter(tag => tag.slug).s
       <NuxtLink :to="link" class="absolute inset-0" :aria-label="`阅读文章：${content.title}`">
         <img
           v-if="cover"
-          :src="cover.url"
+          :src="optimizedImageUrl(cover.url, 960)"
+          :srcset="responsiveImageSrcSet(cover.url) || undefined"
+          :sizes="sizes"
           :alt="content.title"
           class="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
           loading="lazy"
+          decoding="async"
         />
         <div v-else class="flex h-full items-center justify-center text-5xl font-black text-slate-300 dark:text-gray-700">
           {{ content.title?.[0] }}

@@ -86,11 +86,11 @@ useEventListener(window, "keydown", e => {
         class="rounded-lg bg-white dark:bg-[#1e1e1e] p-2 shadow-[0_6px_30px_#0000001a] dark:shadow-[0_6px_30px_#00000080] border border-slate-200 dark:border-gray-700"
       >
         <img
-          :src="publicAsset(link.qrcode)"
+          :src="optimizedImageUrl(publicAsset(link.qrcode), 256, 90)"
           :alt="link.name"
           width="144"
           height="144"
-          decoding="sync"
+          decoding="async"
           fetchpriority="low"
           class="block w-36 h-36 max-w-none rounded-full object-cover"
         />

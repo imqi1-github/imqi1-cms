@@ -64,7 +64,13 @@ const hiddenEntryCount = computed(() => {
             class="group relative flex items-start gap-3 overflow-hidden rounded-xl border border-slate-200 p-4 transition-colors duration-300 dark:border-gray-700"
           >
             <Avatar class="size-9 shrink-0">
-              <AvatarImage v-if="post.subscribeAvatar" :src="post.subscribeAvatar" :alt="post.subscribeName" />
+              <AvatarImage
+                v-if="post.subscribeAvatar"
+                :src="post.subscribeAvatar"
+                :alt="post.subscribeName"
+                loading="lazy"
+                decoding="async"
+              />
               <AvatarFallback>{{ post.subscribeName?.charAt(0) || "?" }}</AvatarFallback>
             </Avatar>
             <div class="min-w-0 flex-1">

@@ -350,7 +350,13 @@ const linkOf = (content: HomeContent) => `/content/${content.categories?.[0]?.sl
                       }
                 "
               >
-                <HomeContentCard :content="content" :link="linkOf(content)" :show-category="true" :show-tags="true" />
+                <HomeContentCard
+                  :content="content"
+                  :link="linkOf(content)"
+                  :show-category="true"
+                  :show-tags="true"
+                  sizes="(max-width: 512px) 78vw, 400px"
+                />
               </div>
             </div>
           </div>

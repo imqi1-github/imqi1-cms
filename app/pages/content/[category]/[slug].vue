@@ -966,7 +966,9 @@ onMounted(() => {
             >
               <div v-if="relatedContent.covers && relatedContent.covers.length > 0" class="absolute inset-0">
                 <img
-                  :src="relatedContent.covers[0]?.url"
+                  :src="optimizedImageUrl(relatedContent.covers[0]?.url, 800)"
+                  :srcset="responsiveImageSrcSet(relatedContent.covers[0]?.url) || undefined"
+                  sizes="(max-width: 768px) 50vw, 260px"
                   :alt="relatedContent.title"
                   class="object-cover group-hover:scale-[1.03] transition-transform duration-300 size-full"
                   loading="lazy"

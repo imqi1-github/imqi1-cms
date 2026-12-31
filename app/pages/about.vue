@@ -20,7 +20,10 @@
         <div class="pl-8">
           <div data-glow="blue" data-glow-halo class="avatar-glow relative w-48 h-48 rounded-full mb-8">
             <img
-              :src="publicAsset(siteConfig.site.avatarPath)"
+              :src="optimizedImageUrl(publicAsset(siteConfig.site.avatarPath), 384, 85)"
+              :srcset="responsiveImageSrcSet(publicAsset(siteConfig.site.avatarPath), [192, 384], 85) || undefined"
+              sizes="192px"
+              decoding="async"
               :alt="siteConfig.site.ownerName"
               class="relative z-10 block w-full h-full rounded-full object-cover border-6 border-slate-100 dark:border-slate-700 shadow-lg transition-colors duration-300"
             />

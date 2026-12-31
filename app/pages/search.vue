@@ -630,9 +630,12 @@ const emptyNoun = computed(() => {
                 <div class="relative min-h-0 flex-1 overflow-hidden">
                   <img
                     v-if="item.covers?.length"
-                    :src="item.covers[0]?.url"
+                    :src="optimizedImageUrl(item.covers[0]?.url, 960)"
+                    :srcset="responsiveImageSrcSet(item.covers[0]?.url) || undefined"
+                    sizes="(max-width: 768px) 92vw, 372px"
                     :alt="item.title"
                     loading="lazy"
+                    decoding="async"
                     class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                   />
                   <div

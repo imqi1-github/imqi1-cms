@@ -20,10 +20,13 @@ defineProps<{
     <!-- 封面占满整卡 -->
     <NuxtLink v-if="content.covers.length > 0" :to="`/content/${linkSlug}/${content.slug}`" class="absolute inset-0">
       <img
-        :src="content.covers[0]?.url"
+        :src="optimizedImageUrl(content.covers[0]?.url, 960)"
+        :srcset="responsiveImageSrcSet(content.covers[0]?.url) || undefined"
+        sizes="(max-width: 768px) 92vw, (max-width: 980px) 45vw, 440px"
         :alt="content.title"
         class="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
         loading="lazy"
+        decoding="async"
       />
       <!-- 多封面角标 -->
       <div
