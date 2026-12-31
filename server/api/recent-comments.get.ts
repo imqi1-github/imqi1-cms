@@ -1,5 +1,6 @@
 import { prisma, isPrismaNotFoundError } from "#server/utils/prisma";
 import { PUBLIC_LIMIT_MAX } from "#shared/constants";
+import { GUESTBOOK_PAGE_SLUG } from "#shared/special-pages";
 
 export default defineEventHandler(async event => {
   try {
@@ -18,7 +19,7 @@ export default defineEventHandler(async event => {
     if (!guestbookCid) {
       const messageContent = await prisma.contents.findFirst({
         // 留言板是 page 型内容（type:1），裸 slug 查找可能命中同 slug 的文章（type:0），需判别
-        where: { slug: "messages", type: 1, status: 1 },
+        where: { slug: GUESTBOOK_PAGE_SLUG, type: 1, status: 1 },
         select: { cid: true },
       });
       guestbookCid = messageContent?.cid ?? null;

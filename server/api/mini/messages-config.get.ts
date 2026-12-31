@@ -1,6 +1,7 @@
 import type { MiniMessagesConfigResponse } from "#server/types/apis/mini";
 import { isMiniFakeDataEnabled, miniCommentsEnabled } from "#server/utils/mini-fake-data";
 import { prisma } from "#server/utils/prisma";
+import { GUESTBOOK_PAGE_SLUG } from "#shared/special-pages";
 
 // 留言板即绑定到某篇文章的评论区，与主站 /api/messages/config 逻辑一致：
 // 优先取 informations.messageContentId，否则回退到 slug 为 "messages" 的文章。
@@ -28,7 +29,7 @@ export default defineEventHandler(async () => {
     if (!messageContentId) {
       // 留言板是独立 /messages 路由（page 型 type:1），加 type/status 判别避免抓到同 slug 的文章
       const messageContent = await prisma.contents.findFirst({
-        where: { slug: "messages", type: 1, status: 1 },
+        where: { slug: GUESTBOOK_PAGE_SLUG, type: 1, status: 1 },
         select: { cid: true },
       });
       messageContentId = messageContent?.cid ?? null;

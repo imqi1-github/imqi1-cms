@@ -1,3 +1,5 @@
+import { AGREEMENT_ROUTE, GUESTBOOK_ROUTE } from "./special-pages";
+
 /**
  * 全站共享常量（app 包与 nitro 包都能通过 `#shared/constants` 引用）。
  *
@@ -121,13 +123,13 @@ export const CDN_CACHED_ROUTES = [
   "/tag/**",
   "/subscribes",
   "/changelogs",
-  "/agreement",
+  AGREEMENT_ROUTE,
   "/sitemap",
   "/sitemap.xml",
   "/about",
   "/map",
   "/links",
-  "/messages",
+  GUESTBOOK_ROUTE,
   "/search",
 ];
 
@@ -154,7 +156,15 @@ export const SEARCH_PAGE_ROUTES = ["/search"];
 export const LIST_PAGE_ROUTES = ["/", "/category/**", "/tag/**", "/archiving", "/about", "/sitemap", "/map"];
 
 /** 内容页：改动频率低、需要长边缘缓存，靠写库后精确 URL 刷新保持新鲜 */
-export const CONTENT_PAGE_ROUTES = ["/content/**", "/subscribes", "/changelogs", "/agreement", "/sitemap.xml", "/links", "/messages"];
+export const CONTENT_PAGE_ROUTES = [
+  "/content/**",
+  "/subscribes",
+  "/changelogs",
+  AGREEMENT_ROUTE,
+  "/sitemap.xml",
+  "/links",
+  GUESTBOOK_ROUTE,
+];
 
 /**
  * 列表页的边缘目录前缀：结构性变更（文章增删/改分类归属）会让列表页码整体位移，
@@ -411,8 +421,8 @@ export const CONTENT_CACHE_ROUTES = [
   "/sitemap",
   "/sitemap.xml",
   "/about",
-  "/agreement",
-  "/messages",
+  AGREEMENT_ROUTE,
+  GUESTBOOK_ROUTE,
 ];
 
 /** 分类变更 → 首页 + 分类列表 + 文章详情 + 归档 + 站点地图（标签不受影响，故不含 /tag/**）
@@ -426,4 +436,4 @@ export const TAG_CACHE_ROUTES = ["/", "/tag/**", "/content/**", "/archiving", "/
 export const TRAVEL_CACHE_ROUTES = ["/", "/map", "/about"];
 
 /** 只影响文章/独立页详情：附件/用户资料变更（列表页不展示这些字段） */
-export const CONTENT_DETAIL_CACHE_ROUTES = ["/content/**", "/agreement", "/messages"];
+export const CONTENT_DETAIL_CACHE_ROUTES = ["/content/**", AGREEMENT_ROUTE, GUESTBOOK_ROUTE];

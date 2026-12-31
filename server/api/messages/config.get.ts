@@ -1,4 +1,5 @@
 import { prisma } from "#server/utils/prisma";
+import { GUESTBOOK_PAGE_SLUG } from "#shared/special-pages";
 
 export default defineEventHandler(async () => {
   try {
@@ -15,7 +16,7 @@ export default defineEventHandler(async () => {
     if (!messageContentId) {
       // 留言板是独立 /messages 路由（page 型 type:1），加 type/status 判别避免抓到同 slug 的文章
       const messageContent = await prisma.contents.findFirst({
-        where: { slug: "messages", type: 1, status: 1 },
+        where: { slug: GUESTBOOK_PAGE_SLUG, type: 1, status: 1 },
         select: { cid: true },
       });
       messageContentId = messageContent?.cid ?? null;

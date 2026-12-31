@@ -35,6 +35,7 @@ import { clearMemoryRateLimits } from "./rate-limit";
 import { createCdnProvider, purgeCdnRoutes } from "./cdn";
 import { detectDocker, getBuildHash } from "./runtime-info";
 
+import { GUESTBOOK_PAGE_SLUG, GUESTBOOK_ROUTE } from "#shared/special-pages";
 import { FOOTPRINT_CACHE_KEY, LOG_TAG_LABELS, SEARCH_CACHE_KEY_PREFIX, UNCATEGORIZED_SLUG } from "#shared/constants";
 
 /** 运维工具组开关：读进程环境（每请求判定，生产补配令牌无需重新构建） */
@@ -234,7 +235,7 @@ export function createImqi1McpServer(): McpServer {
       // 页面无分类维度；messages 页面前台走独立路由（与 list_pages 同口径）
       const url =
         typeNum === 1
-          ? row.slug === "messages"
+          ? row.slug === GUESTBOOK_PAGE_SLUG
             ? "/messages"
             : `/page/${row.slug ?? row.cid}`
           : `/content/${categories[0] ?? UNCATEGORIZED_SLUG}/${row.slug ?? row.cid}`;
@@ -511,7 +512,7 @@ export function createImqi1McpServer(): McpServer {
         slug: row.slug,
         title: row.title,
         desc: row.desc ?? "",
-        url: row.slug === "messages" ? "/messages" : `/page/${row.slug}`,
+        url: row.slug === GUESTBOOK_PAGE_SLUG ? GUESTBOOK_ROUTE : `/page/${row.slug}`,
         updated_at: row.update_time.toISOString(),
       }));
       return {

@@ -15,6 +15,7 @@ import type {
   CommentSearchResult,
   SubscribePostSearchResult,
 } from "#server/types/apis/search";
+import { GUESTBOOK_PAGE_SLUG } from "#shared/special-pages";
 
 // 搜索关键词净化
 // single-flight 防 cache stampede:50 并发 cold miss 只让首个跑 DB,
@@ -233,7 +234,7 @@ async function resolveGuestbookCid(): Promise<number | null> {
   let guestbookCid = messageContentIdMeta?.value ? parseInt(messageContentIdMeta.value) : null;
   if (!guestbookCid) {
     const messageContent = await prisma.contents.findFirst({
-      where: { slug: "messages", type: 1, status: 1 },
+      where: { slug: GUESTBOOK_PAGE_SLUG, type: 1, status: 1 },
       select: { cid: true },
     });
     guestbookCid = messageContent?.cid ?? null;

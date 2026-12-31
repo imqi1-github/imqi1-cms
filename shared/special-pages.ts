@@ -7,9 +7,14 @@
  *
  * 只在此维护预设列表与类型；custom 是占位、当前未实现（前台访问返回 404）。
  */
+/** 留言板页面 slug：评论、搜索、RSS、留言板配置都按它查专用页 */
+export const GUESTBOOK_PAGE_SLUG = "messages";
+/** 协议页 slug */
+export const AGREEMENT_PAGE_SLUG = "agreement";
+
 export const SPECIAL_PAGE_OPTIONS = [
-  { value: "messages", label: "留言板", implemented: true },
-  { value: "agreement", label: "协议", implemented: true },
+  { value: GUESTBOOK_PAGE_SLUG, label: "留言板", implemented: true },
+  { value: AGREEMENT_PAGE_SLUG, label: "协议", implemented: true },
   { value: "custom", label: "自定义", implemented: false },
 ] as const;
 
@@ -26,3 +31,8 @@ export function isSpecialPageSlug(slug: string): slug is SpecialPageValue {
 
 /** 已实现的特殊页面 slug 集合（前台真实渲染；custom 未实现，前台访问返回 404） */
 export const IMPLEMENTED_SPECIAL_PAGE_SLUGS = new Set<SpecialPageValue>(SPECIAL_PAGE_OPTIONS.filter(o => o.implemented).map(o => o.value));
+
+/** 已实现特殊页的前台路径（`/<slug>`），缓存路由清单从这里派生 */
+export const SPECIAL_PAGE_ROUTES: string[] = [...IMPLEMENTED_SPECIAL_PAGE_SLUGS].map(slug => `/${slug}`);
+export const GUESTBOOK_ROUTE = `/${GUESTBOOK_PAGE_SLUG}`;
+export const AGREEMENT_ROUTE = `/${AGREEMENT_PAGE_SLUG}`;
