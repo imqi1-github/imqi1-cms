@@ -347,25 +347,25 @@ function parseMusicParams(params: string): { server: string, mediaType: string, 
     const idMatch = /[?&]id=([^&]+)/.exec(url)
     const typeMatch = /\/(playlist|song|album|artist)\b/.exec(url)
 
-    if (host.includes('music.163.com')) {
+    if (hostMatches(host, 'music.163.com')) {
       server = 'netease'
       if (typeMatch) mediaType = typeMatch[1]
       id = idMatch ? idMatch[1] : ''
     }
-    else if (host.includes('y.qq.com')) {
+    else if (hostMatches(host, 'y.qq.com')) {
       server = 'tencent'
       const tMatch = /\/(playlist|songDetail|albumDetail)\b/.exec(url)
       if (tMatch) mediaType = tMatch[1].replace('Detail', '')
       const tailMatch = /\/([^/?#]+)(?:[?#]|$)/.exec(url)
       id = tailMatch ? tailMatch[1] : ''
     }
-    else if (host.includes('kuwo.cn')) {
+    else if (hostMatches(host, 'kuwo.cn')) {
       server = 'kuwo'
       if (typeMatch) mediaType = typeMatch[1]
       const tailMatch = /\/([^/?#]+)(?:[?#]|$)/.exec(url)
       id = tailMatch ? tailMatch[1] : ''
     }
-    else if (host.includes('kugou.com')) {
+    else if (hostMatches(host, 'kugou.com')) {
       server = 'kugou'
       if (typeMatch) mediaType = typeMatch[1]
       const tailMatch = /\/([^/?#]+)\.html/.exec(url)
@@ -386,14 +386,22 @@ function parseMusicParams(params: string): { server: string, mediaType: string, 
   return id ? { server, mediaType, id } : null
 }
 
+/** host 精确等于 domain 或是其子域；includes 会把 github.com.evil.com 也判成真。 */
+function hostMatches(host: string, domain: string): boolean {
+  const h = host.toLowerCase()
+  return h === domain || h.endsWith('.' + domain)
+}
+
 /**
  * 解析 :::repo 的仓库 URL 为 { platform, owner, repo }。
  * 支持 github.com / gitee.com；无法解析出 owner/repo 时返回 null。
  */
 function parseRepoUrl(url: string): { platform: 'github' | 'gitee', owner: string, repo: string } | null {
   let platform: 'github' | 'gitee' | null = null
-  if (url.includes('github.com')) platform = 'github'
-  else if (url.includes('gitee.com')) platform = 'gitee'
+  const hostMatch = /^(?:[a-z][a-z0-9+.-]*:)?\/\/([^/\s]+)/i.exec(url)
+  const host = hostMatch ? hostMatch[1] : ''
+  if (hostMatches(host, 'github.com')) platform = 'github'
+  else if (hostMatches(host, 'gitee.com')) platform = 'gitee'
   if (!platform) return null
 
   const m = new RegExp(`${platform}\\.com/([^/\\s]+)/([^/\\s]+)`).exec(url)

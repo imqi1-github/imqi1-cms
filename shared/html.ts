@@ -136,8 +136,8 @@ function escapeAttributesForMutationSafety(rawHtml: string): string {
     for (let i = 0; i < ENTITIES.length; i++) {
       escaped = escaped.split(ENTITIES[i]!).join(ENTITY_PLACEHOLDERS[i]!);
     }
-    // 转义属性值里的 < / > / &
-    escaped = escaped.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    // 转义属性值里的 & / < / > / "（值落在双引号内，裸引号可提前闭合属性）
+    escaped = escaped.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     // 把占位符换回原实体
     for (let i = 0; i < ENTITY_PLACEHOLDERS.length; i++) {
       escaped = escaped.split(ENTITY_PLACEHOLDERS[i]!).join(ENTITIES[i]!);

@@ -29,11 +29,10 @@ function cdata(text: string): string {
 
 // 评论侧内容降为纯文本：入库的评论是 DOMPurify 白名单后的 HTML（p/br/a/img…），
 // 阅读器把 description 当 HTML 渲染时白名单内的 <img src> 可做跟踪像素、个别阅读器
-// 标题按 HTML 渲染有残余 XSS 面。去标签 + 一次性解码实体（非递归，防 &amp;lt; 二次解码）。
+// 标题按 HTML 渲染有残余 XSS 面。去标签 + 一次性解码实体（非递归，防 &amp;lt; 二次解码）；
+// 输出进 CDATA 仍是 HTML 语境，&lt;/&gt; 不解码，否则用户输入的实体文本会重新变成标签。
 const ENTITY_MAP: Record<string, string> = {
   "&amp;": "&",
-  "&lt;": "<",
-  "&gt;": ">",
   "&quot;": '"',
   "&#39;": "'",
   "&apos;": "'",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 
+import { hostMatches } from "#shared/url";
 import type { RepoResponse } from "~/types/apis/repo";
 import type { RepoData } from "~/types/components/markdown-repo";
 
@@ -16,14 +17,16 @@ function parseRepo() {
   let p: "github" | "gitee" | null = null;
   let owner = "";
   let repo = "";
-  if (url.includes("github.com")) {
+  const hostMatch = /^(?:[a-z][a-z0-9+.-]*:)?\/\/([^/\s]+)/i.exec(url);
+  const host = hostMatch?.[1] ?? "";
+  if (hostMatches(host, "github.com")) {
     const m = url.match(/github\.com\/([^/]+)\/([^/]+)/);
     if (m) {
       p = "github";
       owner = m[1]!;
       repo = m[2]!.replace(/\.git$/, "");
     }
-  } else if (url.includes("gitee.com")) {
+  } else if (hostMatches(host, "gitee.com")) {
     const m = url.match(/gitee\.com\/([^/]+)\/([^/]+)/);
     if (m) {
       p = "gitee";

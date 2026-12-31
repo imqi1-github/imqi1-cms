@@ -11,6 +11,7 @@ import MarkdownSwiper from "~/components/markdown/MarkdownSwiper.vue";
 import MarkdownVideo from "~/components/markdown/MarkdownVideo.vue";
 import MarkdownWaterfall from "~/components/markdown/MarkdownWaterfall.vue";
 import { parseImageLine, safeDecodeURIComponent } from "~/utils/markdownWidgets";
+import { hostMatches } from "#shared/url";
 import type { MarkdownSlide, MarkdownWaterfallImage, UseMarkdownWidgetsOptions } from "~/types/composables/markdown-widgets";
 
 const METEING_LIVE_PHOTO_PROPS = {
@@ -168,24 +169,24 @@ export function useMarkdownWidgets(root: HTMLElement, opts: UseMarkdownWidgetsOp
       if (parts[0] === "auto" && parts.length >= 2) {
         try {
           const parsedUrl = new URL(parts[1]!);
-          if (parsedUrl.hostname.includes("music.163.com")) {
+          if (hostMatches(parsedUrl.hostname, "music.163.com")) {
             server = "netease";
             const tm = parsedUrl.pathname.match(/\/(playlist|song|album|artist)\/?/);
             if (tm) type = tm[1]!;
             id = parsedUrl.searchParams.get("id") || "";
-          } else if (parsedUrl.hostname.includes("y.qq.com")) {
+          } else if (hostMatches(parsedUrl.hostname, "y.qq.com")) {
             server = "tencent";
             const tm = parsedUrl.pathname.match(/\/(playlist|songDetail|albumDetail)\/?/);
             if (tm) type = tm[1]!.replace("Detail", "");
             const im = parsedUrl.pathname.match(/\/([^/]+)$/);
             if (im) id = im[1]!;
-          } else if (parsedUrl.hostname.includes("kuwo.cn")) {
+          } else if (hostMatches(parsedUrl.hostname, "kuwo.cn")) {
             server = "kuwo";
             const tm = parsedUrl.pathname.match(/\/(playlist|song|album)\/?/);
             if (tm) type = tm[1]!;
             const im = parsedUrl.pathname.match(/\/([^/]+)$/);
             if (im) id = im[1]!;
-          } else if (parsedUrl.hostname.includes("kugou.com")) {
+          } else if (hostMatches(parsedUrl.hostname, "kugou.com")) {
             server = "kugou";
             const tm = parsedUrl.pathname.match(/\/(song|album|playlist)\/?/);
             if (tm) type = tm[1]!;
