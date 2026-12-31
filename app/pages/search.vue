@@ -514,25 +514,79 @@ const emptyNoun = computed(() => {
     <!-- 搜索结果 -->
     <div v-if="searchKeyword" v-scroll-reveal role="status" aria-live="polite" aria-atomic="true">
       <!-- 加载状态（含防抖待发窗口：关键词已变但 refresh 尚未触发） -->
-      <div v-if="pending || isDebouncing" class="space-y-3" aria-hidden="true">
-        <div v-for="i in 6" :key="`skel-${i}`" class="group border rounded-lg p-5">
-          <!-- 标题骨架 -->
-          <div class="h-5 bg-muted rounded w-3/4 animate-pulse mb-3" />
-          <!-- 摘要骨架 -->
-          <div class="space-y-2 mb-3">
-            <div class="h-3 bg-muted rounded w-full animate-pulse" />
-            <div class="h-3 bg-muted rounded w-5/6 animate-pulse" />
+      <div v-if="pending || isDebouncing" aria-hidden="true">
+        <!-- 文章：与结果一致的 2 列封面卡 -->
+        <div v-if="searchType === 'content'" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div
+            v-for="i in 6"
+            :key="`skel-content-${i}`"
+            class="flex h-80 flex-col overflow-hidden rounded-[15px] border border-slate-200 dark:border-gray-700"
+          >
+            <div class="min-h-0 flex-1 animate-pulse bg-linear-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900" />
+            <div class="space-y-2 p-4">
+              <div class="h-4 w-3/4 animate-pulse rounded bg-muted" />
+              <div class="h-3 w-1/2 animate-pulse rounded bg-muted" />
+            </div>
           </div>
-          <!-- meta 骨架：分类 + 日期 + 点赞数 -->
-          <div class="flex items-center gap-3">
-            <div class="h-3 bg-muted rounded w-12 animate-pulse" />
-            <div class="h-3 bg-muted rounded w-16 animate-pulse" />
-            <div class="h-3 bg-muted rounded w-8 animate-pulse" />
+        </div>
+
+        <!-- 订阅和友链：与结果一致的 2 列卡片（头部 + 底部域名条） -->
+        <div v-else-if="searchType === 'subscribe'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div
+            v-for="i in 6"
+            :key="`skel-subscribe-${i}`"
+            class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-gray-700/70"
+          >
+            <div class="flex items-center gap-3.5 p-4 pb-3">
+              <div class="size-10 shrink-0 animate-pulse rounded-xl bg-muted" />
+              <div class="min-w-0 flex-1 space-y-2">
+                <div class="h-4 w-2/3 animate-pulse rounded bg-muted" />
+                <div class="h-3 w-1/3 animate-pulse rounded bg-muted" />
+              </div>
+            </div>
+            <div class="flex items-center gap-2 border-t border-gray-100 px-4 py-2.5 dark:border-gray-700/60">
+              <div class="h-3 w-1/3 animate-pulse rounded bg-muted" />
+              <div class="ml-auto size-4 animate-pulse rounded bg-muted" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 评论：与结果一致的行式气泡卡 -->
+        <div v-else-if="searchType === 'comment'" class="space-y-4">
+          <div v-for="i in 6" :key="`skel-comment-${i}`" class="rounded-2xl border border-slate-200 p-4 sm:p-5 dark:border-gray-700/70">
+            <div class="flex gap-3.5">
+              <div class="size-10 shrink-0 animate-pulse rounded-full bg-muted" />
+              <div class="min-w-0 flex-1">
+                <div class="mb-2 flex items-center gap-2">
+                  <div class="h-4 w-16 animate-pulse rounded bg-muted" />
+                  <div class="h-3 w-20 animate-pulse rounded bg-muted" />
+                </div>
+                <div class="h-14 animate-pulse rounded-2xl rounded-tl-md bg-muted" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 订阅文章：与结果一致的行式卡片（来源行 + 标题 + 摘要） -->
+        <div v-else class="space-y-4">
+          <div
+            v-for="i in 6"
+            :key="`skel-subscribepost-${i}`"
+            class="rounded-xl border border-slate-200 p-4 pl-5 sm:p-5 sm:pl-6 dark:border-gray-700/70"
+          >
+            <div class="mb-2 flex items-center gap-2">
+              <div class="size-5 shrink-0 animate-pulse rounded-full bg-muted" />
+              <div class="h-3 w-20 animate-pulse rounded bg-muted" />
+              <div class="h-3 w-16 animate-pulse rounded bg-muted" />
+              <div class="ml-auto size-4 shrink-0 animate-pulse rounded bg-muted" />
+            </div>
+            <div class="h-5 w-11/12 animate-pulse rounded bg-muted" />
+            <div class="mt-1.5 h-4 w-full animate-pulse rounded bg-muted" />
+            <div class="mt-1.5 h-4 w-4/5 animate-pulse rounded bg-muted" />
           </div>
         </div>
       </div>
 
-      <!-- 错误状态 -->
       <div v-else-if="error" class="py-20 text-center">
         <Icon name="lucide:alert-circle" aria-hidden="true" class="size-12 text-destructive mx-auto mb-4" />
         <h2 class="text-xl font-bold mb-2">搜索失败</h2>
