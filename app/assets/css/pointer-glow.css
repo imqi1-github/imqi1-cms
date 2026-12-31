@@ -79,9 +79,10 @@
   }
 }
 
-/* 胶囊状小按钮（data-glow="pill"）：更小的光斑；
+/* 胶囊状小按钮（data-glow="pill"，以及带前缀的 "solid-pill" / "blue-pill"）：更小的光斑；
    overflow:hidden 收住 blur 光斑，避免在视口边缘晕出横向滚动 */
-[data-glow="pill"] {
+[data-glow="pill"],
+[data-glow$="-pill"] {
   overflow: hidden;
   --pointer-glow-spot-size: 170px;
   --pointer-glow-border-spot-size: 120px;
@@ -96,11 +97,23 @@
   --pointer-glow-border-opacity: 0.85;
   --pointer-glow-border-width: 2px;
 }
-[data-glow="solid-pill"] {
-  overflow: hidden;
-  --pointer-glow-spot-size: 170px;
-  --pointer-glow-border-spot-size: 120px;
-  --pointer-glow-blur: 12px;
+/* 固定蓝光（data-glow="blue"，小胶囊用 "blue-pill"）：不随主题换成白色，
+   用于「选中项蓝底白光、其余项统一蓝光」的侧栏 */
+[data-glow^="blue"] {
+  --pointer-glow-color: 37 99 235;
+}
+.dark [data-glow^="blue"] {
+  --pointer-glow-color: 96 165 250;
+}
+
+/* 不能裁剪的胶囊宿主（内部有探出的下拉层）：data-glow-clip="none" 关掉 overflow:hidden，
+   并去掉光斑 blur（模糊会把光斑画出宿主边界），靠渐变自身收边 */
+[data-glow][data-glow-clip="none"] {
+  overflow: visible;
+}
+[data-glow][data-glow-clip="none"]::before {
+  filter: none;
+  border-radius: inherit;
 }
 
 /* 细长输入框（data-glow="field"）：更小光斑；不能 overflow:hidden（浮动标签探出上边框） */

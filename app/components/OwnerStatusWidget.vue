@@ -257,6 +257,7 @@ onUnmounted(() => {
   <div
     v-if="status || visitorText"
     data-status-capsule
+    data-glow="solid-pill"
     class="group relative flex h-7.5 max-w-40 items-center gap-2 overflow-hidden rounded-full border border-gray-200 bg-white py-0.75 pr-2 pl-2.5 text-xs transition-[width] duration-500 ease-out max-md:max-w-36 dark:border-gray-700 dark:bg-slate-800"
     :class="hasVisitorSlide ? 'w-40 max-md:w-36' : ''"
     :style="capsuleStyle"
@@ -334,6 +335,15 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+/* glow 的通用 transition 会压掉 transition-[width]，这里把宽度动画与颜色过渡合并声明 */
+[data-status-capsule] {
+  transition:
+    width 0.5s ease-out,
+    border-color 0.28s ease,
+    background-color 0.28s ease,
+    color 0.28s ease;
+}
+
 /* 两张幻灯片叠在同一条胶囊里，切换时交叉淡入淡出 */
 .status-slide {
   position: absolute;

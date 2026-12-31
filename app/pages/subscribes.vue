@@ -311,7 +311,7 @@ function clearFilter() {
         >
           <button
             v-tooltip.right="'全部订阅'"
-            :data-glow="!selectedSourceId ? 'solid-pill' : 'pill'"
+            :data-glow="!selectedSourceId ? 'solid-pill' : 'blue-pill'"
             :class="[
               'flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg transition-all duration-300 border-2 cursor-pointer',
               !selectedSourceId
@@ -328,7 +328,7 @@ function clearFilter() {
             v-for="subscribe in displayedSubscribes"
             :key="subscribe.id"
             v-tooltip.right="subscribe.name"
-            :data-glow="selectedSourceId === subscribe.id ? 'solid-pill' : 'pill'"
+            :data-glow="selectedSourceId === subscribe.id ? 'solid-pill' : 'blue-pill'"
             :class="[
               'flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg overflow-hidden transition-all border-2 cursor-pointer',
               selectedSourceId === subscribe.id
@@ -353,6 +353,7 @@ function clearFilter() {
             v-if="remainingCount > 0 && !isExpanded"
             key="expand-subscribes"
             v-tooltip.right="expandTooltip"
+            data-glow="blue-pill"
             class="flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg transition-all duration-300 border-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 relative overflow-hidden cursor-pointer"
             @click="toggleExpanded($event)"
           >
@@ -363,6 +364,7 @@ function clearFilter() {
             v-else-if="remainingCount > 0"
             key="collapse-subscribes"
             v-tooltip.right="collapseTooltip"
+            data-glow="blue-pill"
             class="flex shrink-0 items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg transition-all duration-300 border-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 relative overflow-hidden cursor-pointer"
             @click="toggleExpanded($event)"
           >

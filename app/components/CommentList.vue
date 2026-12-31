@@ -300,7 +300,7 @@ function handleCommentSubmitted() {
             <button
               :disabled="loadingMore"
               data-glow="pill"
-              class="px-6 py-2 text-sm text-blue-600 dark:text-blue-400 border border-blue-600 dark:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              class="px-6 py-2 text-sm text-blue-600 dark:text-blue-400 border border-blue-600 dark:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer rounded-full"
               @click="loadMore"
             >
               <div v-if="loadingMore" class="flex items-center gap-2">

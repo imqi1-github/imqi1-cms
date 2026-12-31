@@ -239,7 +239,7 @@
           兴趣广泛
         </h2>
         <div class="flex flex-wrap gap-4 pt-3">
-          <div class="interest-card h-32 w-20 perspective-midrange">
+          <div data-glow="solid" class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -255,7 +255,7 @@
               </div>
             </div>
           </div>
-          <div class="interest-card h-32 w-20 perspective-midrange">
+          <div data-glow="solid" class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -271,7 +271,7 @@
               </div>
             </div>
           </div>
-          <div class="interest-card h-32 w-20 perspective-midrange">
+          <div data-glow="solid" class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -287,7 +287,7 @@
               </div>
             </div>
           </div>
-          <div class="interest-card h-32 w-20 perspective-midrange">
+          <div data-glow="solid" class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -303,7 +303,7 @@
               </div>
             </div>
           </div>
-          <div class="interest-card h-32 w-20 perspective-midrange">
+          <div data-glow="solid" class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -319,7 +319,7 @@
               </div>
             </div>
           </div>
-          <div class="interest-card h-32 w-20 perspective-midrange">
+          <div data-glow="solid" class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -401,6 +401,7 @@
           <a
             href="https://www.16personalities.com/ch/enfj-%E4%BA%BA%E6%A0%BC"
             target="_blank"
+            data-glow="solid-pill"
             class="pointer-events-auto flex items-center bg-blue-600 dark:bg-blue-500 rounded-full text-white font-semibold gap-2 mt-6 px-6 py-3 transition-all duration-200 w-fit hover:bg-blue-500 dark:hover:bg-blue-400"
           >
             了解更多 <Icon name="ri:arrow-right-line" class="size-4" />
@@ -460,7 +461,7 @@
         <p class="text-slate-600 dark:text-slate-400 text-lg mb-6 transition-colors duration-300">欢迎与我交流技术和生活</p>
         <div class="flex flex-wrap gap-4">
           <a
-            data-glow="pill"
+            data-glow="solid-pill"
             :href="siteConfig.pages.aboutLinks.email"
             class="pointer-events-auto flex items-center bg-blue-600 dark:bg-blue-500 border rounded-full border-slate-200 dark:border-slate-700 text-white font-semibold gap-3 px-8 py-4 transition-all duration-200 hover:bg-blue-500 dark:hover:bg-blue-400"
           >

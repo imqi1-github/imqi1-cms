@@ -191,7 +191,7 @@ usePageSeo({
           v-for="classType in classTypes"
           :key="classType.label"
           v-tooltip="classType.label"
-          :data-glow="(selectedType === null && classType.type === null) || selectedType === classType.type ? 'solid-pill' : 'pill'"
+          :data-glow="(selectedType === null && classType.type === null) || selectedType === classType.type ? 'solid-pill' : 'blue-pill'"
           :class="[
             'inline-flex items-center gap-1.5 px-3 h-10 rounded-xl text-sm font-medium transition-all duration-300 border-2 cursor-pointer',
             (selectedType === null && classType.type === null) || selectedType === classType.type
@@ -217,7 +217,9 @@ usePageSeo({
               v-for="classType in classTypes"
               :key="classType.label"
               v-tooltip.right="classType.label"
-              :data-glow="(selectedType === null && classType.type === null) || selectedType === classType.type ? 'solid-pill' : 'pill'"
+              :data-glow="
+                (selectedType === null && classType.type === null) || selectedType === classType.type ? 'solid-pill' : 'blue-pill'
+              "
               :class="[
                 'flex items-center justify-center w-10 h-10 aspect-square lg:w-11 lg:h-11 rounded-lg transition-all duration-300 border-2 cursor-pointer',
                 (selectedType === null && classType.type === null) || selectedType === classType.type

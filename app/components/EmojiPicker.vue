@@ -61,6 +61,7 @@ function insertEmoji(key: string) {
     <button
       v-tooltip="'表情'"
       type="button"
+      data-glow="pill"
       class="flex h-7 cursor-pointer items-center justify-center rounded-md border-0 bg-slate-100 px-3 text-[0.875em] font-semibold text-slate-700 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
       @click="showEmoji = !showEmoji"
     >

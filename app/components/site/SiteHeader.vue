@@ -267,6 +267,7 @@ useScrollRaf(scrollY => {
       <!-- 左侧Logo - PC端显示 -->
       <NuxtLink
         to="/"
+        data-glow="solid-pill"
         class="hidden md:flex items-center gap-1 px-4 py-2 rounded-full relative overflow-hidden transition-all duration-300 group font-serif font-[450]"
         :class="
           isTravelPage
@@ -293,6 +294,7 @@ useScrollRaf(scrollY => {
           <!-- 首页：固定显示标题 -->
           <div
             v-if="route.path === '/'"
+            data-glow="blue-pill"
             class="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center gap-2 px-4 py-2 rounded-full transition-all duration-300 w-max"
             :class="[navPillClass, isScrolled && !isTravelPage ? 'shadow-xs' : '']"
           >
@@ -306,6 +308,7 @@ useScrollRaf(scrollY => {
             <!-- 路由切换时或初始加载时：直接显示标题，无动画 -->
             <div
               v-if="isRouteChanging || isInitialLoad"
+              data-glow="blue-pill"
               class="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center gap-2 px-4 py-2 rounded-full transition-all duration-300 w-max"
               :class="navPillClass"
             >
@@ -320,6 +323,7 @@ useScrollRaf(scrollY => {
               <div
                 v-if="isScrollingDown"
                 key="title"
+                data-glow="blue-pill"
                 class="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center gap-2 px-4 py-2 rounded-full transition-all duration-300 w-max"
                 :class="[navPillClass, isScrolled && !isTravelPage ? 'shadow-xs' : '']"
               >
@@ -332,6 +336,7 @@ useScrollRaf(scrollY => {
               <div
                 v-else
                 key="breadcrumbs"
+                data-glow="blue-pill"
                 class="absolute left-1/2 -translate-x-1/2 top-0 flex items-center justify-center gap-2 px-4 py-2 rounded-full transition-all duration-300 w-max"
                 :class="[navPillTransparentClass, isScrolled && !isTravelPage ? 'bg-white/75 dark:bg-gray-900/75 shadow-xs' : '']"
               >

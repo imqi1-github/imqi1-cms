@@ -103,6 +103,7 @@ onBeforeUnmount(() => {
   <template v-if="playlistConfig">
     <button
       v-if="isLoaded && currentSong"
+      data-glow="solid-pill"
       class="group relative flex items-center gap-2 rounded-full py-0.75 pr-0.75 pl-2 cursor-pointer transition-all duration-300 overflow-hidden max-w-36 h-7.5"
       :class="btnShell"
       @click="togglePlay"

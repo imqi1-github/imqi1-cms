@@ -196,14 +196,14 @@ function clusterSize(count: number) {
 function clusterHtml(count: number) {
   const size = clusterSize(count);
   const bg = count < 10 ? "rgba(37,99,235,.9)" : count < 100 ? "rgba(99,102,241,.92)" : "rgba(139,92,246,.94)";
-  return `<div style="width:${size}px;height:${size}px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:${bg};color:#fff;font-size:15px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.85);font-family:${MAP_FONT_FAMILY};">${count}</div>`;
+  return `<div data-glow="solid-pill" style="width:${size}px;height:${size}px;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:${bg};color:#fff;font-size:15px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.85);font-family:${MAP_FONT_FAMILY};">${count}</div>`;
 }
 
 // 访客分布单读者点：默认显示评论邮箱生成的头像；缺失/加载失败时降级为首字母圆盘。
 const SINGLE_DOT_SIZE = 20;
 const VISITOR_AVATAR_SIZE = 28;
 function singleDotHtml() {
-  return `<div style="width:${SINGLE_DOT_SIZE}px;height:${SINGLE_DOT_SIZE}px;border-radius:9999px;background:rgba(37,99,235,.9);box-shadow:0 2px 6px rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.85);"></div>`;
+  return `<div data-glow="solid-pill" style="width:${SINGLE_DOT_SIZE}px;height:${SINGLE_DOT_SIZE}px;border-radius:9999px;background:rgba(37,99,235,.9);box-shadow:0 2px 6px rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.85);"></div>`;
 }
 // 头像 <img> 必须带 no-img-loading：全局 image-loader 插件会把 img 包进 wrapper 并在其后插 spinner，
 // nextElementSibling 就不再是降级块（头像加载失败时整个点隐形、只剩可点区域）。
@@ -216,7 +216,7 @@ function avatarCircleHtml(src: string | null | undefined, name: string, size: nu
     : `<div style="${common}display:flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;font-weight:700;font-size:${Math.max(11, Math.round(size * 0.42))}px;">${initial}</div>`;
 }
 function readerMarkerHtml(reader: Reader | null | undefined) {
-  return `<div style="position:relative;width:${VISITOR_AVATAR_SIZE}px;height:${VISITOR_AVATAR_SIZE}px;">${avatarCircleHtml(reader?.avatar, reader?.name || "?", VISITOR_AVATAR_SIZE)}</div>`;
+  return `<div data-glow="pill" data-glow-image style="position:relative;width:${VISITOR_AVATAR_SIZE}px;height:${VISITOR_AVATAR_SIZE}px;border-radius:9999px;">${avatarCircleHtml(reader?.avatar, reader?.name || "?", VISITOR_AVATAR_SIZE)}</div>`;
 }
 function markerElement(key: string, html: string) {
   const cached = avatarMarkerElementCache.get(key);
@@ -236,7 +236,7 @@ function readerMarkerElement(placeId: number, reader: Reader | null | undefined)
 // 博客网络单站点：圆形头像 + 白边 + 底部小尖角（仿 pin）。头像缺失/加载失败降级为首字母圆盘。
 const AVATAR_SIZE = 36;
 function avatarMarkerHtml(place: Place) {
-  return `<div style="position:relative;width:${AVATAR_SIZE}px;height:${AVATAR_SIZE}px;">
+  return `<div data-glow="pill" data-glow-image style="position:relative;width:${AVATAR_SIZE}px;height:${AVATAR_SIZE}px;border-radius:9999px;">
     ${avatarCircleHtml(place.avatar, place.name, AVATAR_SIZE)}
   </div>`;
 }
@@ -249,7 +249,7 @@ function blogMarkerElement(place: Place) {
 // 而不是默认蓝点；无封面时在 renderMarker 里回退 singleDotHtml()。
 const TRAVEL_MARKER_SIZE = 32;
 function travelMarkerHtml(place: Place) {
-  return `<div style="position:relative;width:${TRAVEL_MARKER_SIZE}px;height:${TRAVEL_MARKER_SIZE}px;">
+  return `<div data-glow="pill" data-glow-image="invert" style="position:relative;width:${TRAVEL_MARKER_SIZE}px;height:${TRAVEL_MARKER_SIZE}px;border-radius:9999px;">
     ${avatarCircleHtml(place.cover, place.name, TRAVEL_MARKER_SIZE)}
   </div>`;
 }

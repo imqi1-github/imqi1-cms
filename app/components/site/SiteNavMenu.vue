@@ -59,6 +59,8 @@ function closeMobileMenu() {
 <template>
   <div
     key="site-nav-menu"
+    data-glow="blue-pill"
+    data-glow-clip="none"
     class="flex items-center gap-2.5 px-4 py-2 rounded-full transition-all duration-300 ml-auto"
     :class="
       isTravelPage
