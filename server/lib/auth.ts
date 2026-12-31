@@ -69,6 +69,23 @@ export async function setSession(event: H3Event, user: Omit<SessionUser, "authCo
   return { ...user, authCode };
 }
 
+// 旋转 auth_code 使该用户的其它会话失效（改密码等敏感变更后调用），当前请求的会话同步为新值以免把自己踢出
+export async function rotateAuthCode(event: H3Event, uid: number): Promise<void> {
+  const authCode = generateAuthCode();
+  await prisma.users.update({
+    where: { uid },
+    data: { auth_code: authCode },
+  });
+
+  const sessionId = getCookie(event, SESSION_COOKIE_NAME);
+  if (!sessionId) return;
+  const store = await getSessionStore();
+  const current = await store.get(sessionId);
+  if (current && current.userId === uid) {
+    await store.set(sessionId, { ...current, authCode });
+  }
+}
+
 // 获取当前用户
 export async function getUser(event: H3Event): Promise<SessionUser | null> {
   const sessionId = getCookie(event, SESSION_COOKIE_NAME);

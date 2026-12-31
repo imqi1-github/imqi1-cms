@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import {
   CSRF_TOKEN,
   currentTotpCode,
+  defaultTrustedDeviceSeed,
   loginSessionCookie,
   makeAuthEvent,
   patchUser,
@@ -119,6 +120,15 @@ describe("2fa/disable.post:副作用", () => {
     const trust = setCookies.find(c => c.toLowerCase().startsWith("trusted_device="));
     expect(trust).toBeDefined();
     expect(trust).toMatch(/max-age=0|expires=thu, 01 jan 1970/i);
+  });
+
+  test("停用时撤回库中该用户全部已信任设备", async () => {
+    resetTrustedDevices(defaultTrustedDeviceSeed());
+    patchUser(1, { totp_secret: RFC_SECRET, totp_enabled: true });
+    const { event } = await authedEvent({ body: { password: TEST_PASSWORD } });
+    await disableHandler(event);
+    const { listTrustedDevices } = await import("#server/utils/trusted-device");
+    expect(await listTrustedDevices(1)).toEqual([]);
   });
 
   test("停用后 status 显示未启用且无 pendingSetup", async () => {

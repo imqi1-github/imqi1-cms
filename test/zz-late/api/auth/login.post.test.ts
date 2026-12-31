@@ -62,6 +62,12 @@ describe("login.post:成功路径", () => {
     expect(setCookies.join(";")).toMatch(/HttpOnly/i);
   });
 
+  test("用户名首尾带空格 → trim 后仍匹配(不因误输空格被判成凭据错)", async () => {
+    const { event } = login({ body: { username: "  admin ", password: TEST_PASSWORD } });
+    const r = (await loginHandler(event)) as { success: boolean };
+    expect(r.success).toBe(true);
+  });
+
   test("用户不存在 → 401 模糊消息(不区分用户名是否存在)", async () => {
     const { event } = login({ body: { username: "nobody", password: "x" } });
     await expect(loginHandler(event)).rejects.toMatchObject({

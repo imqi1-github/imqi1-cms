@@ -166,7 +166,7 @@ describe("admin/users/[id].put 密码修改", () => {
   });
 
   test("password 不返回在响应里", async () => {
-    const r = (await callPut({ body: { name: "admin", mail: "a@b.c", password: "new-password-123" } })) as {
+    const r = (await callPut({ body: { name: "admin", mail: "a@b.c", password: "new-password-123", oldPassword: "correct-horse" } })) as {
       data: Record<string, unknown>;
     };
     expect(r.data.password).toBeUndefined();

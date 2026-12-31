@@ -16,6 +16,7 @@ import {
   currentTotpCode,
   makeAuthEvent,
   patchUser,
+  resetSessionStore,
   resetTrustedDevices,
   resetUsers,
   TEST_PASSWORD,
@@ -31,6 +32,7 @@ const nextIp = () => `10.20.2.${++ipSeq}`;
 beforeEach(() => {
   resetUsers();
   resetTrustedDevices();
+  resetSessionStore();
 });
 
 /** 用合法凭据 + 2FA-enabled 用户走 login,拿到 challenge */
@@ -55,7 +57,8 @@ describe("login → 2fa/verify 完整链路", () => {
     const { event, setCookies } = makeAuthEvent({
       method: "POST",
       peer,
-      body: { challenge, code: currentTotpCode(secret) },
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge, code: currentTotpCode(secret) },
     });
     const r = (await verifyHandler(event)) as { success: boolean; user: Record<string, unknown> };
     expect(r.success).toBe(true);
@@ -70,14 +73,20 @@ describe("login → 2fa/verify 完整链路", () => {
     const { event, setCookies } = makeAuthEvent({
       method: "POST",
       peer,
-      body: { challenge, code: "000000" },
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge, code: "000000" },
     });
     await expect(verifyHandler(event)).rejects.toMatchObject({ statusCode: 401 });
     expect(cookieValue(setCookies, "session")).toBeUndefined();
   });
 
   test("challenge 非法 → 400 登录已过期", async () => {
-    const { event } = makeAuthEvent({ method: "POST", peer: nextIp(), body: { challenge: "garbage", code: "123456" } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer: nextIp(),
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge: "garbage", code: "123456" },
+    });
     await expect(verifyHandler(event)).rejects.toMatchObject({
       statusCode: 400,
       message: "登录已过期，请重新登录",
@@ -85,7 +94,12 @@ describe("login → 2fa/verify 完整链路", () => {
   });
 
   test("code 非 6 位数字 → 400", async () => {
-    const { event } = makeAuthEvent({ method: "POST", peer: nextIp(), body: { challenge: "x", code: "abc12" } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer: nextIp(),
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge: "x", code: "abc12" },
+    });
     await expect(verifyHandler(event)).rejects.toMatchObject({ statusCode: 400 });
   });
 
@@ -93,7 +107,12 @@ describe("login → 2fa/verify 完整链路", () => {
     const peer = nextIp();
     const challenge = await startPending2FA(peer, "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
     patchUser(1, { totp_enabled: false, totp_secret: null });
-    const { event } = makeAuthEvent({ method: "POST", peer, body: { challenge, code: "123456" } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer,
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge, code: "123456" },
+    });
     await expect(verifyHandler(event)).rejects.toMatchObject({ statusCode: 400 });
   });
 
@@ -104,10 +123,48 @@ describe("login → 2fa/verify 完整链路", () => {
     const { event, headers } = makeAuthEvent({
       method: "POST",
       peer,
-      body: { challenge: "x", code: "123456" },
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge: "x", code: "123456" },
     });
     await expect(verifyHandler(event)).rejects.toMatchObject({ statusCode: 429 });
     expect(Number(headers["retry-after"])).toBeGreaterThan(0);
+  });
+});
+
+describe("login → 2fa/verify:一次性与 CSRF", () => {
+  test("CSRF 缺失 → 403(第二因素与 login 一样受 CSRF 保护)", async () => {
+    const peer = nextIp();
+    const challenge = await startPending2FA(peer, "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
+    const { event } = makeAuthEvent({ method: "POST", peer, body: { challenge, code: "123456" } });
+    await expect(verifyHandler(event)).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  test("challenge 成功用过一次后再用 → 400 登录已过期(动态码正确也不行)", async () => {
+    const peer = nextIp();
+    const secret = generateTOTPSecret();
+    const challenge = await startPending2FA(peer, secret);
+    const code = currentTotpCode(secret);
+    const first = makeAuthEvent({ method: "POST", peer, cookie: CSRF_COOKIE, body: { csrfToken: CSRF_TOKEN, challenge, code } });
+    expect(((await verifyHandler(first.event)) as { success: boolean }).success).toBe(true);
+    const replay = makeAuthEvent({ method: "POST", peer, cookie: CSRF_COOKIE, body: { csrfToken: CSRF_TOKEN, challenge, code } });
+    await expect(verifyHandler(replay.event)).rejects.toMatchObject({ statusCode: 400, message: "登录已过期，请重新登录" });
+  });
+
+  test("同一动态码换新 challenge 重放 → 401 已使用", async () => {
+    const peer = nextIp();
+    const secret = generateTOTPSecret();
+    const code = currentTotpCode(secret);
+    const first = await startPending2FA(peer, secret);
+    await verifyHandler(
+      makeAuthEvent({ method: "POST", peer, cookie: CSRF_COOKIE, body: { csrfToken: CSRF_TOKEN, challenge: first, code } }).event,
+    );
+    // 密码再过一次拿新 challenge，动态码仍是同一时间步的
+    const second = await startPending2FA(peer, secret);
+    await expect(
+      verifyHandler(
+        makeAuthEvent({ method: "POST", peer, cookie: CSRF_COOKIE, body: { csrfToken: CSRF_TOKEN, challenge: second, code } }).event,
+      ),
+    ).rejects.toMatchObject({ statusCode: 401, message: "该动态验证码已使用，请等待下一组验证码" });
   });
 });
 
@@ -119,8 +176,9 @@ describe("login → 2fa/verify:rememberDevice", () => {
     const { event, setCookies } = makeAuthEvent({
       method: "POST",
       peer,
+      cookie: CSRF_COOKIE,
       headers: { "user-agent": "Mozilla/5.0 Chrome/120.0" },
-      body: { challenge, code: currentTotpCode(secret), rememberDevice: true },
+      body: { csrfToken: CSRF_TOKEN, challenge, code: currentTotpCode(secret), rememberDevice: true },
     });
     await verifyHandler(event);
     const deviceId = cookieValue(setCookies, "trusted_device");
@@ -136,8 +194,9 @@ describe("login → 2fa/verify:rememberDevice", () => {
     const { event } = makeAuthEvent({
       method: "POST",
       peer,
+      cookie: CSRF_COOKIE,
       headers: { "user-agent": "Mozilla/5.0 Chrome/120.0" },
-      body: { challenge, code: currentTotpCode(secret), rememberDevice: true, name: "我的 MacBook" },
+      body: { csrfToken: CSRF_TOKEN, challenge, code: currentTotpCode(secret), rememberDevice: true, name: "我的 MacBook" },
     });
     await verifyHandler(event);
     const rows = (await import("#test/helpers/fake-prisma").then(m =>
@@ -153,7 +212,8 @@ describe("login → 2fa/verify:rememberDevice", () => {
     const { event, setCookies } = makeAuthEvent({
       method: "POST",
       peer,
-      body: { challenge, code: currentTotpCode(secret) },
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge, code: currentTotpCode(secret) },
     });
     await verifyHandler(event);
     expect(cookieValue(setCookies, "trusted_device")).toBeUndefined();

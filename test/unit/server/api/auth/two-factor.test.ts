@@ -11,6 +11,7 @@ import {
   loginSessionCookie,
   makeAuthEvent,
   patchUser,
+  resetSessionStore,
   resetUsers,
   resetTrustedDevices,
   TEST_PASSWORD,
@@ -65,6 +66,7 @@ const nextIp = () => `10.9.3.${++ipSeq}`;
 beforeEach(() => {
   resetUsers();
   resetTrustedDevices();
+  resetSessionStore();
 });
 
 async function authedEvent(extra: { body?: unknown; cookie?: string; peer?: string } = {}) {
@@ -208,7 +210,12 @@ describe("2fa/verify.post(登录第二因素)", () => {
   }
 
   test("参数格式非法 → 400", async () => {
-    const { event } = makeAuthEvent({ method: "POST", peer: nextIp(), body: { challenge: "x", code: "12" } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer: nextIp(),
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge: "x", code: "12" },
+    });
     await expect(verify2faHandler(event)).rejects.toMatchObject({ statusCode: 400 });
   });
 
@@ -216,7 +223,8 @@ describe("2fa/verify.post(登录第二因素)", () => {
     const { event } = makeAuthEvent({
       method: "POST",
       peer: nextIp(),
-      body: { challenge: "not-a-token", code: "287082" },
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge: "not-a-token", code: "287082" },
     });
     await expect(verify2faHandler(event)).rejects.toMatchObject({ statusCode: 400 });
   });
@@ -227,7 +235,12 @@ describe("2fa/verify.post(登录第二因素)", () => {
     const challenge = await challengeFor(peer);
     // 拿到 challenge 后关掉 2FA
     patchUser(1, { totp_enabled: false });
-    const { event } = makeAuthEvent({ method: "POST", peer, body: { challenge, code: "287082" } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer,
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge, code: "287082" },
+    });
     await expect(verify2faHandler(event)).rejects.toMatchObject({ statusCode: 400 });
   });
 
@@ -235,7 +248,12 @@ describe("2fa/verify.post(登录第二因素)", () => {
     const peer = nextIp();
     patchUser(1, { totp_enabled: true, totp_secret: RFC_SECRET });
     const challenge = await challengeFor(peer);
-    const { event } = makeAuthEvent({ method: "POST", peer, body: { challenge, code: "000000" } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer,
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge, code: "000000" },
+    });
     await expect(verify2faHandler(event)).rejects.toMatchObject({ statusCode: 401 });
   });
 
@@ -249,8 +267,9 @@ describe("2fa/verify.post(登录第二因素)", () => {
     const { event, setCookies } = makeAuthEvent({
       method: "POST",
       peer,
+      cookie: CSRF_COOKIE,
       headers: { "user-agent": "Mozilla/5.0 Chrome/120.0" },
-      body: { challenge, code, rememberDevice: true },
+      body: { csrfToken: CSRF_TOKEN, challenge, code, rememberDevice: true },
     });
     const r = (await verify2faHandler(event)) as { success: boolean; user: Record<string, unknown> };
 
@@ -270,7 +289,12 @@ describe("2fa/verify.post(登录第二因素)", () => {
     const { recordLoginFailure } = await import("#server/utils/login-rate-limit");
     for (let i = 0; i < 5; i++) await recordLoginFailure(peer);
 
-    const { event } = makeAuthEvent({ method: "POST", peer, body: { challenge: "x", code: "287082" } });
+    const { event } = makeAuthEvent({
+      method: "POST",
+      peer,
+      cookie: CSRF_COOKIE,
+      body: { csrfToken: CSRF_TOKEN, challenge: "x", code: "287082" },
+    });
     await expect(verify2faHandler(event)).rejects.toMatchObject({ statusCode: 429 });
   });
 });

@@ -51,6 +51,8 @@ const RULES: RateRule[] = [
   // 用例侧另有「429 → 跳过」兜底，这里放宽只是让首轮也能真跑通。
   // 生产恒用 3：/api/links 是公开写接口（无登录、无验证码），额度放大等于放开垃圾申请 + 邮件轰炸。
   { method: "POST", prefix: "/api/links", limit: linksApplyLimit(), windowSec: 3600, keyHint: "links:apply" },
+  // 2FA 第二因素：handler 内的登录限流只计「动态码错误」，这里兜住 challenge 乱填/重放的洪峰（合法用户 1 分钟内不会试 30 次）
+  { method: "POST", prefix: "/api/auth/2fa/verify", limit: 30, windowSec: 60, keyHint: "auth:2fa" },
   // 邮件相关：每小时 10 次（防发件耗尽）
   { method: "POST", prefix: "/api/admin/mail/", limit: 10, windowSec: 3600, keyHint: "admin:mail" },
   // 桌面助手：15s 一次心跳；令牌已在 handler 校验，这里只防令牌爆破

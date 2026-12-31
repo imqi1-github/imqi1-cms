@@ -161,6 +161,7 @@ describe("admin/users/[id].put(IDOR + 唯一性)", () => {
         name: "admin",
         mail: "a@b.c",
         password: "new-password-6",
+        oldPassword: TEST_PASSWORD,
         csrfToken: CSRF_TOKEN,
       },
     })) as { success: boolean; data: Record<string, unknown> };
@@ -182,29 +183,44 @@ describe("admin/users/[id].put(IDOR + 唯一性)", () => {
     expect(r.success).toBe(true);
   });
 
-  test("改密码后旧会话仍有效(authCode 未旋转)", async () => {
+  test("改密码不带当前密码 → 400;当前密码错 → 400", async () => {
+    const c = await cookie();
+    const passwordBefore = getUserRow(1)!.password;
+    const base = { name: "admin", mail: "a@b.c", password: "changed-pw", csrfToken: CSRF_TOKEN };
+    await expect(callAdmin(putUserHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: base })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "请输入当前密码",
+    });
+    await expect(
+      callAdmin(putUserHandler, { method: "PUT", params: { id: "1" }, cookie: c, body: { ...base, oldPassword: "wrong" } }),
+    ).rejects.toMatchObject({ statusCode: 400, message: "当前密码不正确" });
+    // 均未写入新密码
+    expect(getUserRow(1)!.password).toBe(passwordBefore);
+  });
+
+  test("改密码后 authCode 旋转:当前会话仍有效,其它会话失效", async () => {
     const session = await loginSessionCookie();
     const c = `${session}; ${CSRF_COOKIE}`;
+    const oldAuthCode = getUserRow(1)!.auth_code;
+    // 另一台设备的会话:与改密前的 authCode 一致
+    const { getSessionStore } = await import("#server/utils/session-store");
+    await (await getSessionStore()).set("other-device", { userId: 1, authCode: oldAuthCode, expires: Date.now() + 60_000 });
+
     await callAdmin(putUserHandler, {
       method: "PUT",
       params: { id: "1" },
       cookie: c,
-      body: {
-        name: "admin",
-        mail: "a@b.c",
-        password: "changed-pw",
-        csrfToken: CSRF_TOKEN,
-      },
+      body: { name: "admin", mail: "a@b.c", password: "changed-pw", oldPassword: TEST_PASSWORD, csrfToken: CSRF_TOKEN },
     });
-    // 改资料不走 setSession,auth_code 不旋转 → 旧会话保持有效
+    expect(getUserRow(1)!.auth_code).not.toBe(oldAuthCode);
+
     const verify = (await import("#server/api/auth/verify.get")).default;
-    const { event } = makeAuthEvent({
-      method: "GET",
-      cookie: session,
-      peer: "10.9.9.1",
-    });
-    const r = (await verify(event)) as { valid: boolean };
-    expect(r.valid).toBe(true);
+    const current = (await verify(makeAuthEvent({ method: "GET", cookie: session, peer: "10.9.9.1" }).event)) as { valid: boolean };
+    expect(current.valid).toBe(true);
+    const other = (await verify(makeAuthEvent({ method: "GET", cookie: "session=other-device", peer: "10.9.9.2" }).event)) as {
+      valid: boolean;
+    };
+    expect(other.valid).toBe(false);
   });
 });
 

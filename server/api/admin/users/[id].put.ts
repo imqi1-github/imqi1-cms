@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { isPrismaNotFoundError, isPrismaUniqueConstraintError, prisma } from "#server/utils/prisma";
-import { getUser } from "#server/lib/auth";
+import { getUser, rotateAuthCode, verifyPassword } from "#server/lib/auth";
 import { validateUserData } from "#server/utils/validation";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { invalidateContentCaches } from "#server/utils/content-cache";
@@ -53,7 +53,7 @@ export default defineEventHandler(async event => {
     });
   }
 
-  const { name, nickname, mail, password, avatar } = updateBody;
+  const { name, nickname, mail, password, oldPassword, avatar } = updateBody;
 
   // 类型 + 空值校验：非字符串（如 name:123）会让 validateUserData 的 .length 绕过、写库抛错→500
   if (typeof name !== "string" || !name.trim() || typeof mail !== "string" || !mail.trim()) {
@@ -70,6 +70,9 @@ export default defineEventHandler(async event => {
   }
   if (password !== undefined && password !== null && typeof password !== "string") {
     throw createError({ statusCode: 400, message: "密码格式错误" });
+  }
+  if (oldPassword !== undefined && oldPassword !== null && typeof oldPassword !== "string") {
+    throw createError({ statusCode: 400, message: "当前密码格式错误" });
   }
 
   // 验证字段长度
@@ -120,7 +123,8 @@ export default defineEventHandler(async event => {
       avatar: typeof avatar === "string" ? avatar : null,
     };
 
-    // 如果提供了新密码，则更新密码
+    // 提供了新密码：必须用当前密码确认身份（被盗会话不能直接改密换邮箱接管账户）
+    let passwordChanged = false;
     if (password && password.trim() !== "") {
       if (password.length < 6) {
         throw createError({
@@ -128,8 +132,15 @@ export default defineEventHandler(async event => {
           message: "密码长度不能少于 6 位",
         });
       }
+      if (typeof oldPassword !== "string" || !oldPassword) {
+        throw createError({ statusCode: 400, message: "请输入当前密码" });
+      }
+      if (!(await verifyPassword(oldPassword, existingUser.password))) {
+        throw createError({ statusCode: 400, message: "当前密码不正确" });
+      }
       const { default: bcrypt } = await import("bcryptjs");
       updateData.password = await bcrypt.hash(password, 10);
+      passwordChanged = true;
     }
 
     // 更新用户
@@ -145,6 +156,9 @@ export default defineEventHandler(async event => {
         create_time: true,
       },
     });
+
+    // 改密后让其它设备的会话失效，当前会话保持登录
+    if (passwordChanged) await rotateAuthCode(event, user.uid);
 
     // 修改昵称/头像 → 影响文章详情 /content/** 的作者展示（作者信息/评论表单），失效该模块缓存
     void invalidateContentCaches({ routes: CONTENT_DETAIL_CACHE_ROUTES }).catch(err => console.error("[cache] 用户资料失效缓存失败", err));

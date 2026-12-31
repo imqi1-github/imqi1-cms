@@ -225,8 +225,18 @@ export class DatabaseSessionStore implements SessionStore {
 interface GlobalSessionStore {
   __imqiSessionStore?: SessionStore;
   __imqiSessionStoreType?: SessionStoreType;
+  __imqiSessionStoreTypeCheckedAt?: number;
 }
 const globalStore = globalThis as GlobalSessionStore;
+
+// storeType 查库结果的有效期：getUser() 每个请求都会走到这里，不缓存则每次鉴权多一次 informations 查询；
+// 后台改 sessionStoreType 后由 resetSessionStoreCache() 立即失效，TTL 只是兜底。
+const STORE_TYPE_TTL_MS = 60 * 1000;
+
+/** 作废 storeType 缓存（设置页改了 sessionStoreType、或测试重置单例时调用），下次 getSessionStore 重新查库并按需重建 */
+export function resetSessionStoreCache(): void {
+  globalStore.__imqiSessionStoreTypeCheckedAt = undefined;
+}
 
 // 周期清理过期 session：三处 cleanup() 原本都是死代码（过期项只在再次 get() 时懒清），
 // 长期运行会导致 memory Map/.sessions 目录/PG sessions 表无限增长。这里按固定间隔触发一次，
@@ -241,15 +251,22 @@ function maybeCleanupStore(store: SessionStore) {
 }
 
 export async function getSessionStore(): Promise<SessionStore> {
-  const config = await getSessionConfig();
-  const storeType = config.storeType || DEFAULT_SESSION_STORE_TYPE;
-
-  if (globalStore.__imqiSessionStore && globalStore.__imqiSessionStoreType === storeType) {
-    maybeCleanupStore(globalStore.__imqiSessionStore);
-    return globalStore.__imqiSessionStore;
+  const now = Date.now();
+  const cached = globalStore.__imqiSessionStore;
+  if (cached && now - (globalStore.__imqiSessionStoreTypeCheckedAt ?? 0) < STORE_TYPE_TTL_MS) {
+    maybeCleanupStore(cached);
+    return cached;
   }
 
+  const storeType = (await getSessionConfig()).storeType || DEFAULT_SESSION_STORE_TYPE;
+  const typeUnchanged = globalStore.__imqiSessionStoreType === storeType;
+  globalStore.__imqiSessionStoreTypeCheckedAt = now;
   globalStore.__imqiSessionStoreType = storeType;
+
+  if (cached && typeUnchanged) {
+    maybeCleanupStore(cached);
+    return cached;
+  }
 
   switch (storeType) {
     case "file":

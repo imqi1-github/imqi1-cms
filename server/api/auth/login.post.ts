@@ -27,16 +27,16 @@ async function getDummyHash(): Promise<string> {
 
 export default defineEventHandler(async event => {
   const body = await readBody(event);
-  const { csrfToken, username, password, captcha } = body ?? {};
+  const { csrfToken, username: rawUsername, password, captcha } = body ?? {};
 
   // 入参基础校验（shape + 长度），避免异常输入击穿到 Prisma/校验链路
   if (
     typeof csrfToken !== "string" ||
-    typeof username !== "string" ||
+    typeof rawUsername !== "string" ||
     typeof password !== "string" ||
-    username.trim().length === 0 ||
+    rawUsername.trim().length === 0 ||
     password.length === 0 ||
-    username.length > MAX_USERNAME_LEN ||
+    rawUsername.length > MAX_USERNAME_LEN ||
     password.length > MAX_PASSWORD_LEN
   ) {
     throw createError({
@@ -44,6 +44,9 @@ export default defineEventHandler(async event => {
       message: "请输入用户名和密码",
     });
   }
+
+  // 用户名首尾空白不算凭据的一部分：查库前 trim，避免误输空格被判成「用户名或密码错误」
+  const username = rawUsername.trim();
 
   // 限流：按 IP 拦截暴力破解（在 CSRF 之前，让锁定中的洪水请求最早被拒）
   const ip = getClientIp(event);

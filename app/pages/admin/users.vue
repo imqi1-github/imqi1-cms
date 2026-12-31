@@ -37,6 +37,7 @@ const formData = ref({
   nickname: "",
   mail: "",
   password: "",
+  oldPassword: "",
   avatar: "",
 });
 
@@ -60,6 +61,7 @@ async function fetchUser() {
       nickname: data.nickname || "",
       mail: data.mail,
       password: "",
+      oldPassword: "",
       avatar: data.avatar || "",
     };
   } catch (rawError: unknown) {
@@ -93,6 +95,7 @@ async function saveUser() {
         nickname: formData.value.nickname || undefined,
         mail: formData.value.mail,
         password: formData.value.password || undefined,
+        oldPassword: formData.value.password ? formData.value.oldPassword : undefined,
         avatar: formData.value.avatar || undefined,
       },
     });
@@ -393,6 +396,19 @@ onMounted(() => {
             <Label for="userPassword">新密码</Label>
             <Input id="userPassword" v-model="formData.password" type="password" placeholder="留空则不修改密码" />
             <p class="text-xs text-muted-foreground">如需修改密码请输入新密码，否则留空</p>
+          </div>
+
+          <!-- 当前密码（仅改密时需要，用于确认身份） -->
+          <div v-if="formData.password" class="space-y-2">
+            <Label for="userOldPassword">当前密码</Label>
+            <Input
+              id="userOldPassword"
+              v-model="formData.oldPassword"
+              type="password"
+              placeholder="输入当前密码以确认修改"
+              autocomplete="current-password"
+            />
+            <p class="text-xs text-muted-foreground">修改密码需验证当前密码；保存后其它设备上的登录会失效</p>
           </div>
 
           <Separator />

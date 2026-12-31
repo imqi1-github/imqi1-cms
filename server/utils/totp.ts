@@ -84,26 +84,35 @@ function totpCode(key: Buffer, counter: number): string {
 
 /**
  * 校验用户输入的 6 位动态码。
- * @returns 是否通过（默认对当前 ±1 步的 3 个候选做常量时间比较）
+ * @returns 通过则返回命中的时间步（供调用方做「同一动态码只接受一次」的防重放），否则 null
  */
-export function verifyTOTP(secret: string, token: string, now = Date.now()): boolean {
+export function verifyTOTPStep(secret: string, token: string, now = Date.now()): number | null {
   const normalized = token.trim();
-  if (!/^\d{6}$/.test(normalized)) return false;
+  if (!/^\d{6}$/.test(normalized)) return null;
 
   let key: Buffer;
   try {
     key = base32Decode(secret);
   } catch {
-    return false;
+    return null;
   }
 
   const counter = timeCounter(Math.floor(now / 1000));
   for (let off = -WINDOW; off <= WINDOW; off++) {
-    const candidate = totpCode(key, counter + off);
+    const step = counter + off;
     // 定长比较防时序侧信道
-    if (timingSafeStr(candidate, normalized)) return true;
+    if (timingSafeStr(totpCode(key, step), normalized)) return step;
   }
-  return false;
+  return null;
+}
+
+export function verifyTOTP(secret: string, token: string, now = Date.now()): boolean {
+  return verifyTOTPStep(secret, token, now) !== null;
+}
+
+/** 时间步 step 的动态码最晚可被接受的毫秒时刻：窗口推进到 step 不在 ±WINDOW 内即失效 */
+export function totpStepValidUntil(step: number): number {
+  return (step + WINDOW + 1) * PERIOD * 1000 + 1000;
 }
 
 function timingSafeStr(a: string, b: string): boolean {

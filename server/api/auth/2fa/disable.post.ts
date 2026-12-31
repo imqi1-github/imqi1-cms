@@ -9,7 +9,7 @@ import { TRUSTED_DEVICE_COOKIE } from "#server/utils/security-token";
 
 /**
  * 停用两步验证（已登录 + CSRF）：需确认身份 —— 提供正确的 6 位动态码，或（若登录器损坏）改输账户密码。
- * 停用后清除密钥与「信任此设备」cookie。
+ * 停用后清除密钥、撤回库中全部已信任设备并删除「信任此设备」cookie。
  */
 export default defineEventHandler(async event => {
   const sessionUser = await getUser(event);
@@ -47,6 +47,8 @@ export default defineEventHandler(async event => {
     where: { uid: sessionUser.uid },
     data: { totp_enabled: false, totp_secret: null },
   });
+  // 库里的信任设备一并撤回：只删本机 cookie 的话，重新启用 2FA 后旧设备仍会免第二因素
+  await prisma.trusted_devices.deleteMany({ where: { userId: sessionUser.uid } });
   deleteCookie(event, TRUSTED_DEVICE_COOKIE, { path: "/" });
   log.auth("2FA关闭", { 用户: sessionUser.name });
 

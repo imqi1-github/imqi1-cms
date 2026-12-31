@@ -53,6 +53,14 @@ export function getUserRow(uid: number): UserRow | undefined {
   return users.get(uid);
 }
 
+/** 重置进程级 session store 单例（2FA 防重放标记也存其中，避免同一时间步跨用例互相命中） */
+export function resetSessionStore(): void {
+  const g = globalThis as Record<string, unknown>;
+  delete g.__imqiSessionStore;
+  delete g.__imqiSessionStoreType;
+  delete g.__imqiSessionStoreTypeCheckedAt;
+}
+
 export function patchUser(uid: number, patch: Partial<UserRow>): void {
   const row = users.get(uid);
   if (row) Object.assign(row, patch);
@@ -169,9 +177,10 @@ function registerTrustedDeviceFakes(): void {
   sharedFake.on("trusted_devices", "findMany", async ({ where }: { where: { userId: number } }) =>
     trustedDevices.filter(r => r.userId === where.userId).map(r => ({ ...r })),
   );
-  sharedFake.on("trusted_devices", "deleteMany", async ({ where }: { where: { id: number; userId: number } }) => {
+  sharedFake.on("trusted_devices", "deleteMany", async ({ where }: { where: { id?: number | { in: number[] }; userId: number } }) => {
+    const idMatch = (id: number) => where.id === undefined || (typeof where.id === "number" ? id === where.id : where.id.in.includes(id));
     const before = trustedDevices.length;
-    trustedDevices = trustedDevices.filter(r => !(r.id === where.id && r.userId === where.userId));
+    trustedDevices = trustedDevices.filter(r => !(idMatch(r.id) && r.userId === where.userId));
     return { count: before - trustedDevices.length };
   });
   sharedFake.on(

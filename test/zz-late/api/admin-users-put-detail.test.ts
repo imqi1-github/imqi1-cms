@@ -196,7 +196,14 @@ describe("admin/users/[id].put(改个人资料)", () => {
       method: "PUT",
       cookie,
       params: { id: "1" },
-      body: { csrfToken: CSRF_TOKEN, name: "admin", mail: "a@b.c", nickname: "新昵称", password: "new-pass-7" },
+      body: {
+        csrfToken: CSRF_TOKEN,
+        name: "admin",
+        mail: "a@b.c",
+        nickname: "新昵称",
+        password: "new-pass-7",
+        oldPassword: "correct-horse",
+      },
     })) as { success: boolean; data: Record<string, unknown> };
     expect(r.success).toBe(true);
     expect(r.data.uid).toBe(1);

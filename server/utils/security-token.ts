@@ -59,8 +59,13 @@ export function makeLoginChallenge(uid: number): string {
   return makeToken({ uid, exp: Date.now() + CHALLENGE_TTL });
 }
 
+/** 解码 challenge：通过返回绑定的 uid 与到期时刻（毫秒），否则 null */
+export function decodeLoginChallenge(token: string): { uid: number; exp: number } | null {
+  return decodeValidToken(token, Date.now());
+}
+
 /** 校验 challenge：通过返回绑定 uid，否则 null（用于 2FA 确认该给哪个用户建会话） */
 export function verifyLoginChallenge(token: string): number | null {
-  const obj = decodeValidToken(token, Date.now());
+  const obj = decodeLoginChallenge(token);
   return obj ? obj.uid : null;
 }

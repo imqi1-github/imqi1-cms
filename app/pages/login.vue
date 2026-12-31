@@ -87,6 +87,7 @@
           <AdminUiButton class="w-full" :disabled="loading2FA" @click="handleVerify2FA">
             {{ loading2FA ? "验证中..." : "确认登录" }}
           </AdminUiButton>
+          <AdminUiButton variant="ghost" class="w-full" :disabled="loading2FA" @click="backToPasswordStep"> 返回上一步 </AdminUiButton>
         </template>
       </CardContent>
     </Card>
@@ -253,11 +254,24 @@ const handleLogin = async () => {
   }
 };
 
+// 回到第一步重输密码（challenge 作废，需重新走 login 拿新的）
+const backToPasswordStep = () => {
+  if (loading2FA.value) return;
+  challenge.value = "";
+  totpCode.value = "";
+  rememberDevice.value = false;
+  deviceName.value = "";
+};
+
 const handleVerify2FA = async () => {
   if (loading2FA.value) return;
   if (!challenge.value) return;
   if (!/^\d{6}$/.test(totpCode.value.trim())) {
     toast.error({ message: "请输入 6 位动态验证码" });
+    return;
+  }
+  if (!csrfToken.value) {
+    toast.error({ message: "CSRF token 未加载，请刷新页面" });
     return;
   }
 
@@ -266,6 +280,7 @@ const handleVerify2FA = async () => {
     const res = await $fetch<Extract<LoginResponse, { success: true }>>("/api/auth/2fa/verify", {
       method: "POST",
       body: {
+        csrfToken: csrfToken.value,
         challenge: challenge.value,
         code: totpCode.value.trim(),
         rememberDevice: rememberDevice.value,
@@ -281,13 +296,15 @@ const handleVerify2FA = async () => {
     await navigateTo(redirectTo.value);
   } catch (rawError: unknown) {
     const e = rawError as ApiError;
+    const serverMessage = e?.data?.message;
+    // 服务端给了明确原因（验证码错误/已使用/账户未启用 2FA/限流）就直接展示，否则给通用提示
     toast.error({
       message: "验证失败",
       error: rawError,
-      description: "请重新输入动态验证码",
+      description: serverMessage || "请重新输入动态验证码",
     });
-    // challenge 过期等情况回退到第一步
-    if (e?.data?.message?.includes("过期")) {
+    // challenge 过期或账户已关闭 2FA：这一步无法继续，回到第一步重输密码
+    if (e?.statusCode === 429 || (typeof serverMessage === "string" && /过期|未启用/.test(serverMessage))) {
       challenge.value = "";
     }
   } finally {

@@ -24,6 +24,8 @@ beforeEach(() => {
   delete G.__imqiSessionStoreType;
   // mock informations.findUnique 返指定 storeType
   setStoreType = (type: string) => {
+    // 模拟后台改了 sessionStoreType:设置保存时会调 resetSessionStoreCache,这里同样作废缓存
+    resetSessionStoreCache();
     sharedFake.on("informations", "findUnique", async ({ where }: { where: { key: string } }) => {
       if (where.key === "sessionStoreType") return { value: type };
       return null;
@@ -37,7 +39,8 @@ afterEach(() => {
   delete G.__imqiSessionStoreType;
 });
 
-const { getSessionStore, MemorySessionStore, FileSessionStore, DatabaseSessionStore } = await import("#server/utils/session-store");
+const { getSessionStore, resetSessionStoreCache, MemorySessionStore, FileSessionStore, DatabaseSessionStore } =
+  await import("#server/utils/session-store");
 
 describe("getSessionStore 单例 + 类型切换", () => {
   test("首次调用(memory)→ 创建 MemorySessionStore,挂到 globalThis", async () => {
@@ -76,9 +79,31 @@ describe("getSessionStore 单例 + 类型切换", () => {
   });
 
   test("storeType 未设置 → 默认 'file'(informations.findUnique 返 null)", async () => {
+    resetSessionStoreCache();
     sharedFake.on("informations", "findUnique", async () => null);
     const store = await getSessionStore();
     expect(store).toBeInstanceOf(FileSessionStore);
+  });
+
+  test("TTL 内重复调用不再查 informations;跨过 TTL 才重新读配置", async () => {
+    let calls = 0;
+    sharedFake.on("informations", "findUnique", async () => {
+      calls += 1;
+      return { value: "memory" };
+    });
+    await getSessionStore();
+    await getSessionStore();
+    expect(calls).toBe(1);
+
+    const realDateNow = Date.now;
+    const base = Date.now();
+    Date.now = () => base + 61_000;
+    try {
+      await getSessionStore();
+    } finally {
+      Date.now = realDateNow;
+    }
+    expect(calls).toBe(2);
   });
 });
 
