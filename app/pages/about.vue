@@ -19,7 +19,8 @@
       <div class="ready grid grid-cols-1 md:grid-cols-2 gap-16 items-end mb-32 max-md:gap-32">
         <div class="pl-8">
           <div
-            data-glow data-glow-image
+            data-glow
+            data-glow-image
             class="w-48 h-48 rounded-full border-6 border-slate-100 dark:border-slate-700 shadow-lg overflow-hidden mb-8 transition-colors duration-300"
           >
             <img :src="publicAsset(siteConfig.site.avatarPath)" :alt="siteConfig.site.ownerName" class="w-full h-full object-cover" />

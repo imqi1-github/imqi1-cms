@@ -1072,13 +1072,7 @@ watch(stageRef, el => {
         </div>
 
         <div class="lb-pill is-middle" data-glow="solid-pill">
-          <button
-            type="button"
-            class="lb-btn"
-            :aria-label="LABELS.zoomIn"
-            :disabled="scale >= MAX_SCALE"
-            @click="zoomIn"
-          >
+          <button type="button" class="lb-btn" :aria-label="LABELS.zoomIn" :disabled="scale >= MAX_SCALE" @click="zoomIn">
             <Icon name="lucide:zoom-in" mode="svg" />
           </button>
           <button type="button" class="lb-btn" :aria-label="LABELS.zoomOut" :disabled="scale <= 1" @click="zoomOut">
@@ -1250,7 +1244,12 @@ watch(stageRef, el => {
           @click="goToIndex(i)"
         >
           <!-- caption 即图片标题（data-caption 优先，缺失则回落到 alt）；都没写就让 alt 空着，不写「第 N 张」占位 -->
-          <img :src="item.cleanSrc" :alt="item.caption" :crossorigin="isOwnImageSrc(item.cleanSrc) ? 'anonymous' : undefined" loading="lazy" />
+          <img
+            :src="item.cleanSrc"
+            :alt="item.caption"
+            :crossorigin="isOwnImageSrc(item.cleanSrc) ? 'anonymous' : undefined"
+            loading="lazy"
+          />
         </button>
       </div>
 
