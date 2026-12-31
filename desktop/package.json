@@ -6,10 +6,10 @@
   "main": "dist/main.js",
   "license": "MIT",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "start": "bun run build && electron .",
-    "dev": "bun run build && electron .",
-    "dist": "bun run build && electron-builder"
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "bun run typecheck && electron .",
+    "dev": "bun run typecheck && electron .",
+    "dist": "bun run typecheck && electron-builder"
   },
   "overrides": {
     "tar": "^8.2.3"
