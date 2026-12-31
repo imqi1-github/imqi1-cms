@@ -271,9 +271,11 @@
   opacity: 1;
 }
 
-/* 键盘可达：焦点在卡片内时同样亮起 */
-[data-glow]:focus-within::before,
-[data-glow]:focus-within::after {
+/* 键盘可达只认键盘焦点：鼠标点击留下的焦点会让 glow 在指针移出后常驻 */
+[data-glow]:focus-visible::before,
+[data-glow]:focus-visible::after,
+[data-glow]:has(:focus-visible)::before,
+[data-glow]:has(:focus-visible)::after {
   opacity: 1;
 }
 
