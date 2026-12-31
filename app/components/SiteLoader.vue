@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import type { SiteLoaderProps } from "~/types/components/site-loader";
 
 /**
- * 首屏加载器：全屏 Canvas 像素瓦片 + 中央 IMQI1 字标进度 + 红色进度条。
+ * 首屏加载器：全屏 Canvas 像素瓦片 + 中央空心 IMQI1 字标，一道斜向光带自左向右反复扫过，带内字标变实。
  *
- * 进度 0→100% → `ready` 后瓦片自上而下、带横向波浪与随机错落地逐格缩没，
- * 露出底层页面。每格阈值 = 行位 × 0.52 + 列位 × 0.16 + 随机 × 0.32，
- * 同一时间线上顶部先消失、底部后消失，右侧略晚于左侧，同一行内先后错开。
+ * `ready` 后字标整体变实、光带停住，瓦片自上而下、带横向波浪与随机错落地逐格缩没，露出底层页面。
+ * 每格阈值 = 行位 × 0.52 + 列位 × 0.16 + 随机 × 0.32，同一时间线上顶部先消失、底部后消失，
+ * 右侧略晚于左侧，同一行内先后错开。
  *
- * 配色交接：加载期用红色（呼应首页 QI1 红），就绪后红色逐帧过渡为站点蓝，
- * 瓦片闪光与字标填充随之由红转蓝，与底层蓝色主题的页面自然衔接。
+ * 配色交接：加载期字标用红色（呼应首页 QI1 红），就绪后瓦片闪光转站点蓝，与底层蓝色主题的页面自然衔接。
  */
 const props = withDefaults(defineProps<SiteLoaderProps>(), {
   ready: false,
@@ -23,71 +22,16 @@ const emit = defineEmits<{
   (e: "done" | "skip"): void;
 }>();
 
-const clipId = `site-loader-fill-${useId().replace(/:/g, "")}`;
-
-/** 0..100 的当前进度（缓动逼近目标） */
-const progress = ref(0);
 /** 揭示阶段：canvas 开始逐格缩没 */
 const revealing = ref(false);
 /** 揭示完全结束 */
 const revealed = ref(false);
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
-const logoSvgRef = ref<SVGSVGElement | null>(null);
 const doneEmitted = ref(false);
 
-const finished = computed(() => props.ready && progress.value >= 99.5);
-const rounded = computed(() => Math.round(progress.value));
-// 字标文字的实际包围盒：填充层按进度从左向右裁剪（字体未就绪时回退到整个 viewBox）
-// 描边会向两侧溢出，裁剪框需带上，否则 100% 时末字仍露出描边
-const STROKE_PAD = 4;
-const textBox = ref({ x: 0, width: 672 });
-const fillWidth = computed(() => (rounded.value / 100) * (textBox.value.width + STROKE_PAD * 2));
-
-function measureTextBox() {
-  const svg = logoSvgRef.value;
-  const text = svg?.querySelector("text");
-  if (!svg || !text) return;
-  try {
-    const box = (text as SVGTextElement).getBBox();
-    if (box.width > 0) textBox.value = { x: box.x, width: box.width };
-  } catch {
-    // 隐藏或尚未挂载时 getBBox 可能抛错，保持回退值
-  }
-}
-
-let progressRaf = 0;
-let currentDisplay = 0;
+/** 就绪后延迟揭示的定时器 */
 let doneTimer: ReturnType<typeof setTimeout> | null = null;
-
-function clampProgress(value: number) {
-  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
-}
-
-/** 进度缓动：easeOutQuart，时长 360–900ms */
-function animateProgress(to: number) {
-  const target = clampProgress(to);
-  const from = currentDisplay;
-  const delta = Math.abs(target - from);
-  if (delta < 0.01) return;
-
-  const duration = props.reduced ? 0 : Math.max(360, Math.min(900, 200 + 9 * delta));
-  const start = performance.now();
-
-  const tick = (now: number) => {
-    const t = duration ? Math.max(0, Math.min(1, (now - start) / duration)) : 1;
-    const value = clampProgress(from + (target - from) * (1 - Math.pow(1 - t, 4)));
-    currentDisplay = value;
-    progress.value = value;
-    if (t < 1) {
-      progressRaf = requestAnimationFrame(tick);
-    }
-  };
-
-  cancelAnimationFrame(progressRaf);
-  progressRaf = requestAnimationFrame(tick);
-}
-
 function finish() {
   if (doneEmitted.value) return;
   doneEmitted.value = true;
@@ -244,9 +188,7 @@ function startReveal() {
 
 onMounted(() => {
   document.documentElement.classList.add("site-loader-active");
-  measureTextBox();
   // 字体加载完成后再量一次，避免回退字体的宽度偏差
-  document.fonts?.ready.then(measureTextBox).catch(() => {});
   buildGrid();
 
   resizeObserver = new ResizeObserver(() => {
@@ -256,23 +198,14 @@ onMounted(() => {
   resizeObserver.observe(document.documentElement);
 
   // 目标进度：ready 时 100，否则停在 68% 左右（虚拟进度，由页面加载事件驱动到 100）
-  if (props.ready) animateProgress(100);
-  else animateProgress(68);
 });
 
-// ready → 进度冲 100；到 99.5% 后启动揭示
+// ready → 字标整体变实并停住光带；稍候启动揭示
 watch(
   () => props.ready,
   isReady => {
-    if (isReady) animateProgress(100);
-  },
-);
-
-watch(
-  finished,
-  isFinished => {
-    if (!isFinished || revealing.value || revealed.value) return;
-    // 等一帧让 100% 显示后再启动揭示
+    if (!isReady || revealing.value || revealed.value) return;
+    // 让变实后的字标停一拍再揭示
     nextTick(() => {
       if (doneTimer) clearTimeout(doneTimer);
       doneTimer = setTimeout(() => startReveal(), props.reduced ? 0 : 320);
@@ -282,7 +215,6 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  cancelAnimationFrame(progressRaf);
   cancelAnimationFrame(canvasRaf);
   if (doneTimer) clearTimeout(doneTimer);
   if (revealTimer) clearTimeout(revealTimer);
@@ -310,69 +242,29 @@ defineExpose({ skip });
     <canvas ref="canvasRef" class="loader__tiles" aria-hidden="true" />
 
     <div class="loader__copy" aria-hidden="true">
-      <svg ref="logoSvgRef" class="loader__logo" viewBox="0 0 672 200" role="presentation" shape-rendering="geometricPrecision">
-        <defs>
-          <clipPath :id="clipId" clipPathUnits="userSpaceOnUse">
-            <rect :x="textBox.x - STROKE_PAD" y="0" :width="fillWidth" height="200" />
-          </clipPath>
-        </defs>
-        <!-- 幽灵描边层：浅墨细线打底，不抢主体 -->
-        <text
-          x="336"
-          y="150"
-          text-anchor="middle"
-          class="loader__logo-text loader__logo-text--ghost"
-          fill="none"
-          stroke="var(--loader-ink)"
-          stroke-width="3"
-          stroke-linejoin="round"
-        >
-          IMQI1
-        </text>
-        <!-- 实心填充层：随进度从左向右推进，IM 墨色、QI1 品牌红 -->
-        <text x="336" y="150" text-anchor="middle" class="loader__logo-text loader__logo-text--fill" :clip-path="`url(#${clipId})`">
-          <tspan fill="var(--loader-ink)">IM</tspan><tspan fill="var(--loader-red)">QI1</tspan>
-        </text>
-      </svg>
-
-      <!-- 进度条 + 百分比：站点红填充的圆角细条 -->
-      <div class="loader__meter">
-        <div class="loader__meter-track">
-          <span class="loader__meter-fill" :style="{ width: `${rounded}%` }" />
-        </div>
-        <span class="loader__pct">{{ rounded }}%</span>
+      <!-- 三层同字形叠放：空心描边 / 光带内实心 / 光带中心高光 -->
+      <div class="loader__wordmark">
+        <span class="loader__hollow"><span>IM</span><span class="loader__accent">QI1</span></span>
+        <span class="loader__solid"><span>IM</span><span class="loader__accent">QI1</span></span>
+        <span class="loader__sheen"><span>IM</span><span>QI1</span></span>
       </div>
 
       <p class="loader__label">正在加载</p>
     </div>
 
-    <div
-      class="loader__sr-only"
-      role="progressbar"
-      aria-label="页面加载进度"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      :aria-valuenow="rounded"
-    >
-      {{ finished ? "页面已就绪" : `页面加载中，${rounded}%` }}
+    <div class="loader__sr-only" role="status">
+      {{ ready ? "页面已就绪" : "页面加载中" }}
     </div>
   </div>
 </template>
 
 <style scoped>
-/* 注册为可过渡颜色：加载完成时强调色从红平滑过渡到站点蓝 */
-@property --loader-accent {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #dc2626;
-}
-
 .loader {
   --loader-bg: #ffffff;
   --loader-ink: #0f172a;
+  --loader-hollow: rgb(15 23 42 / 0.45);
   --loader-red: #dc2626;
   --loader-blue: #2563eb;
-  --loader-accent: var(--loader-red);
 
   position: fixed;
   inset: 0;
@@ -382,9 +274,7 @@ defineExpose({ skip });
   overflow: hidden;
   background: var(--loader-bg);
   color: var(--loader-ink);
-  transition:
-    opacity 0.36s,
-    --loader-accent 0.9s ease;
+  transition: opacity 0.36s;
 }
 
 /* 纸面点阵：与前台点阵纹理同一路子 */
@@ -402,23 +292,13 @@ defineExpose({ skip });
 .dark .loader {
   --loader-bg: #020617;
   --loader-ink: #f8fafc;
+  --loader-hollow: rgb(248 250 252 / 0.5);
   --loader-red: #ef4444;
   --loader-blue: #60a5fa;
-  --loader-accent: var(--loader-red);
 }
 
 .dark .loader::before {
   background-image: radial-gradient(rgb(248 250 252 / 0.07) 1px, transparent 1px);
-}
-
-/* 就绪：强调色转蓝，与下方蓝色主题的页面衔接（置于 .dark .loader 之后以压过暗色默认红） */
-.loader.loader--done {
-  --loader-accent: var(--loader-blue);
-}
-
-/* QI1 保持品牌红：不参与强调色向蓝的过渡 */
-.loader__logo-accent {
-  fill: var(--loader-red);
 }
 
 /* 加载期锁滚动只锁 html：body 的 overflow 非 visible 会让它变成滚动容器，页内 sticky 在遮罩期间失去吸附、撤罩时跳位 */
@@ -448,81 +328,88 @@ defineExpose({ skip });
     transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.loader__logo {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.loader__logo-text {
-  font-family: "Noto Serif SC", serif;
-  font-size: 150px;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-}
-
-.loader__logo-text--ghost {
-  stroke-opacity: 0.28;
-}
-
-/* 进度条：细轨道 + 站点红填充 */
-.loader__meter {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-}
-
-.loader__meter-track {
+/* 按内容宽度居中，与下方标签共用同一条中轴线 */
+.loader__wordmark {
   position: relative;
-  flex: 1;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: rgb(100 116 139 / 0.22);
-}
-
-.dark .loader__meter-track {
-  background: rgb(148 163 184 / 0.22);
-}
-
-.loader__meter-fill {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, transparent, var(--loader-accent));
-  transition: width 0.12s linear;
-}
-
-.loader__pct {
-  flex: none;
-  min-width: 3.2ch;
-  text-align: right;
-  font-family: "JetBrainsMono", ui-monospace, monospace;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  color: var(--loader-accent);
-  font-variant-numeric: tabular-nums;
-  transition: color 0.9s ease;
-}
-
-.loader__label {
-  margin: 0;
+  width: max-content;
   font-family: "Noto Serif SC", serif;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: clamp(44px, 3.8vw, 67px);
+  font-weight: 900;
   line-height: 1;
-  letter-spacing: 0.34em;
-  text-indent: 0.34em;
-  color: rgb(100 116 139 / 0.9);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
 }
 
-.dark .loader__label {
-  color: rgb(148 163 184 / 0.85);
+.loader__wordmark > span {
+  display: block;
+}
+
+.loader__solid,
+.loader__sheen {
+  position: absolute;
+  inset: 0;
+}
+
+.loader__accent {
+  color: var(--loader-red);
+}
+
+/* 空心层：只描边不填充；QI1 用品牌红描边 */
+.loader__hollow {
+  color: transparent;
+  -webkit-text-stroke: 0.022em var(--loader-hollow);
+}
+
+.loader__hollow .loader__accent {
+  color: transparent;
+  -webkit-text-stroke-color: var(--loader-red);
+}
+
+/* 实心层与高光层共用一道斜向光带遮罩：遮罩图比字标宽，位移即扫过 */
+.loader__solid,
+.loader__sheen {
+  -webkit-mask-image: linear-gradient(105deg, transparent 0 38%, #000 46% 54%, transparent 62% 100%);
+  mask-image: linear-gradient(105deg, transparent 0 38%, #000 46% 54%, transparent 62% 100%);
+  -webkit-mask-size: 250% 100%;
+  mask-size: 250% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 0;
+  mask-position: 100% 0;
+  animation: loader-sweep 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.loader__solid {
+  color: var(--loader-ink);
+}
+
+/* 高光层：光带中心更窄的一道亮线 */
+.loader__sheen {
+  color: #ffffff;
+  -webkit-mask-image: linear-gradient(105deg, transparent 0 47%, #000 50%, transparent 53% 100%);
+  mask-image: linear-gradient(105deg, transparent 0 47%, #000 50%, transparent 53% 100%);
+}
+
+@keyframes loader-sweep {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  to {
+    -webkit-mask-position: 0% 0;
+    mask-position: 0% 0;
+  }
+}
+
+/* 就绪：字标整体变实、光带停住 */
+.loader.loader--done .loader__solid {
+  -webkit-mask-image: none;
+  mask-image: none;
+  animation: none;
+}
+
+.loader.loader--done .loader__sheen {
+  display: none;
 }
 
 .loader__sr-only {
@@ -552,11 +439,36 @@ defineExpose({ skip });
   transform: translateY(10px) scale(0.97);
 }
 
+.loader__label {
+  margin: 0;
+  font-family: "Noto Serif SC", serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: rgb(100 116 139 / 0.9);
+}
+
+.dark .loader__label {
+  color: rgb(148 163 184 / 0.85);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loader,
-  .loader__copy,
-  .loader__meter-fill {
+  .loader__copy {
     transition-duration: 0s;
+  }
+
+  .loader__solid,
+  .loader__sheen {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
+
+  .loader__sheen {
+    display: none;
   }
 }
 </style>
