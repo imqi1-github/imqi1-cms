@@ -241,7 +241,7 @@
           兴趣广泛
         </h2>
         <div class="flex flex-wrap gap-4 pt-3">
-          <div data-glow class="interest-card h-32 w-20 perspective-midrange rounded-lg">
+          <div class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -257,7 +257,7 @@
               </div>
             </div>
           </div>
-          <div data-glow class="interest-card h-32 w-20 perspective-midrange rounded-lg">
+          <div class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -273,7 +273,7 @@
               </div>
             </div>
           </div>
-          <div data-glow class="interest-card h-32 w-20 perspective-midrange rounded-lg">
+          <div class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -289,7 +289,7 @@
               </div>
             </div>
           </div>
-          <div data-glow class="interest-card h-32 w-20 perspective-midrange rounded-lg">
+          <div class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -305,7 +305,7 @@
               </div>
             </div>
           </div>
-          <div data-glow class="interest-card h-32 w-20 perspective-midrange rounded-lg">
+          <div class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
@@ -321,7 +321,7 @@
               </div>
             </div>
           </div>
-          <div data-glow class="interest-card h-32 w-20 perspective-midrange rounded-lg">
+          <div class="interest-card h-32 w-20 perspective-midrange rounded-lg">
             <div class="interest-card-inner relative size-full rounded-lg transition-transform duration-300 transform-3d">
               <div
                 class="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center transition-colors duration-300 backface-hidden dark:bg-slate-800"
