@@ -32,6 +32,8 @@
  */
 import MarkdownIt from "markdown-it";
 
+import { CONTAINER_CLOSE_RE, CONTAINER_NAME, CONTAINER_OPEN_RE, FENCE_OPEN_RE } from "#shared/markdown-containers";
+
 // 容器名 → RSS 纯文本里的中文占位标签。
 // 与服务端 server/utils/markdown.ts 注册的 10 种容器、客户端 containerMeta.ts 的 label 一致。
 const CONTAINER_LABELS: Record<string, string> = {
@@ -48,13 +50,6 @@ const CONTAINER_LABELS: Record<string, string> = {
 };
 
 /** 容器名标识符片段：字母开头，允许字母数字与连字符（与 splitMarkdown 一致）。 */
-const CONTAINER_NAME = "[a-zA-Z][a-zA-Z0-9-]*";
-/** 行首开启容器：:::type ... */
-const CONTAINER_OPEN_RE = new RegExp(`^:::(${CONTAINER_NAME})\\b`);
-/** 行首独立闭合：::: 后只有空白 */
-const CONTAINER_CLOSE_RE = /^:::\s*$/;
-/** 围栏代码块开启：可选缩进 + 3 个及以上 ` 或 ~ */
-const FENCE_OPEN_RE = /^\s*(`{3,}|~{3,})/;
 
 /** 图片画廊类容器（轮播图/瀑布流）：内容每行一条 `url | 标题`。 */
 const IMAGE_GALLERY_CONTAINERS = new Set(["swiper", "waterfall"]);

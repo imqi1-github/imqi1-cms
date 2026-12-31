@@ -224,6 +224,14 @@ export const UA_SMOKE = "imqi1-cms-smoke";
  */
 export const MUSIC_MAX_VOLUME = 0.2;
 
+/** 页脚跑马灯（音乐胶囊 / 站主状态）共用：匀速滚动线速度与单圈时长上下限 */
+export const MARQUEE_SPEED_PX_PER_SEC = 36;
+export const MARQUEE_MIN_CYCLE_MS = 8000;
+export const MARQUEE_MAX_CYCLE_MS = 24_000;
+
+/** 协议相对或绝对 URL（http(s):// 或 //）：CDN 前缀拼接前先判是否已是绝对地址 */
+export const ABSOLUTE_URL_RE = /^(https?:)?/; //i;
+
 // ==================== 测试 fixture ====================
 // 同一字面量在多处测试内重复出现时，提到这里避免散落硬编码（换标识时一处改完）。
 // 与生产 site.config.ts 的值可以不一致——测试就是要「不依赖生产配置」。

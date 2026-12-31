@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
 
+import { MARQUEE_MAX_CYCLE_MS, MARQUEE_MIN_CYCLE_MS, MARQUEE_SPEED_PX_PER_SEC } from "#shared/constants";
+
 // 使用全局站点设置
 const { siteSettings } = useSiteSettings();
 const settings = computed(() => siteSettings.value);
@@ -29,9 +31,6 @@ const { currentSong, isPlaying, isLoaded, isDisabled, progress, initPlayer, togg
   useAudioPlayer();
 
 // 歌名跑马灯：与站主状态/在线人数胶囊同款——单行装不下时往返滚动
-const MARQUEE_SPEED_PX_PER_SEC = 36;
-const MARQUEE_MIN_CYCLE_MS = 8000;
-const MARQUEE_MAX_CYCLE_MS = 24_000;
 
 const titleViewport = ref<HTMLElement | null>(null);
 const titleDistance = ref(0);

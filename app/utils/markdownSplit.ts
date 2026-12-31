@@ -20,17 +20,11 @@
  */
 
 import type { ContainerType, MarkdownSegment } from "~/types/markdown-editor";
-
-/** 容器名标识符正则片段：字母开头，允许字母数字与连字符。 */
-const CONTAINER_NAME = "[a-zA-Z][a-zA-Z0-9-]*";
-/** 行首开启容器：:::type ... */
-const CONTAINER_OPEN_RE = new RegExp(`^:::(${CONTAINER_NAME})\\b`);
-/** 行首独立闭合：::: 后只有空白 */
-const CONTAINER_CLOSE_RE = /^:::\s*$/;
+import { CONTAINER_CLOSE_RE, CONTAINER_NAME, CONTAINER_OPEN_RE, FENCE_OPEN_RE } from "#shared/markdown-containers";
 /** 单行容器：行内出现 ≥2 个 :::（如 `:::music a | b | c :::` 即开即闭），净深度变化为 0 */
 const isSingleLineContainer = (line: string): boolean => (line.match(/:::/g) ?? []).length >= 2;
-/** 围栏代码块开启：可选缩进 + 3 个及以上 ` 或 ~ */
-const FENCE_OPEN_RE = /^\s*(`{3,}|~{3,})/;
+
+/** 容器名标识符正则片段：字母开头，允许字母数字与连字符。 */
 
 /**
  * 把 markdown 串拆成 md 段与 container 段的有序数组。

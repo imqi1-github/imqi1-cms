@@ -10,6 +10,8 @@ metadata:
 > 何时读：改 Tiptap 扩展、MarkdownEditor、markdown 渲染、admin 表单/弹窗/自动保存前。
 
 ## 本域索引
+- **容器识别正则单一来源在 shared/markdown-containers.ts** — app/utils/markdownSplit 与 server/utils/markdownToPlainText 都从这导入 CONTAINER_NAME/OPEN/CLOSE/FENCE；改 `:::` 语法只改这一处
+
 
 - **Tiptap Link 禁止自动加链接** — inclusive 是 schema 静态字段，必须 Link.extend({inclusive:()=>false})；链接 mark 只能显式创建（autolink/linkOnPaste/markdownLinks 与 linkify 全关）；弹窗要有「移除链接」入口
 - **Tiptap markdown 往返四坑** — ① Image 须 configure({inline:true})；② 测往返别用 setContent（会绕过 splitMarkdown 损坏 ::: 容器），走 loadMarkdown；③ CodeBlock 改 language 用 NodeView extend；④ handlePaste 必须 sync（async 会被当 truthy 跳过默认粘贴）

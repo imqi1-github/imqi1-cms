@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
 
-import { OWNER_STATE_LABELS } from "#shared/constants";
+import { OWNER_STATE_LABELS, MARQUEE_MAX_CYCLE_MS, MARQUEE_MIN_CYCLE_MS, MARQUEE_SPEED_PX_PER_SEC } from "#shared/constants";
 import { formatVisitorText } from "#shared/realtime";
 import type { StatusMarqueeMetric, StatusSlide, StatusSlideKey } from "~/types/components/owner-status";
 
@@ -85,9 +85,6 @@ const dotClass = computed(() => {
 const dotPingClass = computed(() => (activeKey.value === "visitors" ? "bg-sky-400" : "bg-emerald-400"));
 
 // 横向跑马灯：单行视口装不下时往返滚动；滚完一轮后与另一张幻灯片交叉淡入淡出
-const MARQUEE_SPEED_PX_PER_SEC = 36;
-const MARQUEE_MIN_CYCLE_MS = 8000;
-const MARQUEE_MAX_CYCLE_MS = 24_000;
 const STATIC_DWELL_MS = 6000;
 // 滚完一轮先停在起点，避免刚停下就切走
 const MARQUEE_PAUSE_MS = 2500;
