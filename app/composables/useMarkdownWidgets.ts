@@ -62,7 +62,7 @@ export function useMarkdownWidgets(root: HTMLElement, opts: UseMarkdownWidgetsOp
     }
     const dimensions = opts.findImageDimensions(src);
     const aspectRatio = dimensions.width && dimensions.height ? `${dimensions.width} / ${dimensions.height}` : undefined;
-    const finalSrc = src.includes("#live") ? src : `${src}#live`;
+    const finalSrc = src.endsWith("#live") ? src : `${src}#live`;
     mountLivePhoto(wrapper, {
       src: finalSrc,
       alt: caption,

@@ -689,7 +689,8 @@ html .lb-dialog img {
 .lb-morph-bg {
   background-position: center;
   background-repeat: no-repeat;
-  background-size: cover;
+  /* 跟随原图的 object-fit：cover 的封面起止帧才与看得见的那块裁切一致 */
+  background-size: var(--lb-morph-fit, cover);
   border-radius: inherit;
   height: 100%;
   overflow: hidden;

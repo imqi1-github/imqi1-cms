@@ -7,7 +7,7 @@ let lazyObserver: IntersectionObserver | null = null;
 <script setup lang="ts">
 // 模块级单例 lazyObserver 在上方 <script> 块，导入被 import/first 视为越序（SFC 双 script 块的已知误报），保持单例不动。
 /* eslint-disable import/first */
-import { type CSSProperties, onMounted, ref, useAttrs } from "vue";
+import { type CSSProperties, nextTick, onMounted, ref, useAttrs } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 
 import { useLivePhoto } from "~/composables/useLivePhoto";
@@ -26,6 +26,9 @@ const props = withDefaults(defineProps<LivePhotoProps>(), {
 });
 
 const attrs = useAttrs();
+
+/** 图片解码完成（含固有尺寸），供灯箱等宿主按真实比例重算布局 */
+const emit = defineEmits<{ loaded: [size: { width: number; height: number }] }>();
 
 const mediaAspectRatio = computed(() => {
   if (props.aspectRatio) return props.aspectRatio;
@@ -113,6 +116,8 @@ const loaded = ref(false);
 const onImageLoaded = (e: Event) => {
   loaded.value = true;
   (e.target as HTMLImageElement).classList.add("opacity-100");
+  const { naturalWidth, naturalHeight } = e.target as HTMLImageElement;
+  emit("loaded", { width: naturalWidth, height: naturalHeight });
 };
 // 非实况图片加载失败(404/网络)：置 loaded 让占位/骨架撤掉、并把 img 转为可见，
 // 否则 loaded 恒 false → 骨架(pulse)或 opacity-0 永久空白/破图不可见。
@@ -259,6 +264,8 @@ const calculateFitMode = () => {
 const onLiveImageLoaded = () => {
   loaded.value = true;
   calculateFitMode();
+  const img = imgRef.value;
+  emit("loaded", { width: img?.naturalWidth ?? 0, height: img?.naturalHeight ?? 0 });
 };
 
 // 初始化实况照片
@@ -313,6 +320,12 @@ watch(
 
     // 不 revoke 旧值：Blob URL 归 useLivePhoto 的缓存持有，组件只是引用方
     videoBlobUrl.value = media.videoUrl;
+
+    // 提取完成时鼠标还停在图上（handleMouseEnter 当初因没有视频直接返回）：等 <video> 挂上新 src 后补播一次
+    if (media.videoUrl && isHovering.value && effectiveHoverPlay.value && !isPlaying.value) {
+      await nextTick();
+      if (!isUnmounted && cleanSrc.value === src) handleMouseEnter();
+    }
   },
   { immediate: true },
 );

@@ -174,7 +174,8 @@ function parseArgs(args) {
 
 // ---------- 工具函数 ----------
 
-// 与 useLivePhoto.ts 完全一致的 ftyp 查找逻辑
+// 与 useLivePhoto.ts 的 findMotionVideoStart 同口径:ftyp 前置的 box size 必须 ≥ 8,
+// 滤掉 JPEG 压缩字节里凑出来的 ftyp 序列
 function findMp4Start(bytes) {
   for (let i = 0; i < bytes.length - 8; i++) {
     if (
@@ -183,7 +184,8 @@ function findMp4Start(bytes) {
       bytes[i + 6] === 0x79 && // y
       bytes[i + 7] === 0x70 // p
     ) {
-      return i;
+      const boxSize = ((bytes[i] << 24) | (bytes[i + 1] << 16) | (bytes[i + 2] << 8) | bytes[i + 3]) >>> 0;
+      if (boxSize >= 8) return i;
     }
   }
   return -1;
@@ -249,7 +251,9 @@ async function compressOne(inputPath, opts) {
 
   // 1. 压缩 JPEG 部分(无内嵌视频时压缩整个文件)
   const jpegSource = mp4Start === -1 ? inputBuffer : inputBuffer.subarray(0, mp4Start);
-  const compressedJpeg = await sharpFn(jpegSource).jpeg({ quality: opts.jpegQuality, mozjpeg: true }).toBuffer();
+  // rotate() 按 EXIF Orientation 把像素转正并去掉标签:sharp 默认剥离 EXIF,竖拍照片会横过来,
+  // 而视频段被 ffmpeg autorotate 转正,两段方向就不一致了
+  const compressedJpeg = await sharpFn(jpegSource).rotate().jpeg({ quality: opts.jpegQuality, mozjpeg: true }).toBuffer();
 
   // 非实况照片:直接写 JPEG
   if (mp4Start === -1) {

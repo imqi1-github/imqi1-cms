@@ -48,7 +48,7 @@ const WATERFALL_OPEN_RE = /^:::\s*waterfall\s*$/
 const MUSIC_OPEN_RE = /^:::\s*music\s+(.+)$/
 // 仓库卡片：::: repo <github/gitee URL>
 const REPO_OPEN_RE = /^:::\s*repo\s+(https:\/\/(?:github|gitee)\.com\/\S+)\s*$/
-// 实况照片：::: live-photo URL 标题（不做实况交互，抽出图片当普通图片显示）
+// 实况照片：::: live-photo URL 标题（保留 #live 标记，交给 live-photo 组件点击播放）
 const LIVE_PHOTO_OPEN_RE = /^:::\s*live-photo\s+(.+)$/
 // 视频：::: video <URL>（用原生 <video> 播放）
 const VIDEO_OPEN_RE = /^:::\s*video\s+(\S+)\s*$/

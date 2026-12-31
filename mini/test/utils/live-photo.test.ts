@@ -46,10 +46,9 @@ describe("isLivePhoto(URL 锚点判断)", () => {
     expect(isLivePhoto(null)).toBe(false);
   });
 
-  test("URL 含字面 #live 子串(即使后面还有其他字符)→ true(includes 字面匹配)", () => {
-    // source 是 url.includes("#live"),只要字面含 #live 子串就 true
-    // 这是宽松判定;cleanLivePhotoUrl 才用 endsWith + /i 严格剥锚点
-    expect(isLivePhoto("https://x.com/a.jpg#live-extra")).toBe(true);
+  test("末尾匹配语义(与 cleanLivePhotoUrl 一致):#live 后还有字符 → false,大小写不敏感 → true", () => {
+    expect(isLivePhoto("https://x.com/a.jpg#live-extra")).toBe(false);
+    expect(isLivePhoto("https://x.com/a.jpg#LIVE")).toBe(true);
     expect(isLivePhoto("https://x.com/live#hash")).toBe(false); // 字面没 #live
   });
 });

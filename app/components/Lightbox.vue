@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import "@/assets/css/lightbox.css";
 
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, useTemplateRef, watch } from "vue";
 import { useEventListener, useMediaQuery, usePreferredReducedMotion } from "@vueuse/core";
 
 import type { LightboxSlide, LightboxState, LightboxTransition } from "~/types/composables/lightbox";
@@ -72,6 +72,8 @@ const morph = ref<{
   /** away 里的缩放系数：整层被缩放，圆角要用它反向补偿（见 lb-morph-* keyframes） */
   scale: number;
   phase: "open" | "close";
+  /** 原图那端的填充方式：跟随触发元素的 object-fit，变形层起/止帧才与原图逐像素一致 */
+  fit: "cover" | "contain";
   /** 目标矩形在创建时就固定：关闭时 current 已清空，不能再从 visual 推算 */
   rect: { left: number; top: number; width: number; height: number };
 } | null>(null);
@@ -111,7 +113,7 @@ const intrinsicOverride = ref<{ w: number; h: number } | null>(null);
  * 图片固有尺寸缓存（按 cleanSrc 索引）。切图时若 slide 元数据缺失（画廊图未加载），
  * 先查缓存再退回 16:9——窄屏快速切下一页时不再因 16:9 兜底让竖图骤缩。
  */
-const dimensionCache = new Map<string, { w: number; h: number }>();
+const dimensionCache = shallowReactive(new Map<string, { w: number; h: number }>());
 /**
  * 上一张真正显示过的图；首帧与画廊切换不参与过渡。
  * 声明在尺寸计算之前：图片加载完成时要回来修正它的 `aspect`（见 onMediaLoaded）。
@@ -142,6 +144,12 @@ const intrinsic = computed(() => {
   const w = intrinsicOverride.value?.w ?? slide?.width ?? cached?.w ?? 0;
   const h = intrinsicOverride.value?.h ?? slide?.height ?? cached?.h ?? 0;
   return w > 0 && h > 0 ? { w, h } : { w: 16, h: 9 };
+});
+
+/** 当前张的尺寸是否真实可知；否则 intrinsic 只是 16:9 占位，开合变形不能拿占位比例去对原图 */
+const intrinsicKnown = computed(() => {
+  const slide = current.value;
+  return Boolean(intrinsicOverride.value || (slide?.width && slide.height) || dimensionCache.get(slide?.cleanSrc ?? ""));
 });
 
 /** 旋转 90/270 后参与适配的长宽对调 */
@@ -253,6 +261,8 @@ const measureStage = () => {
   if (!el) return;
   // clientHeight 含 padding，图片可用高要把工具栏那一段扣掉
   stageBox.value = { w: el.clientWidth, h: el.clientHeight - stagePadTop(el) };
+  // 窗口变小后旧的位移可能把图顶出边界
+  clampOffset();
 };
 
 const resetView = () => {
@@ -264,7 +274,6 @@ const resetView = () => {
   flipY.value = false;
   dragOffset.value = { x: 0, y: 0 };
   intrinsicOverride.value = null;
-  loadError.value = false;
 };
 
 // ---- 缩放 ----
@@ -334,6 +343,8 @@ let dragStart: { x: number; y: number; tx: number; ty: number } | null = null;
 let pinch: { prevDist: number } | null = null;
 /** 本次手势是否真的移动过（用于区分"点空白关闭"与"拖完松手"） */
 let movedThisGesture = false;
+/** 本次按下是否落在舞台暗区。指针捕获会把 click 重定向到舞台，关闭判定只能看按下时的目标 */
+let pressedOnBackdrop = false;
 /** 松手切图时的落点位移与方向，交接给切图过渡当动画起点（见 beginTransition） */
 let switchFromX = 0;
 /** 本次切图的入场方向；null 表示按索引差推断（点缩略图时用，滑片/箭头已自带方向） */
@@ -372,6 +383,7 @@ const resetGesture = () => {
 const onPointerDown = (e: PointerEvent) => {
   // 先清标记：下面可能因命中交互控件提前返回，标记若残留会把下一次「点空白关闭」吞掉
   movedThisGesture = false;
+  pressedOnBackdrop = e.target === stageRef.value;
   // 让实况播放/箭头等控件走正常点击，不参与拖拽
   if (isInteractiveTarget(e.target)) return;
   // 指针被捕获后，拖拽结束时的 click 会被重定向到捕获元素（舞台），
@@ -504,13 +516,13 @@ const dragPeekStyle = computed(() => {
 });
 
 /** 舞台空白处点击关闭（图片之外的暗区，与旧灯箱一致） */
-const onStageClick = (e: MouseEvent) => {
+const onStageClick = () => {
   // 拖拽后浏览器会把 click 重定向到被捕获的舞台，别把它当"点空白"而误关
   if (movedThisGesture) {
     movedThisGesture = false;
     return;
   }
-  if (e.target === stageRef.value) close();
+  if (pressedOnBackdrop) close();
 };
 
 // ---- 开合动画 ----
@@ -523,17 +535,6 @@ const rectFromFit = (fit: { w: number; h: number } | null) => {
   const padTop = stagePadTop(el);
   const innerH = r.height - padTop;
   return { cx: r.left + r.width / 2, cy: r.top + padTop + innerH / 2, w: fit.w, h: fit.h };
-};
-
-/**
- * 由图片比例 + 盒子算出实际内容矩形。
- * 缩略图条是 object-fit: contain、封面是 cover，直接拿盒子会用上错误的起止尺寸，
- * 导致放大动画起始尺寸偏大/偏小并在收尾时跳一下。
- */
-const contentRect = (box: DOMRect, aspect: { w: number; h: number }, fit: "contain" | "cover") => {
-  const k =
-    fit === "contain" ? Math.min(box.width / aspect.w, box.height / aspect.h) : Math.max(box.width / aspect.w, box.height / aspect.h);
-  return { cx: box.left + box.width / 2, cy: box.top + box.height / 2, w: aspect.w * k, h: aspect.h * k };
 };
 
 /** 触发元素自身的 object-fit：封面轮播用 cover，正文图片是 contain */
@@ -564,6 +565,9 @@ const focusElement = (el: HTMLElement | null) => {
   el.focus({ preventScroll: true });
 };
 
+/** 变形层在原图那端取触发元素可见的盒子：按完整内容矩形走的话，cover 的封面会比看得见的那块大一圈 */
+const triggerBoxRect = (box: DOMRect) => ({ cx: box.left + box.width / 2, cy: box.top + box.height / 2, w: box.width, h: box.height });
+
 /** 由源矩形与目标矩形构造变形层；away 即另一端（open 为起点 / close 为终点） */
 const buildMorph = (
   from: { cx: number; cy: number; w: number; h: number } | null,
@@ -577,6 +581,7 @@ const buildMorph = (
   const s = Math.max(0.02, from.w / target.w);
   return {
     src,
+    fit: triggerFit(),
     away: `translate3d(${dx}px, ${dy}px, 0) scale(${s})`,
     // 整层会被 scale 缩，圆角也跟着缩（收敛回原图时角就变尖了）。系数交给 CSS，在缩小端补回来
     scale: s,
@@ -595,6 +600,7 @@ const morphStyle = computed((): Record<string, string> => {
     height: `${m.rect.height}px`,
     "--lb-morph-away": m.away,
     "--lb-morph-scale": `${m.scale}`,
+    "--lb-morph-fit": m.fit,
     "--lb-morph-anim": m.phase === "open" ? "lb-morph-open" : "lb-morph-close",
   };
 });
@@ -604,15 +610,6 @@ const scrollThumbIntoView = () => {
   const el = thumbRefs.get(index.value);
   if (!strip || !el) return;
   strip.scrollTo({ left: el.offsetLeft - (strip.clientWidth - el.clientWidth) / 2, behavior: "smooth" });
-};
-
-/** 触发元素自身那张图的内容矩形：收尾动画要落回原始图片的位置，而不是缩略图 */
-const triggerContentRect = (box: DOMRect) => {
-  const el = triggerForCurrent();
-  const img = el instanceof HTMLImageElement ? el : el?.querySelector<HTMLImageElement>("img");
-  const w = img?.naturalWidth ?? 0;
-  const h = img?.naturalHeight ?? 0;
-  return contentRect(box, w > 0 && h > 0 ? { w, h } : intrinsic.value, triggerFit());
 };
 
 /** 触发元素已滚出视口时不做收尾动画，否则图片会朝屏幕外飞出去，不如直接淡出 */
@@ -639,6 +636,7 @@ const openSequence = async (gen: number) => {
   // 若上一轮的关闭动画还没播完就再次打开，is-closing 会让整套铬件停在 opacity:0
   closing.value = false;
   resetView();
+  loadError.value = false;
   visible.value = true;
   await nextTick();
   if (gen !== generation) return;
@@ -649,9 +647,10 @@ const openSequence = async (gen: number) => {
   measureStage();
   mediaVisible.value = false;
 
+  // 尺寸未知（懒加载图还没解码）时 visual 只是 16:9 占位，对不上原图，退化为直接显示
+  const target = intrinsicKnown.value ? rectFromFit(visual.value) : null;
   const sourceBox = liveTriggerRect();
-  const source = sourceBox ? triggerContentRect(sourceBox) : null;
-  morph.value = buildMorph(source, rectFromFit(visual.value), current.value?.cleanSrc ?? "", "open");
+  morph.value = buildMorph(sourceBox && triggerBoxRect(sourceBox), target, current.value?.cleanSrc ?? "", "open");
   const m = morph.value;
   // 无变形层时（减弱动效 / 量不到舞台）直接显示
   mediaVisible.value = !m;
@@ -683,8 +682,9 @@ const closeSequence = async (gen: number) => {
   // 加载失败的图就别再 morph 了——morph 的 img 失败会显破图标（即便改用 background-image，
   // 也只是不再显破图标而已，让它空收敛再淡出没意义），直接随 .lb-root 一起淡掉。
   const box = liveTriggerRect();
-  const source = box && isInViewport(box) && !loadError.value ? triggerContentRect(box) : null;
-  morph.value = buildMorph(source, rectFromFit(visual.value), current.value?.cleanSrc ?? "", "close");
+  const target = intrinsicKnown.value ? rectFromFit(visual.value) : null;
+  const source = box && isInViewport(box) && !loadError.value ? triggerBoxRect(box) : null;
+  morph.value = buildMorph(source, target, current.value?.cleanSrc ?? "", "close");
 
   await new Promise(resolve => window.setTimeout(resolve, reducedMotion.value === "reduce" ? 0 : MORPH_MS));
   if (gen !== generation) return;
@@ -748,21 +748,26 @@ const onDialogClosed = () => {
   release();
 };
 
+/** 当前张解码出固有尺寸：入缓存、补齐缺元数据的幻灯片，并修正出场层记下的比例 */
+const applyIntrinsic = (w: number, h: number) => {
+  const slide = current.value;
+  if (!slide?.cleanSrc) return;
+  dimensionCache.set(slide.cleanSrc, { w, h });
+  // 记下的上一张尺寸要跟着回来修正：切到这张的那一刻图还没加载，lastRendered 很可能落到
+  // 16:9 兜底；不修的话下次切走时出场层按错误比例铺开，滑出去的那一下会明显跳一下
+  if (lastRendered && lastRendered.cleanSrc === slide.cleanSrc) lastRendered.aspect = { w, h };
+  if (!slide.width || !slide.height) intrinsicOverride.value = { w, h };
+};
+
 const onMediaLoaded = (e: Event) => {
   loadError.value = false;
-  const slide = current.value;
   const img = e.target as HTMLImageElement | null;
-  if (img?.naturalWidth && img?.naturalHeight) {
-    if (slide?.cleanSrc) dimensionCache.set(slide.cleanSrc, { w: img.naturalWidth, h: img.naturalHeight });
-    // 记下的上一张尺寸要跟着回来修正：切到这张的那一刻图还没加载，lastRendered 很可能落到
-    // 16:9 兜底；不修的话下次切走时出场层按错误比例铺开，滑出去的那一下会明显跳一下
-    if (lastRendered && lastRendered.cleanSrc === slide?.cleanSrc) {
-      lastRendered.aspect = { w: img.naturalWidth, h: img.naturalHeight };
-    }
-    if (!slide?.width || !slide.height) {
-      intrinsicOverride.value = { w: img.naturalWidth, h: img.naturalHeight };
-    }
-  }
+  if (img?.naturalWidth && img.naturalHeight) applyIntrinsic(img.naturalWidth, img.naturalHeight);
+};
+
+/** 实况照片由组件回调尺寸：它的 <img> 不在本组件模板里，挂不到 @load */
+const onLiveLoaded = (size: { width: number; height: number }) => {
+  if (size.width && size.height) applyIntrinsic(size.width, size.height);
 };
 
 /** 预加载图解码后把固有尺寸入缓存，切到该图时直接命中、不落入 16:9 兜底 */
@@ -936,6 +941,7 @@ watch(
     switchDir = null;
 
     resetView();
+    loadError.value = false;
     measureStage();
     if (state.value) {
       // 画廊开着才算切图（开/关那一下不走过渡）
@@ -1135,6 +1141,7 @@ watch(stageRef, el => {
                 :hover-play="false"
                 :lazy="false"
                 class="size-full"
+                @loaded="onLiveLoaded"
               />
               <img
                 v-else

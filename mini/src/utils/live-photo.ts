@@ -15,9 +15,9 @@ export interface LivePhotoMedia {
   videoSrc: string | null
 }
 
-/** 判断 URL 是否为实况照片（尾部带 #live 锚点） */
+/** 判断 URL 是否为实况照片（尾部带 #live 锚点），与 cleanLivePhotoUrl 同为末尾匹配 */
 export function isLivePhoto(url: string | undefined | null): boolean {
-  return typeof url === 'string' && url.includes('#live')
+  return typeof url === 'string' && /#live$/i.test(url)
 }
 
 /** 清理 URL，移除尾部 #live 锚点 */

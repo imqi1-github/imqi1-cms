@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { cleanLivePhotoUrl, extractLivePhotoMedia, releaseLivePhotoVideo } from '@/utils/live-photo'
 
 // 实况照片（点击播放）。小程序 <video> 是原生组件、层级最高，无法像 web 那样在图片上
@@ -73,9 +73,15 @@ function onImageLoad(e: Event) {
 
 async function ensureVideo(): Promise<string | null> {
   if (videoSrc.value) return videoSrc.value
+  const requested = props.src
   loading.value = true
   try {
-    const media = await extractLivePhotoMedia(props.src)
+    const media = await extractLivePhotoMedia(requested)
+    if (props.src !== requested) {
+      // 等待期间换过图：结果作废，就地释放，别把旧图的视频挂到新图上
+      releaseLivePhotoVideo(media.videoSrc)
+      return null
+    }
     resolvedImageSrc.value = media.imageSrc
     videoSrc.value = media.videoSrc
     return media.videoSrc
@@ -87,8 +93,9 @@ async function ensureVideo(): Promise<string | null> {
 
 async function play() {
   if (buffering.value) return
+  const requested = props.src
   const src = await ensureVideo()
-  if (!src) {
+  if (!src || props.src !== requested) {
     // 无内嵌视频（非实况或提取失败）：退化为普通图片预览
     uni.previewImage({ urls: [imageSrc.value], current: imageSrc.value })
     return
@@ -124,6 +131,15 @@ function onPreview() {
   if (playing.value) return
   uni.previewImage({ urls: [imageSrc.value], current: imageSrc.value })
 }
+
+// 父级按位置复用实例换 src（如 swiper 按索引 key）时，旧图的提取结果与播放态全部作废
+watch(() => props.src, () => {
+  releaseLivePhotoVideo(videoSrc.value)
+  videoSrc.value = null
+  resolvedImageSrc.value = null
+  playing.value = false
+  videoReady.value = false
+})
 
 onBeforeUnmount(() => {
   releaseLivePhotoVideo(videoSrc.value)
