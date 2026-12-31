@@ -135,7 +135,7 @@ const bands = computed<MarqueeItem[][]>(() =>
           name="ri:mouse-line"
           aria-hidden="true"
           mode="svg"
-          class="pointer-events-none mt-1 size-3.5 text-slate-400 motion-safe:animate-bounce dark:text-slate-500 [@media(max-height:520px)]:hidden"
+          class="pointer-events-none mt-1 size-4 text-slate-400 motion-safe:animate-bounce dark:text-slate-500 [@media(max-height:520px)]:hidden"
         />
       </div>
 
