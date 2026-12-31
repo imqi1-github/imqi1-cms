@@ -187,6 +187,21 @@
   }
 }
 
+/* 圆形头像（不透明图片填满圆内）：data-glow-halo 把光层压到图片下方并外扩成光圈，
+   悬浮时只在头像外圈亮起，图片本身不被光斑覆盖 */
+[data-glow][data-glow-halo]::before,
+[data-glow][data-glow-halo]::after {
+  z-index: 0;
+}
+
+[data-glow][data-glow-halo]::before {
+  border-radius: 9999px;
+}
+
+[data-glow][data-glow-halo]::after {
+  inset: -3px;
+}
+
 /* 不能裁剪的胶囊宿主（内部有探出的下拉层）：data-glow-clip="none" 关掉 overflow:hidden，
    并去掉光斑 blur（模糊会把光斑画出宿主边界），靠渐变自身收边 */
 [data-glow][data-glow-clip="none"] {
@@ -272,11 +287,12 @@
   opacity: 1;
 }
 
-/* 选中态（aria-selected / aria-current）：glow 淡出而非移除 data-glow 骤隐，交给 opacity transition */
-[data-glow][aria-selected="true"]:not([data-glow^="solid"])::before,
-[data-glow][aria-selected="true"]:not([data-glow^="solid"])::after,
-[data-glow][aria-current="page"]:not([data-glow^="solid"])::before,
-[data-glow][aria-current="page"]:not([data-glow^="solid"])::after {
+/* 选中态（aria-selected / aria-current）：glow 淡出而非移除 data-glow 骤隐，交给 opacity transition；
+   data-glow-ignore-current 用于指向当前页但仍可悬浮高亮的普通卡片（如 sitemap 自指链接） */
+[data-glow]:not([data-glow-ignore-current])[aria-selected="true"]:not([data-glow^="solid"])::before,
+[data-glow]:not([data-glow-ignore-current])[aria-selected="true"]:not([data-glow^="solid"])::after,
+[data-glow]:not([data-glow-ignore-current])[aria-current="page"]:not([data-glow^="solid"])::before,
+[data-glow]:not([data-glow-ignore-current])[aria-current="page"]:not([data-glow^="solid"])::after {
   opacity: 0;
 }
 

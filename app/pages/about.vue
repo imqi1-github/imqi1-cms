@@ -18,12 +18,12 @@
       <!-- 头部区域 -->
       <div class="ready grid grid-cols-1 md:grid-cols-2 gap-16 items-end mb-32 max-md:gap-32">
         <div class="pl-8">
-          <div
-            data-glow
-            data-glow-image
-            class="w-48 h-48 rounded-full border-6 border-slate-100 dark:border-slate-700 shadow-lg overflow-hidden mb-8 transition-colors duration-300"
-          >
-            <img :src="publicAsset(siteConfig.site.avatarPath)" :alt="siteConfig.site.ownerName" class="w-full h-full object-cover" />
+          <div data-glow="blue" data-glow-halo class="avatar-glow relative w-48 h-48 rounded-full mb-8">
+            <img
+              :src="publicAsset(siteConfig.site.avatarPath)"
+              :alt="siteConfig.site.ownerName"
+              class="relative z-10 block w-full h-full rounded-full object-cover border-6 border-slate-100 dark:border-slate-700 shadow-lg transition-colors duration-300"
+            />
           </div>
           <div
             class="text-slate-900 dark:text-slate-100 text-[clamp(3rem,8vw,6rem)] font-black tracking-tight leading-[.9] mb-4 transition-colors duration-300"
@@ -78,6 +78,7 @@
               class="w-full h-full object-cover transition-transform duration-300"
               :src="publicAsset('/imgs/shenyang.webp')"
               alt="沈阳"
+              crossorigin="anonymous"
             />
             <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
               <div class="text-xs mb-1 opacity-80">来自</div>
@@ -85,7 +86,12 @@
             </div>
           </div>
           <div data-glow data-glow-image class="aspect-video rounded-2xl overflow-hidden relative">
-            <img class="w-full h-full object-cover transition-transform duration-300" :src="publicAsset('/imgs/ysu.webp')" alt="燕山大学" />
+            <img
+              class="w-full h-full object-cover transition-transform duration-300"
+              :src="publicAsset('/imgs/ysu.webp')"
+              alt="燕山大学"
+              crossorigin="anonymous"
+            />
             <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
               <div class="text-xs mb-1 opacity-80">毕业于</div>
               <div class="text-lg font-semibold">燕山大学</div>
@@ -96,6 +102,7 @@
               class="w-full h-full object-cover transition-transform duration-300"
               :src="publicAsset('/imgs/guangzhou.webp')"
               alt="广州"
+              crossorigin="anonymous"
             />
             <div class="absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/70 to-transparent text-white p-6">
               <div class="text-xs mb-1 opacity-80">现居</div>
@@ -501,10 +508,10 @@
           >
             "
           </div>
-          山海寻梦，不觉其远<br />前路迢迢，阔步而行
+          常念乡音无改<br />最是故乡月明
         </div>
         <div class="text-slate-600 dark:text-slate-400 mt-6 pl-12 relative transition-colors duration-300">
-          —— 习近平 · 二〇二六年新年贺词
+          —— 习近平 · 二〇二七年新年贺词
         </div>
       </div>
 
@@ -1135,6 +1142,14 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* 头像 glow：光环放在图片下层并向外扩，只在外圈亮起，不遮挡头像 */
+.avatar-glow {
+  --pointer-glow-spot-size: 200px;
+  --pointer-glow-opacity: 0.22;
+  --pointer-glow-border-opacity: 0.85;
+  --pointer-glow-blur: 18px;
+}
+
 /* 滚动动画 */
 .ready {
   opacity: 0;

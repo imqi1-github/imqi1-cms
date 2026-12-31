@@ -163,7 +163,7 @@ usePageSeo({
         v-if="isLoggedIn && !isLoadingAuth"
         to="/admin/changelogs"
         target="_blank"
-        class="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-blue-600  dark:text-blue-400 hover:underline transition-colors"
+        class="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline transition-colors"
       >
         <Icon name="lucide:settings" class="size-3.5" />
         管理日志

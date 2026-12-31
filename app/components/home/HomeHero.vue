@@ -134,12 +134,14 @@ const bands = computed<MarqueeItem[][]>(() =>
       <!-- ── 前景：头像 + 签名 ──────────────────────────────────── -->
       <div class="gallery-front relative z-20 shrink-0 px-5 pb-10 md:px-10 md:pb-12">
         <div class="flex items-center gap-4 justify-center pointer-events-none">
-          <img
-            :src="publicAsset(siteConfig.site.avatarPath)"
-            alt="头像"
-            fetchpriority="high"
-            class="size-14 shrink-0 rounded-full object-cover shadow-lg ring-2 ring-white/70 md:size-16 dark:ring-white/10"
-          />
+          <div data-glow="blue" data-glow-halo class="hero-avatar pointer-events-auto relative shrink-0 rounded-full">
+            <img
+              :src="publicAsset(siteConfig.site.avatarPath)"
+              alt="头像"
+              fetchpriority="high"
+              class="relative z-10 block size-14 rounded-full object-cover shadow-lg ring-2 ring-white/70 md:size-16 dark:ring-white/10"
+            />
+          </div>
           <div class="max-w-sm text-[0.9rem] leading-relaxed text-slate-600 dark:text-slate-400 pointer-events-auto" v-html="announce" />
         </div>
       </div>
@@ -158,6 +160,13 @@ const bands = computed<MarqueeItem[][]>(() =>
 }
 
 /* 字标用 data-glow-text 的文字边缘光；大字号配更大光斑，QI1 换红光 */
+.hero-avatar {
+  --pointer-glow-spot-size: 90px;
+  --pointer-glow-opacity: 0.3;
+  --pointer-glow-border-opacity: 0.85;
+  --pointer-glow-blur: 12px;
+}
+
 .hero-wordmark {
   --glow-text-spot-size: 120px;
   --glow-text-stroke: 3px;

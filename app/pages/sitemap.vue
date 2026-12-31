@@ -160,6 +160,7 @@ usePageSeo({
               :to="page.path"
               :target="page.external ? '_blank' : undefined"
               data-glow
+              data-glow-ignore-current
               class="group flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-4 py-3 transition-all duration-300"
             >
               <div
@@ -189,6 +190,7 @@ usePageSeo({
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">按主题快速检索文章</p>
           </div>
           <div
+            data-glow="pill"
             class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-3 py-1 text-xs text-slate-500 dark:text-slate-400 shrink-0"
           >
             <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ articlesCount }}</span>
@@ -322,10 +324,9 @@ usePageSeo({
             <NuxtLink
               v-if="category.slug && category.contents.length > 0"
               :to="`/category/${category.slug}`"
-              class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 transition-colors duration-200 hover:text-blue-600 dark:hover:text-blue-400"
+              class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:underline"
             >
               查看全部
-              <Icon name="ri:arrow-right-line" class="size-3.5" />
             </NuxtLink>
           </div>
         </div>
