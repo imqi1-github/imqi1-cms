@@ -125,7 +125,7 @@ const bands = computed<MarqueeItem[][]>(() =>
               :aria-label="link.name"
               class="group relative flex size-9 items-center justify-center rounded-md text-slate-500 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-gray-800 dark:hover:text-white"
             >
-              <Icon :name="link.icon" aria-hidden="true" class="size-3.5" mode="svg" />
+              <Icon :name="link.icon" aria-hidden="true" class="size-5" mode="svg" />
             </a>
           </template>
         </div>
@@ -135,7 +135,7 @@ const bands = computed<MarqueeItem[][]>(() =>
           name="ri:mouse-line"
           aria-hidden="true"
           mode="svg"
-          class="pointer-events-none mt-1 size-6 text-slate-400 motion-safe:animate-bounce dark:text-slate-500 [@media(max-height:520px)]:hidden"
+          class="pointer-events-none mt-1 size-3.5 text-slate-400 motion-safe:animate-bounce dark:text-slate-500 [@media(max-height:520px)]:hidden"
         />
       </div>
 
