@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AdminSettings } from "~/types/apis/admin/settings";
+import { stringifyBackupFile } from "#shared/backup-file";
 import {
   CONTENT_PAGE_SIZE_DEFAULT,
   CSRF_TOKEN_ENDPOINT,
@@ -118,7 +119,7 @@ async function exportData() {
   exporting.value = true;
   try {
     const payload = await $fetch("/api/admin/data/export");
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const blob = new Blob([stringifyBackupFile(payload)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
@@ -1162,6 +1163,7 @@ onMounted(() => {
                     <p class="font-medium">使用说明：</p>
                     <ul class="list-disc list-inside space-y-1 text-muted-foreground">
                       <li>导出内容包含文章、评论、分类标签、友链、旅行地点、订阅、站点设置等全部业务数据</li>
+                      <li>部分代码符号会以 <code>\u0024</code> 这类 JSON Unicode 转义保存，导入时自动还原，也可直接编辑</li>
                       <li>为保证导入后登录状态不丢失，<strong>不含</strong>用户账号与登录会话</li>
                       <li class="text-amber-600 dark:text-amber-500">
                         ⚠️ 导入会<strong>清空并覆盖</strong>上述业务数据，操作不可撤销，请先做好备份

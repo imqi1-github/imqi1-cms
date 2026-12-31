@@ -1,5 +1,6 @@
 import { Readable } from "node:stream";
 
+import { createJsonLiteralEscapeState, escapeJsonLiterals } from "#shared/backup-file";
 import { getUser } from "#server/lib/auth";
 import { DATA_TABLES, DATA_TRANSFER_VERSION, getDelegate } from "#server/utils/data-transfer";
 
@@ -93,11 +94,18 @@ export default defineEventHandler(async event => {
     yield "}}";
   }
 
+  const escapeState = createJsonLiteralEscapeState();
+  async function* encodeExportStream(): AsyncGenerator<string> {
+    for await (const chunk of buildExportStream()) {
+      yield escapeJsonLiterals(chunk, escapeState);
+    }
+  }
+
   setHeader(event, "Content-Type", "application/json; charset=utf-8");
   setHeader(event, "Content-Disposition", `attachment; filename="data-backup-${Date.now()}.json"`);
   setHeader(event, "Cache-Control", "no-store, no-cache, must-revalidate, private");
 
   // 体积未知，不设 Content-Length（走 chunked）。Readable.from 会按下游背压逐块拉取
   // 生成器 —— DB 读取被下载速度"节流"，内存始终维持在单块规模。
-  return sendStream(event, Readable.from(buildExportStream()));
+  return sendStream(event, Readable.from(encodeExportStream()));
 });
