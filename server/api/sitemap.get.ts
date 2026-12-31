@@ -1,3 +1,4 @@
+import { parseCovers } from "#server/utils/covers";
 import { prisma } from "#server/utils/prisma";
 
 export default defineEventHandler(async () => {
@@ -51,6 +52,13 @@ export default defineEventHandler(async () => {
                   title: true,
                   slug: true,
                   create_time: true,
+                  covers: true,
+                  many_covers: true,
+                  // 关联的启用地点数（图标角标用）
+                  travels: {
+                    where: { travel: { enabled: true } },
+                    select: { travel_id: true },
+                  },
                 },
               },
             },
@@ -58,13 +66,29 @@ export default defineEventHandler(async () => {
         : [];
 
     const CONTENTS_PER_CATEGORY = 5;
-    const contentsByMid = new Map<number, (typeof relations)[number]["content"][]>();
-    for (const relation of relations) {
-      const bucket = contentsByMid.get(relation.mid);
+    // 逐字段构造公开响应（字段白名单）：只暴露角标需要的数量，不返回封面原文/关联行
+    const items = relations.map(({ mid, content }) => {
+      const coverCount = parseCovers(content.covers).length;
+      const extraCovers = Boolean(content.many_covers) && coverCount > 1 ? coverCount - 1 : 0;
+      return {
+        mid,
+        content: {
+          cid: content.cid,
+          title: content.title,
+          slug: content.slug,
+          create_time: content.create_time,
+          travelCount: content.travels?.length ?? 0,
+          extraCovers,
+        },
+      };
+    });
+    const contentsByMid = new Map<number, (typeof items)[number]["content"][]>();
+    for (const item of items) {
+      const bucket = contentsByMid.get(item.mid);
       if (bucket) {
-        if (bucket.length < CONTENTS_PER_CATEGORY) bucket.push(relation.content);
+        if (bucket.length < CONTENTS_PER_CATEGORY) bucket.push(item.content);
       } else {
-        contentsByMid.set(relation.mid, [relation.content]);
+        contentsByMid.set(item.mid, [item.content]);
       }
     }
 

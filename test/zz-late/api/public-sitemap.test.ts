@@ -61,4 +61,39 @@ describe("sitemap.get(站点地图导航)", () => {
     };
     expect(r.data.categories[0]!.contents).toHaveLength(5);
   });
+
+  test("文章角标数量：travelCount 与 extraCovers（需 many_covers 才计入）", async () => {
+    sharedFake.on("contents", "findMany", async () => []);
+    sharedFake.on("metas", "findMany", async () => [{ mid: 1, name: "技", slug: "tech" }]);
+    const covers = JSON.stringify([{ url: "/a.jpg" }, { url: "/b.jpg" }, { url: "/c.jpg" }]);
+    sharedFake.on("contentrelations", "findMany", async () => [
+      {
+        mid: 1,
+        content: {
+          cid: 1,
+          title: "多封面",
+          slug: "many",
+          create_time: new Date(),
+          covers,
+          many_covers: true,
+          travels: [{ travel_id: 1 }, { travel_id: 2 }],
+        },
+      },
+      {
+        mid: 1,
+        content: { cid: 2, title: "单封面", slug: "single", create_time: new Date(), covers, many_covers: false, travels: [] },
+      },
+    ]);
+    const r = (await callAdmin(handler, { method: "GET", url: "/api/sitemap" })) as {
+      data: {
+        categories: Array<{
+          contents: Array<{ slug: string; travelCount: number; extraCovers: number; covers?: unknown }>;
+        }>;
+      };
+    };
+    const [many, single] = [r.data.categories[0]!.contents[0]!, r.data.categories[0]!.contents[1]!];
+    expect(many).toMatchObject({ slug: "many", travelCount: 2, extraCovers: 2 });
+    expect(single).toMatchObject({ slug: "single", travelCount: 0, extraCovers: 0 });
+    expect(many.covers).toBeUndefined();
+  });
 });

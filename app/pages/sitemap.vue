@@ -74,6 +74,11 @@ const mergedPages = computed(() => {
 // 使用全局站点设置
 const { siteSettings } = useSiteSettings();
 const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.name);
+const photoCategorySlug = computed(() => siteSettings.value?.photoCategorySlug ?? "");
+// 图片分类按站点设置的 photoCategorySlug 判断，分类标题图标换成图片
+function categoryIcon(slug?: string | null) {
+  return slug && slug === photoCategorySlug.value ? "ri:image-line" : "ri:book-open-line";
+}
 
 // 水合完成前，相对时间（基于 now）在服务端与客户端会算出不同文本，导致 hydration mismatch；
 // 用 isHydrated 门控：水合前一律输出稳定的绝对日期，水合后再切换为「x分钟前」
@@ -234,7 +239,7 @@ usePageSeo({
                 <div
                   class="flex items-center justify-center size-8 rounded-lg bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 shrink-0"
                 >
-                  <Icon name="ri:book-open-line" class="size-4" />
+                  <Icon :name="categoryIcon(category.slug)" class="size-4" />
                 </div>
                 <span
                   class="text-lg font-semibold text-slate-900 dark:text-white truncate transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400"
@@ -246,7 +251,7 @@ usePageSeo({
                 <div
                   class="flex items-center justify-center size-8 rounded-lg bg-blue-600/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 shrink-0"
                 >
-                  <Icon name="ri:book-open-line" class="size-4" />
+                  <Icon :name="categoryIcon(category.slug)" class="size-4" />
                 </div>
                 <span class="text-lg font-semibold text-slate-900 dark:text-white truncate">{{ category.name }}</span>
               </span>
@@ -268,6 +273,20 @@ usePageSeo({
                   >
                     {{ content.title }}
                   </span>
+                  <span
+                    v-if="content.travelCount > 0"
+                    class="shrink-0 flex items-center gap-0.5 text-xs text-slate-400 dark:text-slate-500 tabular-nums"
+                  >
+                    <Icon name="ri:map-pin-line" class="size-3.5" />
+                    {{ content.travelCount }}
+                  </span>
+                  <span
+                    v-if="content.extraCovers > 0"
+                    class="shrink-0 flex items-center gap-0.5 text-xs text-slate-400 dark:text-slate-500 tabular-nums"
+                  >
+                    <Icon name="ri:gallery-line" class="size-3.5" />
+                    +{{ content.extraCovers }}
+                  </span>
                   <span class="shrink-0 text-xs text-slate-400 dark:text-slate-500 tabular-nums">{{
                     formatDate(content.create_time)
                   }}</span>
@@ -275,6 +294,20 @@ usePageSeo({
                 <div v-else class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 -mx-2 opacity-70">
                   <span class="size-1.5 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0" />
                   <span class="flex-1 min-w-0 text-sm text-slate-700 dark:text-slate-300 truncate">{{ content.title }}</span>
+                  <span
+                    v-if="content.travelCount > 0"
+                    class="shrink-0 flex items-center gap-0.5 text-xs text-slate-400 dark:text-slate-500 tabular-nums"
+                  >
+                    <Icon name="ri:map-pin-line" class="size-3.5" />
+                    {{ content.travelCount }}
+                  </span>
+                  <span
+                    v-if="content.extraCovers > 0"
+                    class="shrink-0 flex items-center gap-0.5 text-xs text-slate-400 dark:text-slate-500 tabular-nums"
+                  >
+                    <Icon name="ri:gallery-line" class="size-3.5" />
+                    +{{ content.extraCovers }}
+                  </span>
                   <span class="shrink-0 text-xs text-slate-400 dark:text-slate-500 tabular-nums">{{
                     formatDate(content.create_time)
                   }}</span>
