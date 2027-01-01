@@ -14,7 +14,7 @@ metadata:
 - **build-hash.json 写入机制与 nitro 路径脆弱性** — 唯一写入者是 postbuild update-sw-cdn.ts；产物路径随版本变必须动态定位，否则 build-hash.json 静默缺失 + sw.js 双斜杠
 - **server-only 热修只改单个 chunk** — chunk 导入别名每次 build 都变；build hash 烘焙进 server 端，不能只传 .output/server；node --check 不解析导入，守卫要前置
 - **增量上传按 sha256 清单而非文件大小** — Nitro 路由/共享 chunk 文件名稳定，size-only 跳过会留下旧模块 ⇒ 全站 405/500；upload:server --incremental 现在用远端 .upload-manifest.json 的 sha256 比对，缺清单回落全量
-- **Gitee 私有源 + GitHub 发版 SOP** — 双仓库：origin=私有 Gitee（第一落点）、github=公开（一版一 Release）⇒ 发版 ff origin → push github → tag（只 GitHub）→ gh release；判本人=git ls-remote origin 能连私有 Gitee
+- **Gitee 私有源 + GitHub 发版 SOP** — 双仓库角色固定：Gitee=私有源（日常 push 第一落点）、GitHub=公开（一版一 Release）；远程名与 .git/config 结构机器相关，先 `git remote -v` 按 gitee.com / github.com 的 URL 辨认实际名字，别写死 origin；判本人=`git ls-remote` 私有 Gitee 可连
 - **宝塔 API 白名单是动态 IP** — restart:server 报 IP校验失败 = 本机公网 IP 变了；改 /www/server/panel/config/api.json 的 limit_addr（IPv4+IPv6），改前备份
 - **MCP 运维工具组（MCP_OPS_TOKEN 门禁）** — /mcp 加 5 个运维工具，未配 MCP_OPS_TOKEN 整组不注册；clear_cache 是唯一非 readOnly；get_cache_info 统计真实 Redis 键前缀（rl: 是内部前缀）
 - **/link-audit 友链订阅合规审查** — 只走百度内容审核；结论映射为不合规0.90/疑似0.65；处置走 admin API 才失效 ISR 缓存；密钥只放 .env.local
@@ -74,38 +74,26 @@ metadata:
 
 ## Gitee 私有源 + GitHub 发版 SOP
 
-本仓库**双仓库**、**单人运营**（站主=棋，见 [[single-user-site-invariant]]）。这套发版 SOP **只对站主本人有效**。
+本仓库**双远程仓库**、**单人运营**（站主=棋，见 [[single-user-site-invariant]]）。这套发版 SOP **只对站主本人有效**。
 
-**AI 执行前先判本人**：`git ls-remote origin` 能连上 = 本人环境。`origin` 是**私有** Gitee `https://gitee.com/imqi1-gitee/imqi1-cms.git`（无 release/issues，纯源码存储）。只有本人有该凭据；他人 clone/fork 要么无此远程、要么连不上/401。连得上 → 本人，执行本 SOP；连不上 → 非本人（公开 fork），**别跑 owner-only 的写操作/发版**。
+**两个仓库的角色固定，远程名不固定**：一个是 **Gitee 私有源** `https://gitee.com/imqi1-gitee/imqi1-cms.git`（无 release/issues，纯源码存储，**源码第一落点**，日常提交最先推它）；另一个是 **GitHub 公开仓** `https://github.com/imqi1-github/imqi1-cms`（完整开源套件，issues/releases，**一版本一 Release**，标题格式 **`vX.Y.Z-主题更新`**，例 `v1.0.2-cache更新`）。
 
-**角色分工**：
-- `origin`（Gitee，私有）= **源码第一落点**，日常任何提交第一时间 `git push origin master`。它不带 release/issues，纯存储。
-- `github`（GitHub，公开）= 完整开源套件（issues/releases 等），**一版本一 Release**，标题格式 **`vX.Y.Z-主题更新`**（例 `v1.0.2-cache更新`）。
+不同机器的 `.git/config` 远程结构不一样：可能是两个 remote 名（一台机器上 `origin` 指 Gitee、`github` 指 GitHub，另一台可能完全不同），也可能是单个 remote 配多个 url/pushurl。**远程叫什么名字不重要，别在记忆、脚本或命令里写死「origin=Gitee、github=GitHub」**。操作前先 `git remote -v`，按 URL 里的 `gitee.com` / `github.com` 辨认；下文 `<gitee>` / `<github>` 都指辨认出的实际 remote 名（也可直接贴完整 URL）。
+
+**AI 执行前先判本人**：`git ls-remote <gitee>`（或直接贴 Gitee URL）能连上 = 本人环境——只有本人有私有 Gitee 的凭据；他人 clone/fork 要么没配这个远程、要么连不上/401。连得上 → 本人，执行本 SOP；连不上 → 非本人（公开 fork），**别跑 owner-only 的写操作/发版**。
+
+**日常提交**：第一时间 `git push <gitee> master`（源码在 Gitee 最先）。裸 `git push` 只推当前分支的上游，不保证落到两个仓库；若该机恰好是单 remote 多 pushurl 配置，一条 `git push <remote> master` 会同时推两边——以该机 `git remote -v` 的实际配置为准，别假设。
 
 **发版流程**（开源要有新版本时）：
-1. `git fetch origin` → `git status -sb` 看本地 vs `origin/master` 是否**同一 tip**；本地落后则 `git merge --ff-only origin/master` 快进。
-2. 保证 **本地 == Gitee == 最新一致**：本地有未推提交先 `git push origin master`（源码在 Gitee 最先）。
-3. 同步 GitHub：`git push github master`。
-4. 打 tag（**只 GitHub**，Gitee 无 tag）：`git tag -a vX.Y.Z -m "vX.Y.Z" origin/master && git push github vX.Y.Z`。
+1. `git fetch <gitee>` → `git status -sb` 看本地 vs `<gitee>/master` 是否**同一 tip**；本地落后则 `git merge --ff-only <gitee>/master` 快进。
+2. 保证 **本地 == Gitee == 最新一致**：本地有未推提交先 `git push <gitee> master`。
+3. 同步 GitHub：`git push <github> master`（若该机用多 pushurl 单 remote，这步已被第 2 步顺带完成，用 SHA 校验确认即可）。
+4. 打 tag（**只 GitHub**，Gitee 无 tag）：在与两边一致的 master tip 上 `git tag -a vX.Y.Z -m "vX.Y.Z"`，再 `git push <github> vX.Y.Z`。
 5. 发 Release（**只 GitHub**）：`gh release create vX.Y.Z --repo imqi1-github/imqi1-cms --title "vX.Y.Z-主题更新" --notes-file ...`。
 
-**别搞混**：Gitee 是最早的数据源（写得早、最有），GitHub 是**对外发布面**（一版本一 release）。`git push` 默认只推当前分支到当前上游，须**分别对 `origin` 和 `github` 各 push 一次**；tag 默认不自动同步 Gitee，别指望一条命令把它带过去。
+**别搞混**：Gitee 是最早的数据源（写得早、最有），GitHub 是**对外发布面**（一版本一 release）。两个仓库要**分别确认推送结果**；tag 不会自动同步到 Gitee，别指望一条命令把它带过去。
 
-### 实际 git remote 配置（与上面 SOP 的差异）
-
-仓库实际 `.git/config` 是**单 origin + 双 pushurl** 而非双 remote 名：
-
-```ini
-[remote "origin"]
-    url = https://github.com/imqi1-github/imqi1-cms.git
-    url = https://gitee.com/imqi1-gitee/imqi1-cms.git
-    pushurl = https://github.com/imqi1-github/imqi1-cms.git
-    pushurl = https://gitee.com/imqi1-gitee/imqi1-cms.git
-```
-
-效果：`git push origin master` 一次命令**同时推到两边**，等价于 SOP 的「分两次 push」。`git ls-remote` 校验两边 master tip SHA 一致才算成功。
-
-**Gitee 那侧的 `remote: Powered by GITEE.COM` 不是 GitHub 镜像通知**，是 Gitee 自己的 push 成功响应；看到它不说明"已经同步"，要 `git ls-remote https://gitee.com/.../refs/heads/master` 拿 SHA 比对两边才知道是否一致。
+**推送校验**：Gitee push 输出里的 `remote: Powered by GITEE.COM` 只是 Gitee 自己的成功响应，**不是** GitHub 镜像通知，看到它不代表已同步到 GitHub。需要确认双端一致时，分别 `git ls-remote <gitee-url> refs/heads/master` 与 `git ls-remote <github-url> refs/heads/master` 拿 tip SHA，两边一致才算同步完成。
 
 ## 宝塔 API 白名单是动态 IP
 
