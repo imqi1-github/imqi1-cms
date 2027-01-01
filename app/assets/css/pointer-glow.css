@@ -304,22 +304,32 @@
   opacity: 0;
 }
 
-/* 移动端：整体关闭 pointer glow，节省渲染开销（触屏本无 hover） */
-@media (max-width: 767px) {
+/* 触屏窄屏与减少动效：关闭指针光斑（触屏无 hover、减少动效不做跟随），
+   改为交互态一圈简单的亮蓝内描边：悬停 / 按压 / 键盘聚焦。
+   输入框自带 focus 边框，不重复加环；文字边缘光没有边框可画，直接关闭。 */
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
   [data-glow]::before,
   [data-glow]::after,
   [data-glow-text]::before,
   [data-glow-text]::after {
     display: none;
   }
-}
 
-/* 减少动效：不做跟随高亮 */
-@media (prefers-reduced-motion: reduce) {
-  [data-glow]::before,
-  [data-glow]::after,
-  [data-glow-text]::before,
-  [data-glow-text]::after {
-    display: none;
+  [data-glow] {
+    --glow-fallback-ring: 59 130 246;
+  }
+
+  .dark [data-glow] {
+    --glow-fallback-ring: 96 165 250;
+  }
+
+  /* 实色底（蓝底按钮等）改用白环，蓝环压在蓝底上看不见 */
+  [data-glow^="solid"] {
+    --glow-fallback-ring: 255 255 255;
+  }
+
+  [data-glow]:not([data-glow="field"]):not(:disabled):is(:hover, :active, :focus-visible, :has(:focus-visible)) {
+    outline: 2px solid rgb(var(--glow-fallback-ring) / 0.9);
+    outline-offset: -2px;
   }
 }

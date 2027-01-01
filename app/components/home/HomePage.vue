@@ -37,8 +37,8 @@ const quickLinks = [
       <HomeIntro :payload="payload" />
     </HomeSection>
 
-    <!-- ── 精选：钉住的横向画廊 ─────────────────────────────────── -->
-    <HomeGalleryTrack anchor="ch-gallery" :contents="payload.recentContents" :reduced="reduced" />
+    <!-- ── 精选：原生横向滚动画廊 ───────────────────────────────── -->
+    <HomeGalleryTrack anchor="ch-gallery" :contents="payload.recentContents" />
 
     <!-- ── 分类漫游 ────────────────────────────────────────────── -->
     <!-- 分类章节：壳不整体渐入，章节头一个渐入，每个分类块在 HomeCategories 内逐个渐入 -->

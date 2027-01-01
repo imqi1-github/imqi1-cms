@@ -27,7 +27,8 @@ metadata:
 - **ogl 的 Renderer 自建 canvas 但不挂 DOM** — `new Renderer()` 内部 `document.createElement('canvas')` 拿 context 后**不 appendChild**；必须自己 `container.appendChild(renderer.gl.canvas)`，否则画面全白且查不到 canvas 元素
 - **v-scroll-reveal 修饰符名编译器不 camelize** — `.no-transform` 编译成 `{"no-transform":true}`（带连字符），指令读 `modifiers.noTransform` 恒为 undefined ⇒ 该修饰符曾从未生效；两种键都要认（`noTransform` + `"no-transform"`）。sticky 容器上用渐入必须配 `.no-transform`（transform 会破坏 sticky 定位）
 - **首页渐入粒度 = 一个 section 一个渐入** — 分类章节例外：每个分类块单独渐入。HomeSection 的 `reveal` prop 切换「壳整体渐入」↔「仅章节头渐入、内容各自渐入」（内部用指令的 `disabled` 选项关掉壳的渐入）；内容槽里不要再加渐入，否则一层内容多段位移
-- **滚动驱动的横向画廊要做逐张吸附时别劫持页面滚动** — 窄屏吸附 = 滚动进度→位移的阶梯映射（每段先停住再缓动）+ 停下后**离居中够远才**顺着滚动方向 tween 到前方那张（死区内不动，否则和用户滚动打架），tween 补的位移记成偏移、用户再滚动后用 rAF 按帧衰减到 0；不要 scrollTo 修正页面滚动、也不要给根滚动容器加 scroll-snap（会干扰路由滚动/还原与遮罩）
+- **首页「最近写的」画廊是原生横向滚动（HomeGalleryTrack）** — 全断点普通文档流 + `.gallery-scroller`（overflow-x-auto + snap-x snap-mandatory + scroll-px-5，卡片 snap-start）；纵滚驱动 / sticky 钉住 / JS 吸附那套已删除，别再加回（手指横滑无效、与移动端习惯冲突）
+- **Hero 指针跟随只在精细指针设备开** — useHeroMotion 的 pointermove 监听以 `(hover:hover) and (pointer:fine)` + 非 reduced-motion 为门槛，触屏不写 `--pointer-nx/--py`；滚动进度 `--p` 不受影响
 - **全站动效降级走 reduced-motion.css** — `app/assets/css/reduced-motion.css` 是唯一的降级层（main.css 里 @import），覆盖四套渐入机制：`[data-scroll-reveal]` 指令、`.fade-in-element`/`.entry-fade-element`（分类/标签页）、文章页 `.animate-fade-in`/`.article-body`/`.related-contents-section`/`.comment-section`/`.meta-license-box`、about 页 `.ready`/`.fadeIn`。降级 = 内容直接可见（opacity:1、transform:none、transition:none），用 `!important` 压平 Tailwind 工具类与页面 scoped 样式
 - **新增入场动效必须同步降级** — 在 reduced-motion.css 里加对应选择器；JS 侧用 `prefersReducedMotion()`（app/composables/useReducedMotion.ts，**用 typeof window 判定、不是 import.meta.client**——后者是 Vite 编译期常量、bun:test 里恒 undefined，测试无法覆盖）短路。v-scroll-reveal 指令在降级时直接标 `data-revealed`、不进 IntersectionObserver
 - **scoped CSS 里 `:global(A) B` 会丢掉 B** — Vue 编译成 `A`（后代选择器消失）⇒ 声明落到错误元素上（`:global(html.x) .y` 变成 `html.x`，实测把整页 `display:none`）。要作用于后代必须写 `:global(A B)`（整段包进同一个 `:global()`）
@@ -274,6 +275,7 @@ if (import.meta.server) {
 - 正文 markdown 富组件的 glow 挂点：折叠 `.markdown-details` 根、提示框 `.markdown-callout` 根（语义色用 `data-glow-tone="success|warning|error|info"`，色板在 pointer-glow.css，深色换提亮档）、大小/仓库卡片的 `<a>`/卡体、轮播每张 `.swiper-slide`、瀑布流 `.waterfall-img-wrapper`、代码块由 useMarkdownContent 给 `pre.shiki` 补属性（配套 `pre.shiki[data-glow]{overflow:clip}` 收 blur）、音乐是 MetingPlayer 模板根 div。旧的静态 `hover:border-blue-*` 已从这些卡片移除，别再加回
 - **表格 glow 是双层结构**（useMarkdownTableTranspose 建）：`.markdown-table-shell`（外边框+圆角+`overflow:hidden`+data-glow）> `.markdown-table-wrap`（横向滚动+左右羽化 mask）> `table`（`border-collapse:separate;border-spacing:0`，th/td 无内边框）。外框不能并回 wrap：wrap 的羽化 `mask-image` 会把自身边框一起羽化
 - **APlayer 把 `aplayer` 类直接加到传入的 container 自身**（`this.container.classList.add('aplayer')`，见 app/lib/aplayer/player.ts），不建子节点 ⇒ 给文章音乐播放器挂 glow 直接写 MetingPlayer.vue 模板根 div，别在构造后 `querySelector('.aplayer')`（选不到自身）
+- **移动端（max-width:767px）与 prefers-reduced-motion 下光斑伪元素全部 `display:none`**，替代反馈是 pointer-glow.css 末尾媒体块里的交互态亮蓝 `outline` 内描边（`:hover/:active/:focus-visible/:has(:focus-visible)`，2px、offset -2px，深色换 blue-400、solid 变体换白；`data-glow="field"` 排除，输入框自带 focus 边框）；pointer-glow.client 插件在这两种条件下直接 return 不挂 pointermove。要调降级形态改这一处，别重新放开伪元素
 
 ## scoped CSS 里 `:global(A) B` 会丢掉 B
 
@@ -304,15 +306,11 @@ Vue SFC 的 scoped 编译把 `:global(A) B` 编译成 **`A`**（后代选择器 
 
 **How to apply:** 只给当前视口内的元素打 `data-revealed`，视口外的留给 IntersectionObserver；视口内的元素本就会被 observer 立即命中，这段只是兜底。
 
-## 滚动驱动的横向画廊逐张吸附（HomeGalleryTrack）
+## 首页画廊是原生横向滚动（HomeGalleryTrack）
 
-窄屏要让横向卡片「随滚动逐张停到屏幕中央」时，吸附做在**轨道位移**上，不碰页面滚动位置：
+「最近写的」画廊全断点都是普通文档流里的原生横向滚动行：`.gallery-scroller`（`overflow-x-auto` + `snap-x snap-mandatory md:snap-proximity` + `scroll-px-5`）+ 卡片 `snap-start shrink-0 w-[78vw] max-w-100`，细滚动条走组件 scoped 样式。
 
-- 进度→位移用阶梯映射：每段行程前 `SNAP_HOLD` 比例位移为 0（当前卡居中），其余用 easeInOutCubic 缓动到下一张；这样用户停在大多数位置时卡片都是居中的
-- 停下（debounce 120ms 无滚动）后，只有离**最近一张**居中位 ≥ 30% 卡步长才补位（每张居中位周围是死区，离得近就不动）；目标取**顺着最近滚动方向**的前方那张（向下 ceil / 向上 floor / 方向未知 round），绝不往回拽，否则慢滚一停一续会来回打架
-- tween 补的位移记为 `snapOffset`；用户再次滚动时取消 tween 并用 rAF 把偏移按帧衰减到 0（×0.7，<0.5px 清零）——不能按 scroll 事件衰减，轻滚一下只触发一两次 scroll 会让偏移残留在那里
-- 几何重算（measure / resize）时必须取消 tween / 衰减并清零偏移；`lastTranslate` 始终记录实际写入的位移，measure 反推轨道基准左缘才正确
-- 减少动效模式退化为原生横向滚动，用 `snap-x snap-mandatory` + 卡片 `snap-center`（`md:snap-none` 关掉宽屏吸附）即可，不要给根滚动容器加 scroll-snap：会干扰路由滚动/还原与首屏遮罩期间的 sticky
+不做 sticky 钉住、纵滚进度映射或 JS 吸附：旧的阶梯映射 / 停下补位 tween / 偏移衰减 / 300vh 行程已整体删除，别再加回——那套让轨道 `overflow-hidden`、手指横滑完全无效，且吸附仲裁复杂。桌面端靠触控板横滑、Shift+滚轮或拖滚动条。
 
 ## 改动 SSR head link 的属性会让 Unhead 水合重复插入
 
