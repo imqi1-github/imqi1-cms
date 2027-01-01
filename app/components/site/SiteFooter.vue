@@ -373,6 +373,7 @@ onMounted(() => {
       <ClientOnly>
         <button
           v-tooltip="pageLoading ? '页面加载中' : ''"
+          data-glow="pill"
           type="button"
           aria-label="页面加载中"
           :aria-hidden="!pageLoading || undefined"
@@ -390,6 +391,7 @@ onMounted(() => {
           <button
             v-show="isMobileButtonsOpen"
             v-tooltip="'返回顶部'"
+            data-glow="pill"
             type="button"
             aria-label="返回顶部"
             class="rounded-full p-2 flex items-center justify-center md:hidden"
@@ -407,6 +409,7 @@ onMounted(() => {
           <button
             v-show="isMobileButtonsOpen"
             v-tooltip="isDarkMode ? '亮色模式' : '暗色模式'"
+            data-glow="pill"
             type="button"
             :aria-pressed="isDarkMode"
             :aria-label="isDarkMode ? '当前为暗色模式，点击切换为亮色模式' : '当前为亮色模式，点击切换为暗色模式'"
@@ -426,6 +429,7 @@ onMounted(() => {
           <button
             v-show="isMobileButtonsOpen && isLoggedIn && !isLoadingAuth"
             v-tooltip="'后台管理'"
+            data-glow="pill"
             type="button"
             aria-label="后台管理"
             class="rounded-full p-2 flex items-center justify-center md:hidden"
@@ -490,12 +494,15 @@ onMounted(() => {
       </div>
 
       <!-- 站主状态：放在音乐胶囊下方；移动端收进右下角抽屉，展开时才显示 -->
-      <OwnerStatusWidget v-if="!isTravelPage" class="owner-status-drawer" :class="isMobileButtonsOpen ? 'is-open' : ''" />
+      <div v-if="!isTravelPage" class="owner-status-drawer" :class="{ 'is-open': isMobileButtonsOpen }">
+        <OwnerStatusWidget />
+      </div>
 
       <!-- 移动端：菜单切换按钮 -->
       <ClientOnly>
         <button
           v-tooltip="isMobileButtonsOpen ? '收起' : '展开'"
+          data-glow="pill"
           type="button"
           :aria-label="isMobileButtonsOpen ? '收起菜单' : '展开菜单'"
           :aria-expanded="isMobileButtonsOpen"
@@ -545,20 +552,27 @@ onMounted(() => {
   transform: scale(0.75);
 }
 
-/* 移动端：站主状态收进右下角抽屉，收起时完全不占位 */
+/* 移动端：站主状态收进右下角抽屉，用 transition 而非 display 切换以保留收起动画 */
 @media (width < 48rem) {
-  .owner-status-drawer:not(.is-open) {
-    display: none;
-  }
-  .owner-status-drawer.is-open {
-    animation: owner-status-pop 0.3s ease;
-  }
-}
-
-@keyframes owner-status-pop {
-  from {
+  .owner-status-drawer {
     opacity: 0;
     transform: translateY(1rem) scale(0.75);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+  .owner-status-drawer.is-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease,
+      visibility 0s;
   }
 }
 </style>

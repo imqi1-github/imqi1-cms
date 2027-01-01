@@ -126,12 +126,12 @@ const linkOf = (block: HomeCategoryBlock, content: HomeContent) => `/content/${b
           </NuxtLink>
         </div>
 
-        <!-- 断点策略：窄屏 3 篇一行一个；中等宽度 4 篇一行两个；宽屏回到 3 篇一行三个 -->
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <!-- 断点策略与下方图片墙的列数一致：窄屏 3 篇一行一个；中等宽度 4 篇一行两个；宽屏回到 3 篇一行三个 -->
+        <div class="grid grid-cols-1 gap-4 min-[465px]:grid-cols-2 md:grid-cols-3">
           <div
             v-for="(content, contentIndex) in block.contents"
             :key="content.cid"
-            :class="contentIndex >= 3 ? 'hidden md:block xl:hidden' : ''"
+            :class="contentIndex >= 3 ? 'hidden min-[465px]:block md:hidden' : ''"
           >
             <HomeContentCard :content="content" :link="linkOf(block, content)" :show-category="false" :show-tags="true" compact />
           </div>

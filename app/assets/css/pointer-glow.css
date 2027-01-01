@@ -176,8 +176,9 @@
   opacity: 1;
 }
 /* 悬浮时空心显示：填充淡出、只剩描边环；放在 hover + 非减少动效条件下，
-   因为触屏与 prefers-reduced-motion 下 ::after 已被关闭，空心会让文字直接消失 */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+   因为触屏与 prefers-reduced-motion 下 ::after 已被关闭，空心会让文字直接消失；
+   再加 min-width 兜底：部分触屏浏览器会把 :hover 报成 hover:hover，而窄屏伪元素恒为 display:none */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) and (min-width: 768px) {
   [data-glow-text] {
     transition: color 0.22s ease;
   }
@@ -328,7 +329,19 @@
     --glow-fallback-ring: 255 255 255;
   }
 
-  [data-glow]:not([data-glow="field"]):not(:disabled):is(:hover, :active, :focus-visible, :has(:focus-visible)) {
+  [data-glow]:not([data-glow="field"]):not(:disabled):hover,
+  [data-glow]:not([data-glow="field"]):not(:disabled):active {
+    outline: 2px solid rgb(var(--glow-fallback-ring) / 0.9);
+    outline-offset: -2px;
+  }
+
+  /* 键盘焦点单独成条：旧内核不认 :focus-visible / :has 时只丢这条，不连累悬停与按压 */
+  [data-glow]:not([data-glow="field"]):not(:disabled):focus-visible {
+    outline: 2px solid rgb(var(--glow-fallback-ring) / 0.9);
+    outline-offset: -2px;
+  }
+
+  [data-glow]:not([data-glow="field"]):not(:disabled):has(:focus-visible) {
     outline: 2px solid rgb(var(--glow-fallback-ring) / 0.9);
     outline-offset: -2px;
   }

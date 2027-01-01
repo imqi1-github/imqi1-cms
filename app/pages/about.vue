@@ -221,6 +221,7 @@
             <div class="flex items-center justify-end gap-2 md:pl-2">
               <button
                 type="button"
+                data-glow="pill"
                 class="flex size-10 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-all duration-200 hover:bg-blue-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-blue-500"
                 aria-label="查看上一个技术方向"
                 @click="showPrevSkillGroup"
@@ -229,6 +230,7 @@
               </button>
               <button
                 type="button"
+                data-glow="pill"
                 class="flex size-10 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-all duration-200 hover:bg-blue-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-blue-500"
                 aria-label="查看下一个技术方向"
                 @click="showNextSkillGroup"
