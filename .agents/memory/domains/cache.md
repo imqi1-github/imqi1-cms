@@ -13,7 +13,7 @@ metadata:
 
 - **Nitro 源站缓存层：routeRules、键形态、精确失效** — node-server 只认 routeRules.cache、裸 isr 是死键；Redis 键冒号/文件键斜杠；精确失效用路径片段前缀+键后缀（驱动无关）；golden vector 测试锁算法；缓存处理器会盖掉 Cache-Control、文件驱动无 TTL（键空间无界只能 Redis）
 - **页面缓存三层结构与 EdgeOne 边缘失效（现状）** — 边缘/源站/短期三层；边缘/源站两档 TTL（边缘 内容页 3600、列表页 15；源站 21600）；写库失效链 + scope 展示面；搜索缓存恒开 TTL=足迹缓存；EdgeOne API 形态与 TC3 签名；nginx 须透传 Cache-Control
-- **回源校验（EdgeOne 免费版没有源站防护，用回源密钥头替代）** — EO 规则「修改 HTTP 回源请求头」必须选「设置」；nginx 片段与 `server/middleware/origin-verify.ts` 读同一份 `ORIGIN_VERIFY_*`，未配置即关闭；不能按 loopback 放行；首次上线先 `ORIGIN_VERIFY_MODE=log`；校验通过后 `EO-Connecting-IP` 直接作访客 IP
+- **回源校验（EdgeOne 免费版没有源站防护，用回源密钥头替代）** — EO 规则「修改 HTTP 回源请求头」必须选「设置」；开关/头名/旁路在 `site.config.ts` 的 `edgeone.originVerify`，模式默认取它、可被 `.env` 的 `ORIGIN_VERIFY_MODE` 覆盖，密钥只走 `.env` 的 `ORIGIN_VERIFY_SECRETS`，未配置即关闭；不能按 loopback 放行；首次上线先 `mode=log`；校验通过后 `EO-Connecting-IP` 直接作访客 IP
 - **Redis 配置源头、构建期烘焙与开关影响面** — 默认值在 site.config build.redis，构建期烘焙进 runtimeConfig+nitro，开发恒 null；Docker 两套 compose 即开关；开关不影响页面内容，只换短期缓存与限流的后端
 - **WebSocket 并发只在 dev 代理层 ECONNRESET** — /api/realtime 突发 ~200 连接时 Nuxt dev 的升级代理抛 read ECONNRESET（非业务代码）；生产 1000 连接实测全部返回快照/pong 且无未处理拒绝 ⇒ 压测用生产构建，dev 报错别当回归
 
@@ -122,7 +122,7 @@ metadata:
 
 - 计数类变更（评论增删/审核）显式传 `countOnly: true` → 只刷「文章所在的那一页」（`server/utils/content-urls.ts` 的 `contentListPagePaths` 按 `create_time` 位次算页码，**邻页 ±1** 兜并列）。
 - 内容类变更（增删改/改分类归属/改发布状态）→ 后续页码位移 → 分类/标签目录整组刷（`LIST_EDGE_DIRECTORIES` = 2 条目录额度，低频）。
-- 目标优先级：**精确 URL**（URL 池）优先，展开不了或超阈值才退回**目录前缀**（目录池紧）。`server/utils/cdn/route-url.ts`：`/xxx/**`→prefix、`/xxx`→url、空/`/**`→根 prefix；`CDN_PURGE_SCOPE=site` → 不管什么路由都合并成一条根前缀（省额度、多回源）。
+- 目标优先级：**精确 URL**（URL 池）优先，展开不了或超阈值才退回**目录前缀**（目录池紧）。`server/utils/cdn/route-url.ts`：`/xxx/**`→prefix、`/xxx`→url、空/`/**`→根 prefix；`edgeone.purge.scope="site"` → 不管什么路由都合并成一条根前缀（省额度、多回源）。
 - 精确刷的文章页 URL 集合：`contentUrlPaths`（含改 slug 后的旧地址）；相关文章页按 `relatedContentPagePaths` 反查。
 
 ### 三、边缘额度模型
@@ -130,19 +130,19 @@ metadata:
 - 实时读 `DescribeContentQuota`（60 秒快照缓存）→ 三个池：**URL**／**目录+Host 共用**／**整站**。按**资源条目数**计（3 个目录 = 3 个额度），不是任务数。
 - 额度不够 → **只提交额度内的部分**并注明未提交数量；模块级 `purgeCursor` **轮转**提交起点，保证每个目标都有机会刷到（不轮转 = 永远只刷前 N 个）。
 - 剩余 <20% → 每天告警一次（`warnLowQuota`）；额度用尽 → 当天不再自动刷新（`isCdnQuotaExhausted`，按天复位），内容靠边缘 TTL 自然更新。
-- 写库自动刷新默认开启（`CDN_AUTO_PURGE=0` 关闭）；后台手动刷新与 MCP `target=cdn` 不受此开关限制。
+- 写库自动刷新默认开启（`edgeone.purge.autoPurge=false` 关闭）；后台手动刷新与 MCP `target=cdn` 不受此开关限制。
 
 ### 四、EdgeOne API 形态与签名
 
 - **只有一个建任务接口 `CreatePurgeTask`**（service=`teo`、version=`2022-09-01`、host=`teo.tencentcloudapi.com`），用 `Type` 区分：`purge_url`（必须带协议、**不支持通配符**）／`purge_prefix`（带协议 + 结尾斜杠）／`purge_host`（只写主机名）／`purge_all`。
 - 目标字段叫 **`Targets`**（不是 Urls）；返回 **`JobId`**（不是 TaskId）；状态用 `DescribePurgeTasks`（Filters 里 `job-id`，状态 processing/success/failed/timeout/canceled）。
 - **TC3 签名三步派生**（`server/utils/cdn/tencent-signature.ts`）：`kDate=HMAC("TC3"+SecretKey, date)` → `kService=HMAC(kDate, service)` → `kSigning=HMAC(kService, "tc3_request")` → `signature=HMAC(kSigning, stringToSign)`。**key 与 message 写反 100% 报 `AuthFailure.SignatureFailure`**。参与签名的头 `content-type;host;x-tc-action`（官方 SDK 签 `content-type;host`，本仓默认带 action，可关）。Content-Type 必须与实际发出的头逐字一致，`x-tc-action` 在 canonical headers 里小写。
-- 请求 15 秒超时；单次提交条数默认 50（`CDN_PURGE_BATCH_SIZE` 可覆盖）。
+- 请求 15 秒超时；单次提交条数默认 50（`edgeone.purge.batchSize` 可调，0 = 按套餐实时读）。
 - 权限 `teo:*`（策略 `QcloudTEOFullAccess`），不是 `cdn:*`。
 
 ### 五、必须同时满足的外部条件
 
-1. **nginx 要透传源站 Cache-Control**：`scripts/generate-nginx-conf.ts` 默认强制 `no-cache, no-store, must-revalidate` 且 `proxy_hide_header Cache-Control` → 边缘缓存彻底废掉。要透传必须 `.env` 里 `DEPLOY_CDN_CACHE_PAGES="true"` **再重新生成** nginx 配置。
+1. **nginx 要透传源站 Cache-Control**：`scripts/generate-nginx-conf.ts` 默认强制 `no-cache, no-store, must-revalidate` 且 `proxy_hide_header Cache-Control` → 边缘缓存彻底废掉。要透传必须在 `site.config.ts` 设 `edgeone.cachePages=true` **再重新生成** nginx 配置。
 2. **EdgeOne 控制台规则 = 跟随源站**（`Cache.FollowOrigin`），别用「强制 TTL」的自定义规则（会无视源站 no-store，把 `/api/csrf/token` 缓存掉并剥掉 Set-Cookie → 登录必 403）。`/admin/**`、`/login`、`/api/*` 子规则保持 `DefaultCache:off`。
 3. **服务器要有刷新凭据**（`EDGEONE_*`），否则内容变更不会即时从边缘失效（`warnCdnNotConfigured` 只告警一次，别当静默）。
 4. **边缘缓存键含查询串** → 站点级 `CacheKey.QueryString.Switch` 保持 on，别改成「忽略查询串」（`/category/**?page=N` 会串页）。
@@ -161,7 +161,7 @@ metadata:
 ### 八、启动行为（`server/plugins/cache-reset.ts`）
 
 - **源站缓存每次启动清空**：配了 Redis → `redis.flushdb()`（清**整个 db0**）；没配 → `useStorage("cache").clear()`（文件驱动）。清空 await 完成才开始监听（否则与启动请求并发写坏 `.nitro/cache`）。
-- **边缘缓存只在 buildHash 变化时刷一次**（换构建后旧 HTML 引用的 `static/<旧hash>` 资源可能已清理）；标记存 fs 挂载 `deploy/edge-cache-build-hash`，**成功才落标记**；`CDN_PURGE_ON_STARTUP=0` 可关。
+- **边缘缓存只在 buildHash 变化时刷一次**（换构建后旧 HTML 引用的 `static/<旧hash>` 资源可能已清理）；标记存 fs 挂载 `deploy/edge-cache-build-hash`，**成功才落标记**；`edgeone.purge.onStartup=false` 可关。
 
 ### 九、开发环境一律不启用（与「开发恒不启用 Redis」同口径）
 
@@ -174,9 +174,11 @@ metadata:
 - ⚠️ **不要用整站刷新做兜底**：整站刷新 + 启动清空源站缓存 ⇒ 全站回源全量渲染（单页 ~411ms，156 篇连续渲染）⇒ 3.9GB 内存下曾把进程打死 → 5 分钟 502。
 - 边缘是否命中看响应头 **`EO-Cache-Status`**（HIT/MISS/RefreshHit）与 **`Age`**（持续增长 = 命中缓存；改控制台规则后必须实测 Age 是否复位，否则源站的 TTL 白改）。
 
-### 十一、环境变量清单（运行时，不烘焙）
+### 十一、配置清单（行为在 site.config，凭据在 .env）
 
-`EDGEONE_ZONE_ID`（必填）｜`EDGEONE_SECRET_ID` / `EDGEONE_SECRET_KEY`（必填）｜`EDGEONE_REGION`（可选）｜`EDGEONE_API_HOST`（国际站）｜`CDN_PROVIDER`（默认按上面自动识别 edgeone）｜`CDN_AUTO_PURGE`（默认开）｜`CDN_PURGE_BASE_URL`｜`CDN_PURGE_SCOPE`（route/site）｜`CDN_PURGE_BATCH_SIZE`｜`CDN_PURGE_ON_STARTUP`（默认开）。
+- `site.config.ts` 的 `edgeone.purge`：`enabled`（总开关）｜`autoPurge`｜`onStartup`｜`scope`（route/site）｜`batchSize`（0 = 按套餐实时读）｜`region`｜`apiHost`（国际站 `teo.intl.tencentcloudapi.com`）。同级还有 `edgeone.redirectStatic`（未配置 `site.cdnUrl`/`DEPLOY_CDN_DOMAIN` 时自动禁用，nginx 生成脚本不再报错）、`edgeone.cachePages`、`edgeone.imageOptimize`（见 media 域）。
+- `.env` 只放凭据：`EDGEONE_ZONE_ID`（必填）｜`EDGEONE_SECRET_ID` / `EDGEONE_SECRET_KEY`（可选，缺省复用 `COS_SECRET_ID` / `COS_SECRET_KEY`）｜`ORIGIN_VERIFY_SECRETS`（回源校验）｜`ORIGIN_VERIFY_MODE`（可选，覆盖回源校验模式）。
+- 行为项默认只读 `site.config.ts`；回源校验模式例外，`ORIGIN_VERIFY_MODE` 有合法值时覆盖 `originVerify.mode`（nginx 生成器与 Nitro 运行时都读）；nginx 生成器仅兼容旧的 `DEPLOY_CDN_DOMAIN` / `DEPLOY_ENABLE_CDN_REDIRECT`。
 
 密钥走**运行时环境变量**，不烘焙进产物。
 
@@ -234,10 +236,10 @@ metadata:
 
 EdgeOne 免费版 **源站防护（回源 IP 白名单）不可用**，连回源 IP 段 API 也不开放；官方文档自己给的替代路线是「回源鉴权：回源时携带自定义鉴权信息，由源站校验」。
 
-- **EO 侧**：规则引擎「修改 HTTP 回源请求头」匹配站点 HOST，类型必须是**「设置」**——「增加」会把客户端自带的同名头一并透传，源站先读到客户端那条就绕过了。头名 `x-eo-origin-auth`（`shared/constants.ts` 的 `ORIGIN_VERIFY_DEFAULT_HEADER`），值 = `.env` 里 `ORIGIN_VERIFY_SECRETS` 之一。免费版有 20 条规则配额，支持该操作与回源 HTTPS。
-- **源站两道闸，同一份 `ORIGIN_VERIFY_*`**：`scripts/generate-nginx-conf.ts` 生成逐把 `if ($http_x = "…") { set $origin_verify_ok 1; }` 精确比较（不用正则：正则得把头值与 `$uri` 拼进一个变量，前缀碰撞可绕过），无密钥直连在 nginx 就 403；`server/middleware/origin-verify.ts` 是 Nitro 最终防线，覆盖 docker 直接映射端口的部署。**两者都要配**：只配 nginx 时 docker 直连裸奔，只配 Nitro 时静态文件（sw.js/robots.txt 由 nginx 直出）不受保护。
-- **未配置密钥 = 不启用**，dev 零影响。**旁路只有两种**：SSR 内部头 `x-ssr-internal-request`（否则 SSR 内 `$fetch` 全部 403）、`ORIGIN_VERIFY_BYPASS_PATHS` 精确路径（直连源站的健康检查）。**不能按「对端 loopback 放行」**——nginx 反代下所有请求对端都是 127.0.0.1，一放行就全废。
-- **首次上线先 `ORIGIN_VERIFY_MODE=log`**（只记 app 日志不拦），确认日志里没有 EO 回源请求再切 `enforce`；enforce 下 EO 规则误删/头名打错 = EO 回源全部 403，边缘缓存 TTL 到期（内容页 1h、列表 15s）后整站不可用。
+- **EO 侧**：规则引擎「修改 HTTP 回源请求头」匹配站点 HOST，类型必须是**「设置」**——「增加」会把客户端自带的同名头一并透传，源站先读到客户端那条就绕过了。头名默认 `x-eo-origin-auth`（`site.config.ts` 的 `edgeone.originVerify.header`），值 = `.env` 里 `ORIGIN_VERIFY_SECRETS` 之一。免费版有 20 条规则配额，支持该操作与回源 HTTPS。
+- **源站两道闸，同一份 `edgeone.originVerify` 配置**：`scripts/generate-nginx-conf.ts` 生成逐把 `if ($http_x = "…") { set $origin_verify_ok 1; }` 精确比较（不用正则：正则得把头值与 `$uri` 拼进一个变量，前缀碰撞可绕过），无密钥直连在 nginx 就 403；`server/middleware/origin-verify.ts` 是 Nitro 最终防线，覆盖 docker 直接映射端口的部署。**两者都要配**：只配 nginx 时 docker 直连裸奔，只配 Nitro 时静态文件（sw.js/robots.txt 由 nginx 直出）不受保护。
+- **未配置密钥或 `enabled=false` = 不启用**，dev 零影响。**旁路只有两种**：SSR 内部头 `x-ssr-internal-request`（否则 SSR 内 `$fetch` 全部 403）、`originVerify.bypassPaths` 精确路径（直连源站的健康检查）。**不能按「对端 loopback 放行」**——nginx 反代下所有请求对端都是 127.0.0.1，一放行就全废。
+- **首次上线先用 `originVerify.mode="log"`**（或 `.env` 设 `ORIGIN_VERIFY_MODE=log` 覆盖；nginx 生成器与 Nitro 运行时都读，改后需重新生成 nginx 并重启），nginx 不拦截、Nitro 只记 app 日志，确认日志里没有 EO 回源请求再切 `enforce`；enforce 下 EO 规则误删/头名打错 = EO 回源全部 403，边缘缓存 TTL 到期（内容页 1h、列表 15s）后整站不可用。
 - **轮换零停机**：密钥支持逗号分隔多把 → EO 先改成新值 → `.env` 含新旧两把并重载 → 再删旧。生成的 nginx 片段与 Nitro 同一份配置，改完必须 `bun run nginx:generate` 重新上传。
 - **附带收益**：`EO-Connecting-IP` 是 EO 禁改的预设头，回源身份确认后即可信 → 中间件写入 `event.context.originVerifiedClientIp`，`getClientIp` 优先取它。免费版拿不到回源段、`DEPLOY_TRUSTED_PROXY` 填不了，这是生产上拿到真实访客 IP 的唯一可靠来源（限流键、评论 IP、足迹去重都靠它）。
 

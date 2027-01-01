@@ -1,6 +1,8 @@
 import "#test/helpers/nitro-globals";
 
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+
+import { siteConfig } from "~~/site.config";
 
 const handler = (await import("#server/middleware/origin-verify")).default as (e: unknown) => unknown;
 
@@ -25,45 +27,69 @@ function makeEvent(url: string, headers: Record<string, string> = {}, peer = "12
 }
 
 // 环境变量是进程级的：用例前设、后还原，避免污染其它测试
-const ENV_KEYS = ["ORIGIN_VERIFY_SECRETS", "ORIGIN_VERIFY_HEADER", "ORIGIN_VERIFY_MODE", "ORIGIN_VERIFY_BYPASS_PATHS"] as const;
-const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map(k => [k, process.env[k]])) as Record<(typeof ENV_KEYS)[number], string | undefined>;
+const ENV_KEY = "ORIGIN_VERIFY_SECRETS";
+const ORIGINAL_SECRETS = process.env[ENV_KEY];
+const MODE_KEY = "ORIGIN_VERIFY_MODE";
+const ORIGINAL_MODE = process.env[MODE_KEY];
 
-function setEnv(key: (typeof ENV_KEYS)[number], value: string | undefined): void {
-  if (value === undefined) Reflect.deleteProperty(process.env, key);
-  else process.env[key] = value;
+function setSecrets(value: string | undefined): void {
+  if (value === undefined) Reflect.deleteProperty(process.env, ENV_KEY);
+  else process.env[ENV_KEY] = value;
 }
 
-function restoreEnv(): void {
-  for (const k of ENV_KEYS) setEnv(k, ORIGINAL_ENV[k]);
-}
-
-/** 速记：SECRETS/HEADER/MODE/BYPASS → 对应 ORIGIN_VERIFY_* */
-function withEnv(vars: Partial<Record<"SECRETS" | "HEADER" | "MODE" | "BYPASS", string | undefined>>, fn: () => void): void {
-  const nameOf = {
-    SECRETS: "ORIGIN_VERIFY_SECRETS",
-    HEADER: "ORIGIN_VERIFY_HEADER",
-    MODE: "ORIGIN_VERIFY_MODE",
-    BYPASS: "ORIGIN_VERIFY_BYPASS_PATHS",
-  } as const;
-  for (const [k, v] of Object.entries(vars)) setEnv(nameOf[k as keyof typeof nameOf], v);
+function withSecrets(value: string | undefined, fn: () => void): void {
+  setSecrets(value);
   try {
     fn();
   } finally {
-    restoreEnv();
+    setSecrets(ORIGINAL_SECRETS);
+  }
+}
+
+function withMode(value: string | undefined, fn: () => void): void {
+  if (value === undefined) Reflect.deleteProperty(process.env, MODE_KEY);
+  else process.env[MODE_KEY] = value;
+  try {
+    fn();
+  } finally {
+    if (ORIGINAL_MODE === undefined) Reflect.deleteProperty(process.env, MODE_KEY);
+    else process.env[MODE_KEY] = ORIGINAL_MODE;
   }
 }
 
 const ORIGINAL_SSR = process.env.SSR_INTERNAL_REQUEST_SECRET;
+const ORIGIN_VERIFY_CONFIG = siteConfig.edgeone.originVerify;
+const ORIGINAL_ORIGIN_VERIFY_CONFIG = {
+  ...ORIGIN_VERIFY_CONFIG,
+  bypassPaths: [...ORIGIN_VERIFY_CONFIG.bypassPaths],
+};
+
+function restoreOriginConfig(): void {
+  Object.assign(ORIGIN_VERIFY_CONFIG, ORIGINAL_ORIGIN_VERIFY_CONFIG, {
+    bypassPaths: [...ORIGINAL_ORIGIN_VERIFY_CONFIG.bypassPaths],
+  });
+}
+
+afterEach(() => {
+  restoreOriginConfig();
+});
+
+beforeEach(() => {
+  Reflect.deleteProperty(process.env, MODE_KEY);
+});
 
 afterAll(() => {
-  restoreEnv();
+  restoreOriginConfig();
+  setSecrets(ORIGINAL_SECRETS);
+  if (ORIGINAL_MODE === undefined) Reflect.deleteProperty(process.env, MODE_KEY);
+  else process.env[MODE_KEY] = ORIGINAL_MODE;
   if (ORIGINAL_SSR === undefined) Reflect.deleteProperty(process.env, "SSR_INTERNAL_REQUEST_SECRET");
   else process.env.SSR_INTERNAL_REQUEST_SECRET = ORIGINAL_SSR;
 });
 
 describe("origin-verify:未配置密钥", () => {
   test("整体不启用：无密钥头也放行，且不信任 EO-Connecting-IP", () => {
-    withEnv({ SECRETS: undefined }, () => {
+    withSecrets(undefined, () => {
       const { event, res, context } = makeEvent("/", { "eo-connecting-ip": "1.2.3.4" });
       expect(handler(event)).toBeUndefined();
       expect(res.statusCode).toBe(200);
@@ -74,7 +100,7 @@ describe("origin-verify:未配置密钥", () => {
 
 describe("origin-verify:密钥正确", () => {
   test("多把密钥任一匹配即放行，并把 EO-Connecting-IP 写入 context", () => {
-    withEnv({ SECRETS: "old-secret,new-secret", MODE: "enforce" }, () => {
+    withSecrets("old-secret,new-secret", () => {
       for (const secret of ["old-secret", "new-secret"]) {
         const { event, res, context } = makeEvent("/content/1", { "x-eo-origin-auth": secret, "eo-connecting-ip": "1.2.3.4" });
         expect(handler(event)).toBeUndefined();
@@ -85,7 +111,7 @@ describe("origin-verify:密钥正确", () => {
   });
 
   test("EO-Connecting-IP 不是合法 IP 时忽略", () => {
-    withEnv({ SECRETS: "s1" }, () => {
+    withSecrets("s1", () => {
       const { event, context } = makeEvent("/", { "x-eo-origin-auth": "s1", "eo-connecting-ip": "<script>" });
       handler(event);
       expect(context.originVerifiedClientIp).toBeUndefined();
@@ -93,15 +119,16 @@ describe("origin-verify:密钥正确", () => {
   });
 
   test("请求头名大小写不敏感", () => {
-    withEnv({ SECRETS: "s1" }, () => {
+    withSecrets("s1", () => {
       const { event, res } = makeEvent("/", { "X-EO-Origin-Auth": "s1" });
       expect(handler(event)).toBeUndefined();
       expect(res.statusCode).toBe(200);
     });
   });
 
-  test("ORIGIN_VERIFY_HEADER 可改头名，默认头名带同一密钥不再放行", () => {
-    withEnv({ SECRETS: "s1", HEADER: "x-custom-origin" }, () => {
+  test("site.config 可改头名，默认头名带同一密钥不再放行", () => {
+    ORIGIN_VERIFY_CONFIG.header = "x-custom-origin";
+    withSecrets("s1", () => {
       const ok = makeEvent("/", { "x-custom-origin": "s1" });
       expect(handler(ok.event)).toBeUndefined();
       const wrongName = makeEvent("/", { "x-eo-origin-auth": "s1" });
@@ -113,7 +140,7 @@ describe("origin-verify:密钥正确", () => {
 
 describe("origin-verify:密钥缺失或不匹配", () => {
   test("enforce：403 + no-store + 文本正文", () => {
-    withEnv({ SECRETS: "s1,s2", MODE: "enforce" }, () => {
+    withSecrets("s1,s2", () => {
       const cases: Record<string, string>[] = [{}, { "x-eo-origin-auth": "wrong" }, { "x-eo-origin-auth": "s1 " }];
       for (const headers of cases) {
         const { event, res, resHeaders } = makeEvent("/api/links", headers);
@@ -126,15 +153,16 @@ describe("origin-verify:密钥缺失或不匹配", () => {
   });
 
   test("长度不同的密钥不抛错且判否", () => {
-    withEnv({ SECRETS: "s1" }, () => {
+    withSecrets("s1", () => {
       const { event, res } = makeEvent("/", { "x-eo-origin-auth": "s1-with-much-longer-value" });
       expect(handler(event)).toBe("Forbidden");
       expect(res.statusCode).toBe(403);
     });
   });
 
-  test("log 模式只记日志不拦", () => {
-    withEnv({ SECRETS: "s1", MODE: "log" }, () => {
+  test("site.config 的 mode=log 只记日志不拦", () => {
+    ORIGIN_VERIFY_CONFIG.mode = "log";
+    withSecrets("s1", () => {
       const { event, res, context } = makeEvent("/", { "eo-connecting-ip": "1.2.3.4" });
       expect(handler(event)).toBeUndefined();
       expect(res.statusCode).toBe(200);
@@ -144,7 +172,7 @@ describe("origin-verify:密钥缺失或不匹配", () => {
 
   test("SSR 内部请求头正确时放行", () => {
     process.env.SSR_INTERNAL_REQUEST_SECRET = "ssr-secret";
-    withEnv({ SECRETS: "s1", MODE: "enforce" }, () => {
+    withSecrets("s1", () => {
       const { event, res } = makeEvent("/api/likes/counts", { "x-ssr-internal-request": "ssr-secret" });
       expect(handler(event)).toBeUndefined();
       expect(res.statusCode).toBe(200);
@@ -154,7 +182,8 @@ describe("origin-verify:密钥缺失或不匹配", () => {
   });
 
   test("旁路路径精确匹配（含 query 也放行，子路径不放行）", () => {
-    withEnv({ SECRETS: "s1", MODE: "enforce", BYPASS: "/api/health" }, () => {
+    ORIGIN_VERIFY_CONFIG.bypassPaths = ["/api/health"];
+    withSecrets("s1", () => {
       for (const url of ["/api/health", "/api/health?probe=1"]) {
         const { event, res } = makeEvent(url);
         expect(handler(event)).toBeUndefined();
@@ -162,6 +191,66 @@ describe("origin-verify:密钥缺失或不匹配", () => {
       }
       const sub = makeEvent("/api/health/sub");
       expect(handler(sub.event)).toBe("Forbidden");
+    });
+  });
+});
+
+describe("origin-verify:site.config 配置", () => {
+  test("总开关关闭时即使配了密钥和错误头也放行", () => {
+    ORIGIN_VERIFY_CONFIG.enabled = false;
+    withSecrets("s1", () => {
+      const { event, res } = makeEvent("/", { "x-eo-origin-auth": "wrong" });
+      expect(handler(event)).toBeUndefined();
+      expect(res.statusCode).toBe(200);
+    });
+  });
+
+  test("使用 originVerify.header / bypassPaths / mode", () => {
+    ORIGIN_VERIFY_CONFIG.header = "x-site-origin";
+    ORIGIN_VERIFY_CONFIG.mode = "enforce";
+    ORIGIN_VERIFY_CONFIG.bypassPaths = ["/api/health"];
+    withSecrets("s1", () => {
+      const ok = makeEvent("/", { "x-site-origin": "s1" });
+      expect(handler(ok.event)).toBeUndefined();
+      const bypass = makeEvent("/api/health");
+      expect(handler(bypass.event)).toBeUndefined();
+      const wrong = makeEvent("/", { "x-eo-origin-auth": "s1" });
+      expect(handler(wrong.event)).toBe("Forbidden");
+    });
+  });
+
+  test("ORIGIN_VERIFY_MODE 覆盖 site.config 的 mode", () => {
+    ORIGIN_VERIFY_CONFIG.mode = "enforce";
+    withSecrets("s1", () => {
+      withMode("log", () => {
+        const { event, res } = makeEvent("/");
+        expect(handler(event)).toBeUndefined();
+        expect(res.statusCode).toBe(200);
+      });
+    });
+    ORIGIN_VERIFY_CONFIG.mode = "log";
+    withSecrets("s1", () => {
+      withMode("ENFORCE", () => {
+        const { event, res } = makeEvent("/");
+        expect(handler(event)).toBe("Forbidden");
+        expect(res.statusCode).toBe(403);
+      });
+    });
+  });
+
+  test("ORIGIN_VERIFY_MODE 非法或为空时回退 site.config 的 mode", () => {
+    ORIGIN_VERIFY_CONFIG.mode = "log";
+    withSecrets("s1", () => {
+      withMode("invalid", () => {
+        const invalid = makeEvent("/");
+        expect(handler(invalid.event)).toBeUndefined();
+        expect(invalid.res.statusCode).toBe(200);
+      });
+      withMode(undefined, () => {
+        const empty = makeEvent("/");
+        expect(handler(empty.event)).toBeUndefined();
+        expect(empty.res.statusCode).toBe(200);
+      });
     });
   });
 });

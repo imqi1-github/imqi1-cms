@@ -12,7 +12,9 @@ import { useMediaQuery } from "@vueuse/core";
 
 import { useLivePhoto } from "~/composables/useLivePhoto";
 import type { LivePhotoElement, LivePhotoProps } from "~/types/components/live-photo";
+import { optimizedImageUrl } from "#shared/image-url";
 import { isOwnImageSrc } from "~/utils/asset";
+import { siteConfig } from "~~/site.config";
 
 // 禁用自动属性继承，手动控制属性传递
 defineOptions({
@@ -130,7 +132,7 @@ const onImageError = (e: Event) => {
 // 实际加载的 src：懒加载时只有在可见后才设置
 const actualSrc = computed(() => {
   if (!shouldLoad.value) return "";
-  return isLive.value ? cleanSrc.value : props.src;
+  return isLive.value ? cleanSrc.value : optimizedImageUrl(props.src, siteConfig.edgeone.imageOptimize.livePhotoWidth);
 });
 
 /**

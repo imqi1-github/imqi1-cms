@@ -19,7 +19,7 @@ metadata:
 - **QQ音乐听歌数据拿不到** — 听歌排行/播放历史被锁 App 端，官方开放平台无个人接口，主流逆向项目也没有 ⇒ 只能歌单逆向+个人 cookie / Last.fm 中转 / 手动录 admin
 - **图片灯箱 = 自研 top-layer dialog** — 渲染进原生 dialog+showModal；trigger 契约 data-lightbox（改名须四处一致）；启动清源站缓存保证旧 ISR 不残留
 - **媒体直链 http 被 CSP 拦(Firefox)** — media-src/img-src 故意无 http:，网易云等直链在 Firefox 被 CSP + 混合内容双拦 ⇒ 连续失败停用页脚音乐；/api/meting 的 url/pic 重定向须升级 https
-- **CDN 图片按需处理（imageMogr2）** — `app/utils/image-url.ts` 只处理本站 CDN 上无查询串/无 hash 的 jpg/png/webp；`#live` 实况照片必须原样跳过（改 URL 会破坏内嵌视频提取），开发态 `publicAsset` 返回相对路径因此 helper 自动退回原图
+- **CDN 图片按需处理（EdgeOne 边缘函数）** — `shared/image-url.ts` 只处理本站 CDN 上无查询串/无 hash 的 jpg/png/webp，且 CDN 主机须命中 `imageOptimize.cdnHosts`，输出 `?eo-image=1&w=&q=`；`#live` 实况照片必须原样跳过（改 URL 会破坏内嵌视频提取），`siteConfig.edgeone.imageOptimize.enabled` 是总开关；未部署边缘函数/换 CDN 未登记主机时自动回退原图。边缘函数源码/deploy 脚本与缓存/放大/费用约束见本节
 
 ## 实况照片视频 Blob 全局缓存
 
@@ -199,10 +199,20 @@ buildCsp()（server/utils/csp.ts）的 media-src/img-src 故意只放 https（�
 
 **How to apply**:后续任何第三方媒体/图片直链走后端代理重定向的,都要 toHttps;遇"Firefox 媒体加载失败 + Chrome 正常"先查 CSP media-src 是否漏了源/是否 http 被拦。个别歌曲 url 返回空（版权/VIP）会被 validateRedirectUrl 拦成 400,属源头问题非 bug,代码已切下一首。相关:[[public-api-explicit-field-whitelist]]
 
-## CDN 图片按需处理（imageMogr2）
+## CDN 图片按需处理（EdgeOne 边缘函数）
 
-`app/utils/image-url.ts` 的 `optimizedImageUrl(src, width, quality)` / `responsiveImageSrcSet(src, widths, quality)` 给腾讯云 CDN 图片拼 `?imageMogr2/thumbnail/<w>x/format/webp/quality/<q>`（`cdn.imqi1.com` 已确认支持，边缘缓存 30 天，响应头带 `tencent-ci`）。
+`shared/image-url.ts` 的 `optimizedImageUrl(src, width, quality)` / `responsiveImageSrcSet(src, widths, quality)` 给本站 CDN 图片拼 `?eo-image=1&w=<宽>&q=<质量 1-100>`（默认 q75，卡片宽度档 400/640/800/960/1280）。`siteConfig.edgeone.imageOptimize` 是开关与参数源：`enabled=false` 或 `site.cdnUrl` 主机不在 `cdnHosts` 时 helper 全部原样返回、`srcset` 返回空串（改配置需重新 build，旧页面边缘缓存需清）。主机白名单让未部署边缘函数的非 EdgeOne 站点自动回退原图，换 CDN 后不会产生无效的 `eo-image` 查询串。
 
-**跳过规则（不要放宽）**：只处理与 `siteConfig.site.cdnUrl` 同源的 http(s) 静态位图（jpg/jpeg/png/webp），且 URL 不带查询串和 hash；站外图片、GIF/SVG、相对路径一律原样返回。**`#live` 实况照片必须跳过**——实况照片地址以 `#live` 结尾，`useLivePhoto` 靠 `fetch(src)` 整包扫描内嵌 MP4，改写成处理后的单帧 WebP 会让视频段提取失败。开发态 `publicAsset` 不拼 CDN 前缀（返回 `/imgs/...` 相对路径），helper 自动退回原图，所以本地 dev 看不到缩放效果是预期。
+**跳过规则（不要放宽）**：只处理与 `siteConfig.site.cdnUrl` 同源、主机在 `cdnHosts` 中、URL 无查询串和 hash 的 http(s) 静态位图（jpg/jpeg/png/webp）；站外图片、GIF/SVG、相对路径一律原样返回。**`#live` 实况照片必须跳过**——实况照片地址以 `#live` 结尾，`useLivePhoto` 靠 `fetch(src)` 整包扫描内嵌 MP4，改写成处理后的单帧 WebP 会让视频段提取失败。开发态 `publicAsset` 不拼 CDN 前缀（返回 `/imgs/...` 相对路径），helper 自动退回原图，所以本地 dev 看不到缩放效果是预期。
 
-**模板约定**：卡片封面统一 `:src="optimizedImageUrl(url, 960)"` + `:srcset="responsiveImageSrcSet(url) || undefined"` + `sizes`（默认宽度档 400/640/800/960/1280，q75）；小图（头像、二维码）用单档 `optimizedImageUrl` + 更高 quality。`srcset` 返回空串时靠 `|| undefined` 省略属性，别输出空的 `srcset=""`。
+**EdgeOne 侧（`scripts/edgeone/image-optimize.js` + `bun run edgeone:image:deploy`）**
+- 边缘函数按 `eo-image=1&w=&q=` 调 `fetch(request, { eo: { image: { format: "webp", quality, width, avoidSizeIncrease: true } } })`；触发规则只匹配 `host=cdn.imqi1.com` 且 `query_string` 存在 `eo-image`，所以原始地址与实况照片请求完全不进入函数（实测原图 `ftyp` 紧贴 EOI、字节与原图一致），未带参数或非 jpg/png/webp 路径函数内也原样 `fetch(request)`。
+- 规则/函数通过 TEO API 部署，配置下发约 1-2 分钟；`CreateFunctionRule` 的 `exist` 条件不能带 `Values`（带上会报 `InvalidParameter...ValuesNumber`）；`DescribeFunctions` 返回的 `Name` 带 `-zone-<id>-<appid>` 后缀，按前缀/Remark 认自己的函数。
+- 实测缓存键包含查询参数：同一路径不同 `w`/`q` 相互独立、与原始地址独立，处理结果 `EO-Cache-Status` 会 MISS→HIT，响应保留 `Access-Control-Allow-Origin: *`（跨域 `crossorigin="anonymous"` 可用）。
+- `avoidSizeIncrease` 只在**输出体积大于原图**时回退原图，不阻止像素放大：宽度小于 `w` 的源图会被放大到目标宽（如 258px 原图请求 w=640 返回 640px WebP）。已知小图别用超大宽度档；社区反馈该参数可能返回空 body，改函数后要用 jpg/png/webp 各实测一次。
+- 计费走 EdgeOne「媒体处理次数」：命中边缘缓存的重复请求不再处理；想彻底停用处理改 `siteConfig.edgeone.imageOptimize.enabled=false` 重新 build，或删规则/函数。
+
+**接入点**
+- 正文 Markdown 非实况图片由 `server/utils/markdown.ts` 渲染时把 `src` 改成 `optimizedImageUrl(src, markdownWidth=1600)`；实况分支保持 raw `src` 进 `data-params`。
+- `LivePhoto.vue` 只优化**非实况**的 `actualSrc`（`livePhotoWidth=1280`）；实况的 `stillSrc`/`cleanSrc` 与灯箱触发 `data-lb-src` 始终用原始地址，灯箱非实况点开仍拿原图。`MarkdownCard.vue` 缩略图用 320。
+- 卡片封面模板统一 `:src="optimizedImageUrl(url, 960)"` + `:srcset="responsiveImageSrcSet(url) || undefined"` + `sizes`；小图（头像、二维码）用单档 `optimizedImageUrl` + 更高 quality。`srcset` 返回空串时靠 `|| undefined` 省略属性，别输出空的 `srcset=""`。

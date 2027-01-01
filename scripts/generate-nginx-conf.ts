@@ -5,7 +5,8 @@ import { fileURLToPath } from "url";
 
 import dotenv from "dotenv";
 
-import { CDN_ROOT_STATIC_DIRS, ORIGIN_VERIFY_DEFAULT_HEADER } from "../shared/constants";
+import { CDN_ROOT_STATIC_DIRS, resolveOriginVerifyMode } from "../shared/constants";
+import { siteConfig } from "../site.config";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,11 +27,20 @@ function requireEnv(name) {
 
 const portProd = requireEnv("DEPLOY_PORT");
 const serverRoot = requireEnv("DEPLOY_PROJECT_ROOT_DIR");
-const cdnDomain = requireEnv("DEPLOY_CDN_DOMAIN");
 const siteDomain = requireEnv("DEPLOY_SITE_DOMAIN");
-const enableCdnRedirect = requireEnv("DEPLOY_ENABLE_CDN_REDIRECT") === "true";
+const edgeoneConfig = siteConfig.edgeone;
+const cdnUrl = siteConfig.site.cdnUrl.trim();
+const configuredCdnHost = cdnUrl.startsWith("http") ? new URL(cdnUrl).host : "";
+const legacyCdnDomain = (process.env.DEPLOY_CDN_DOMAIN || "").trim();
+const cdnDomain = (configuredCdnHost || legacyCdnDomain).trim();
+const redirectEnv = (process.env.DEPLOY_ENABLE_CDN_REDIRECT || "").trim();
+const redirectRequested = configuredCdnHost || !redirectEnv ? edgeoneConfig.redirectStatic : redirectEnv === "true";
+const enableCdnRedirect = redirectRequested && Boolean(cdnDomain);
+if (redirectRequested && !cdnDomain) {
+  console.warn("⚠️ 未配置 site.cdnUrl 或 DEPLOY_CDN_DOMAIN，已跳过 CDN 重定向");
+}
 // CDN 要缓存页面 HTML 时必须透传源站的 Cache-Control；否则这里强制 no-cache 会把边缘缓存废掉
-const enableCdnPageCache = (process.env.DEPLOY_CDN_CACHE_PAGES || "").trim() === "true";
+const enableCdnPageCache = edgeoneConfig.cachePages;
 
 // ============================================================
 // 恢复真实客户端 IP（provider 无关，适配任意 CDN/云接入/负载均衡）
@@ -64,37 +74,40 @@ const realIpRecursive =
 // 回源校验（EdgeOne 免费版没有「源站防护」，用回源密钥头替代）
 // ============================================================
 // EdgeOne 规则引擎「修改 HTTP 回源请求头」以「设置」方式注入密钥头，这里拦下没有/不匹配的直连请求；
-// Nitro 的 server/middleware/origin-verify.ts 用同一份 ORIGIN_VERIFY_* 做最终防线（覆盖 docker 直接映射端口）。
+// Nitro 的 server/middleware/origin-verify.ts 用同一份 site.config 的 edgeone.originVerify 做最终防线（覆盖 docker 直接映射端口）。
 // 逐把 `if (=) { set }` 精确比较而非正则：正则要把头值与 $uri 拼在一个变量里比较，前缀碰撞会被绕过。
-const originVerifyHeader = (process.env.ORIGIN_VERIFY_HEADER || ORIGIN_VERIFY_DEFAULT_HEADER).trim().toLowerCase();
-const originVerifySecrets = (process.env.ORIGIN_VERIFY_SECRETS || "")
-  .split(",")
-  .map(s => s.trim())
-  .filter(Boolean);
-const originVerifyBypassPaths = (process.env.ORIGIN_VERIFY_BYPASS_PATHS || "")
-  .split(",")
-  .map(s => s.trim())
-  .filter(Boolean);
+const originVerifyConfig = edgeoneConfig.originVerify;
+const originVerifyHeader = originVerifyConfig.header.trim().toLowerCase();
+const originVerifySecrets = originVerifyConfig.enabled
+  ? (process.env.ORIGIN_VERIFY_SECRETS || "")
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean)
+  : [];
+const originVerifyBypassPaths = originVerifyConfig.bypassPaths.map(s => s.trim()).filter(Boolean);
+const originVerifyMode = resolveOriginVerifyMode(originVerifyConfig.mode, process.env.ORIGIN_VERIFY_MODE);
 // 生成的值直接落在 nginx 字符串字面量里：含 " ; $ 等字符会产出非法配置（或被注入指令），只放行 URL-safe 字符
 const NGINX_LITERAL = /^[A-Za-z0-9_\-.~:/+=]+$/;
 if (originVerifySecrets.length && !/^[a-z0-9-]+$/.test(originVerifyHeader)) {
-  console.error(`❌ 错误: ORIGIN_VERIFY_HEADER 只能含小写字母、数字与连字符，当前为 "${originVerifyHeader}"`);
+  console.error(`❌ 错误: site.config.ts edgeone.originVerify.header 只能含小写字母、数字与连字符，当前为 "${originVerifyHeader}"`);
   process.exit(1);
 }
 if (originVerifySecrets.some(s => !NGINX_LITERAL.test(s)) || originVerifyBypassPaths.some(s => !NGINX_LITERAL.test(s))) {
-  console.error("❌ 错误: ORIGIN_VERIFY_SECRETS / ORIGIN_VERIFY_BYPASS_PATHS 只能含字母、数字与 _-.~:/+= 字符");
+  console.error("❌ 错误: ORIGIN_VERIFY_SECRETS / site.config.ts edgeone.originVerify.bypassPaths 只能含字母、数字与 _-.~:/+= 字符");
   process.exit(1);
 }
 const originVerifyVar = `$http_${originVerifyHeader.replace(/-/g, "_")}`;
-const originVerifyBlock = originVerifySecrets.length
-  ? `# 回源校验：没有/不匹配回源密钥头的请求直接 403（${originVerifySecrets.length} 把密钥${originVerifyBypassPaths.length ? `，旁路 ${originVerifyBypassPaths.join(", ")}` : ""}）
+const originVerifyBlock = !originVerifySecrets.length
+  ? ""
+  : originVerifyMode === "log"
+    ? "# 回源校验：log 模式，nginx 不拦截（仅 Nitro 记录日志）\n"
+    : `# 回源校验：没有/不匹配回源密钥头的请求直接 403（${originVerifySecrets.length} 把密钥${originVerifyBypassPaths.length ? `，旁路 ${originVerifyBypassPaths.join(", ")}` : ""}）
 set $origin_verify_ok 0;
 ${originVerifySecrets.map(s => `if (${originVerifyVar} = "${s}") { set $origin_verify_ok 1; }`).join("\n")}
 ${originVerifyBypassPaths.map(path => `if ($uri = "${path}") { set $origin_verify_ok 1; }`).join("\n")}
 if ($origin_verify_ok = 0) { return 403; }
 
-`
-  : "";
+`;
 
 console.log("📝 生成 Nginx 配置...");
 console.log(`  站点域名: ${siteDomain}`);
@@ -107,7 +120,13 @@ console.log(
   `  真实IP恢复: ${trustedProxyList.length ? `启用（头=${realIpHeader}，回源段=${trustedProxyList.join(",")}，递归=${realIpRecursive}）` : "未启用（DEPLOY_TRUSTED_PROXY 为空）"}`,
 );
 console.log(
-  `  回源校验: ${originVerifySecrets.length ? `启用（头=${originVerifyHeader}，${originVerifySecrets.length} 把密钥）` : "未启用（ORIGIN_VERIFY_SECRETS 为空）"}\n`,
+  `  回源校验: ${
+    !originVerifyConfig.enabled
+      ? "未启用（site.config edgeone.originVerify.enabled=false）"
+      : originVerifySecrets.length
+        ? `启用（头=${originVerifyHeader}，${originVerifySecrets.length} 把密钥，模式=${originVerifyMode}）`
+        : "未启用（ORIGIN_VERIFY_SECRETS 为空）"
+  }\n`,
 );
 
 // 恢复真实客户端 IP 的指令块（仅在配置了回源段时输出；valid 于 server context）
@@ -189,8 +208,8 @@ location ~ ^/(uploads)/ {
 }
 `
     : `
-# CDN 重定向已禁用（静态资源由 Nuxt routeRules 处理）
-# 如果需要启用 CDN 重定向，请在 .env 中设置 DEPLOY_ENABLE_CDN_REDIRECT=true
+# CDN 重定向已禁用（未配置 CDN 域名，或 site.config.ts edgeone.redirectStatic=false）
+# 配置 site.cdnUrl（或 .env 设置 DEPLOY_CDN_DOMAIN）后可启用 CDN 重定向
 `
 }
 

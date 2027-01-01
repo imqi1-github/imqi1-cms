@@ -3,33 +3,31 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { isAutoPurgeEnabled } from "#server/utils/cdn";
+import { isAutoPurgeEnabled, isCdnPurgeOnStartupEnabled } from "#server/utils/cdn";
+import { siteConfig } from "~~/site.config";
 
-const ORIGINAL = process.env.CDN_AUTO_PURGE;
+const ORIGINAL_PURGE_CONFIG = { ...siteConfig.edgeone.purge };
 
 afterEach(() => {
-  if (ORIGINAL === undefined) Reflect.deleteProperty(process.env, "CDN_AUTO_PURGE");
-  else process.env.CDN_AUTO_PURGE = ORIGINAL;
+  Object.assign(siteConfig.edgeone.purge, ORIGINAL_PURGE_CONFIG);
 });
 
 describe("自动刷新开关", () => {
   test("默认开启（写库后精确 URL 刷新，一次编辑只花少量 URL 额度）", () => {
-    Reflect.deleteProperty(process.env, "CDN_AUTO_PURGE");
     expect(isAutoPurgeEnabled()).toBe(true);
   });
 
-  test("CDN_AUTO_PURGE=0 / false 关闭", () => {
-    for (const v of ["0", "false", "FALSE"]) {
-      process.env.CDN_AUTO_PURGE = v;
-      expect(isAutoPurgeEnabled()).toBe(false);
-    }
+  test("autoPurge=false / enabled=false 时关闭", () => {
+    siteConfig.edgeone.purge.autoPurge = false;
+    expect(isAutoPurgeEnabled()).toBe(false);
+    siteConfig.edgeone.purge.enabled = false;
+    expect(isAutoPurgeEnabled()).toBe(false);
+    expect(isCdnPurgeOnStartupEnabled()).toBe(false);
   });
 
-  test("其他取值（含空串、1、true）都算开启", () => {
-    for (const v of ["", "1", "true", "yes"]) {
-      process.env.CDN_AUTO_PURGE = v;
-      expect(isAutoPurgeEnabled()).toBe(true);
-    }
+  test("onStartup=false 关闭启动刷新", () => {
+    siteConfig.edgeone.purge.onStartup = false;
+    expect(isCdnPurgeOnStartupEnabled()).toBe(false);
   });
 });
 

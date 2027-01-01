@@ -1,17 +1,9 @@
 /**
  * CDN 刷新入口
  *
- * 环境变量按「厂商专属用 EDGEONE_ 前缀（对齐 COS_ 的命名模式）、与厂商无关的用 CDN_ 前缀」：
- *   厂商专属（EdgeOne）
- *   EDGEONE_ZONE_ID              EdgeOne 站点 ID（形如 zone-xxxxxxxx）
- *   EDGEONE_SECRET_ID/KEY        腾讯云 API 密钥（与 COS_SECRET_ID 同账号时可填同一对）
- *   EDGEONE_REGION               可选，EdgeOne 地域，如 ap-guangzhou
- *   EDGEONE_API_HOST             可选，国际站填 teo.intl.tencentcloudapi.com
- *   与厂商无关
- *   CDN_PROVIDER                 选哪家 CDN（edgeone；缺省按下面的 ZoneId+密钥自动识别）
- *   CDN_PURGE_BASE_URL           可选，覆盖 site.config 的 site.url（刷新用的主机）
- *   CDN_PURGE_BATCH_SIZE         可选，单次提交条数（默认按套餐的单次上限实时读）
- *   CDN_PURGE_SCOPE              可选，route=按路由精确刷（默认）；site=合并成根目录一条（省额度、多回源）
+ * 行为配置在 site.config.ts 的 `edgeone.purge`；环境变量只放凭据：
+ *   EDGEONE_ZONE_ID                    必填，EdgeOne 站点 ID
+ *   EDGEONE_SECRET_ID / EDGEONE_SECRET_KEY  可选，缺省复用 COS_SECRET_ID / COS_SECRET_KEY
  *
  * 新增一家 CDN 只需在这里注册实现。未配置时 createCdnProvider() 返回 null，调用方整段跳过。
  */
@@ -20,16 +12,10 @@ import { EdgeOneCdnProvider } from "./edgeone";
 
 import type { CdnProvider, CdnPurgeResult } from "#server/types/utils/cdn";
 import { log } from "#server/utils/log";
+import { siteConfig } from "~~/site.config";
 
 function envStr(name: string): string {
   return (process.env[name] || "").trim();
-}
-
-function envNum(name: string): number | undefined {
-  const raw = envStr(name);
-  if (!raw) return undefined;
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : undefined;
 }
 
 /**
@@ -42,15 +28,31 @@ export function isCdnDisabledByEnv(): boolean {
   return process.env.NODE_ENV === "development";
 }
 
+/** 是否在配置层关闭了 CDN 刷新（edgeone.purge.enabled=false） */
+export function isCdnPurgeDisabledByConfig(): boolean {
+  return !siteConfig.edgeone.purge.enabled;
+}
+
 /**
- * 写库后自动刷新边缘缓存：默认开启，CDN_AUTO_PURGE=0 关闭。
+ * 写库后自动刷新边缘缓存：默认开启，edgeone.purge.autoPurge=false 关闭。
  *
  * 刷新前做了 0.5 秒防抖 + 精确 URL 展开，一次编辑会话只消耗少量 URL 额度；
  * 后台手动刷新与 MCP 的 target=cdn 不受此开关限制（那是明确的人工动作）。
  */
 export function isAutoPurgeEnabled(): boolean {
-  const raw = (process.env.CDN_AUTO_PURGE || "").trim().toLowerCase();
-  return raw !== "0" && raw !== "false";
+  if (isCdnPurgeDisabledByConfig()) return false;
+  return siteConfig.edgeone.purge.autoPurge;
+}
+
+/** 启动时是否在构建变化后刷新边缘缓存（edgeone.purge.onStartup=false 关闭） */
+export function isCdnPurgeOnStartupEnabled(): boolean {
+  if (isCdnPurgeDisabledByConfig()) return false;
+  return siteConfig.edgeone.purge.onStartup;
+}
+
+/** 站内路由映射刷新目标时使用的站点根地址 */
+export function getCdnPurgeBaseUrl(): string {
+  return siteConfig.site.url.replace(/\/+$/, "");
 }
 
 /**
@@ -66,35 +68,28 @@ export function shouldResetEdgeCache(lastBuildHash: string | null | undefined, b
 
 /** 构造当前配置的 provider；未启用返回 null */
 export function createCdnProvider(): CdnProvider | null {
-  if (isCdnDisabledByEnv()) return null;
+  if (isCdnDisabledByEnv() || isCdnPurgeDisabledByConfig()) return null;
 
   const zoneId = envStr("EDGEONE_ZONE_ID");
-  const secretId = envStr("EDGEONE_SECRET_ID");
-  const secretKey = envStr("EDGEONE_SECRET_KEY");
+  const secretId = envStr("EDGEONE_SECRET_ID") || envStr("COS_SECRET_ID");
+  const secretKey = envStr("EDGEONE_SECRET_KEY") || envStr("COS_SECRET_KEY");
+  if (!zoneId || !secretId || !secretKey) return null;
 
-  const name = (envStr("CDN_PROVIDER") || (zoneId && secretId && secretKey ? "edgeone" : "none")).toLowerCase();
-  if (name === "none") return null;
-
-  if (name === "edgeone") {
-    const scope = envStr("CDN_PURGE_SCOPE").toLowerCase();
-    return new EdgeOneCdnProvider(
-      {
-        zoneId,
-        secretId,
-        secretKey,
-        region: envStr("EDGEONE_REGION") || undefined,
-        host: envStr("EDGEONE_API_HOST") || undefined,
-        batchSize: envNum("CDN_PURGE_BATCH_SIZE"),
-      },
-      {
-        baseUrl: envStr("CDN_PURGE_BASE_URL") || undefined,
-        purgeScope: scope === "site" ? "site" : "route",
-      },
-    );
-  }
-
-  log.error(`[cdn] 未知的 CDN_PROVIDER=${name}，已跳过刷新`);
-  return null;
+  const purgeConfig = siteConfig.edgeone.purge;
+  return new EdgeOneCdnProvider(
+    {
+      zoneId,
+      secretId,
+      secretKey,
+      region: purgeConfig.region || undefined,
+      host: purgeConfig.apiHost || undefined,
+      batchSize: purgeConfig.batchSize > 0 ? purgeConfig.batchSize : undefined,
+    },
+    {
+      baseUrl: getCdnPurgeBaseUrl(),
+      purgeScope: purgeConfig.scope === "site" ? "site" : "route",
+    },
+  );
 }
 
 /** 是否启用了 CDN 刷新 */
@@ -141,12 +136,9 @@ export function warnCdnNotConfigured(): void {
 }
 
 function warnNotConfigured(): void {
-  if (notConfiguredWarned || isCdnDisabledByEnv()) return;
+  if (notConfiguredWarned || isCdnDisabledByEnv() || isCdnPurgeDisabledByConfig()) return;
   notConfiguredWarned = true;
-  log.error(
-    "[cdn] 未启用 CDN 刷新：内容变更后不会立即从边缘缓存失效（缺 EDGEONE_ZONE_ID / EDGEONE_SECRET_ID / EDGEONE_SECRET_KEY，或 CDN_PROVIDER=none）",
-    {},
-  );
+  log.error("[cdn] 未启用 CDN 刷新：内容变更后不会立即从边缘缓存失效（缺 EDGEONE_ZONE_ID，或腾讯云密钥 COS_SECRET_ID/KEY 未配置）", {});
 }
 
 /**

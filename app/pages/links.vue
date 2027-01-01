@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 
+import { optimizedImageUrl } from "#shared/image-url";
 import { siteConfig } from "~~/site.config";
 import type { LinkItem, LinkStatus, LinkFormMode } from "~/types/apis/links";
 import type { CsrfTokenResponse } from "~/types/apis/csrf";

@@ -12,6 +12,7 @@ import {
   UNCATEGORIZED_SLUG,
 } from "#shared/constants";
 import LivePhoto from "~/components/LivePhoto.vue";
+import { optimizedImageUrl, responsiveImageSrcSet } from "#shared/image-url";
 import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import type { ContentDetailResponse } from "~/types/apis/content/detail";
 import type { RelatedContent } from "~/types/apis/content/related-contents";

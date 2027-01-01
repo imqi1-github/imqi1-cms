@@ -10,6 +10,7 @@ const purgedRoutes: string[][] = [];
 const deletedCacheKeys: string[] = [];
 
 mock.module("#server/utils/cdn", () => ({
+  getCdnPurgeBaseUrl: () => "https://imqi1.com",
   isAutoPurgeEnabled: () => true,
   isCdnEnabled: () => true,
   isCdnQuotaExhausted: () => false,

@@ -23,6 +23,7 @@
     "restart:server": "bun scripts/restart-server.ts",
     "clear:redis": "bun scripts/clear-redis.ts",
     "scripts:install": "bun install --cwd scripts",
+    "edgeone:image:deploy": "bun scripts/deploy-edgeone-image.ts",
     "reset:password": "bun scripts/reset-password.ts",
     "reset:2fa": "bun scripts/reset-2fa.ts",
     "db:init": "bun scripts/init-db.ts",

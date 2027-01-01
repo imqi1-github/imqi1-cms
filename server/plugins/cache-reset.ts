@@ -1,6 +1,6 @@
 import { redis } from "#server/utils/redis";
 import { getBuildHash } from "#server/utils/runtime-info";
-import { createCdnProvider, shouldResetEdgeCache } from "#server/utils/cdn";
+import { createCdnProvider, isCdnPurgeOnStartupEnabled, shouldResetEdgeCache } from "#server/utils/cdn";
 import { log } from "#server/utils/log";
 
 /**
@@ -13,7 +13,7 @@ import { log } from "#server/utils/log";
  *    而重启往往一天好几次；但换构建不清的话，旧 HTML 会引用 `static/<旧 buildHash>` 的资源，
  *    资源一旦被清理就会 404。故用 buildHash 做标记：变了才刷，同一构建内重启不刷。
  *
- * 可用 `CDN_PURGE_ON_STARTUP=0` 关掉边缘刷新（额度极紧时）。
+ * 可用 site.config 的 `edgeone.purge.onStartup=false` 关掉边缘刷新。
  */
 export default defineNitroPlugin(async () => {
   // 必须等清空完成再开始监听：清缓存与启动瞬间的请求并发会把 nuxt/payload 写成文件（ENOTDIR 500）
@@ -40,7 +40,7 @@ async function resetSourceCache(): Promise<void> {
 
 /** 边缘缓存：buildHash 变了（= 发了新版）才刷，避免每次重启都消耗刷新额度 */
 async function resetEdgeCache(): Promise<void> {
-  if ((process.env.CDN_PURGE_ON_STARTUP || "").trim() === "0") return;
+  if (!isCdnPurgeOnStartupEnabled()) return;
 
   const provider = createCdnProvider();
   if (!provider?.isEnabled()) return;

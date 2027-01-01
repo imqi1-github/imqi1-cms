@@ -751,7 +751,7 @@ export default defineNuxtConfig({
     "/api/agent/**": {
       ...(isProduction ? { headers: { "Cache-Control": "no-store" } } : {}),
     },
-    ...(isProduction && siteConfig.site.cdnUrl && siteConfig.site.cdnUrl.startsWith("http")
+    ...(isProduction && siteConfig.edgeone.redirectStatic && siteConfig.site.cdnUrl && siteConfig.site.cdnUrl.startsWith("http")
       ? {
           "/favicon.ico": {
             redirect: {

@@ -26,6 +26,8 @@ import ini from "@shikijs/langs/ini";
 import powershell from "@shikijs/langs/powershell";
 
 import { escapeAttribute, escapeHtml, sanitizeHtml } from "#shared/html";
+import { optimizedImageUrl } from "#shared/image-url";
+import { siteConfig } from "~~/site.config";
 import islandLightTheme from "@/shiki/island_light";
 import islandDarkTheme from "@/shiki/island_dark";
 import type { RenderRule, MusicPlatform } from "#server/types/utils/markdown";
@@ -190,6 +192,7 @@ async function createMarkdownInstance(): Promise<MarkdownItInstance> {
       return `<div class="markdown-live-photo-wrapper" data-params="${escapeAttribute(encodeURIComponent(params))}"></div>`;
     }
 
+    token.attrSet("src", optimizedImageUrl(src, siteConfig.edgeone.imageOptimize.markdownWidth));
     token.attrSet("loading", "lazy");
     token.attrSet("class", "markdown-image");
     token.attrSet("data-lightbox", "gallery");

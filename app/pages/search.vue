@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { escapeHtml, escapeAttribute, decodeEntities } from "#shared/html";
+import { optimizedImageUrl, responsiveImageSrcSet } from "#shared/image-url";
 import { SEARCH_RESULT_TAKE } from "#shared/constants";
 import { siteConfig } from "~~/site.config";
 import { getEmojiByKey } from "~/utils/emoji";

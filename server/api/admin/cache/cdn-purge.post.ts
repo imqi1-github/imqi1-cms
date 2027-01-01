@@ -1,7 +1,7 @@
 import { getUser } from "#server/lib/auth";
 import { validateCsrfToken } from "#server/utils/csrf";
 import { logAdminAudit } from "#server/utils/audit";
-import { createCdnProvider, isCdnDisabledByEnv, runCdnPurge } from "#server/utils/cdn";
+import { createCdnProvider, isCdnDisabledByEnv, isCdnPurgeDisabledByConfig, runCdnPurge } from "#server/utils/cdn";
 import type { CdnPurgeResult } from "#server/types/utils/cdn";
 import { log } from "#server/utils/log";
 import type { CdnPurgeBody, CdnPurgeResponse } from "#server/types/apis/cache";
@@ -42,7 +42,9 @@ export default defineEventHandler(async event => {
       requested: 0,
       message: isCdnDisabledByEnv()
         ? "开发环境不启用 CDN 刷新"
-        : "未配置 CDN 刷新（缺少 EDGEONE_ZONE_ID / EDGEONE_SECRET_ID / EDGEONE_SECRET_KEY）",
+        : isCdnPurgeDisabledByConfig()
+          ? "已在 site.config.ts 关闭 CDN 刷新（edgeone.purge.enabled=false）"
+          : "未配置 CDN 刷新（缺少 EDGEONE_ZONE_ID 或腾讯云密钥 COS_SECRET_ID/KEY）",
     } satisfies CdnPurgeResponse;
   }
 

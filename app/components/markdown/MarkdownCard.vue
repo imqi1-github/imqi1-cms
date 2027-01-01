@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { optimizedImageUrl } from "#shared/image-url";
+
 // 外链卡片：服务端渲染为 .markdown-card-wrapper 占位，客户端组件化挂载。
 defineProps<{
   url: string;
@@ -19,7 +21,13 @@ defineProps<{
     >
       <div class="flex min-w-0">
         <div v-if="image" class="w-36 h-36 shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-900 max-xs:hidden">
-          <img :src="image" :alt="title" class="size-full object-cover markdown-card__thumb" loading="lazy" decoding="async" />
+          <img
+            :src="optimizedImageUrl(image, 320)"
+            :alt="title"
+            class="size-full object-cover markdown-card__thumb"
+            loading="lazy"
+            decoding="async"
+          />
         </div>
         <div class="min-w-0 flex-1 p-5 flex flex-col justify-center">
           <div class="flex min-w-0 items-start justify-between gap-3 mb-2">

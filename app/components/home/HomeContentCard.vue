@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import { optimizedImageUrl, responsiveImageSrcSet } from "#shared/image-url";
 import { useHydratedDate } from "~/composables/useHydratedDate";
 import type { HomeContent } from "~/types/pages/homepage";
 

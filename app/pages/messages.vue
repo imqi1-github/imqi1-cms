@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, watch } from "vue";
 
+import { optimizedImageUrl } from "#shared/image-url";
 import { COMMENT_ANCHOR_PREFIX, COMMENT_ANCHOR_RETRY_INTERVAL_MS, COMMENT_ANCHOR_RETRY_TIMES } from "#shared/constants";
 import { siteConfig } from "~~/site.config";
 

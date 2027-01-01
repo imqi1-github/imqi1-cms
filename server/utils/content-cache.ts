@@ -1,6 +1,7 @@
 import { log } from "#server/utils/log";
 import { prisma } from "#server/utils/prisma";
 import {
+  getCdnPurgeBaseUrl,
   isAutoPurgeEnabled,
   isCdnEnabled,
   isCdnQuotaExhausted,
@@ -8,7 +9,6 @@ import {
   purgeCdnUrls,
   warnCdnNotConfigured,
 } from "#server/utils/cdn";
-import { siteConfig } from "~~/site.config";
 import {
   contentArticlePaths,
   contentListPagePaths,
@@ -342,7 +342,7 @@ async function resolvePurgeTargets(
   edgeRoutesGiven: boolean,
   scopes?: ContentScope[],
 ): Promise<{ urls: string[]; directories: string[] }> {
-  const base = (process.env.CDN_PURGE_BASE_URL || siteConfig.site.url).replace(/\/+$/, "");
+  const base = getCdnPurgeBaseUrl();
   const urls = new Set<string>();
   const directories = new Set<string>();
   const toUrl = (path: string) => `${base}${path.startsWith("/") ? path : `/${path}`}`;

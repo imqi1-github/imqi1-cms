@@ -60,6 +60,16 @@ describe("renderMarkdown:图片", () => {
     expect(html).toContain("markdown-live-photo-wrapper");
     expect(html).not.toContain("<figure");
   });
+
+  test("本站 CDN 普通图片改写成 EdgeOne 处理地址,实况照片保持原图", async () => {
+    const html = await renderMarkdown("![风景](https://cdn.imqi1.com/uploads/2026/09/a.webp)");
+    expect(html).toContain("https://cdn.imqi1.com/uploads/2026/09/a.webp?eo-image=1&amp;w=1600&amp;q=75");
+
+    const liveHtml = await renderMarkdown("![实况 [live]](https://cdn.imqi1.com/uploads/2026/09/a.jpg#live)");
+    const params = decodeURIComponent(/data-params="([^"]+)"/.exec(liveHtml)?.[1] ?? "");
+    expect(params.startsWith("https://cdn.imqi1.com/uploads/2026/09/a.jpg#live")).toBe(true);
+    expect(params).not.toContain("eo-image");
+  });
 });
 
 describe("renderMarkdown:代码块", () => {

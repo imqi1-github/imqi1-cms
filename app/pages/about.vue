@@ -677,6 +677,7 @@
 /** 统计数字滚动动画时长 */
 import { computed, onMounted, onUnmounted, ref } from "vue";
 
+import { optimizedImageUrl, responsiveImageSrcSet } from "#shared/image-url";
 import type { ProfileTag, SkillGroup } from "~/types/pages/about";
 import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import { siteConfig } from "~~/site.config";

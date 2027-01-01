@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
+import { optimizedImageUrl } from "#shared/image-url";
 import { useHeroMotion } from "~/composables/useHeroMotion";
 import { useSiteSettings } from "~/composables/useSiteSettings";
 import { siteConfig } from "~~/site.config";

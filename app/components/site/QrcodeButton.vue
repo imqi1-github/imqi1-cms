@@ -20,6 +20,7 @@
 import { ref } from "vue";
 import { useEventListener } from "@vueuse/core";
 
+import { optimizedImageUrl } from "#shared/image-url";
 import type { HomeLinkItem } from "~~/lib/site-config";
 
 const props = defineProps<{ link: HomeLinkItem }>();

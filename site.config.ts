@@ -7,7 +7,7 @@
  * 2. 构建时需要的值（PWA manifest、CSP、SEO meta）
  * 3. 统一的 SEO 文案，避免各页面不一致
  *
- * 按七个区组织：站点基础设置 / 构建 / 安全 / SEO / 页面 / 功能 / 日志（类型见 `lib/site-config.ts`）。
+ * 按八个区组织：站点基础设置 / 构建 / 安全 / SEO / 页面 / 功能 / EdgeOne / 日志（类型见 `lib/site-config.ts`）。
  *
  * @example
  * ```ts
@@ -17,6 +17,7 @@
  */
 
 import { defineSiteConfig } from "./lib/site-config";
+import { ORIGIN_VERIFY_DEFAULT_HEADER } from "./shared/constants";
 
 // 原始字面量值（修改这些即可，下方派生字段自动更新）
 const _name = "ImQi1";
@@ -231,6 +232,39 @@ export const siteConfig = defineSiteConfig({
     amap: {
       proxy: true,
       entry: true,
+    },
+  },
+
+  // ==================== EdgeOne ====================
+  edgeone: {
+    // 静态资源与上传文件 301 到 site.cdnUrl（未配置 CDN 域名时自动跳过；Nuxt 与 nginx 生成脚本共用）
+    redirectStatic: true,
+    // 页面边缘缓存：nginx 透传源站 Cache-Control
+    cachePages: true,
+    purge: {
+      enabled: true,
+      autoPurge: true,
+      onStartup: true,
+      scope: "route",
+      batchSize: 0,
+      region: "",
+      apiHost: "teo.tencentcloudapi.com",
+    },
+    originVerify: {
+      enabled: true,
+      header: ORIGIN_VERIFY_DEFAULT_HEADER,
+      mode: "enforce",
+      bypassPaths: [],
+    },
+    // 图片即时处理按媒体处理次数计费：关闭或 CDN 主机未登记时页面图片全部回退原图
+    imageOptimize: {
+      enabled: true,
+      // 已部署 EdgeOne 图像处理函数的 CDN 主机；换用其他 CDN 时保持不匹配即自动回退原图
+      cdnHosts: _cdnUrl ? [new URL(_cdnUrl).host] : [],
+      defaultQuality: 75,
+      markdownWidth: 1600,
+      livePhotoWidth: 1280,
+      cardWidths: [400, 640, 800, 960, 1280],
     },
   },
 

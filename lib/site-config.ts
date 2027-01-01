@@ -4,13 +4,13 @@
  * 此文件存放 {@link SiteConfig} 接口与 {@link defineSiteConfig} 类型守卫函数，
  * 供 `site.config.ts` 引用。将类型与实现分离，让 `site.config.ts` 只保留纯配置值。
  *
- * 配置按七个区组织：站点基础设置 / 构建 / 安全 / SEO / 页面 / 功能 / 日志。
+ * 配置按八个区组织：站点基础设置 / 构建 / 安全 / SEO / 页面 / 功能 / EdgeOne / 日志。
  *
  * @module lib/site-config
  */
 
 /**
- * 站点配置类型定义（七个区）
+ * 站点配置类型定义（八个区）
  *
  * 修改此处字段会同步触发所有引用处的 TypeScript 类型检查。
  */
@@ -27,6 +27,8 @@ export interface SiteConfig {
   pages: SitePagesConfig;
   /** 功能开关 */
   features: SiteFeaturesConfig;
+  /** EdgeOne 接入（非密钥项；密钥与站点 ID 仍走 .env） */
+  edgeone: EdgeOneConfig;
   /** 日志：文件开关、目录、行格式、大小切分、保留清理与分类开关（server/utils/log.ts 消费） */
   logs: SiteLogsConfig;
 }
@@ -298,6 +300,75 @@ export interface AmapConfig {
   proxy: boolean;
   /** 是否在订阅页 / 友链页 / 首页 / 留言板 / 关于页展示指向地图页的入口胶囊；未配好高德 apikey 时置 false 以免死链 */
   entry: boolean;
+}
+
+// ==================== EdgeOne ====================
+
+/**
+ * EdgeOne 接入配置（非密钥项）
+ *
+ * 密钥与站点 ID 只走运行时环境变量，不写入本文件：
+ *   EDGEONE_ZONE_ID / EDGEONE_SECRET_ID / EDGEONE_SECRET_KEY（缓存刷新；Secret 缺省复用 COS_*）
+ *   ORIGIN_VERIFY_SECRETS（回源校验）
+ * nginx 生成器仍兼容旧的 DEPLOY_CDN_DOMAIN / DEPLOY_ENABLE_CDN_REDIRECT 环境变量覆盖。
+ */
+export interface EdgeOneConfig {
+  /** 静态资源与上传文件 301 跳转到 site.cdnUrl（未配置 CDN 域名时自动禁用；Nuxt routeRules 与 nginx 生成脚本共用） */
+  redirectStatic: boolean;
+  /** 页面边缘缓存：nginx 透传源站 Cache-Control（关闭时 nginx 强制 no-cache） */
+  cachePages: boolean;
+  /** 边缘缓存刷新（CreatePurgeTask） */
+  purge: EdgeOnePurgeConfig;
+  /** 回源校验（回源密钥请求头拦截直连） */
+  originVerify: EdgeOneOriginVerifyConfig;
+  /** 图片按需处理（EdgeOne 边缘函数 + URL 查询参数）；未命中 cdnHosts 时回退原图 */
+  imageOptimize: ImageOptimizeConfig;
+}
+
+/** 图片按需处理配置 */
+export interface ImageOptimizeConfig {
+  /** 总开关：关闭后所有图片地址原样返回，不生成带处理参数的 URL */
+  enabled: boolean;
+  /** 已部署 EdgeOne 图像处理边缘函数的 CDN 主机名；未命中或留空时回退原图 */
+  cdnHosts: readonly string[];
+  /** 默认输出质量（1-100），调用方未显式传 quality 时使用 */
+  defaultQuality: number;
+  /** 正文 Markdown 图片的目标宽度（像素） */
+  markdownWidth: number;
+  /** LivePhoto 等未显式传宽度的组件默认目标宽度（像素） */
+  livePhotoWidth: number;
+  /** 卡片响应式 srcset 宽度档位（像素） */
+  cardWidths: readonly number[];
+}
+
+/** 边缘缓存刷新配置 */
+export interface EdgeOnePurgeConfig {
+  /** 总开关：关闭后写库自动刷新、启动刷新、后台手动刷新与 MCP 刷新都停用 */
+  enabled: boolean;
+  /** 写库后自动刷新受影响的 URL */
+  autoPurge: boolean;
+  /** 服务启动时若构建哈希变化则刷新一次边缘缓存 */
+  onStartup: boolean;
+  /** 刷新范围：route=按路由精确刷；site=合并成根目录一条（省额度、多回源） */
+  scope: "route" | "site";
+  /** 单次提交条数上限；0 = 按套餐实时读取（缺省 50） */
+  batchSize: number;
+  /** EdgeOne API 地域，空串为默认 */
+  region: string;
+  /** EdgeOne API Host：大陆 teo.tencentcloudapi.com，国际站 teo.intl.tencentcloudapi.com */
+  apiHost: string;
+}
+
+/** 回源校验配置（真正启用还需 .env 配置 ORIGIN_VERIFY_SECRETS） */
+export interface EdgeOneOriginVerifyConfig {
+  /** 总开关：关闭后 nginx 与 Nitro 都不校验回源密钥头 */
+  enabled: boolean;
+  /** 回源密钥请求头名，须与 EdgeOne 规则引擎一致 */
+  header: string;
+  /** log = 只记录日志不拦截；enforce = 不匹配返回 403 */
+  mode: "log" | "enforce";
+  /** 直连源站允许的旁路路径（精确匹配，不含 query） */
+  bypassPaths: string[];
 }
 
 // ==================== 日志 ====================

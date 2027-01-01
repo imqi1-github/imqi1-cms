@@ -1593,7 +1593,7 @@ function registerOpsTools(server: McpServer): void {
           cleared = result?.requested ?? 0;
           note = result
             ? `已提交 CDN 刷新：${result.requested} 个目标${result.taskId ? `（任务 ${result.taskId}）` : ""}`
-            : "未配置 CDN 刷新（缺 EDGEONE_ZONE_ID / 腾讯云密钥）";
+            : "未启用 CDN 刷新（检查 EDGEONE_ZONE_ID、腾讯云密钥与 site.config.ts 的 edgeone.purge.enabled）";
         } else if (target === "pages") {
           // 清整组源站页面缓存；-1 = 全组不计数（与 admin 端语义一致）
           await invalidateContentCaches();

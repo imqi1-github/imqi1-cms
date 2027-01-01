@@ -35,7 +35,10 @@ const parseBunOutdated = output => {
   const result = {};
   for (const line of output.split(/\r?\n/)) {
     if (!line.startsWith("|")) continue;
-    const cols = line.split("|").slice(1, -1).map(s => s.trim());
+    const cols = line
+      .split("|")
+      .slice(1, -1)
+      .map(s => s.trim());
     if (cols.length < 4 || cols[0] === "Package" || cols[0].startsWith("-")) continue;
     result[cols[0]] = { current: cols[1], latest: cols[3] };
   }

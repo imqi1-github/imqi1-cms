@@ -80,7 +80,7 @@ const tooltipText = computed(() => {
     :aria-pressed="liked"
     :disabled="pending"
     :class="[
-      'group relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all duration-200 cursor-pointer',
+      'like-glow group relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all duration-200 cursor-pointer',
       'focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2',
       'disabled:opacity-60 disabled:cursor-not-allowed',
       liked
@@ -111,6 +111,16 @@ const tooltipText = computed(() => {
 </template>
 
 <style scoped>
+/* glow 用玫瑰红，与点赞按钮主题色一致（浅色 rose-500 / 深色 rose-400） */
+[data-glow].like-glow {
+  --pointer-glow-color: 244 63 94;
+  --glow-fallback-ring: 244 63 94;
+}
+:global(.dark) [data-glow].like-glow {
+  --pointer-glow-color: 251 113 133;
+  --glow-fallback-ring: 251 113 133;
+}
+
 /* 心形 pulse 环：liked 时一个略大的同色圆环由透明缩放到不透明再消失 */
 .like-heart-pulse {
   position: absolute;

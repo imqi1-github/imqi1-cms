@@ -313,7 +313,9 @@ async function checkCdnStatus() {
             <CardDescription>
               页面缓存由 CDN 边缘承担：改文章、评论、友链等内容后会自动刷新受影响页面，这里是手动兜底
               <span v-if="!cdnReady" class="ml-1 text-amber-600 dark:text-amber-400">
-                （{{ cacheStatus?.cdn.disabledByEnv ? "开发环境不启用" : "未配置刷新：缺 ZoneId 或密钥" }}）
+                （{{
+                  cacheStatus?.cdn.disabledByEnv ? "开发环境不启用" : "未启用：检查刷新凭据或 site.config.ts 的 edgeone.purge.enabled"
+                }}）
               </span>
             </CardDescription>
           </CardHeader>
@@ -327,11 +329,12 @@ async function checkCdnStatus() {
               <p>
                 <template v-if="cacheStatus?.cdn.disabledByEnv">
                   开发环境恒不启用 CDN 刷新，避免本地写库时误刷生产站；生产环境配好
-                  <code>EDGEONE_ZONE_ID</code> / <code>EDGEONE_SECRET_ID</code> / <code>EDGEONE_SECRET_KEY</code> 后可用。
+                  <code>EDGEONE_ZONE_ID</code> 与腾讯云密钥（<code>COS_SECRET_ID</code> / <code>COS_SECRET_KEY</code>）后可用。
                 </template>
                 <template v-else>
-                  未配置 CDN 刷新凭证（<code>EDGEONE_ZONE_ID</code> / <code>EDGEONE_SECRET_ID</code> /
-                  <code>EDGEONE_SECRET_KEY</code>），以下按钮不可用。页面仍由边缘缓存，内容靠 TTL + 缓存预刷新自动更新；<strong
+                  未启用 CDN 刷新：请检查 <code>EDGEONE_ZONE_ID</code> 与腾讯云密钥（<code>COS_SECRET_ID</code> /
+                  <code>COS_SECRET_KEY</code>）是否配齐，以及 <code>site.config.ts</code> 的
+                  <code>edgeone.purge.enabled</code> 是否关闭。以下按钮不可用，页面仍由边缘缓存，内容靠 TTL + 缓存预刷新自动更新；<strong
                     >与 Redis 是否配置无关</strong
                   >。
                 </template>

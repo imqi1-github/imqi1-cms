@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { optimizedImageUrl, responsiveImageSrcSet } from "#shared/image-url";
 import type { ArticleCardContent } from "~/types/components/article-card";
 
 defineProps<{

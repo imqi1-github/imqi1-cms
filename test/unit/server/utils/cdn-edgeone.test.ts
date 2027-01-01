@@ -240,7 +240,7 @@ describe("EdgeOne 刷新额度（套餐按天计，单位是资源条目数）",
   });
 });
 
-describe("刷新范围（CDN_PURGE_SCOPE）", () => {
+describe("刷新范围（edgeone.purge.scope）", () => {
   test("scope=site 时所有路由合并成根目录一条（省额度、多回源）", async () => {
     const provider = new EdgeOneCdnProvider(
       { zoneId: "zone-test", secretId: "AKIDtest", secretKey: "key" },
