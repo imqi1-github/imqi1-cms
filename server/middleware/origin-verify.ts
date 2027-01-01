@@ -37,6 +37,9 @@ function secretMatches(presented: string, secret: string): boolean {
 }
 
 export default defineEventHandler(event => {
+  // 开发环境不走回源校验：本地/局域网直连不带 EdgeOne 回源密钥头
+  if (process.env.NODE_ENV === "development") return;
+
   const config = siteConfig.edgeone.originVerify;
   if (!config.enabled) return;
 

@@ -73,83 +73,86 @@ function goPage(url: string) {
 </script>
 
 <template>
-  <view class="page">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-40rpx space-y-32rpx">
     <!-- 标题 -->
-    <view class="title-bar">
-      <view class="title-bar__main">
-        <text class="title-bar__text">
+    <view class="flex items-end justify-between">
+      <view class="flex flex-col">
+        <text class="text-display font-bold tracking-snug text-ink">
           分类
         </text>
-        <view class="title-bar__accent" />
+        <view class="w-56rpx h-6rpx mt-12rpx rounded-3rpx bg-brand" />
       </view>
       <text
         v-if="!loading"
-        class="title-bar__sub"
+        class="mb-10rpx text-sm text-muted"
       >
         共 {{ categoryCount }} 个分类
       </text>
     </view>
 
     <!-- 加载中占位：避免分类返回前下方内容跳动 -->
-    <view v-if="loading">
-      <view class="category-list">
+    <view
+      v-if="loading"
+      class="space-y-32rpx"
+    >
+      <view>
         <skeleton
           type="list"
           :rows="6"
         />
       </view>
-      <view class="section-bar">
-        <text class="section-bar__text">
+      <view>
+        <text class="text-md font-bold text-ink">
           页面
         </text>
       </view>
-      <view class="page-grid">
+      <view class="flex flex-wrap gap-20rpx">
         <skeleton
           type="chips"
-          :rows="6"
+          :rows="4"
         />
       </view>
     </view>
 
     <template v-else>
       <!-- 分类列表 -->
-      <view class="category-list">
+      <view>
         <view
           v-for="item in categories"
           :key="item.mid"
-          class="category-card"
-          hover-class="category-card--press"
+          class="flex items-center mb-24rpx p-28rpx border-1rpx border-solid border-border rounded-lg bg-card text-muted trans-scale"
+          hover-class="press-scale"
           :hover-stay-time="80"
           @tap="goCategory(item)"
         >
-          <view class="category-card__mark">
+          <view class="relative flex-center w-104rpx h-104rpx mr-24rpx overflow-hidden rounded-lg bg-brand-soft flex-shrink-0">
             <wd-img
               v-if="item.cover"
               :src="item.cover"
               width="104rpx"
               height="104rpx"
               mode="aspectFill"
-              custom-class="category-card__cover"
+              custom-class="block w-104rpx h-104rpx"
             />
             <text
               v-else
-              class="category-card__mark-text"
+              class="text-40rpx font-bold tracking-wide text-brand"
             >
               {{ markOf(item) }}
             </text>
           </view>
-          <view class="category-card__body">
-            <view class="category-card__head">
-              <text class="category-card__title">
+          <view class="flex-1 min-w-0">
+            <view class="flex items-center justify-between">
+              <text class="overflow-hidden text-lg font-bold text-ink truncate">
                 {{ item.name }}
               </text>
-              <text class="category-card__count">
+              <text class="ml-16rpx flex-shrink-0 text-xs text-brand">
                 {{ item.contentCount }} 篇
               </text>
             </view>
             <text
               v-if="item.desc"
-              class="category-card__desc"
+              class="block overflow-hidden mt-12rpx text-sm leading-normal text-muted truncate"
             >
               {{ item.desc }}
             </text>
@@ -158,26 +161,26 @@ function goPage(url: string) {
       </view>
 
       <!-- 页面入口（分类之外的独立页面，如足迹）：小型卡片 -->
-      <view class="section-bar">
-        <text class="section-bar__text">
+      <view>
+        <text class="text-md font-bold text-ink">
           页面
         </text>
       </view>
-      <view class="page-grid">
+      <view class="flex flex-wrap gap-20rpx">
         <view
           v-for="page in visiblePages"
           :key="page.key"
-          class="page-chip"
-          hover-class="page-chip--press"
+          class="flex items-center gap-12rpx px-28rpx py-20rpx border-1rpx border-solid border-border rounded-pill bg-card trans-scale"
+          hover-class="press-scale"
           :hover-stay-time="80"
           @tap="goPage(page.url)"
         >
           <wd-icon
             class-prefix="ri"
             :name="page.icon"
-            custom-class="page-chip__icon"
+            custom-class="text-lg text-brand"
           />
-          <text class="page-chip__title">
+          <text class="text-md font-bold text-ink">
             {{ page.title }}
           </text>
         </view>
@@ -185,170 +188,3 @@ function goPage(url: string) {
     </template>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.page {
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-/* ===== 标题 ===== */
-.title-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 40rpx 24rpx 8rpx;
-}
-
-.title-bar__text {
-  font-size: var(--fs-display);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.title-bar__sub {
-  padding-bottom: 10rpx;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-
-/* 加载中占位 */
-.state {
-  padding: 120rpx 0;
-  font-size: var(--fs-base);
-  color: var(--muted);
-  text-align: center;
-}
-
-/* ===== 分类列表 ===== */
-.category-list {
-  padding: 40rpx 24rpx 0;
-}
-
-/* ===== 分节标题（页面入口） ===== */
-.section-bar {
-  padding: 32rpx 40rpx 0;
-}
-
-.section-bar__text {
-  font-size: var(--fs-md);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-/* ===== 页面入口小型卡片 ===== */
-.page-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20rpx;
-  padding: 24rpx 24rpx 40rpx;
-}
-
-.page-chip {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  padding: 20rpx 28rpx;
-  border: 1rpx solid var(--border);
-  border-radius: var(--r-pill);
-  background: var(--card);
-  transition: transform 0.15s ease;
-
-  &--press {
-    @include press-scale;
-  }
-}
-
-:deep(.page-chip__icon) {
-  font-size: var(--fs-lg);
-  color: var(--brand);
-}
-
-.page-chip__title {
-  font-size: var(--fs-md);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.category-card {
-  display: flex;
-  align-items: center;
-  margin-bottom: 24rpx;
-  padding: 28rpx;
-  border: 1rpx solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--card);
-  color: var(--muted);
-  transition: transform 0.15s ease;
-
-  &--press {
-    @include press-scale;
-  }
-}
-
-.category-card__mark {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 104rpx;
-  height: 104rpx;
-  margin-right: 24rpx;
-  overflow: hidden;
-  border-radius: var(--r-lg);
-  background: var(--brand-soft);
-  flex-shrink: 0;
-}
-
-.category-card__mark-text {
-  font-size: 40rpx;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--brand);
-}
-
-:deep(.category-card__cover) {
-  display: block;
-  width: 104rpx;
-  height: 104rpx;
-}
-
-.category-card__body {
-  flex: 1;
-  min-width: 0;
-}
-
-.category-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.category-card__title {
-  overflow: hidden;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.category-card__count {
-  margin-left: 16rpx;
-  flex-shrink: 0;
-  font-size: var(--fs-xs);
-  color: var(--brand);
-}
-
-.category-card__desc {
-  display: block;
-  overflow: hidden;
-  margin-top: 12rpx;
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

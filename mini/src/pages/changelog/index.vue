@@ -58,25 +58,22 @@ onLoad(async () => {
 </script>
 
 <template>
-  <view class="page">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx space-y-48rpx">
     <!-- 标题 -->
-    <view class="title-bar">
-      <view class="title-bar__main">
-        <text class="title-bar__text">
+    <view class="flex items-end justify-between">
+      <view class="flex flex-col">
+        <text class="text-display font-bold tracking-snug text-ink">
           更新日志
         </text>
-        <view class="title-bar__accent" />
+        <view class="w-56rpx h-6rpx mt-12rpx rounded-3rpx bg-brand" />
       </view>
-      <text class="title-bar__sub">
+      <text class="mb-10rpx text-sm text-muted">
         记录每一次迭代与改进
       </text>
     </view>
 
     <!-- 状态 -->
-    <view
-      v-if="loading"
-      class="timeline"
-    >
+    <view v-if="loading">
       <skeleton
         type="logs"
         :rows="3"
@@ -84,62 +81,55 @@ onLoad(async () => {
     </view>
     <view
       v-else-if="error"
-      class="state"
+      class="text-base text-muted text-center"
     >
       {{ error }}
     </view>
     <view
       v-else-if="!groups.length"
-      class="state"
+      class="text-base text-muted text-center"
     >
       暂无更新日志
     </view>
 
     <!-- 时间线 -->
-    <view
-      v-else
-      class="timeline"
-    >
+    <view v-else>
       <view
         v-for="group in groups"
         :key="`${group.year}-${group.month}`"
-        class="month"
+        class="mb-36rpx"
       >
-        <view class="month__head">
-          <text class="month__title">
+        <view class="flex items-center pb-20rpx">
+          <text class="flex-1 text-lg font-bold tracking-snug text-ink">
             {{ group.year }}年{{ group.month }}月
           </text>
-          <text class="month__count">
+          <text class="text-xs text-muted">
             {{ entryCount(group) }} 条
           </text>
         </view>
 
-        <view class="month__body">
+        <view>
           <view
             v-for="(log, i) in group.logs"
             :key="log.id"
-            class="log"
-            :class="{ 'log--last': i === group.logs.length - 1 }"
+            class="py-20rpx"
+            :class="i < group.logs.length - 1 ? 'hairline-b' : ''"
           >
-            <view class="log__day">
-              {{ formatDay(log.createTime) }}
+            <view class="flex items-center mb-12rpx">
+              <text class="text-sm font-bold leading-normal text-brand">
+                {{ formatDay(log.createTime) }}
+              </text>
             </view>
-            <view class="log__changes">
-              <view
-                v-for="(entry, j) in log.entries"
-                :key="j"
-                class="change"
-              >
-                <text
-                  class="tag"
-                  :class="tagClassOf(entry.type)"
-                >
-                  {{ entry.type }}
-                </text>
-                <view class="change__text">
-                  <changelog-entry :blocks="parseEntry(entry.value)" />
-                </view>
-              </view>
+            <view
+              v-for="(entry, j) in log.entries"
+              :key="j"
+              :class="j < log.entries.length - 1 ? 'mb-18rpx' : ''"
+            >
+              <changelog-entry
+                :blocks="parseEntry(entry.value)"
+                :trailing-type="entry.type"
+                :trailing-type-class="tagClassOf(entry.type)"
+              />
             </view>
           </view>
         </view>
@@ -147,157 +137,3 @@ onLoad(async () => {
     </view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.page {
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-/* ===== 标题 ===== */
-.title-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 40rpx 24rpx 8rpx;
-}
-
-.title-bar__text {
-  font-size: var(--fs-display);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.title-bar__sub {
-  padding-bottom: 10rpx;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-
-/* ===== 状态 ===== */
-.state {
-  padding: 120rpx 0;
-  font-size: var(--fs-base);
-  color: var(--muted);
-  text-align: center;
-}
-
-/* ===== 月份分组 ===== */
-.timeline {
-  padding: 40rpx 24rpx 0;
-}
-
-.month {
-  margin-bottom: 36rpx;
-}
-
-.month__head {
-  display: flex;
-  align-items: center;
-  padding: 0 8rpx 20rpx;
-}
-
-.month__title {
-  flex: 1;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.month__count {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-
-.month__body {
-  padding: 0 8rpx;
-}
-
-.log {
-  display: flex;
-  align-items: flex-start;
-  padding: 20rpx 8rpx 20rpx 0;
-}
-
-.log:not(.log--last) {
-  border-bottom: 1rpx solid var(--line);
-}
-
-.log__day {
-  width: 88rpx;
-  flex-shrink: 0;
-  font-size: var(--fs-md);
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--brand);
-  text-align: center;
-}
-
-.log__changes {
-  flex: 1;
-  min-width: 0;
-  margin-left: 22rpx;
-}
-
-.change {
-  display: flex;
-  align-items: flex-start;
-  gap: 16rpx;
-
-  &:not(:last-child) {
-    margin-bottom: 18rpx;
-  }
-}
-
-.tag {
-  padding: 4rpx 14rpx;
-  margin-top: 4rpx;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  line-height: 1.5;
-  border-radius: var(--r-sm);
-  flex-shrink: 0;
-}
-
-.tag--feature {
-  color: #4f46e5;
-  background: rgb(99 102 241 / 12%);
-}
-
-.tag--optimize {
-  color: #2563eb;
-  background: rgb(59 130 246 / 12%);
-}
-
-.tag--fix {
-  color: #d97706;
-  background: rgb(245 158 11 / 12%);
-}
-
-.tag--delete {
-  color: #dc2626;
-  background: rgb(239 68 68 / 12%);
-}
-
-.tag--design {
-  color: #9333ea;
-  background: rgb(168 85 247 / 12%);
-}
-
-.tag--add {
-  color: #059669;
-  background: rgb(16 185 129 / 12%);
-}
-
-.tag--other {
-  color: #64748b;
-  background: rgb(100 116 139 / 12%);
-}
-
-.change__text {
-  flex: 1;
-  min-width: 0;
-}
-</style>

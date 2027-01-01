@@ -89,6 +89,11 @@
       },
     },
   },
+  "trustedDependencies": [
+    "esbuild",
+    "@prisma/engines",
+    "prisma",
+  ],
   "overrides": {
     "@vercel/nft": {
       "glob": "^15.0.20",

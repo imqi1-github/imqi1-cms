@@ -14,6 +14,7 @@
     "type-check": "vue-tsc --noEmit -p tsconfig.json",
     "type-check:test": "vue-tsc --noEmit -p test/tsconfig.json",
     "lint": "eslint . --fix",
+    "unocss:lint": "bun scripts/unocss-lint.ts",
     "test": "bun test test/"
   },
   "dependencies": {

@@ -47,6 +47,7 @@ bun run build:mp-alipay   # 产物: dist/build/mp-alipay
 ```bash
 bun run type-check   # vue-tsc 类型检查
 bun run lint         # ESLint（独立配置，不影响主项目）
+bun run unocss:lint  # UnoCSS 检查（禁用 <style>、类名有效、类名冲突/重复）
 ```
 
 ## 字体子集化
@@ -103,7 +104,7 @@ mini/
 - **`/emojis` 图片路径**：需用 `siteConfig.siteUrl` 补全为绝对地址。
 - **行内表情**：小程序 `text` 不能嵌 `image`，表情按 `parseCommentContent` 切成 text/emoji 分段渲染。
 - **实况照片（LivePhoto / Motion Photo）**：拉整包扫 `ftyp` 切 MP4，用 `<video>` 覆盖静态图点击播放；H5 用 blob、小程序用 `wx.writeFile` 临时文件。
-- **页面标题**：列表/聚合页 `.title-bar` 左右 padding 统一 `24rpx`，勿写 `40rpx`（卡片式头部自成体系除外）。
+- **页面留白**：列表/聚合页根容器左右 padding 统一 `px-24rpx`，勿写 `40rpx`（卡片式头部自成体系除外）；页面与组件样式统一用 UnoCSS 工具类与 `uno.config.ts` 中的 shortcut/自定义规则，不写 `<style>`。
 
 ### 工作流
-- **仓库形态**：本目录是主仓库（`imqi1-cms`）内的普通目录（独立前端工程，自有 package.json/bunfig/tsconfig），改动随主仓库一起 `git add && commit && push`。校验用根脚本 `bun run mini:lint` / `mini:type-check`；`dist/` 已 gitignore。
+- **仓库形态**：本目录是主仓库（`imqi1-cms`）内的普通目录（独立前端工程，自有 package.json/bunfig/tsconfig），改动随主仓库一起 `git add && commit && push`。校验用根脚本 `bun run mini:lint` / `mini:type-check` / `mini:unocss-lint`；`dist/` 已 gitignore。

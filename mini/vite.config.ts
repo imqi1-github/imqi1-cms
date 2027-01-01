@@ -20,6 +20,9 @@ export default defineConfig({
       '@': resolve(__dirname, 'src'),
     },
   },
+  server: {
+    host: '0.0.0.0',
+  },
   // wot-design-uni 内部仍用 @import / 全局内置函数等 Sass 旧语法，Dart Sass 2.0+ 下会刷大量
   // 弃用警告（legacy-js-api / import / global-builtin）。这些警告无法在源码侧修复（第三方库）。
   //

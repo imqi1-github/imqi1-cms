@@ -127,30 +127,27 @@ function coverRatio(item: CategoryContent) {
 </script>
 
 <template>
-  <view class="page">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-40rpx space-y-40rpx">
     <!-- 标题 -->
-    <view class="title-bar">
-      <view class="title-bar__main">
-        <text class="title-bar__text">
+    <view class="flex items-end justify-between">
+      <view class="flex flex-col">
+        <text class="text-display font-bold tracking-snug text-ink">
           {{ title }}
         </text>
-        <view class="title-bar__accent" />
+        <view class="w-56rpx h-6rpx mt-12rpx rounded-3rpx bg-brand" />
       </view>
       <text
         v-if="page > 0"
-        class="title-bar__sub"
+        class="mb-10rpx text-sm text-muted"
       >
         共 {{ total }} 篇文章
       </text>
     </view>
 
     <!-- 首屏加载骨架：与真实版式同构（图片分类双列 / 普通分类列表） -->
-    <view
-      v-if="loading && page === 0"
-      :class="isPhoto ? 'waterfall-skeleton' : 'detail-skeleton'"
-    >
+    <view v-if="loading && page === 0">
       <skeleton
-        :type="isPhoto ? 'grid' : 'list'"
+        :type="isPhoto ? 'photo-grid' : 'article-list'"
         :rows="6"
       />
     </view>
@@ -158,37 +155,38 @@ function coverRatio(item: CategoryContent) {
     <!-- 图片分类：双列封面瀑布流 -->
     <view
       v-if="isPhoto"
-      class="waterfall"
+      class="flex gap-20rpx"
     >
       <view
         v-for="(col, ci) in columns"
         :key="ci"
-        class="waterfall__col"
+        class="box-border flex-1 min-w-0 flex flex-col gap-20rpx"
+        :class="ci === 0 ? 'pr-6rpx' : 'pl-6rpx'"
       >
         <view
           v-for="item in col"
           :key="item.id"
-          class="photo-card"
-          hover-class="photo-card--press"
+          class="relative overflow-hidden border-1rpx border-solid border-border rounded-lg bg-card trans-scale"
+          hover-class="press-dim-90"
           :hover-stay-time="80"
           @tap="goArticle(item)"
         >
           <view
             v-if="item.cover"
-            class="photo-card__frame"
+            class="relative w-full h-0 bg-line"
             :style="`padding-top:${coverRatio(item)};`"
           >
             <image
               :src="item.cover"
               mode="aspectFill"
-              class="photo-card__img"
+              class="absolute top-0 left-0 block w-full h-full"
             />
           </view>
           <view
             v-else
-            class="photo-card__fallback"
+            class="flex-center h-240rpx bg-brand-soft"
           >
-            <text class="photo-card__char">
+            <text class="text-64rpx font-bold text-brand">
               {{ coverFallback(item.title) }}
             </text>
           </view>
@@ -196,21 +194,21 @@ function coverRatio(item: CategoryContent) {
           <!-- 多图角标 -->
           <view
             v-if="item.coverCount > 1"
-            class="photo-card__count"
+            class="absolute top-16rpx right-16rpx flex items-center px-14rpx py-6rpx rounded-pill bg-overlay45 media-blur"
           >
             <wd-icon
               class-prefix="ri"
               name="image-line"
-              custom-class="photo-card__count-icon"
+              custom-class="text-xs text-white"
             />
-            <text class="photo-card__count-text">
+            <text class="ml-6rpx text-xs font-600 leading-none text-white">
               {{ item.coverCount }}
             </text>
           </view>
 
           <!-- 标题浮层：图片内部下方 -->
-          <view class="photo-card__overlay">
-            <text class="photo-card__title">
+          <view class="absolute right-0 bottom-0 left-0 px-22rpx pt-40rpx pb-20rpx grad-photo60">
+            <text class="block w-full overflow-hidden text-sm font-600 leading-heading2 text-white truncate">
               {{ item.title }}
             </text>
           </view>
@@ -221,13 +219,14 @@ function coverRatio(item: CategoryContent) {
     <!-- 普通分类：标题列表 -->
     <view
       v-else
-      class="content-list"
+      class="overflow-hidden border-1rpx border-solid border-border rounded-lg bg-card"
     >
       <view
-        v-for="item in contents"
+        v-for="(item, i) in contents"
         :key="item.id"
-        class="content-item"
-        hover-class="content-item--press"
+        class="flex items-center p-28rpx trans-bg text-muted"
+        :class="i < contents.length - 1 ? 'hairline-b' : ''"
+        hover-class="press-bg-line"
         :hover-stay-time="80"
         @tap="goArticle(item)"
       >
@@ -237,266 +236,45 @@ function coverRatio(item: CategoryContent) {
           width="96rpx"
           height="96rpx"
           mode="aspectFill"
-          custom-class="content-item__cover"
+          custom-class="flex-shrink-0 w-96rpx h-96rpx mr-22rpx overflow-hidden rounded-sm bg-line"
         />
-        <view class="content-item__body">
-          <text class="content-item__title">
+        <view class="flex-1 min-w-0">
+          <text class="block overflow-hidden text-md font-600 leading-title text-ink truncate">
             {{ item.title }}
           </text>
-          <text class="content-item__time">
+          <text class="mt-8rpx text-xs text-muted">
             {{ item.publishedAt }}
           </text>
         </view>
         <wd-icon
           class-prefix="ri"
           name="arrow-right-s-line"
-          custom-class="content-item__arrow"
+          custom-class="text-md text-muted"
         />
       </view>
     </view>
 
     <!-- 追加加载：骨架接在已有内容下方，版式同首屏 -->
-    <view
-      v-if="loading && page > 0"
-      :class="isPhoto ? 'waterfall-skeleton' : 'detail-skeleton'"
-    >
+    <view v-if="loading && page > 0">
       <skeleton
-        :type="isPhoto ? 'grid' : 'list'"
+        :type="isPhoto ? 'photo-grid' : 'article-list'"
         :rows="2"
       />
     </view>
 
     <!-- 加载状态 -->
     <view
-      v-else-if="finished"
-      class="loadmore"
+      v-else-if="finished && total > 0"
+      class="flex items-center justify-center gap-12rpx py-16rpx"
     >
-      <text v-if="total > 0">
-        没有更多了
-      </text>
-      <text v-else-if="finished && total === 0">
-        该分类暂无文章
-      </text>
+      <view class="w-32rpx h-2rpx bg-muted opacity-50" />
+      <view class="w-32rpx h-2rpx bg-muted opacity-50" />
+    </view>
+    <view
+      v-else-if="finished"
+      class="text-sm text-muted text-center"
+    >
+      该分类暂无文章
     </view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.page {
-  min-height: 100vh;
-  padding-bottom: 40rpx;
-  background: var(--bg);
-}
-
-/* ===== 标题 ===== */
-.title-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 40rpx 24rpx 8rpx;
-}
-
-.title-bar__text {
-  font-size: var(--fs-display);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.title-bar__sub {
-  padding-bottom: 10rpx;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-
-/* ===== 图片分类：瀑布流 ===== */
-.waterfall {
-  display: flex;
-  padding: 32rpx 16rpx 0;
-  gap: 20rpx;
-}
-
-.waterfall__col {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 20rpx;
-}
-
-.photo-card {
-  position: relative;
-  overflow: hidden;
-  border: 1rpx solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--card);
-  transition: transform 0.15s ease;
-
-  &--press {
-    opacity: 0.9;
-  }
-}
-
-/* 图片占位框：用 padding-top 百分比撑出封面比例，加载中为纯色块，不塌陷 */
-.photo-card__frame {
-  position: relative;
-  width: 100%;
-  height: 0;
-  background: var(--line);
-}
-
-.photo-card__img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.photo-card__fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 240rpx;
-  background: var(--brand-soft);
-}
-
-.photo-card__char {
-  font-size: 64rpx;
-  font-weight: 700;
-  color: var(--brand);
-}
-
-/* 多图角标 */
-.photo-card__count {
-  position: absolute;
-  top: 16rpx;
-  right: 16rpx;
-  display: flex;
-  align-items: center;
-  padding: 6rpx 14rpx;
-  border-radius: var(--r-pill);
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4rpx);
-}
-
-.photo-card__count-text {
-  margin-left: 6rpx;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  line-height: 1;
-  color: #fff;
-}
-
-:deep(.photo-card__count-icon) {
-  font-size: var(--fs-xs);
-  color: #fff;
-}
-
-/* 标题浮层：贴在图片内部底部 */
-.photo-card__overlay {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 40rpx 22rpx 20rpx;
-  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.6) 100%);
-}
-
-.photo-card__title {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  line-height: 1.4;
-  color: #fff;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ===== 普通分类：标题列表 ===== */
-.content-list {
-  margin: 32rpx 24rpx 0;
-  overflow: hidden;
-  border: 1rpx solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--card);
-}
-
-.content-item {
-  display: flex;
-  align-items: center;
-  padding: 28rpx;
-  transition: background-color 0.15s ease;
-  color: var(--muted);
-
-  &:not(:last-child) {
-    border-bottom: 1rpx solid var(--line);
-  }
-
-  &--press {
-    background: var(--line);
-  }
-}
-
-.content-item__body {
-  flex: 1;
-  min-width: 0;
-}
-
-:deep(.content-item__cover) {
-  flex-shrink: 0;
-  width: 96rpx;
-  height: 96rpx;
-  margin-right: 22rpx;
-  overflow: hidden;
-  border-radius: var(--r-sm);
-  background: var(--line);
-}
-
-.content-item__title {
-  display: block;
-  overflow: hidden;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.content-item__time {
-  margin-top: 8rpx;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-
-:deep(.content-item__arrow) {
-  font-size: var(--fs-md);
-  color: var(--muted);
-}
-
-/* ===== 加载状态 ===== */
-.detail-skeleton {
-  margin: 32rpx 24rpx 0;
-}
-
-.waterfall-skeleton {
-  padding: 32rpx 16rpx 0;
-}
-
-.loadmore {
-  padding: 36rpx 0 16rpx;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-  text-align: center;
-}
-
-/* ===== 其他 ===== */
-.wd-icon-picture {
-  font-size: var(--fs-xs);
-  color: #fff;
-}
-</style>

@@ -37,27 +37,24 @@ function markOf(item: LinkItem) {
 </script>
 
 <template>
-  <view class="page">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx space-y-48rpx">
     <!-- 标题 -->
-    <view class="title-bar">
-      <view class="title-bar__main">
-        <text class="title-bar__text">
+    <view class="flex items-end justify-between">
+      <view class="flex flex-col">
+        <text class="text-display font-bold tracking-snug text-ink">
           链接
         </text>
-        <view class="title-bar__accent" />
+        <view class="w-56rpx h-6rpx mt-12rpx rounded-3rpx bg-brand" />
       </view>
       <text
         v-if="!loading"
-        class="title-bar__sub"
+        class="mb-10rpx text-sm text-muted"
       >
         共 {{ linkCount }} 个
       </text>
     </view>
 
-    <view
-      v-if="loading"
-      class="link-grid"
-    >
+    <view v-if="loading">
       <skeleton
         type="avatars"
         :rows="12"
@@ -67,147 +64,44 @@ function markOf(item: LinkItem) {
     <!-- 空态 -->
     <view
       v-if="!loading && !links.length"
-      class="empty"
+      class="text-base text-muted text-center"
     >
       还没有链接
     </view>
 
     <!-- 两列链接 -->
-    <view class="link-grid">
+    <view class="flex flex-wrap">
       <view
         v-for="item in links"
         :key="item.key"
-        class="link-card"
-        hover-class="link-card--press"
+        class="box-border flex flex-col items-center w-p50 p-8rpx rounded-lg trans-scale-opacity"
+        hover-class="press-scale"
         :hover-stay-time="80"
         @tap="copyUrl(item)"
       >
-        <view class="link-card__avatar">
+        <view class="flex-center w-88rpx h-88rpx overflow-hidden rounded-full bg-card">
           <wd-img
             v-if="item.avatar"
             :src="item.avatar"
             width="88rpx"
             height="88rpx"
             mode="aspectFill"
-            custom-class="link-card__img"
+            custom-class="block w-88rpx h-88rpx rounded-full"
           />
           <text
             v-else
-            class="link-card__avatar-text"
+            class="text-xl font-bold text-ink"
           >
             {{ markOf(item) }}
           </text>
         </view>
-        <text class="link-card__name">
+        <text class="max-w-full mt-16rpx overflow-hidden text-md font-bold text-ink truncate">
           {{ item.name }}
         </text>
-        <text class="link-card__url">
+        <text class="max-w-full mt-6rpx overflow-hidden text-xs text-muted truncate">
           {{ item.url }}
         </text>
       </view>
     </view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.page {
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-/* ===== 标题 ===== */
-.title-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 40rpx 24rpx 8rpx;
-}
-
-.title-bar__text {
-  font-size: var(--fs-display);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.title-bar__sub {
-  padding-bottom: 10rpx;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-
-/* ===== 空态 ===== */
-.empty {
-  padding: 120rpx 0;
-  font-size: var(--fs-base);
-  color: var(--muted);
-  text-align: center;
-}
-
-/* ===== 两列网格 ===== */
-.link-grid {
-  display: flex;
-  flex-wrap: wrap;
-  padding: 40rpx 16rpx 0;
-}
-
-.link-card--press {
-  @include press-scale;
-}
-
-.link-card {
-  box-sizing: border-box;
-  display: flex;
-  border-radius: var(--r-lg);
-  transition: transform 0.15s ease, opacity 0.15s ease;
-  flex-direction: column;
-  align-items: center;
-  width: 50%;
-  padding: 8rpx;
-}
-
-.link-card__avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 88rpx;
-  height: 88rpx;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--card);
-}
-
-.link-card__avatar-text {
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-:deep(.link-card__img) {
-  display: block;
-  width: 88rpx;
-  height: 88rpx;
-  border-radius: 50%;
-}
-
-.link-card__name {
-  max-width: 100%;
-  margin-top: 16rpx;
-  overflow: hidden;
-  font-size: var(--fs-md);
-  font-weight: 700;
-  color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.link-card__url {
-  max-width: 100%;
-  margin-top: 6rpx;
-  overflow: hidden;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

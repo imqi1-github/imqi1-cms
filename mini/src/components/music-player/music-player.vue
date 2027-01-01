@@ -125,46 +125,46 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <view class="music">
+  <view class="my-32rpx space-y-16rpx">
     <!-- 加载 / 错误态 -->
     <view
       v-if="loading"
-      class="music__state"
+      class="p-40rpx text-base text-muted text-center bg-card border-1rpx border-solid border-border rounded-md"
     >
       音乐加载中…
     </view>
     <view
       v-else-if="error"
-      class="music__state"
+      class="p-40rpx text-base text-muted text-center bg-card border-1rpx border-solid border-border rounded-md"
     >
       {{ error }}
     </view>
 
     <view
       v-else-if="song"
-      class="music__box"
+      class="flex items-center p-24rpx bg-card border-1rpx border-solid border-border rounded-md"
     >
-      <view class="music__main">
-        <view class="music__meta">
-          <text class="music__name">
+      <view class="flex-1 min-w-0">
+        <view class="flex items-baseline mb-12rpx">
+          <text class="truncate text-md font-600 text-ink">
             {{ song.name }}
           </text>
-          <text class="music__artist">
+          <text class="flex-shrink-0 ml-12rpx overflow-hidden text-xs text-muted truncate">
             {{ song.artist }}
           </text>
         </view>
 
         <text
           v-if="songErr"
-          class="music__err"
+          class="block mt-8rpx text-xs text-danger"
         >
           {{ songErr }}
         </text>
 
-        <view class="music__ctrl">
+        <view class="flex items-center">
           <view
-            class="music__btn"
-            hover-class="music__btn--press"
+            class="flex-center flex-shrink-0 w-56rpx h-56rpx bg-brand rounded-full"
+            hover-class="press-dim-85"
             :hover-stay-time="80"
             :aria-label="playing ? '暂停' : '播放'"
             @tap="toggle"
@@ -172,18 +172,18 @@ onBeforeUnmount(() => {
             <!-- 纯 CSS 绘制播放/暂停图标，避免使用 emoji -->
             <view
               v-if="playing"
-              class="music__ico music__ico--pause"
+              class="flex-center"
             >
-              <view class="music__ico-bar" />
-              <view class="music__ico-bar" />
+              <view class="w-6rpx h-22rpx bg-white rounded-2rpx" />
+              <view class="w-6rpx h-22rpx bg-white rounded-2rpx ml-6rpx" />
             </view>
             <view
               v-else
-              class="music__ico music__ico--play"
+              class="music-play-triangle"
             />
           </view>
 
-          <text class="music__time">
+          <text class="flex-shrink-0 ml-20rpx text-xs text-muted">
             {{ formatTime(current) }} / {{ formatTime(duration) }}
           </text>
         </view>
@@ -193,259 +193,45 @@ onBeforeUnmount(() => {
     <!-- 歌单列表（多首才展示，可点选切换） -->
     <scroll-view
       v-if="!loading && !error && hasList"
-      class="music__list"
+      class="max-h-480rpx bg-card border-1rpx border-solid border-border rounded-md"
       scroll-y
     >
       <view
         v-for="(item, index) in songs"
         :key="index"
-        class="music__item"
-        hover-class="music__item--press"
+        class="flex items-center px-24rpx py-20rpx"
+        :class="index < songs.length - 1 ? 'hairline-b' : ''"
+        hover-class="press-dim-85"
         :hover-stay-time="80"
-        :class="{ 'music__item--active': index === currentIndex }"
         @tap="playSong(index)"
       >
         <!-- 当前曲：播放中显示动态条，暂停显示播放三角 -->
-        <view class="music__item-ico">
+        <view class="flex-center flex-shrink-0 w-40rpx h-40rpx mr-20rpx">
           <view
             v-if="index === currentIndex && playing"
-            class="music__item-wave"
+            class="flex items-end justify-center h-26rpx"
           >
-            <view class="music__item-wave-bar" />
-            <view class="music__item-wave-bar" />
-            <view class="music__item-wave-bar" />
+            <view class="w-4rpx h-full bg-brand rounded-2rpx animate-wave" />
+            <view class="w-4rpx h-full bg-brand rounded-2rpx ml-4rpx animate-wave wave-delay-2" />
+            <view class="w-4rpx h-full bg-brand rounded-2rpx ml-4rpx animate-wave wave-delay-3" />
           </view>
           <view
             v-else
-            class="music__item-index"
+            class="text-sm text-muted"
           >
             {{ index + 1 }}
           </view>
         </view>
-        <text class="music__item-name">
+        <text
+          class="truncate text-base"
+          :class="index === currentIndex ? 'text-brand font-600' : 'text-ink'"
+        >
           {{ item.name }}
         </text>
-        <text class="music__item-artist">
+        <text class="flex-shrink-0 ml-16rpx overflow-hidden max-w-p40 text-xs text-muted truncate">
           {{ item.artist }}
         </text>
       </view>
     </scroll-view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.music {
-  margin: 32rpx 0;
-}
-
-.music__state {
-  padding: 40rpx;
-  font-size: var(--fs-base);
-  color: var(--muted);
-  text-align: center;
-  background: var(--card);
-  border: 1rpx solid var(--line);
-  border-radius: var(--r-md);
-}
-
-.music__box {
-  display: flex;
-  align-items: center;
-  padding: 24rpx;
-  background: var(--card);
-  border: 1rpx solid var(--line);
-  border-radius: var(--r-md);
-}
-
-.music__main {
-  flex: 1;
-  min-width: 0;
-}
-
-.music__meta {
-  display: flex;
-  align-items: baseline;
-  margin-bottom: 12rpx;
-}
-
-.music__name {
-  flex-shrink: 1;
-  overflow: hidden;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--ink);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.music__artist {
-  flex-shrink: 0;
-  margin-left: 12rpx;
-  overflow: hidden;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.music__err {
-  display: block;
-  margin-top: 8rpx;
-  font-size: var(--fs-xs);
-  color: var(--danger);
-}
-
-.music__ctrl {
-  display: flex;
-  align-items: center;
-}
-
-.music__btn {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 56rpx;
-  height: 56rpx;
-  background: var(--brand);
-  border-radius: 50%;
-
-  &--press {
-    opacity: 0.85;
-  }
-}
-
-/* 播放图标：CSS 三角形 */
-.music__ico--play {
-  width: 0;
-  height: 0;
-  margin-left: 4rpx;
-  border-top: 12rpx solid transparent;
-  border-bottom: 12rpx solid transparent;
-  border-left: 20rpx solid #fff;
-}
-
-/* 暂停图标：两条竖条 */
-.music__ico--pause {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.music__ico--pause .music__ico-bar {
-  width: 6rpx;
-  height: 22rpx;
-  background: #fff;
-  border-radius: 2rpx;
-
-  & + .music__ico-bar {
-    margin-left: 6rpx;
-  }
-}
-
-.music__time {
-  flex-shrink: 0;
-  margin-left: 20rpx;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-
-/* ===== 歌单列表 ===== */
-.music__list {
-  max-height: 480rpx;
-  margin-top: 16rpx;
-  background: var(--card);
-  border: 1rpx solid var(--line);
-  border-radius: var(--r-md);
-}
-
-.music__item {
-  display: flex;
-  align-items: center;
-  padding: 20rpx 24rpx;
-  border-bottom: 1rpx solid var(--line);
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  &--press {
-    opacity: 0.85;
-  }
-}
-
-.music__item--active {
-  .music__item-name {
-    color: var(--brand);
-    font-weight: 600;
-  }
-}
-
-.music__item-ico {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 40rpx;
-  height: 40rpx;
-  margin-right: 20rpx;
-}
-
-.music__item-index {
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-
-/* 播放中动态音波（三条竖条循环伸缩） */
-.music__item-wave {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 26rpx;
-}
-
-.music__item-wave-bar {
-  width: 4rpx;
-  height: 100%;
-  background: var(--brand);
-  border-radius: 2rpx;
-  animation: music-wave 0.9s ease-in-out infinite;
-
-  & + .music__item-wave-bar {
-    margin-left: 4rpx;
-  }
-
-  &:nth-child(2) {
-    animation-delay: 0.3s;
-  }
-
-  &:nth-child(3) {
-    animation-delay: 0.6s;
-  }
-}
-
-@keyframes music-wave {
-  0%, 100% { transform: scaleY(0.35); }
-  50% { transform: scaleY(1); }
-}
-
-.music__item-name {
-  flex-shrink: 1;
-  overflow: hidden;
-  font-size: var(--fs-base);
-  color: var(--ink);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.music__item-artist {
-  flex-shrink: 0;
-  margin-left: 16rpx;
-  overflow: hidden;
-  max-width: 40%;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-</style>

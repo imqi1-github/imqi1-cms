@@ -32,6 +32,30 @@ export interface ContentCategory {
   slug: string
 }
 
+/** 文章标签 */
+export interface ContentTag {
+  mid: number
+  name: string
+  slug: string
+}
+
+/** 文章关联的足迹地点 */
+export interface ContentTravel {
+  id: number
+  name: string
+}
+
+/** 相关文章项 */
+export interface RelatedContent {
+  id: number
+  title: string
+  /** 封面绝对地址，无封面时为空串 */
+  cover: string
+  publishedAt: string
+  /** 是否图片文章，进入详情时带 photo=1 */
+  photo: boolean
+}
+
 /** 文章封面项：图片地址 + 标题，标题无则为空字符串 */
 export interface ContentCover {
   url: string
@@ -54,6 +78,12 @@ export interface ContentDetail {
   covers: ContentCover[]
   /** 文章所属分类，可能为空数组 */
   categories: ContentCategory[]
+  /** 文章标签，可能为空数组 */
+  tags: ContentTag[]
+  /** 关联的足迹地点，可能为空数组 */
+  travels: ContentTravel[]
+  /** 相关文章，可能为空数组 */
+  related: RelatedContent[]
   /** 已格式化好的发布时间文本，如 "3 天前" */
   publishedAt: string
   /** 原始发布时间 ISO 字符串 */

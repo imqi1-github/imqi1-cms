@@ -10,10 +10,28 @@ import type { EntryBlock } from '@/types/changelog'
 // 自定义组件，模板 + 扁平 v-for 是 mp-weixin 实测唯一稳妥路径。
 defineOptions({ name: 'ChangelogEntry' })
 
-defineProps<{
+const props = withDefaults(defineProps<{
   /** 待渲染的块级节点数组 */
   blocks: EntryBlock[]
-}>()
+  /** 是否为列表项内的嵌套渲染（嵌套列表顶部留间距） */
+  nested?: boolean
+  /** 追加在最后一行行尾的变更类型徽标 */
+  trailingType?: string
+  /** 上述徽标的配色类 */
+  trailingTypeClass?: string
+}>(), {
+  nested: false,
+  trailingType: '',
+  trailingTypeClass: '',
+})
+
+function isLastBlock(bi: number) {
+  return bi === props.blocks.length - 1
+}
+
+function isLastItem(block: EntryBlock, bi: number, ii: number) {
+  return isLastBlock(bi) && block.type === 'list' && ii === block.items.length - 1
+}
 
 // 以 / 开头的根相对链接补全为完整站点地址后复制（小程序无法直接打开外链）
 function resolveHref(href: string) {
@@ -39,124 +57,75 @@ function openLink(href: string) {
     <!-- 文本 -->
     <view
       v-if="block.type === 'text'"
-      class="entry-text"
+      class="entry-text text-md leading-body text-ink"
+      :class="bi < blocks.length - 1 ? 'mb-10rpx' : ''"
     >
       <text
         v-for="(span, si) in block.spans"
         :key="si"
-        class="md-inline"
+        class="mk-inline"
         :class="span.cls"
         @tap="span.href ? openLink(span.href) : undefined"
       >{{ span.text }}</text>
+      <text
+        v-if="isLastBlock(bi) && trailingType"
+        class="mk-inline"
+      >{{ ' ' }}</text>
+      <view
+        v-if="isLastBlock(bi) && trailingType"
+        class="inline-block align-middle px-14rpx py-4rpx text-xs font-bold leading-normal rounded-sm"
+        :class="trailingTypeClass"
+      >
+        {{ trailingType }}
+      </view>
     </view>
 
     <!-- 列表 -->
     <view
       v-else-if="block.type === 'list'"
-      class="entry-list"
+      class="entry-list text-md leading-body text-ink"
+      :class="nested ? 'mt-8rpx' : ''"
     >
       <view
         v-for="(item, ii) in block.items"
         :key="ii"
-        class="entry-list__item"
+        class="entry-list__item flex items-start"
+        :class="ii < block.items.length - 1 ? 'mb-8rpx' : ''"
       >
-        <text class="entry-list__marker">
+        <text class="entry-list__marker flex-shrink-0 min-w-28rpx mr-28rpx text-brand">
           {{ block.ordered ? `${ii + 1}.` : '•' }}
         </text>
-        <view class="entry-list__body">
+        <view class="entry-list__body flex-1 min-w-0">
           <view class="entry-list__line">
             <text
               v-for="(span, si) in item.spans"
               :key="si"
-              class="md-inline"
+              class="mk-inline"
               :class="span.cls"
               @tap="span.href ? openLink(span.href) : undefined"
             >{{ span.text }}</text>
+            <text
+              v-if="isLastItem(block, bi, ii) && !item.children.length && trailingType"
+              class="mk-inline"
+            >{{ ' ' }}</text>
+            <view
+              v-if="isLastItem(block, bi, ii) && !item.children.length && trailingType"
+              class="inline-block align-middle px-14rpx py-4rpx text-xs font-bold leading-normal rounded-sm"
+              :class="trailingTypeClass"
+            >
+              {{ trailingType }}
+            </view>
           </view>
           <!-- 嵌套子块（子列表 / 文本），递归渲染 -->
           <changelog-entry
             v-if="item.children.length"
             :blocks="item.children"
+            :nested="true"
+            :trailing-type="isLastItem(block, bi, ii) ? trailingType : ''"
+            :trailing-type-class="isLastItem(block, bi, ii) ? trailingTypeClass : ''"
           />
         </view>
       </view>
     </view>
   </block>
 </template>
-
-<style lang="scss" scoped>
-/* ===== 行内 Markdown 片段（与 markdown-nodes 的行内类保持同名同义） ===== */
-.md-inline {
-  font-size: var(--fs-md);
-  line-height: 1.6;
-  color: var(--ink);
-  word-break: break-word;
-}
-
-.md-inline--strong {
-  font-weight: 700;
-}
-
-.md-inline--em {
-  font-style: italic;
-}
-
-.md-inline--strike {
-  text-decoration: line-through;
-}
-
-.md-inline--code {
-  padding: 2rpx 10rpx;
-  margin: 0 4rpx;
-  font-family: var(--code-font-family);
-  font-size: var(--fs-sm);
-  color: var(--brand-2);
-  background: var(--line);
-  border-radius: var(--r-sm);
-}
-
-.md-inline--link {
-  color: var(--brand);
-  text-decoration: underline;
-}
-
-/* 删除线内嵌链接：两个类命中同一 text，text-decoration 单值属性会被
-   后定义的 .md-inline--link 覆盖，需显式写叠加值（CSS3 多值简写） */
-.md-inline--strike.md-inline--link {
-  text-decoration: line-through underline;
-}
-
-/* ===== 文本块 ===== */
-.entry-text:not(:last-child) {
-  margin-bottom: 10rpx;
-}
-
-/* ===== 列表 ===== */
-.entry-list__item {
-  display: flex;
-  align-items: flex-start;
-}
-
-.entry-list__item:not(:last-child) {
-  margin-bottom: 8rpx;
-}
-
-.entry-list__marker {
-  flex-shrink: 0;
-  min-width: 28rpx;
-  margin-right: 28rpx;
-  font-size: var(--fs-md);
-  line-height: 1.6;
-  color: var(--brand);
-}
-
-.entry-list__body {
-  flex: 1;
-  min-width: 0;
-}
-
-/* 子列表相对父项缩进 */
-.entry-list__body .entry-list {
-  margin-top: 8rpx;
-}
-</style>

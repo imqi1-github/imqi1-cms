@@ -37,27 +37,24 @@ function markOf(item: TravelItem) {
 </script>
 
 <template>
-  <view class="page">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx space-y-48rpx">
     <!-- 标题 -->
-    <view class="title-bar">
-      <view class="title-bar__main">
-        <text class="title-bar__text">
+    <view class="flex items-end justify-between">
+      <view class="flex flex-col">
+        <text class="text-display font-bold tracking-snug text-ink">
           足迹
         </text>
-        <view class="title-bar__accent" />
+        <view class="w-56rpx h-6rpx mt-12rpx rounded-3rpx bg-brand" />
       </view>
       <text
         v-if="!loading"
-        class="title-bar__sub"
+        class="mb-10rpx text-sm text-muted"
       >
         去过 {{ travelCount }} 个地方
       </text>
     </view>
 
-    <view
-      v-if="loading"
-      class="travel-list"
-    >
+    <view v-if="loading">
       <skeleton
         type="travel"
         :rows="6"
@@ -67,42 +64,42 @@ function markOf(item: TravelItem) {
     <!-- 空态 -->
     <view
       v-if="!loading && !travels.length"
-      class="empty"
+      class="text-base text-muted text-center"
     >
       还没有足迹记录
     </view>
 
     <!-- 足迹列表 -->
-    <view class="travel-list">
+    <view>
       <view
         v-for="item in travels"
         :key="item.id"
-        class="travel-card"
+        class="mb-24rpx p-28rpx border-1rpx border-solid border-border rounded-lg bg-card"
       >
-        <view class="travel-card__head">
-          <view class="travel-card__mark">
+        <view class="flex items-center">
+          <view class="relative flex-center w-104rpx h-104rpx mr-24rpx overflow-hidden rounded-lg bg-brand-soft flex-shrink-0">
             <wd-img
               v-if="item.cover"
               :src="item.cover"
               width="104rpx"
               height="104rpx"
               mode="aspectFill"
-              custom-class="travel-card__cover"
+              custom-class="block w-104rpx h-104rpx"
             />
             <text
               v-else
-              class="travel-card__mark-text"
+              class="text-40rpx font-bold text-brand"
             >
               {{ markOf(item) }}
             </text>
           </view>
-          <view class="travel-card__body">
-            <text class="travel-card__title">
+          <view class="flex-1 min-w-0">
+            <text class="block overflow-hidden text-lg font-bold text-ink truncate">
               {{ item.name }}
             </text>
             <text
               v-if="item.desc"
-              class="travel-card__desc"
+              class="block overflow-hidden mt-12rpx text-sm leading-normal text-muted truncate"
             >
               {{ item.desc }}
             </text>
@@ -112,25 +109,25 @@ function markOf(item: TravelItem) {
         <!-- 关联文章 -->
         <view
           v-if="item.contents.length"
-          class="travel-card__contents"
+          class="mt-20rpx pt-20rpx hairline-t"
         >
           <view
             v-for="content in item.contents"
             :key="content.id"
-            class="travel-content"
-            hover-class="travel-content--press"
+            class="flex items-center py-16rpx trans-opacity"
+            hover-class="press-dim-60"
             :hover-stay-time="80"
             @tap="goContent(content)"
           >
             <wd-icon
               class-prefix="ri"
               :name="content.photo ? 'image-line' : 'file-text-line'"
-              custom-class="travel-post__icon"
+              custom-class="mr-12rpx text-md text-muted flex-shrink-0"
             />
-            <text class="travel-post__title">
+            <text class="flex-1 min-w-0 overflow-hidden text-md text-ink truncate">
               {{ content.title }}
             </text>
-            <text class="travel-post__arrow">
+            <text class="ml-12rpx text-lg text-muted flex-shrink-0">
               ›
             </text>
           </view>
@@ -139,151 +136,3 @@ function markOf(item: TravelItem) {
     </view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.page {
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-/* ===== 标题 ===== */
-.title-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 40rpx 24rpx 8rpx;
-}
-
-.title-bar__text {
-  font-size: var(--fs-display);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.title-bar__sub {
-  padding-bottom: 10rpx;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-
-/* ===== 空态 ===== */
-.empty {
-  padding: 120rpx 0;
-  font-size: var(--fs-base);
-  color: var(--muted);
-  text-align: center;
-}
-
-/* ===== 足迹列表 ===== */
-.travel-list {
-  padding: 40rpx 24rpx 0;
-}
-
-.travel-card {
-  margin-bottom: 24rpx;
-  padding: 28rpx;
-  border: 1rpx solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--card);
-}
-
-.travel-card__head {
-  display: flex;
-  align-items: center;
-}
-
-.travel-card__mark {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 104rpx;
-  height: 104rpx;
-  margin-right: 24rpx;
-  overflow: hidden;
-  border-radius: var(--r-lg);
-  background: var(--brand-soft);
-  flex-shrink: 0;
-}
-
-.travel-card__mark-text {
-  font-size: 40rpx;
-  font-weight: 700;
-  color: var(--brand);
-}
-
-:deep(.travel-card__cover) {
-  display: block;
-  width: 104rpx;
-  height: 104rpx;
-}
-
-.travel-card__body {
-  flex: 1;
-  min-width: 0;
-}
-
-.travel-card__title {
-  display: block;
-  overflow: hidden;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.travel-card__desc {
-  display: block;
-  overflow: hidden;
-  margin-top: 12rpx;
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ===== 关联文章 ===== */
-.travel-card__contents {
-  margin-top: 20rpx;
-  padding-top: 20rpx;
-  border-top: 1rpx solid var(--line);
-}
-
-.travel-content {
-  display: flex;
-  align-items: center;
-  padding: 16rpx 0;
-  transition: opacity 0.15s ease;
-
-  &--press {
-    opacity: 0.6;
-  }
-}
-
-:deep(.travel-post__icon) {
-  margin-right: 12rpx;
-  font-size: var(--fs-md);
-  color: var(--muted);
-  flex-shrink: 0;
-}
-
-.travel-post__title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--fs-md);
-  color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.travel-post__arrow {
-  margin-left: 12rpx;
-  font-size: var(--fs-lg);
-  color: var(--muted);
-  flex-shrink: 0;
-}
-</style>

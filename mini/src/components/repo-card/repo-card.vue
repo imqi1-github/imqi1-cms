@@ -58,77 +58,77 @@ onMounted(() => {
 </script>
 
 <template>
-  <view class="repo">
+  <view class="my-32rpx">
     <view
       v-if="loading"
-      class="repo__state"
+      class="p-40rpx text-base text-muted text-center bg-card border-1rpx border-solid border-border rounded-md"
     >
       仓库信息加载中…
     </view>
     <view
       v-else-if="error"
-      class="repo__state"
+      class="p-40rpx text-base text-muted text-center bg-card border-1rpx border-solid border-border rounded-md"
     >
       {{ error }}
     </view>
 
     <view
       v-else-if="info"
-      class="repo__card"
-      hover-class="repo__card--press"
+      class="overflow-hidden bg-card border-1rpx border-solid border-border rounded-md"
+      hover-class="press-border-brand"
       :hover-stay-time="80"
       @tap="openRepo"
     >
       <!-- 顶部：平台 + 公开/私有 -->
-      <view class="repo__bar">
+      <view class="flex items-center justify-between px-24rpx py-16rpx bg-line">
         <text
-          class="repo__platform"
-          :class="`repo__platform--${info.platform}`"
+          class="text-sm font-600"
+          :class="info.platform === 'github' ? 'text-ink' : 'text-gitee'"
         >
           {{ info.platform === 'github' ? 'GitHub' : 'Gitee' }}
         </text>
         <text
-          class="repo__badge"
-          :class="info.isPrivate ? 'repo__badge--private' : 'repo__badge--public'"
+          class="px-14rpx py-2rpx text-xs rounded-lg"
+          :class="info.isPrivate ? 'text-warning bg-warning-soft' : 'text-success bg-success-soft'"
         >
           {{ info.isPrivate ? '私有' : '公开' }}
         </text>
       </view>
 
       <!-- 内容 -->
-      <view class="repo__body">
-        <view class="repo__head">
-          <text class="repo__name">
+      <view class="p-24rpx">
+        <view class="flex items-start justify-between">
+          <text class="flex-1 min-w-0 overflow-hidden text-md font-bold text-ink truncate">
             {{ info.fullName }}
           </text>
-          <text class="repo__ext">
+          <text class="flex-shrink-0 ml-12rpx text-base text-muted">
             ↗
           </text>
         </view>
 
         <text
           v-if="info.description"
-          class="repo__desc"
+          class="block mt-12rpx overflow-hidden text-base leading-body text-muted"
         >
           {{ info.description }}
         </text>
 
-        <view class="repo__meta">
-          <text class="repo__stat">
+        <view class="flex items-center mt-20rpx">
+          <text class="mr-28rpx text-sm text-muted">
             ★ {{ formatCount(info.stars) }}
           </text>
-          <text class="repo__stat">
+          <text class="mr-28rpx text-sm text-muted">
             ⑂ {{ formatCount(info.forks) }}
           </text>
           <view
             v-if="info.language"
-            class="repo__lang"
+            class="flex items-center"
           >
             <view
-              class="repo__lang-dot"
+              class="w-16rpx h-16rpx mr-10rpx rounded-full"
               :style="{ background: langColor(info.language) }"
             />
-            <text class="repo__lang-text">
+            <text class="text-sm text-muted">
               {{ info.language }}
             </text>
           </view>
@@ -137,133 +137,3 @@ onMounted(() => {
     </view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.repo {
-  margin: 32rpx 0;
-}
-
-.repo__state {
-  padding: 40rpx;
-  font-size: var(--fs-base);
-  color: var(--muted);
-  text-align: center;
-  background: var(--card);
-  border: 1rpx solid var(--line);
-  border-radius: var(--r-md);
-}
-
-.repo__card {
-  overflow: hidden;
-  background: var(--card);
-  border: 1rpx solid var(--line);
-  border-radius: var(--r-md);
-
-  &--press {
-    border-color: var(--brand);
-  }
-}
-
-.repo__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16rpx 24rpx;
-  background: var(--line);
-}
-
-.repo__platform {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.repo__platform--github {
-  color: var(--ink);
-}
-
-.repo__platform--gitee {
-  color: #c71d23;
-}
-
-.repo__badge {
-  padding: 2rpx 14rpx;
-  font-size: var(--fs-xs);
-  border-radius: var(--r-lg);
-}
-
-.repo__badge--public {
-  color: #16a34a;
-  background: rgb(34 197 94 / 12%);
-}
-
-.repo__badge--private {
-  color: #ca8a04;
-  background: rgb(234 179 8 / 12%);
-}
-
-.repo__body {
-  padding: 24rpx;
-}
-
-.repo__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.repo__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--fs-md);
-  font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.repo__ext {
-  flex-shrink: 0;
-  margin-left: 12rpx;
-  font-size: var(--fs-base);
-  color: var(--muted);
-}
-
-.repo__desc {
-  display: block;
-  margin-top: 12rpx;
-  overflow: hidden;
-  font-size: var(--fs-base);
-  line-height: 1.6;
-  color: var(--muted);
-}
-
-.repo__meta {
-  display: flex;
-  align-items: center;
-  margin-top: 20rpx;
-}
-
-.repo__stat {
-  margin-right: 28rpx;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-
-.repo__lang {
-  display: flex;
-  align-items: center;
-}
-
-.repo__lang-dot {
-  width: 16rpx;
-  height: 16rpx;
-  margin-right: 10rpx;
-  border-radius: 50%;
-}
-
-.repo__lang-text {
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-</style>

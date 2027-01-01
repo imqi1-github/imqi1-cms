@@ -148,8 +148,7 @@ onBeforeUnmount(() => {
 
 <template>
   <view
-    class="live-photo"
-    :class="{ 'live-photo--fill': fill }"
+    class="relative block overflow-hidden bg-line"
     :style="{
       ...(!fill && aspectRatio ? { aspectRatio } : {}),
       ...(radius ? { borderRadius: radius } : {}),
@@ -158,13 +157,11 @@ onBeforeUnmount(() => {
   >
     <!-- 静态图：播放时保留在底层，避免视频加载间隙露白 -->
     <image
-      class="live-photo__img"
+      class="block w-full"
+      :class="fill ? 'h-full' : ''"
       :src="imageSrc"
       :mode="mode"
-      :style="{
-        ...(fill ? { width: '100%', height: '100%' } : { width: '100%' }),
-        ...(radius ? { borderRadius: radius } : {}),
-      }"
+      :style="radius ? { borderRadius: radius } : undefined"
       @load="onImageLoad"
     />
 
@@ -173,8 +170,8 @@ onBeforeUnmount(() => {
          poster 设为静态图作为双重保险；圆角直接加在 video 上（原生组件不受父级 overflow 裁剪）。 -->
     <video
       v-if="playing && videoSrc"
-      class="live-photo__video"
-      :class="{ 'live-photo__video--ready': videoReady }"
+      class="absolute top-0 right-0 bottom-0 left-0 w-full h-full trans-video"
+      :class="videoReady ? 'opacity-100' : 'opacity-0'"
       :src="videoSrc"
       :poster="imageSrc"
       :autoplay="true"
@@ -192,10 +189,12 @@ onBeforeUnmount(() => {
     <!-- 「实况」标识（未播放时显示） -->
     <view
       v-if="!playing"
-      class="live-photo__badge"
+      class="absolute top-16rpx left-16rpx z-2 flex items-center px-14rpx py-5rpx text-xs text-white pointer-events-none bg-overlay35 rounded-pill"
     >
       <!-- CSS 同心圆点（实况标识），替代 emoji -->
-      <view class="live-photo__badge-icon" />
+      <view class="box-border flex-center w-18rpx h-18rpx mr-5rpx border-2rpx border-solid border-white rounded-full">
+        <view class="w-6rpx h-6rpx bg-white rounded-full" />
+      </view>
       <text>实况</text>
     </view>
 
@@ -203,138 +202,21 @@ onBeforeUnmount(() => {
          视频画面出现前一直显示；加载/首帧解码期间显示旋转 spinner，否则显示播放三角。 -->
     <view
       v-if="!videoReady"
-      class="live-photo__play"
-      hover-class="live-photo__play--press"
+      class="absolute right-16rpx bottom-16rpx z-2 flex-center w-50rpx h-50rpx bg-overlay35 rounded-full"
+      hover-class="press-overlay55"
       :hover-stay-time="80"
-      :class="{ 'live-photo__play--loading': buffering }"
       @tap.stop="play"
     >
       <!-- 加载中：CSS 旋转 spinner -->
       <view
         v-if="buffering"
-        class="live-photo__spinner"
+        class="spinner-ring animate-photo-spin"
       />
       <!-- 空闲：CSS 播放三角 -->
       <view
         v-else
-        class="live-photo__play-icon"
+        class="play-triangle"
       />
     </view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.live-photo {
-  position: relative;
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  background: var(--line);
-}
-
-/* 填充模式：占满父容器（封面场景，父级已定高） */
-.live-photo--fill {
-  height: 100%;
-}
-
-.live-photo__img {
-  display: block;
-  width: 100%;
-}
-
-.live-photo__video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  /* 首帧就绪前透明，露出底层静态图，避免原生 video 解码前的黑屏；就绪后淡入 */
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.live-photo__video--ready {
-  opacity: 1;
-}
-
-/* 「实况」标识 */
-.live-photo__badge {
-  position: absolute;
-  top: 16rpx;
-  left: 16rpx;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  padding: 5rpx 14rpx;
-  font-size: var(--fs-xs);
-  color: #fff;
-  pointer-events: none;
-  background: rgb(0 0 0 / 35%);
-  border-radius: var(--r-pill);
-}
-
-.live-photo__badge-icon {
-  position: relative;
-  box-sizing: border-box;
-  width: 18rpx;
-  height: 18rpx;
-  margin-right: 5rpx;
-  border: 2rpx solid #fff;
-  border-radius: 50%;
-
-  /* 中心实心圆点，与外环组成实况「◉」标识 */
-  &::after {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 6rpx;
-    height: 6rpx;
-    content: '';
-    background: #fff;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-  }
-}
-
-/* 播放按钮 */
-.live-photo__play {
-  position: absolute;
-  right: 16rpx;
-  bottom: 16rpx;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 50rpx;
-  height: 50rpx;
-  background: rgb(0 0 0 / 35%);
-  border-radius: 50%;
-
-  &--press {
-    background: rgb(0 0 0 / 55%);
-  }
-}
-
-.live-photo__play-icon {
-  width: 0;
-  height: 0;
-  margin-left: 5rpx;
-  border-top: 11rpx solid transparent;
-  border-bottom: 11rpx solid transparent;
-  border-left: 19rpx solid #fff;
-}
-
-/* 加载中：白色半环旋转 spinner */
-.live-photo__spinner {
-  width: 28rpx;
-  height: 28rpx;
-  border: 4rpx solid rgb(255 255 255 / 35%);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: live-photo-spin 0.7s linear infinite;
-}
-
-@keyframes live-photo-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-</style>

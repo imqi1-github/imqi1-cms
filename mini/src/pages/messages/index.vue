@@ -36,32 +36,32 @@ onLoad(async () => {
   <!-- 主站关闭评论：留言页不存在 -->
   <view
     v-if="notFound"
-    class="notfound"
+    class="flex flex-col items-center justify-center min-h-screen bg-bg space-y-20rpx"
   >
-    <text class="notfound__code">
+    <text class="text-140rpx font-bold leading-none text-line">
       404
     </text>
-    <text class="notfound__text">
+    <text class="text-md text-muted">
       页面不存在
     </text>
   </view>
 
   <view
     v-else
-    class="page"
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg p-40rpx space-y-20rpx"
   >
-    <view class="intro">
-      <text class="intro__title">
+    <view class="bg-card">
+      <text class="block text-2xl font-bold text-ink">
         留言板
       </text>
-      <text class="intro__desc">
+      <text class="block mt-16rpx mb-24rpx text-base leading-body text-muted">
         有什么想说的，都可以在这里留言
       </text>
     </view>
 
     <view
       v-if="error"
-      class="state"
+      class="text-base text-muted text-center"
     >
       {{ error }}
     </view>
@@ -75,61 +75,3 @@ onLoad(async () => {
     />
   </view>
 </template>
-
-<style lang="scss" scoped>
-.page {
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-.intro {
-  padding: 40rpx 40rpx 24rpx;
-  background: var(--card);
-  border-bottom: 1rpx solid var(--line);
-}
-
-.intro__title {
-  display: block;
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.intro__desc {
-  display: block;
-  margin-top: 16rpx;
-  font-size: var(--fs-base);
-  line-height: 1.6;
-  color: var(--muted);
-}
-
-.state {
-  padding: 120rpx 0;
-  font-size: var(--fs-base);
-  color: var(--muted);
-  text-align: center;
-}
-
-/* ===== 404 ===== */
-.notfound {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-.notfound__code {
-  font-size: 140rpx;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--line);
-}
-
-.notfound__text {
-  margin-top: 20rpx;
-  font-size: var(--fs-md);
-  color: var(--muted);
-}
-</style>

@@ -4,7 +4,7 @@
     "navTxtStyle": "black",
     "bgColor": "#FFFFFF",
     "tabBgColor": "#FFFFFF",
-    "tabBorderStyle": "black",
+    "tabBorderStyle": "white",
     "tabColor": "#8C8C8C",
     "tabSelectedColor": "#1677FF"
   },
@@ -13,7 +13,7 @@
     "navTxtStyle": "white",
     "bgColor": "#141414",
     "tabBgColor": "#141414",
-    "tabBorderStyle": "white",
+    "tabBorderStyle": "black",
     "tabColor": "#8C8C8C",
     "tabSelectedColor": "#4096FF"
   }

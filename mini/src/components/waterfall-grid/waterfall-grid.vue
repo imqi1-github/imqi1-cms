@@ -60,17 +60,18 @@ function onCellTap(image: WaterfallImage) {
 </script>
 
 <template>
-  <view class="waterfall">
+  <view class="flex my-24rpx">
     <view
       v-for="(col, ci) in columns"
       :key="ci"
-      class="waterfall__col"
+      class="box-border flex-1 min-w-0"
+      :class="ci === 0 ? 'pr-6rpx' : 'pl-6rpx'"
     >
       <view
         v-for="cell in col.items"
         :key="cell.index"
-        class="waterfall__item"
-        hover-class="waterfall__item--press"
+        class="relative mb-12rpx overflow-hidden rounded-sm bg-line"
+        hover-class="press-dim-85"
         :hover-stay-time="80"
         @tap="onCellTap(cell.image)"
       >
@@ -78,7 +79,7 @@ function onCellTap(image: WaterfallImage) {
              tag 透传下标，@load 直接绑函数（小程序端组件事件不能用引用循环变量的内联箭头）。 -->
         <live-photo
           v-if="isLivePhoto(cell.image.url)"
-          class="waterfall__img"
+          class="block w-full"
           :src="cell.image.url"
           :alt="cell.image.title"
           mode="widthFix"
@@ -88,16 +89,16 @@ function onCellTap(image: WaterfallImage) {
         />
         <image
           v-else
-          class="waterfall__img"
+          class="block w-full"
           :src="cell.image.url"
           mode="widthFix"
           @load="(e) => onImageLoad(cell.index, e as unknown as ImageLoadEvent)"
         />
         <view
           v-if="cell.image.title"
-          class="waterfall__caption"
+          class="absolute right-0 bottom-0 left-0 px-20rpx pt-40rpx pb-14rpx grad-photo55"
         >
-          <text class="waterfall__caption-text">
+          <text class="block overflow-hidden text-xs leading-heading2 text-white truncate">
             {{ cell.image.title }}
           </text>
         </view>
@@ -105,61 +106,3 @@ function onCellTap(image: WaterfallImage) {
     </view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.waterfall {
-  display: flex;
-  margin: 24rpx 0;
-}
-
-.waterfall__col {
-  box-sizing: border-box;
-  flex: 1;
-  min-width: 0;
-
-  &:first-child {
-    padding-right: 6rpx;
-  }
-
-  &:last-child {
-    padding-left: 6rpx;
-  }
-}
-
-.waterfall__item {
-  position: relative;
-  margin-bottom: 12rpx;
-  overflow: hidden;
-  border-radius: var(--r-sm);
-  background: var(--line);
-
-  &--press {
-    opacity: 0.85;
-  }
-}
-
-.waterfall__img {
-  display: block;
-  width: 100%;
-}
-
-/* 标题浮层：底部渐变遮罩 + 白字，长标题省略 */
-.waterfall__caption {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 40rpx 20rpx 14rpx;
-  background: linear-gradient(180deg, transparent 0%, rgb(0 0 0 / 55%) 100%);
-}
-
-.waterfall__caption-text {
-  display: block;
-  overflow: hidden;
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-  color: #fff;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-</style>

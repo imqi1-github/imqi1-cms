@@ -6,7 +6,7 @@ import CommentSection from '@/components/comment-section/comment-section.vue'
 import MarkdownNodes from '@/components/markdown-nodes/markdown-nodes.vue'
 import Skeleton from '@/components/skeleton/skeleton.vue'
 import LivePhoto from '@/components/live-photo/live-photo.vue'
-import type { ContentDetail, ContentCategory, ContentCover } from '@/types/content'
+import type { ContentDetail, ContentCategory, ContentCover, RelatedContent } from '@/types/content'
 import type { MarkdownBlock } from '@/types/markdown'
 import { parseMarkdown } from '@/utils/markdown'
 import { isLivePhoto } from '@/utils/live-photo'
@@ -87,23 +87,38 @@ function goCategory(cat: ContentCategory) {
   const url = `/pages/category/detail?slug=${encodeURIComponent(cat.slug)}&name=${encodeURIComponent(cat.name)}`
   uni.navigateTo({ url })
 }
+
+function goTravel() {
+  uni.navigateTo({ url: '/pages/travel/index' })
+}
+
+function goRelated(item: RelatedContent) {
+  const url = item.photo
+    ? `/pages/content/detail?id=${item.id}&photo=1`
+    : `/pages/content/detail?id=${item.id}`
+  uni.navigateTo({ url })
+}
+
+function relatedFallback(title: string) {
+  return title.trim().charAt(0) || '?'
+}
 </script>
 
 <template>
-  <view class="page">
+  <view
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg space-y-35rpx"
+    :class="isPhoto && content ? 'px-40rpx pb-40rpx' : 'p-40rpx'"
+  >
     <!-- 加载 / 错误态 -->
-    <view
-      v-if="loading"
-      class="detail-skeleton"
-    >
+    <view v-if="loading">
       <skeleton
-        type="detail"
+        :type="isPhoto ? 'detail-photo' : 'detail'"
         :rows="8"
       />
     </view>
     <view
       v-else-if="error"
-      class="state"
+      class="text-base text-muted text-center"
     >
       {{ error }}
     </view>
@@ -127,7 +142,7 @@ function goCategory(cat: ContentCategory) {
           >
             <live-photo
               v-if="isLivePhoto(item.url)"
-              class="photo-hero__img"
+              class="w-full h-full"
               :src="item.url"
               :alt="item.title"
               mode="aspectFill"
@@ -135,16 +150,19 @@ function goCategory(cat: ContentCategory) {
             />
             <image
               v-else
-              class="photo-hero__img"
+              class="w-full h-full"
               :src="item.url"
               mode="aspectFill"
               @tap="previewCover(ci)"
             />
             <view
-              v-if="item.title"
-              class="photo-hero__caption"
+              class="absolute right-0 bottom-0 left-0 px-40rpx pb-40rpx grad-photo60"
+              :class="item.title ? 'pt-64rpx' : 'pt-96rpx'"
             >
-              <text class="photo-hero__caption-text">
+              <text
+                v-if="item.title"
+                class="block text-md leading-normal text-white"
+              >
                 {{ item.title }}
               </text>
             </view>
@@ -162,7 +180,7 @@ function goCategory(cat: ContentCategory) {
         />
         <image
           v-else-if="galleryCovers.length === 1"
-          class="photo-hero photo-hero__img"
+          class="photo-hero"
           :style="{ height: heroHeight }"
           :src="galleryCovers[0].url"
           mode="aspectFill"
@@ -170,33 +188,40 @@ function goCategory(cat: ContentCategory) {
         />
 
         <view
-          class="photo-meta"
-          :class="{ 'photo-meta--no-border': !hasContent }"
+          class="flex flex-col bg-card"
+          :class="hasContent ? 'hairline-b' : ''"
         >
-          <text class="header__title">
+          <text class="block mt-32rpx text-2xl font-bold leading-heading text-ink">
             {{ content.title }}
           </text>
           <text
             v-if="content.description"
-            class="photo-meta__desc"
+            class="block mt-16rpx text-md leading-relaxed text-muted"
           >
             {{ content.description }}
           </text>
-          <text class="header__time">
+          <text class="block mt-16rpx mb-24rpx text-sm text-muted">
             {{ content.publishedAt }}
           </text>
 
           <view
-            v-if="content.categories.length"
-            class="header__cats"
+            v-if="content.categories.length || content.tags.length"
+            class="flex flex-wrap items-center gap-16rpx mb-24rpx"
           >
             <text
               v-for="cat in content.categories"
               :key="cat.mid"
-              class="cat-tag"
+              class="px-22rpx py-8rpx text-sm leading-heading2 text-brand bg-cat-tag rounded-pill"
               @tap="goCategory(cat)"
             >
               {{ cat.name }}
+            </text>
+            <text
+              v-for="tag in content.tags"
+              :key="`tag-${tag.mid}`"
+              class="text-sm leading-heading2 text-muted"
+            >
+              #{{ tag.name }}
             </text>
           </view>
         </view>
@@ -205,13 +230,12 @@ function goCategory(cat: ContentCategory) {
       <!-- 普通版式头部：封面在标题上方，多图用轮播（尺寸同单封面） -->
       <view
         v-else
-        class="header"
-        :class="{ 'header--no-border': !hasContent }"
+        class="bg-card"
       >
         <!-- 多图轮播 -->
         <swiper
           v-if="galleryCovers.length > 1"
-          class="header__cover"
+          class="block w-full h-320rpx mb-28rpx overflow-hidden rounded-md bg-line"
           :indicator-dots="true"
           indicator-color="rgba(255,255,255,0.4)"
           indicator-active-color="#fff"
@@ -223,7 +247,7 @@ function goCategory(cat: ContentCategory) {
           >
             <live-photo
               v-if="isLivePhoto(item.url)"
-              class="header__cover-img"
+              class="w-full h-full"
               :src="item.url"
               :alt="item.title"
               mode="aspectFill"
@@ -231,16 +255,19 @@ function goCategory(cat: ContentCategory) {
             />
             <image
               v-else
-              class="header__cover-img"
+              class="w-full h-full"
               :src="item.url"
               mode="aspectFill"
               @tap="previewCover(ci)"
             />
             <view
-              v-if="item.title"
-              class="header__cover-caption"
+              class="absolute right-0 bottom-0 left-0 px-28rpx pb-20rpx grad-photo60"
+              :class="item.title ? 'pt-48rpx' : 'pt-64rpx'"
             >
-              <text class="header__cover-caption-text">
+              <text
+                v-if="item.title"
+                class="block overflow-hidden text-sm leading-heading2 text-white truncate"
+              >
                 {{ item.title }}
               </text>
             </view>
@@ -249,37 +276,44 @@ function goCategory(cat: ContentCategory) {
         <!-- 单图 -->
         <live-photo
           v-else-if="content.cover && isLivePhoto(content.cover)"
-          class="header__cover"
+          class="block w-full h-320rpx mb-28rpx overflow-hidden rounded-md bg-line"
           :src="content.cover"
           mode="aspectFill"
           :fill="true"
         />
         <image
           v-else-if="content.cover"
-          class="header__cover"
+          class="block w-full h-320rpx mb-28rpx overflow-hidden rounded-md bg-line"
           :src="content.cover"
           mode="aspectFill"
           @tap="previewImage(content.cover)"
         />
-        <text class="header__title">
+        <text class="block text-2xl font-bold leading-heading text-ink">
           {{ content.title }}
         </text>
-        <text class="header__time">
+        <text class="block mt-16rpx text-sm text-muted">
           {{ content.publishedAt }}
         </text>
 
         <!-- 所属分类 -->
         <view
-          v-if="content.categories.length"
-          class="header__cats"
+          v-if="content.categories.length || content.tags.length"
+          class="flex flex-wrap items-center gap-16rpx mt-24rpx"
         >
           <text
             v-for="cat in content.categories"
             :key="cat.mid"
-            class="cat-tag"
+            class="px-22rpx py-8rpx text-sm leading-heading2 text-brand bg-cat-tag rounded-pill"
             @tap="goCategory(cat)"
           >
             {{ cat.name }}
+          </text>
+          <text
+            v-for="tag in content.tags"
+            :key="`tag-${tag.mid}`"
+            class="text-sm leading-heading2 text-muted"
+          >
+            #{{ tag.name }}
           </text>
         </view>
       </view>
@@ -287,9 +321,89 @@ function goCategory(cat: ContentCategory) {
       <!-- 正文 -->
       <view
         v-if="hasContent"
-        class="content"
+        class="bg-card"
       >
         <markdown-nodes :blocks="blocks" />
+      </view>
+
+      <!-- 关联地点 -->
+      <view
+        v-if="content.travels.length"
+        class="bg-card"
+      >
+        <text class="block mb-24rpx text-lg font-bold text-ink">
+          相关地点
+        </text>
+        <view class="flex flex-wrap gap-16rpx">
+          <view
+            v-for="travel in content.travels"
+            :key="travel.id"
+            class="flex items-center gap-8rpx px-20rpx py-12rpx bg-brand-soft rounded-pill trans-scale-opacity"
+            hover-class="press-scale"
+            :hover-stay-time="80"
+            @tap="goTravel"
+          >
+            <wd-icon
+              class-prefix="ri"
+              name="map-pin-line"
+              custom-class="text-base text-brand"
+            />
+            <text class="text-sm text-brand">
+              {{ travel.name }}
+            </text>
+            <wd-icon
+              class-prefix="ri"
+              name="arrow-right-s-line"
+              custom-class="text-base text-brand opacity-70"
+            />
+          </view>
+        </view>
+      </view>
+
+      <!-- 相关文章 -->
+      <view
+        v-if="content.related.length"
+        class="bg-card"
+      >
+        <text class="block mb-24rpx text-lg font-bold text-ink">
+          相关文章
+        </text>
+        <view class="flex flex-col gap-24rpx">
+          <view
+            v-for="item in content.related"
+            :key="item.id"
+            class="flex items-center gap-20rpx trans-scale-opacity"
+            hover-class="press-scale-99"
+            :hover-stay-time="80"
+            @tap="goRelated(item)"
+          >
+            <view class="flex-center flex-shrink-0 w-176rpx h-116rpx overflow-hidden bg-line rounded-md">
+              <wd-img
+                v-if="item.cover"
+                :src="item.cover"
+                width="176rpx"
+                height="116rpx"
+                mode="aspectFill"
+              />
+              <view
+                v-else
+                class="flex-center w-full h-full bg-brand-soft"
+              >
+                <text class="text-44rpx font-bold leading-none text-brand">
+                  {{ relatedFallback(item.title) }}
+                </text>
+              </view>
+            </view>
+            <view class="flex flex-1 flex-col gap-12rpx min-w-0">
+              <text class="line-clamp-2 overflow-hidden text-md font-600 leading-heading2 text-ink">
+                {{ item.title }}
+              </text>
+              <text class="text-xs text-muted">
+                {{ item.publishedAt }}
+              </text>
+            </view>
+          </view>
+        </view>
       </view>
 
       <!-- 评论区 -->
@@ -300,158 +414,3 @@ function goCategory(cat: ContentCategory) {
     </template>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.page {
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-.detail-skeleton {
-  padding: 40rpx;
-}
-
-.state {
-  padding: 120rpx 0;
-  font-size: var(--fs-base);
-  color: var(--muted);
-  text-align: center;
-}
-
-/* ===== 头部 ===== */
-.header {
-  padding: 40rpx 40rpx 24rpx;
-  background: var(--card);
-  border-bottom: 1rpx solid var(--line);
-}
-
-.header--no-border {
-  border-bottom: none;
-}
-
-.header__cover {
-  display: block;
-  width: 100%;
-  height: 320rpx;
-  margin-bottom: 28rpx;
-  overflow: hidden;
-  border-radius: var(--r-md);
-  background: var(--line);
-}
-
-/* 轮播内的图片撑满 swiper 容器 */
-.header__cover-img {
-  width: 100%;
-  height: 100%;
-}
-
-/* 轮播封面标题浮层 */
-.header__cover-caption {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 48rpx 28rpx 20rpx;
-  background: linear-gradient(180deg, transparent 0%, rgb(0 0 0 / 60%) 100%);
-}
-
-.header__cover-caption-text {
-  display: block;
-  overflow: hidden;
-  font-size: var(--fs-sm);
-  line-height: 1.4;
-  color: #fff;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.header__title {
-  display: block;
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--ink);
-}
-
-.header__time {
-  display: block;
-  margin-top: 16rpx;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-
-.header__cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-  margin-top: 24rpx;
-}
-
-.cat-tag {
-  padding: 8rpx 22rpx;
-  font-size: var(--fs-sm);
-  line-height: 1.4;
-  color: var(--brand);
-  background: rgb(59 130 246 / 10%);
-  border-radius: var(--r-pill);
-
-  &:active {
-    background: rgb(59 130 246 / 20%);
-  }
-}
-
-/* ===== 图片版式头部 ===== */
-/* 封面占满整个屏幕（沉浸式大图），向下滚动可见标题/描述/分类 */
-.photo-hero {
-  display: block;
-  width: 100%;
-  height: 100vh; /* 兜底，实际高度由 :style heroHeight 覆盖 */
-  background: var(--line);
-}
-
-.photo-hero__img {
-  width: 100%;
-  height: 100%;
-}
-
-/* 满屏封面标题浮层 */
-.photo-hero__caption {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 64rpx 40rpx 40rpx;
-  background: linear-gradient(180deg, transparent 0%, rgb(0 0 0 / 60%) 100%);
-}
-
-.photo-hero__caption-text {
-  display: block;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: #fff;
-}
-
-.photo-meta {
-  padding: 32rpx 40rpx 24rpx;
-  background: var(--card);
-  border-bottom: 1rpx solid var(--line);
-}
-
-.photo-meta--no-border {
-  border-bottom: none;
-}
-
-.photo-meta__desc {
-  display: block;
-  margin-top: 16rpx;
-  font-size: var(--fs-md);
-  line-height: 1.7;
-  color: var(--muted);
-}
-
-/* ===== 正文容器 ===== */
-.content {
-  padding: 32rpx 40rpx;
-  background: var(--card);
-}
-</style>

@@ -1,6 +1,6 @@
 ---
 name: domain-mini
-description: mini 端评论开关与表情混排、页面标题边距、HMAC 签名定位、评论内容存储
+description: mini 端评论开关与表情混排、页面边距与 UnoCSS 约定、HMAC 签名定位、评论内容存储
 metadata:
   type: project
 ---
@@ -13,9 +13,9 @@ metadata:
 
 - **小程序评论独立开关** — `features.miniComment` 是构建期开关，独立于后台 commentEnabled；false 时 comments.get 返空、comments.post 返 403；miniApi 只控制小程序 API 是否打包
 - **小程序评论表情混排** — mini 无 v-html 且 `<text>` 不能嵌 `<image>`，行内表情靠 parseCommentContent 切 token 分段渲染；mini 无 shared 别名，emojis.json 与 EMOJI_CATEGORIES 手动同步（capoo 扩展名不统一，必查表）
-- **小程序页面标题左边距** — 列表/聚合页 `.title-bar` 左右 padding 统一 24rpx（40 24 8）；卡片式头部自成 40rpx 体系不纳入；新增列表页别再写 40rpx
+- **小程序页面边距** — 左右留白统一走根容器 Uno 工具类（列表/聚合页 `px-24rpx`，详情/留言 40rpx）；页面内顶层 section 不自带左右 padding
 - **mini 端 HMAC 签名是防滥用非强认证** — /api/mini/* 密钥可被反编译提取是有意取舍（勿报高危）；生产未配 MINI_API_SECRET 时 fail-closed 401，dev 跳过；nonce 防重放是单实例内存，多副本需迁 Redis
-- **设计 token 走 App.vue CSS 变量，卡片/按压态用 uni.scss mixin** — 颜色/圆角/阴影/字号/间距只在 `App.vue` 的 `page {}` 定义（含暗色覆盖），页面禁止写死 rpx 圆角与 hex；可点 `view` 必带 `hover-class="x--press"`（小程序 `:active` 不生效）
+- **样式统一 UnoCSS，不写 `<style>`** — token 只在 `App.vue` 的 `page {}` 定义（含暗色覆盖）+ `uno.config.ts` 根级 `theme` 映射；页面/组件全部用工具类与 shortcut，动态类名必须进 safelist；可点 `view` 用 `hover-class` 单个自定义类名（小程序 `:active` 不生效）
 - **评论内容：入库纯文本 + 渲染转义一次** — 入库存纯文本（DOMPurify 空标签表 + decodeEntities），渲染只转义一次；换行存 \n，主站靠 EmojiParser 的 whitespace-pre-wrap 显示；裸链须在原文上匹配
 
 ## 小程序评论独立开关
@@ -35,17 +35,13 @@ metadata:
 **Why:** 小程序组件模型与 web 差异大(text 是纯文本组件、image 默认带宽高偏块状);且 mini 是独立子项目,tsconfig 仅 include `src/`,没有 `~~`/shared/app 别名。
 **How to apply:** 跨边界数据/常量手动同步复制——`app/assets/emojis.json` 复制一份到 `mini/src/assets/emojis.json`、EMOJI_CATEGORIES 常量内联进 `mini/src/utils/emoji.ts`(与 `mini/src/types/changelog.ts` 手动同步主站常量同一惯例)。注意 capoo 分类是 `.gif`、Heo/Cat 是 `.png`,扩展名不统一 → path 必须查 EMOJI_PATH_MAP 表,不能从 key 推导。同类"文字+图片行内混排"需求(如 markdown 行内表情)可复用此 token 分段范式。相关:`domains/media.md` 的「小程序实况照片点击播放」
 
-## 小程序页面标题左边距
+## 小程序页面边距
 
-小程序"裸大字标题"页(归档/分类列表/分类详情/关于/足迹/更新日志/友链)顶部的 `.title-bar` 左右 padding 统一为 **24rpx**(`padding: 40rpx 24rpx 8rpx;`,top 40 / bottom 8)。新增列表/聚合页照此,别再写成 40rpx——category/detail 与 link 曾误写成 `40rpx 40rpx 8rpx` 致与基准页左对齐不一致,已修(2026-07-28)。
+页面留白统一由各页面根容器承担：列表/聚合页根容器为 `box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx ...`；页面内顶层 section 不自带左右 padding，也不各自写上下 margin/padding，纵向间距与空态布局统一由根容器的 `space-y-*` 控制；只有卡片/条目内部与文本按钮等真正需要内边距的元素保留 padding。
 
-基准页(均已 24rpx):archive / category/index / about / travel / changelog。
+阅读类页面保留 40rpx 体系：文章详情 `content/detail.vue` 与留言板 `messages/index.vue` 的根容器用 `p-40rpx`（图片版式详情用 `px-40rpx pb-40rpx` 去掉顶部 padding）。图片版式详情页头部 `.photo-hero`（Uno 自定义规则 `photo-hero`）用负 margin 与 `calc(100% + 80rpx)` 抵消页面左右 padding 保持满屏宽。共享评论区 `comment-section` 自身无水平 padding、由页面根容器提供边距。
 
-另两类头部是**不同设计语言**,不纳入此统一,保持各自 40rpx:
-- 留言板 `messages/index.vue` 的 `.intro`(带描述 + `background: var(--card)` + `border-bottom` 的卡片式头部);
-- 文章详情 `content/detail.vue` 的 `.header`(同样卡片式,且 `.photo-meta` / `.photo-hero__caption` / 正文 `.content` 均为 40rpx 联动的通栏阅读体系,单改 header 会让标题凸出正文,要统一须 header + 正文一起动)。
-
-首页 index 是 hero,特殊布局,不涉及。
+小程序端 presetApplet 的 `space-y-*` 只生成 `betweenElements` 白名单内的相邻标签选择器（默认仅 `view/button/text/image`）；`mini/uno.config.ts` 已将直接作为根容器子元素的 `input/textarea/scroll-view/swiper/live-photo/comment-section/comment-form/skeleton` 补入，新增此类直接子元素标签或自定义组件时须同步维护。
 
 ## mini 端 HMAC 签名是防滥用非强认证
 
@@ -90,9 +86,19 @@ metadata:
 - 评论相关的 e2e（`test/e2e/user-actions/comment-reply.spec.ts`）会被百度审核把 `e2e-parent-<时间戳>` 判成「疑似违规」→ 待审核不进公开列表 → 用例失败；**与代码改动无关**（stash 后基线同样失败）
 - 服务端按 IP 限评论间隔 60s，连着跑两个 e2e 会撞 429
 
-## 设计 token 与按压态
+## 设计 token 与 UnoCSS
 
-mini 端设计 token 统一定义在 `mini/src/App.vue` 的 `page {}`（`--r-sm/md/lg/pill`、`--shadow-1/2`、`--fs-xs~display`、`--sp-*`、`--border`、`--ink-2`、`--brand-soft`、`--danger`），暗色在 `prefers-color-scheme` 块里覆盖；页面/组件样式只用 `var(--…)`，不写死圆角 rpx、阴影和 hex（代码块配色、图片浮层白字、语义色标签除外）。共享 mixin 在 `mini/src/uni.scss`（`card-surface`、`press-scale`）。 视觉基线对齐 antd 默认（纯白页底、卡片靠 `--border` 浅色边框分隔、不用投影（`--shadow-1/2` 为 none）、主色 `#1677ff`、大标题下主色短下划线 `.title-bar__accent`），改 token 前先确认仍与该基线一致。
+mini 端设计 token 统一定义在 `mini/src/App.vue` 的 `page {}`（`--r-sm/md/lg/pill`、`--fs-xs~display`、`--line`、`--border`、`--ink`、`--ink-2`、`--muted`、`--brand`、`--brand-2`、`--brand-soft`、`--card`、`--danger`、`--code-*`、`--tok-*`），暗色在 `prefers-color-scheme` 块里覆盖；`uno.config.ts` 根级 `theme` 把它们映射为 `text-ink-2`、`bg-card`、`border-border`、`text-brand-2`、`bg-brand-soft`、`text-xs~display` 等工具类。页面与组件不写 `<style>`，全部用 UnoCSS 工具类/自定义规则/shortcut；`uni.scss` 仅作 uni-app 变量入口空文件。视觉基线对齐 antd 默认（纯白页底、卡片靠 `--border` 浅色边框分隔、无投影、主色 `#1677ff`），改 token 前先确认仍与该基线一致。
 
-**Why:** 小程序 `view` 不响应 `:active`，按压反馈只能靠 `hover-class`；暗色模式也只跟随 CSS 变量，硬编码色不会切。
-**How to apply:** 可点击的 `view` 加 `hover-class="x--press"` + `:hover-stay-time="80"`，样式里写 `&--press { @include press-scale; }`（列表行用 `background: var(--line)`）并给元素 `transition`；`<text>` 不支持 hover-class，保持原样。新增图标须加入 `mini/scripts/subset-font.py` 的 `ICONS` 并重跑，否则真机无字形。
+**Why:** 小程序 `view` 不响应 `:active`，按压反馈只能靠 `hover-class`；暗色模式也只跟随 CSS 变量，硬编码色不会切。presetUni 的 `uno` 选项不透传 `theme`，必须放根级。
+**How to apply:**
+- 可点击 `view` 加 `hover-class="press-scale"` / `press-dim-85` / `press-bg-line` 等**单个自定义类名**（Uno rules 定义）+ `:hover-stay-time="80"`；`<text>` 不支持 hover-class。
+- 小程序 applet 端 preflight 无 `box-sizing`/边框重置：需要盒模型控制加 `box-border`，完整边框用 `border-1rpx border-solid border-<color>`，单边分隔线用 `hairline-b/t/r` 规则。
+- 动态拼接类名（`tok--${type}`、`callout--${variant}`、`tag--*`、`span.cls`）必须定义为 shortcut 并加入 `safelist`；避免同时写互相冲突的静态工具类与动态类（颜色/透明度/边距等交给唯一动态类）。
+- 条件分隔线等用 `:class="cond ? 'hairline-b' : ''"`，不要依赖 nth-child/last-child（骨架屏等循环场景同理）。
+- 规则不支持嵌套 `&::after`（会输出 `[object Object]`），内嵌圆点等改用子 `view` 或在 `preflights` 写全局类（如 `.btn-reset::after`）。
+- 语义类名勿用 `md-` 前缀：小程序端 presetUni 会把 `md-` 当响应式断点变体，生成的规则落进 `@media (min-width:768px)` 且 shortcut 不生效；Markdown 相关类统一 `mk-` 前缀。
+- `wd-icon`/`wd-img` 是 virtualHost 组件，尺寸/颜色/圆角通过 `custom-class` 传入；wot `wd-button` 与 Uno 冲突，按钮用 `<view>` 加 `hover-class`。
+- `live-photo` 根节点不设宽高（仅 `relative block overflow-hidden bg-line`），尺寸由调用方类提供（`photo-hero`、`w-full h-full`、`w-full h-320rpx ...`、`md-image w-full ...`），避免同等特异度工具类冲突破坏满屏布局。
+- 新增图标须加入 `mini/scripts/subset-font.py` 的 `ICONS` 并重跑，否则真机无字形。
+- UnoCSS 校验用 `bun run mini:unocss-lint`（`mini/scripts/unocss-lint.ts`，对应主站 `tailwindcss:lint`）：检查禁止 `<style>`、生成器/safelist/shortcut 可解析、模板类名有效且无 `md-` 前缀、无条件类名列表的属性冲突与重复类名。

@@ -36,12 +36,29 @@ watch(
   { immediate: true },
 )
 
-// 提示框图标（小程序无 svg，用 emoji 表意，配色见 style）
+// 提示框图标（小程序无 svg，用 emoji 表意，配色见 UnoCSS 的 callout-icon--* shortcut）
 const CALLOUT_ICON: Record<CalloutType, string> = {
   success: '✓',
   warning: '⚠',
   error: '✕',
   info: 'ℹ',
+}
+
+// 标题层级 → 字号与颜色
+const HEADING_CLS: Record<number, string> = {
+  1: 'text-2xl text-ink',
+  2: 'text-38rpx text-ink',
+  3: 'text-lg text-ink',
+  4: 'text-lg text-ink',
+  5: 'text-md text-ink',
+  6: 'text-md text-muted',
+}
+
+// 表格单元格对齐方式
+const ALIGN_CLS: Record<string, string> = {
+  left: 'text-left',
+  center: 'text-center',
+  right: 'text-right',
 }
 
 // 每个折叠面板的展开状态，用下标标记；默认折叠
@@ -86,13 +103,13 @@ function previewImages(urls: string[], current: string) {
     <!-- 标题 -->
     <view
       v-if="block.type === 'heading'"
-      class="md-heading"
-      :class="`md-heading--h${block.level}`"
+      class="mk-heading mt-36rpx mb-16rpx font-bold leading-heading2"
+      :class="HEADING_CLS[block.level]"
     >
       <text
         v-for="(span, si) in block.spans"
         :key="si"
-        class="md-inline"
+        class="mk-inline"
         :class="span.cls"
         @tap="span.href ? openLink(span.href) : undefined"
       >{{ span.text }}</text>
@@ -101,12 +118,12 @@ function previewImages(urls: string[], current: string) {
     <!-- 段落 -->
     <view
       v-else-if="block.type === 'paragraph'"
-      class="md-paragraph"
+      class="mk-paragraph my-20rpx text-md leading-loose text-ink"
     >
       <text
         v-for="(span, si) in block.spans"
         :key="si"
-        class="md-inline"
+        class="mk-inline"
         :class="span.cls"
         @tap="span.href ? openLink(span.href) : undefined"
       >{{ span.text }}</text>
@@ -115,12 +132,12 @@ function previewImages(urls: string[], current: string) {
     <!-- 引用 -->
     <view
       v-else-if="block.type === 'quote'"
-      class="md-quote"
+      class="mk-quote my-24rpx px-24rpx py-16rpx bg-line quote-bar rounded-r-sm text-md leading-loose text-muted"
     >
       <text
         v-for="(span, si) in block.spans"
         :key="si"
-        class="md-inline"
+        class="mk-inline"
         :class="span.cls"
         @tap="span.href ? openLink(span.href) : undefined"
       >{{ span.text }}</text>
@@ -129,21 +146,21 @@ function previewImages(urls: string[], current: string) {
     <!-- 列表 -->
     <view
       v-else-if="block.type === 'list'"
-      class="md-list"
+      class="mk-list my-20rpx text-md leading-loose text-ink"
     >
       <view
         v-for="(item, ii) in block.items"
         :key="ii"
-        class="md-list__item"
+        class="mk-list__item flex my-10rpx"
       >
-        <text class="md-list__marker">
+        <text class="mk-list__marker flex-shrink-0 mr-14rpx text-brand">
           {{ block.ordered ? `${ii + 1}.` : '•' }}
         </text>
-        <view class="md-list__body">
+        <view class="mk-list__body flex-1 min-w-0">
           <text
             v-for="(span, si) in item"
             :key="si"
-            class="md-inline"
+            class="mk-inline"
             :class="span.cls"
             @tap="span.href ? openLink(span.href) : undefined"
           >{{ span.text }}</text>
@@ -154,56 +171,57 @@ function previewImages(urls: string[], current: string) {
     <!-- 代码块 -->
     <view
       v-else-if="block.type === 'code'"
-      class="md-code"
+      class="mk-code box-border w-full my-24rpx overflow-hidden bg-code-bg border-1rpx border-solid border-code-border rounded-md"
     >
-      <!-- 语言 / 文件名标题栏 -->
-      <view
-        v-if="block.lang || block.fileName"
-        class="md-code__bar"
-      >
-        <text
-          v-if="block.lang"
-          class="md-code__lang"
-        >
-          {{ block.lang }}
-        </text>
-        <text
-          v-if="block.fileName"
-          class="md-code__file"
-        >
-          {{ block.fileName }}
-        </text>
-      </view>
-
       <scroll-view
-        class="md-code__scroll"
+        class="mk-code__scroll box-border w-full whitespace-nowrap"
         scroll-x
       >
-        <view class="md-code__body">
+        <view class="mk-code__body inline-block p-24rpx leading-relaxed">
           <view
             v-for="(codeLine, li) in block.lines"
             :key="li"
-            class="md-code__line"
+            class="mk-code__line min-h-44rpx fs-0 whitespace-pre"
           >
             <!-- token 文本不可换行，否则会引入多余空白破坏代码显示 -->
             <!-- eslint-disable vue/multiline-html-element-content-newline, vue/singleline-html-element-content-newline -->
             <text
               v-for="(token, ti) in codeLine"
               :key="ti"
-              class="md-code__token"
+              class="mk-code__token font-mono text-base"
               :class="`tok--${token.type}`"
+              space="nbsp"
             >{{ token.text }}</text>
             <text v-if="codeLine.length === 0">{{ ' ' }}</text>
             <!-- eslint-enable vue/multiline-html-element-content-newline, vue/singleline-html-element-content-newline -->
           </view>
         </view>
       </scroll-view>
+
+      <!-- 语言 / 文件名信息栏（置于底部） -->
+      <view
+        v-if="block.lang || block.fileName"
+        class="mk-code__bar flex items-center justify-between px-24rpx py-14rpx bg-code-bar hairline-code-bar"
+      >
+        <text
+          v-if="block.lang"
+          class="mk-code__lang font-mono text-xs font-600 tracking-wide text-code-lang uppercase"
+        >
+          {{ block.lang }}
+        </text>
+        <text
+          v-if="block.fileName"
+          class="mk-code__file font-mono text-xs text-code-file"
+        >
+          {{ block.fileName }}
+        </text>
+      </view>
     </view>
 
     <!-- 图片：实况照片用 live-photo 组件（点击播放内嵌视频），普通图片用 image -->
     <live-photo
       v-else-if="block.type === 'image' && block.isLive"
-      class="md-image"
+      class="mk-image w-full my-24rpx rounded-sm"
       :src="block.src"
       :alt="block.alt"
       mode="widthFix"
@@ -211,7 +229,7 @@ function previewImages(urls: string[], current: string) {
     />
     <image
       v-else-if="block.type === 'image'"
-      class="md-image"
+      class="mk-image w-full my-24rpx rounded-sm"
       :src="block.src"
       mode="widthFix"
       @tap="previewImage(block.src)"
@@ -220,28 +238,31 @@ function previewImages(urls: string[], current: string) {
     <!-- 分割线 -->
     <view
       v-else-if="block.type === 'divider'"
-      class="md-divider"
+      class="mk-divider h-1rpx my-40rpx bg-line"
     />
 
     <!-- 表格 -->
     <scroll-view
       v-else-if="block.type === 'table'"
-      class="md-table-scroll"
+      class="mk-table-scroll box-border w-full my-24rpx whitespace-nowrap"
       scroll-x
     >
-      <view class="md-table">
+      <view class="mk-table inline-block min-w-full overflow-hidden border-1rpx border-solid border-border rounded-sm">
         <!-- 表头 -->
-        <view class="md-table__row md-table__row--head">
+        <view
+          class="mk-table__row mk-table__row--head flex bg-line"
+          :class="block.rows.length ? 'hairline-b' : ''"
+        >
           <view
             v-for="(cell, ci) in block.header"
             :key="ci"
-            class="md-table__cell md-table__cell--head"
-            :class="`md-table__cell--${block.aligns[ci] || 'left'}`"
+            class="mk-table__cell mk-table__cell--head box-border min-w-180rpx flex-1 px-22rpx py-16rpx text-base leading-body font-bold text-ink"
+            :class="[ALIGN_CLS[block.aligns[ci] || 'left'], ci < block.header.length - 1 ? 'hairline-r' : '']"
           >
             <text
               v-for="(span, si) in cell"
               :key="si"
-              class="md-inline"
+              class="mk-inline"
               :class="span.cls"
               @tap="span.href ? openLink(span.href) : undefined"
             >{{ span.text }}</text>
@@ -252,18 +273,19 @@ function previewImages(urls: string[], current: string) {
         <view
           v-for="(row, ri) in block.rows"
           :key="ri"
-          class="md-table__row"
+          class="mk-table__row flex"
+          :class="ri < block.rows.length - 1 ? 'hairline-b' : ''"
         >
           <view
             v-for="(cell, ci) in row"
             :key="ci"
-            class="md-table__cell"
-            :class="`md-table__cell--${block.aligns[ci] || 'left'}`"
+            class="mk-table__cell box-border min-w-180rpx flex-1 px-22rpx py-16rpx text-base leading-body text-ink"
+            :class="[ALIGN_CLS[block.aligns[ci] || 'left'], ci < row.length - 1 ? 'hairline-r' : '']"
           >
             <text
               v-for="(span, si) in cell"
               :key="si"
-              class="md-inline"
+              class="mk-inline"
               :class="span.cls"
               @tap="span.href ? openLink(span.href) : undefined"
             >{{ span.text }}</text>
@@ -275,27 +297,27 @@ function previewImages(urls: string[], current: string) {
     <!-- 折叠面板 -->
     <view
       v-else-if="block.type === 'details'"
-      class="md-details"
+      class="mk-details my-24rpx overflow-hidden border-1rpx border-solid border-border rounded-sm"
     >
       <view
-        class="md-details__summary"
-        hover-class="md-details__summary--press"
+        class="mk-details__summary flex items-center px-24rpx py-20rpx bg-line"
+        hover-class="press-dim-85"
         :hover-stay-time="80"
         @tap="toggleDetails(bi)"
       >
         <text
-          class="md-details__arrow"
-          :class="{ 'md-details__arrow--open': openMap[bi] }"
+          class="mk-details__arrow mr-14rpx text-xs text-muted trans-transform"
+          :class="openMap[bi] ? 'rotate-open' : ''"
         >
           ▶
         </text>
-        <text class="md-details__title">
+        <text class="mk-details__title text-md font-600 text-ink">
           {{ block.summary }}
         </text>
       </view>
       <view
         v-if="openMap[bi]"
-        class="md-details__content"
+        class="mk-details__content px-24rpx pt-4rpx pb-20rpx bg-card"
       >
         <markdown-nodes :blocks="block.children" />
       </view>
@@ -304,13 +326,16 @@ function previewImages(urls: string[], current: string) {
     <!-- 提示框 -->
     <view
       v-else-if="block.type === 'callout'"
-      class="md-callout"
-      :class="`md-callout--${block.variant}`"
+      class="mk-callout flex items-start px-24rpx py-4rpx my-24rpx border-1rpx border-solid rounded-sm"
+      :class="`callout--${block.variant}`"
     >
-      <text class="md-callout__icon">
+      <text
+        class="mk-callout__icon flex-shrink-0 mt-22rpx mr-16rpx text-md font-bold leading-body"
+        :class="`callout-icon--${block.variant}`"
+      >
         {{ CALLOUT_ICON[block.variant] }}
       </text>
-      <view class="md-callout__body">
+      <view class="mk-callout__body flex-1 min-w-0">
         <markdown-nodes :blocks="block.children" />
       </view>
     </view>
@@ -318,33 +343,33 @@ function previewImages(urls: string[], current: string) {
     <!-- 大链接卡片 -->
     <view
       v-else-if="block.type === 'card' && block.variant === 'big'"
-      class="md-card"
-      hover-class="md-card--press"
+      class="mk-card flex my-32rpx overflow-hidden bg-card border-1rpx border-solid border-border rounded-md"
+      hover-class="press-border-brand"
       :hover-stay-time="80"
       @tap="openLink(block.url)"
     >
       <image
         v-if="block.image"
-        class="md-card__cover"
+        class="mk-card__cover flex-shrink-0 w-200rpx h-200rpx bg-line"
         :src="block.image"
         mode="aspectFill"
       />
-      <view class="md-card__body">
-        <view class="md-card__head">
-          <text class="md-card__title">
+      <view class="mk-card__body flex flex-1 flex-col justify-center min-w-0 px-28rpx py-24rpx">
+        <view class="mk-card__head flex items-start justify-between">
+          <text class="mk-card__title flex-1 min-w-0 overflow-hidden text-lg font-bold leading-heading2 text-ink">
             {{ block.title }}
           </text>
-          <text class="md-card__ext">
+          <text class="mk-card__ext flex-shrink-0 ml-12rpx text-md text-muted">
             ↗
           </text>
         </view>
         <text
           v-if="block.description"
-          class="md-card__desc"
+          class="mk-card__desc mt-12rpx text-base leading-body text-muted"
         >
           {{ block.description }}
         </text>
-        <text class="md-card__url">
+        <text class="mk-card__url mt-18rpx overflow-hidden text-xs leading-heading2 text-muted truncate">
           {{ block.url }}
         </text>
       </view>
@@ -353,18 +378,18 @@ function previewImages(urls: string[], current: string) {
     <!-- 小链接卡片 -->
     <view
       v-else-if="block.type === 'card' && block.variant === 'simple'"
-      class="md-simple-card"
-      hover-class="md-simple-card--press"
+      class="mk-simple-card flex items-center px-28rpx py-22rpx my-24rpx bg-card border-1rpx border-solid border-border rounded-sm"
+      hover-class="press-border-brand"
       :hover-stay-time="80"
       @tap="openLink(block.url)"
     >
-      <text class="md-simple-card__title">
+      <text class="mk-simple-card__title flex-shrink-0 max-w-p50 overflow-hidden text-md font-600 text-ink truncate">
         {{ block.title }}
       </text>
-      <text class="md-simple-card__url">
+      <text class="mk-simple-card__url flex-1 min-w-0 mx-16rpx overflow-hidden text-xs text-muted text-right truncate">
         {{ block.url }}
       </text>
-      <text class="md-simple-card__ext">
+      <text class="mk-simple-card__ext flex-shrink-0 text-base text-muted">
         ↗
       </text>
     </view>
@@ -372,10 +397,10 @@ function previewImages(urls: string[], current: string) {
     <!-- 轮播图 -->
     <view
       v-else-if="block.type === 'swiper'"
-      class="md-swiper"
+      class="mk-swiper my-32rpx"
     >
       <swiper
-        class="md-swiper__box"
+        class="mk-swiper__box w-full h-460rpx overflow-hidden rounded-md bg-line"
         :indicator-dots="block.slides.length > 1"
         indicator-color="rgba(255,255,255,0.4)"
         indicator-active-color="#fff"
@@ -387,7 +412,7 @@ function previewImages(urls: string[], current: string) {
         >
           <live-photo
             v-if="isLivePhoto(slide.url)"
-            class="md-swiper__img"
+            class="mk-swiper__img w-full h-full"
             :src="slide.url"
             :alt="slide.title"
             mode="aspectFill"
@@ -395,16 +420,19 @@ function previewImages(urls: string[], current: string) {
           />
           <image
             v-else
-            class="md-swiper__img"
+            class="mk-swiper__img w-full h-full"
             :src="slide.url"
             mode="aspectFill"
             @tap="previewImages(block.slides.map(s => s.url), slide.url)"
           />
           <view
-            v-if="slide.title"
-            class="md-swiper__caption"
+            class="mk-swiper__caption absolute right-0 bottom-0 left-0 px-28rpx grad-photo60"
+            :class="slide.title ? 'pt-48rpx pb-20rpx' : 'pt-96rpx pb-24rpx'"
           >
-            <text class="md-swiper__caption-text">
+            <text
+              v-if="slide.title"
+              class="mk-swiper__caption-text block overflow-hidden text-sm leading-heading2 text-white truncate"
+            >
               {{ slide.title }}
             </text>
           </view>
@@ -438,10 +466,10 @@ function previewImages(urls: string[], current: string) {
     <!-- 视频：原生 <video> 播放，带控制条 -->
     <view
       v-else-if="block.type === 'video'"
-      class="md-video"
+      class="mk-video my-32rpx"
     >
       <video
-        class="md-video__player"
+        class="mk-video__player w-full h-422rpx overflow-hidden bg-black rounded-md"
         :src="block.src"
         :controls="true"
         :show-center-play-btn="true"
@@ -452,511 +480,3 @@ function previewImages(urls: string[], current: string) {
     </view>
   </block>
 </template>
-
-<style lang="scss" scoped>
-/* ===== 行内样式 ===== */
-.md-inline {
-  font-size: var(--fs-md);
-  line-height: 1.8;
-  color: var(--ink);
-  word-break: break-word;
-}
-
-.md-inline--strong {
-  font-weight: 700;
-}
-
-.md-inline--em {
-  font-style: italic;
-}
-
-.md-inline--strike {
-  text-decoration: line-through;
-}
-
-.md-inline--code {
-  padding: 2rpx 10rpx;
-  margin: 0 4rpx;
-  font-family: var(--code-font-family);
-  font-size: var(--fs-base);
-  color: var(--brand-2);
-  background: var(--line);
-  border-radius: var(--r-sm);
-}
-
-.md-inline--link {
-  color: var(--brand);
-  text-decoration: underline;
-}
-
-/* 删除线内嵌链接：两个类命中同一 text，text-decoration 单值属性会被
-   后定义的 .md-inline--link 覆盖，需显式写叠加值（CSS3 多值简写） */
-.md-inline--strike.md-inline--link {
-  text-decoration: line-through underline;
-}
-
-/* ===== 标题 ===== */
-.md-heading {
-  margin: 36rpx 0 16rpx;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.md-heading--h1 { font-size: var(--fs-2xl); }
-.md-heading--h2 { font-size: 38rpx; }
-.md-heading--h3 { font-size: var(--fs-lg); }
-.md-heading--h4 { font-size: var(--fs-lg); }
-.md-heading--h5 { font-size: var(--fs-md); }
-.md-heading--h6 { font-size: var(--fs-md); color: var(--muted); }
-
-.md-heading .md-inline {
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: 1.4;
-}
-
-/* ===== 段落 ===== */
-.md-paragraph {
-  margin: 20rpx 0;
-}
-
-/* ===== 引用 ===== */
-.md-quote {
-  padding: 16rpx 24rpx;
-  margin: 24rpx 0;
-  background: var(--line);
-  border-left: 6rpx solid var(--brand);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-}
-
-.md-quote .md-inline {
-  color: var(--muted);
-}
-
-/* ===== 列表 ===== */
-.md-list {
-  margin: 20rpx 0;
-}
-
-.md-list__item {
-  display: flex;
-  margin: 10rpx 0;
-}
-
-.md-list__marker {
-  flex-shrink: 0;
-  margin-right: 14rpx;
-  font-size: var(--fs-md);
-  line-height: 1.8;
-  color: var(--brand);
-}
-
-.md-list__body {
-  flex: 1;
-  min-width: 0;
-}
-
-/* ===== 代码块 ===== */
-.md-code {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 24rpx 0;
-  overflow: hidden;
-  background: var(--code-bg);
-  border-radius: var(--r-sm);
-}
-
-/* 语言 / 文件名标题栏 */
-.md-code__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14rpx 24rpx;
-  background: rgb(255 255 255 / 6%);
-  border-bottom: 1rpx solid rgb(255 255 255 / 8%);
-}
-
-.md-code__lang {
-  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #7dd3fc;
-  text-transform: uppercase;
-}
-
-.md-code__file {
-  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
-  font-size: var(--fs-xs);
-  color: #94a3b8;
-}
-
-.md-code__scroll {
-  box-sizing: border-box;
-  width: 100%;
-  white-space: nowrap;
-}
-
-.md-code__body {
-  display: inline-block;
-  padding: 24rpx;
-}
-
-.md-code__line {
-  min-height: 44rpx;
-  font-size: 0; /* 消除 inline text 间空白 */
-  white-space: pre;
-}
-
-.md-code__token {
-  font-family: var(--code-font-family);
-  font-size: var(--fs-base);
-  line-height: 1.7;
-  color: var(--code-ink);
-}
-
-/* token 配色（暗色主题） */
-.tok--keyword { color: #c792ea; }
-.tok--string { color: #c3e88d; }
-.tok--comment { color: #607b96; font-style: italic; }
-.tok--number { color: #f78c6c; }
-.tok--function { color: #82aaff; }
-.tok--punctuation { color: #89ddff; }
-.tok--plain { color: #e2e8f0; }
-
-/* ===== 图片 ===== */
-.md-image {
-  width: 100%;
-  margin: 24rpx 0;
-  border-radius: var(--r-sm);
-}
-
-/* ===== 分割线 ===== */
-.md-divider {
-  height: 1rpx;
-  margin: 40rpx 0;
-  background: var(--line);
-}
-
-/* ===== 表格 ===== */
-.md-table-scroll {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 24rpx 0;
-  white-space: nowrap;
-}
-
-.md-table {
-  display: inline-block;
-  min-width: 100%;
-  overflow: hidden;
-  border: 1rpx solid var(--line);
-  border-radius: var(--r-sm);
-}
-
-.md-table__row {
-  display: flex;
-}
-
-.md-table__row:not(:last-child) {
-  border-bottom: 1rpx solid var(--line);
-}
-
-.md-table__row--head {
-  background: var(--line);
-}
-
-.md-table__cell {
-  box-sizing: border-box;
-  min-width: 180rpx;
-  flex: 1;
-  padding: 16rpx 22rpx;
-}
-
-.md-table__cell:not(:last-child) {
-  border-right: 1rpx solid var(--line);
-}
-
-.md-table__cell--head .md-inline {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.md-table__cell--left { text-align: left; }
-.md-table__cell--center { text-align: center; }
-.md-table__cell--right { text-align: right; }
-
-.md-table__cell .md-inline {
-  font-size: var(--fs-base);
-  line-height: 1.6;
-}
-
-/* ===== 折叠面板 ===== */
-.md-details {
-  margin: 24rpx 0;
-  overflow: hidden;
-  border: 1rpx solid var(--line);
-  border-radius: var(--r-sm);
-}
-
-.md-details__summary {
-  display: flex;
-  align-items: center;
-  padding: 20rpx 24rpx;
-  background: var(--line);
-
-  &--press {
-    opacity: 0.85;
-  }
-}
-
-.md-details__arrow {
-  margin-right: 14rpx;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  transition: transform 0.2s;
-}
-
-.md-details__arrow--open {
-  transform: rotate(90deg);
-}
-
-.md-details__title {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.md-details__content {
-  padding: 4rpx 24rpx 20rpx;
-  background: var(--card);
-}
-
-/* ===== 提示框 ===== */
-.md-callout {
-  display: flex;
-  align-items: flex-start;
-  /* 上下留小内边距，靠框内块级节点自身的外边距补足竖向间距，
-     避免用 `.md-callout__body :first-child` 这类含通配的后代选择器（微信组件 wxss 禁用）。 */
-  padding: 4rpx 24rpx;
-  margin: 24rpx 0;
-  border: 1rpx solid;
-  border-radius: var(--r-sm);
-}
-
-.md-callout__icon {
-  flex-shrink: 0;
-  /* 与正文首个段落的 margin-top(20rpx) 对齐，避免图标高于首行文字 */
-  margin-top: 22rpx;
-  margin-right: 16rpx;
-  font-size: var(--fs-md);
-  font-weight: 700;
-  line-height: 1.6;
-}
-
-.md-callout__body {
-  flex: 1;
-  min-width: 0;
-}
-
-/* 四种配色：成功(绿) / 警告(黄) / 错误(红) / 信息(蓝) */
-.md-callout--success {
-  background: rgb(34 197 94 / 8%);
-  border-color: rgb(34 197 94 / 30%);
-}
-
-.md-callout--success .md-callout__icon {
-  color: #16a34a;
-}
-
-.md-callout--warning {
-  background: rgb(234 179 8 / 8%);
-  border-color: rgb(234 179 8 / 30%);
-}
-
-.md-callout--warning .md-callout__icon {
-  color: #ca8a04;
-}
-
-.md-callout--error {
-  background: rgb(239 68 68 / 8%);
-  border-color: rgb(239 68 68 / 30%);
-}
-
-.md-callout--error .md-callout__icon {
-  color: #dc2626;
-}
-
-.md-callout--info {
-  background: rgb(59 130 246 / 8%);
-  border-color: rgb(59 130 246 / 30%);
-}
-
-.md-callout--info .md-callout__icon {
-  color: #2563eb;
-}
-
-/* ===== 大链接卡片 ===== */
-.md-card {
-  display: flex;
-  margin: 32rpx 0;
-  overflow: hidden;
-  background: var(--card);
-  border: 1rpx solid var(--line);
-  border-radius: var(--r-md);
-
-  &--press {
-    border-color: var(--brand);
-  }
-}
-
-.md-card__cover {
-  flex-shrink: 0;
-  width: 200rpx;
-  height: 200rpx;
-  background: var(--line);
-}
-
-.md-card__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  padding: 24rpx 28rpx;
-}
-
-.md-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.md-card__title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--ink);
-}
-
-.md-card__ext {
-  flex-shrink: 0;
-  margin-left: 12rpx;
-  font-size: var(--fs-md);
-  color: var(--muted);
-}
-
-.md-card__desc {
-  margin-top: 12rpx;
-  font-size: var(--fs-base);
-  line-height: 1.6;
-  color: var(--muted);
-}
-
-.md-card__url {
-  margin-top: 18rpx;
-  overflow: hidden;
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-  color: var(--muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* ===== 小链接卡片 ===== */
-.md-simple-card {
-  display: flex;
-  align-items: center;
-  padding: 22rpx 28rpx;
-  margin: 24rpx 0;
-  background: var(--card);
-  border: 1rpx solid var(--line);
-  border-radius: var(--r-sm);
-
-  &--press {
-    border-color: var(--brand);
-  }
-}
-
-.md-simple-card__title {
-  flex-shrink: 0;
-  max-width: 50%;
-  overflow: hidden;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--ink);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.md-simple-card__url {
-  flex: 1;
-  min-width: 0;
-  margin: 0 16rpx;
-  overflow: hidden;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  text-align: right;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.md-simple-card__ext {
-  flex-shrink: 0;
-  font-size: var(--fs-base);
-  color: var(--muted);
-}
-
-/* ===== 轮播图 ===== */
-.md-swiper {
-  margin: 32rpx 0;
-}
-
-.md-swiper__box {
-  width: 100%;
-  height: 460rpx;
-  overflow: hidden;
-  border-radius: var(--r-md);
-  background: var(--line);
-}
-
-.md-swiper__img {
-  width: 100%;
-  height: 100%;
-}
-
-.md-swiper__caption {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 48rpx 28rpx 20rpx;
-  background: linear-gradient(180deg, transparent 0%, rgb(0 0 0 / 60%) 100%);
-}
-
-.md-swiper__caption-text {
-  display: block;
-  overflow: hidden;
-  font-size: var(--fs-sm);
-  line-height: 1.4;
-  color: #fff;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* ===== 视频 ===== */
-.md-video {
-  margin: 32rpx 0;
-}
-
-.md-video__player {
-  width: 100%;
-  height: 422rpx; /* 约 16:9（750rpx 宽） */
-  overflow: hidden;
-  background: #000;
-  border-radius: var(--r-md);
-}
-</style>

@@ -1,17 +1,1 @@
-/* uni-app 公共 scss 变量，会被注入到每个页面/组件 */
-/* 颜色 / 圆角 / 阴影 / 字号 / 间距等设计 token 走 App.vue 的 CSS 变量（需跟随暗色模式），
-   这里只放需要预处理器的 mixin。 */
-
-/* 卡片表面：白底 + 细边框 + 一级阴影，全站卡片统一用这个 */
-@mixin card-surface {
-  background: var(--card);
-  border: 1rpx solid var(--border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-1);
-}
-
-/* 按压态：配合 <view hover-class="xxx--press"> 使用，必须有同名的 transition 才顺滑 */
-@mixin press-scale($scale: 0.97) {
-  transform: scale($scale);
-  opacity: 0.92;
-}
+/* uni-app 公共 scss 变量入口；视觉 token 走 App.vue 的 CSS 变量，样式统一用 UnoCSS 工具类。 */

@@ -1,8 +1,13 @@
-import type { MiniContentDetail, MiniContentDetailResponse } from "#server/types/apis/mini";
+import type { MiniContentDetail, MiniContentDetailResponse, MiniRelatedContent } from "#server/types/apis/mini";
 import { parseCovers } from "#server/utils/covers";
-import { formatRelativeTime, toAbsoluteUrl } from "#server/utils/mini";
+import { formatRelativeTime, getPhotoCategoryMid, toAbsoluteUrl } from "#server/utils/mini";
 import { isMiniFakeDataEnabled, MINI_FAKE_CONTENT, MINI_FAKE_CONTENT_ID, miniCommentsEnabled } from "#server/utils/mini-fake-data";
 import { prisma } from "#server/utils/prisma";
+
+/** 详情页相关文章条数 */
+const RELATED_LIMIT = 3;
+/** 相关文章候选池：先取稍宽范围再按共享标签数排序截取 */
+const RELATED_CANDIDATE_LIMIT = 20;
 
 export default defineEventHandler(async event => {
   const idParam = getRouterParam(event, "id");
@@ -36,12 +41,17 @@ export default defineEventHandler(async event => {
         covers: true,
         create_time: true,
         contentrelations: {
-          where: { metas: { type: "category" } },
+          where: { metas: { type: { in: ["category", "tag"] } } },
           select: {
+            mid: true,
             metas: {
-              select: { mid: true, name: true, slug: true },
+              select: { mid: true, name: true, slug: true, type: true },
             },
           },
+        },
+        travels: {
+          where: { travel: { enabled: true } },
+          select: { travel: { select: { id: true, name: true } } },
         },
       },
     });
@@ -60,14 +70,77 @@ export default defineEventHandler(async event => {
       title: item.desc,
     }));
 
-    const categories = content.contentrelations
+    const metas = content.contentrelations
       .map(relation => relation.metas)
-      .filter((meta): meta is NonNullable<typeof meta> => Boolean(meta))
+      .filter((meta): meta is NonNullable<typeof meta> => Boolean(meta));
+    const categories = metas
+      .filter(meta => meta.type === "category")
       .map(meta => ({
         mid: meta.mid,
         name: meta.name,
         slug: meta.slug ?? "",
       }));
+    const tags = metas
+      .filter(meta => meta.type === "tag")
+      .map(meta => ({
+        mid: meta.mid,
+        name: meta.name,
+        slug: meta.slug ?? "",
+      }));
+    const tagMids = metas.filter(meta => meta.type === "tag").map(meta => meta.mid);
+    const travels = (content.travels ?? []).map(relation => relation.travel);
+
+    let related: MiniRelatedContent[] = [];
+    if (tagMids.length > 0) {
+      // 候选池：共享任一标签的已发布文章，再按共享标签数 + 时间排序取前 N 条
+      const rows = (await prisma.contents.findMany({
+        where: {
+          cid: { not: content.cid },
+          type: 0,
+          status: 1,
+          contentrelations: { some: { mid: { in: tagMids } } },
+        },
+        take: RELATED_CANDIDATE_LIMIT,
+        orderBy: { create_time: "desc" },
+        select: {
+          cid: true,
+          title: true,
+          covers: true,
+          create_time: true,
+          contentrelations: {
+            select: {
+              mid: true,
+              metas: { select: { mid: true, type: true } },
+            },
+          },
+        },
+      })) ?? [];
+      const photoCategoryMid = await getPhotoCategoryMid();
+
+      related = rows
+        .map((row) => {
+          const rowTagMids = row.contentrelations
+            .filter(relation => relation.metas?.type === "tag")
+            .map(relation => relation.metas.mid);
+          const relevance = tagMids.filter(tagMid => rowTagMids.includes(tagMid)).length;
+          return { row, relevance };
+        })
+        .filter(item => item.relevance > 0)
+        .sort((a, b) => b.relevance - a.relevance || b.row.create_time.getTime() - a.row.create_time.getTime())
+        .slice(0, RELATED_LIMIT)
+        .map(({ row }) => {
+          const cover = parseCovers(row.covers)[0]?.url ?? "";
+          const photo = photoCategoryMid !== undefined
+            && row.contentrelations.some(relation => relation.metas?.type === "category" && relation.metas.mid === photoCategoryMid);
+          return {
+            id: row.cid,
+            title: row.title,
+            cover: toAbsoluteUrl(cover, requestUrl.origin),
+            publishedAt: formatRelativeTime(row.create_time),
+            photo,
+          };
+        });
+    }
 
     const data: MiniContentDetail = {
       id: content.cid,
@@ -77,6 +150,9 @@ export default defineEventHandler(async event => {
       cover: covers[0]?.url ?? "",
       covers,
       categories,
+      tags,
+      travels,
+      related,
       publishedAt: formatRelativeTime(content.create_time),
       created: content.create_time.toISOString(),
       commentEnabled: miniCommentsEnabled(),

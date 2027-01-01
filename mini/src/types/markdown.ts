@@ -15,8 +15,8 @@ export interface InlineSpan {
   /** 片段文本 */
   text: string
   /**
-   * 行内样式类（空格分隔，不含基础类 md-inline——渲染层统一加）。
-   * 普通文本为空。code 用 md-inline--code，容器型见 utils/markdown.ts 的 TYPE_CLS。
+   * 行内样式类（空格分隔，不含基础类 mk-inline——渲染层统一加）。
+   * 普通文本为空。code 用 mk-inline--code，容器型见 utils/markdown.ts 的 TYPE_CLS。
    */
   cls?: string
   /** 仅 link 片段有值；存在时点击该片段触发链接处理（小程序内复制） */

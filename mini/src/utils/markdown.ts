@@ -123,13 +123,13 @@ type SpanNode =
   | { type: 'strike', children: SpanNode[] }
   | { type: 'link', children: SpanNode[], href: string }
 
-/** 容器型节点 → 行内样式类（不含基础类 md-inline，渲染层统一加） */
+/** 容器型节点 → 行内样式类（不含基础类 mk-inline，渲染层统一加） */
 export const SPAN_CLS: Record<Exclude<SpanNode['type'], 'text'>, string> = {
-  code: 'md-inline--code',
-  strong: 'md-inline--strong',
-  em: 'md-inline--em',
-  strike: 'md-inline--strike',
-  link: 'md-inline--link',
+  code: 'mk-inline--code',
+  strong: 'mk-inline--strong',
+  em: 'mk-inline--em',
+  strike: 'mk-inline--strike',
+  link: 'mk-inline--link',
 }
 
 /**

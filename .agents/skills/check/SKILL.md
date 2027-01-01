@@ -1,6 +1,6 @@
 ---
 name: check
-description: 校验本次改动（lint + typecheck + tailwindcss:lint），自动 cd 回项目根跑，防 CWD 残留在 mini/ 验错项目。改动 Nuxt / mini 代码后、验证是否通过 lint 与类型检查时使用。
+description: 校验本次改动（lint + typecheck + tailwindcss:lint / mini:unocss-lint），自动 cd 回项目根跑，防 CWD 残留在 mini/ 验错项目。改动 Nuxt / mini 代码后、验证是否通过 lint 与类型检查时使用。
 ---
 
 # /check — 校验改动（Nuxt / mini）
@@ -29,8 +29,9 @@ fi
 ```bash
 bun run mini:lint
 bun run mini:type-check
+bun run mini:unocss-lint
 ```
-> 这两条是根脚本（`mini:lint`/`mini:type-check`），从 ROOT 跑即可，不用 `cd mini`。
+> 这三条是根脚本（`mini:lint`/`mini:type-check`/`mini:unocss-lint`），从 ROOT 跑即可，不用 `cd mini`。
 
 ### 否则（Nuxt 项目，默认或指定路径）
 ```bash
@@ -47,5 +48,5 @@ bun run tailwindcss:lint
 
 ## 3. 汇报
 - 有报错 → **原样贴出**（file:line + message），不要吞、不要改写。
-- 全绿 → 一行确认「✓ eslint + typecheck + tailwindcss:lint 通过」。
+- 全绿 → 一行确认「✓ eslint + typecheck + tailwindcss:lint 通过」（mini 为「✓ eslint + type-check + unocss-lint 通过」）。
 - 某一步失败 → 停下，除非用户要求，否则**不**擅自把 lint 降级为 warn 或跳过 typecheck。

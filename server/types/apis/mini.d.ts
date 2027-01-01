@@ -90,6 +90,30 @@ export interface MiniContentCategory {
   slug: string;
 }
 
+/** 文章标签 */
+export interface MiniContentTag {
+  mid: number;
+  name: string;
+  slug: string;
+}
+
+/** 文章关联的足迹地点 */
+export interface MiniContentTravel {
+  id: number;
+  name: string;
+}
+
+/** 相关文章（首页/详情页推荐列表项） */
+export interface MiniRelatedContent {
+  id: number;
+  title: string;
+  /** 封面绝对地址，无封面时为空串 */
+  cover: string;
+  publishedAt: string;
+  /** 是否图片分类文章（端上进入详情时带 photo=1） */
+  photo: boolean;
+}
+
 /** 文章封面项：图片地址 + 标题（desc），标题无则为空字符串 */
 export interface MiniContentCover {
   url: string;
@@ -109,6 +133,12 @@ export interface MiniContentDetail {
   covers: MiniContentCover[];
   /** 文章所属分类，可能为空数组 */
   categories: MiniContentCategory[];
+  /** 文章标签，可能为空数组 */
+  tags: MiniContentTag[];
+  /** 关联的已启用足迹地点，可能为空数组 */
+  travels: MiniContentTravel[];
+  /** 相关文章（按共享标签数量排序），可能为空数组 */
+  related: MiniRelatedContent[];
   publishedAt: string;
   created: string;
   /** 小程序评论开关（与 /comments 的 commentEnabled 同源）；端上据此决定评论列表加载期间是否展示骨架，关闭时评论区（含骨架）不渲染 */

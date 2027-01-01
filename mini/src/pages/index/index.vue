@@ -13,6 +13,11 @@ function getCoverFallback(title: string) {
   return title.trim().charAt(0) || '?'
 }
 
+const CARD_TAG_LIMIT = 1
+function visibleCardTags(tags: string[]) {
+  return tags.slice(0, CARD_TAG_LIMIT)
+}
+
 onLoad(async () => {
   try {
     articles.value = await fetchLatestContents()
@@ -47,12 +52,12 @@ const goArchive = () => {
 </script>
 
 <template>
-  <view class="page">
-    <view class="hero">
-      <text class="hero__eyebrow">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-48rpx pb-64rpx space-y-64rpx">
+    <view>
+      <text class="block text-xs font-600 tracking-widest text-brand">
         {{ siteConfig.home.eyebrow }}
       </text>
-      <view class="hero__title">
+      <view class="mt-20rpx text-display font-bold leading-hero tracking-tight text-ink">
         <block
           v-for="(line, i) in siteConfig.home.titleLines"
           :key="line"
@@ -60,41 +65,42 @@ const goArchive = () => {
           {{ line }}<br v-if="i < siteConfig.home.titleLines.length - 1">
         </block>
       </view>
-      <text class="hero__sub">
+      <text class="block mt-20rpx text-base leading-relaxed text-ink-2">
         {{ siteConfig.home.description }}
       </text>
 
-      <view class="hero__actions">
-        <wd-button
-          type="primary"
-          size="medium"
-          custom-style="height:72rpx;padding:0 36rpx;background-color:var(--brand);color:#fff;border:none;border-radius:var(--r-pill);font-size:26rpx;font-weight:600"
-          @click="goWebsite"
+      <view class="flex gap-20rpx mt-40rpx">
+        <view
+          class="flex-center h-72rpx px-36rpx bg-brand text-white rounded-pill text-base font-600 trans-scale"
+          hover-class="press-scale"
+          :hover-stay-time="80"
+          @tap="goWebsite"
         >
-          {{ siteConfig.home.primaryButton.label }}
-        </wd-button>
-        <wd-button
-          type="primary"
-          size="medium"
-          custom-style="height:72rpx;padding:0 36rpx;background-color:var(--brand-soft);color:var(--brand);border:none;border-radius:var(--r-pill);font-size:26rpx;font-weight:600"
-          @click="goAbout"
+          <text>{{ siteConfig.home.primaryButton.label }}</text>
+        </view>
+        <view
+          class="flex-center h-72rpx px-36rpx bg-brand-soft text-brand rounded-pill text-base font-600 trans-scale"
+          hover-class="press-scale"
+          :hover-stay-time="80"
+          @tap="goAbout"
         >
-          {{ siteConfig.home.secondaryButton.label }}
-        </wd-button>
+          <text>{{ siteConfig.home.secondaryButton.label }}</text>
+        </view>
       </view>
     </view>
 
-    <view class="section">
-      <view class="section__head">
-        <view class="section__main">
-          <text class="section__name">
+    <view>
+      <view class="flex items-center justify-between mb-24rpx">
+        <view class="flex flex-col">
+          <text class="text-xl font-bold tracking-snug text-ink">
             最近发布的文章
           </text>
-          <view class="section__accent" />
+          <view class="w-48rpx h-6rpx mt-10rpx rounded-3rpx bg-brand" />
         </view>
         <view
-          class="section__more"
-          hover-class="section__more--press"
+          class="flex items-center py-8rpx pl-20rpx text-sm text-brand trans-opacity"
+          hover-class="press-dim-60"
+          :hover-stay-time="80"
           @tap="goArchive"
         >
           <text>查看全部</text>
@@ -110,27 +116,27 @@ const goArchive = () => {
 
       <view
         v-else-if="!articles.length"
-        class="state"
+        class="flex flex-col items-center my-120rpx text-base text-muted"
       >
         <wd-icon
           class-prefix="ri"
           name="file-text-line"
-          custom-class="state__icon"
+          custom-class="mb-20rpx text-80rpx text-border"
         />
         <text>还没有文章</text>
       </view>
 
       <template v-else>
-        <view class="grid">
+        <view class="grid grid-cols-2 gap-20rpx">
           <view
             v-for="a in articles"
             :key="a.id"
-            class="card"
-            hover-class="card--press"
+            class="overflow-hidden bg-card border-1rpx border-solid border-border rounded-lg trans-card"
+            hover-class="press-scale-border"
             :hover-stay-time="80"
             @tap="goArticle(a)"
           >
-            <view class="card__cover">
+            <view class="h-200rpx overflow-hidden leading-zero bg-line">
               <wd-img
                 v-if="a.cover"
                 :src="a.cover"
@@ -140,40 +146,46 @@ const goArchive = () => {
               />
               <view
                 v-else
-                class="card__cover-fallback"
+                class="flex-center h-full bg-brand-soft"
               >
-                <text class="card__cover-char">
+                <text class="text-72rpx font-bold leading-none text-brand">
                   {{ getCoverFallback(a.title) }}
                 </text>
               </view>
             </view>
-            <view class="card__body">
-              <text class="card__title">
+            <view class="px-22rpx pt-20rpx pb-24rpx">
+              <text class="line-clamp-2 overflow-hidden min-h-82rpx text-md font-600 leading-title text-ink">
                 {{ a.title }}
               </text>
-              <view class="card__meta">
-                <view class="card__meta-left">
+              <view class="flex items-center mt-14rpx text-xs text-muted">
+                <view class="flex flex-1 items-center gap-10rpx min-w-0 overflow-hidden">
                   <text
                     v-for="cat in a.categories"
                     :key="cat.slug"
-                    class="card__cat"
+                    class="flex-shrink-0 px-14rpx text-20rpx leading-relaxed text-white bg-brand rounded-pill"
                   >
                     {{ cat.name }}
                   </text>
-                  <text class="card__time">
+                  <text class="flex-shrink-0 whitespace-nowrap">
                     {{ a.publishedAt }}
                   </text>
                 </view>
                 <view
                   v-if="a.tags.length"
-                  class="card__tags"
+                  class="flex flex-shrink-0 items-center gap-10rpx min-w-0 max-w-p45 ml-12rpx overflow-hidden"
                 >
                   <text
-                    v-for="tag in a.tags"
+                    v-for="tag in visibleCardTags(a.tags)"
                     :key="tag"
-                    class="card__tag"
+                    class="min-w-0 truncate"
                   >
                     {{ tag }}
+                  </text>
+                  <text
+                    v-if="a.tags.length > CARD_TAG_LIMIT"
+                    class="flex-shrink-0 text-brand"
+                  >
+                    …
                   </text>
                 </view>
               </view>
@@ -181,243 +193,11 @@ const goArchive = () => {
           </view>
         </view>
 
-        <view class="end">
-          <view class="end__line" />
-          <text class="end__text">
-            已经到底啦
-          </text>
-          <view class="end__line" />
+        <view class="flex items-center justify-center gap-12rpx mt-56rpx">
+          <view class="w-32rpx h-2rpx bg-muted opacity-50" />
+          <view class="w-32rpx h-2rpx bg-muted opacity-50" />
         </view>
       </template>
     </view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.page {
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-/* ===== 英雄区 ===== */
-.hero {
-  padding: 48rpx 24rpx 8rpx;
-}
-
-.hero__eyebrow {
-  display: block;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  color: var(--brand);
-}
-
-.hero__title {
-  margin-top: 20rpx;
-  font-size: var(--fs-display);
-  font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.hero__sub {
-  display: block;
-  margin-top: 20rpx;
-  font-size: var(--fs-base);
-  line-height: 1.7;
-  color: var(--ink-2);
-}
-
-.hero__actions {
-  display: flex;
-  gap: 20rpx;
-  margin-top: 40rpx;
-}
-
-/* ===== 最近发布 ===== */
-.section {
-  padding: 56rpx 24rpx 64rpx;
-}
-
-.section__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24rpx;
-}
-
-.section__main {
-  display: flex;
-  flex-direction: column;
-}
-
-.section__accent {
-  width: 48rpx;
-  height: 6rpx;
-  margin-top: 10rpx;
-  border-radius: 3rpx;
-  background: var(--brand);
-}
-
-.section__name {
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.section__more {
-  display: flex;
-  align-items: center;
-  padding: 8rpx 0 8rpx 20rpx;
-  font-size: var(--fs-sm);
-  color: var(--brand);
-  transition: opacity 0.15s ease;
-}
-
-.section__more--press {
-  opacity: 0.6;
-}
-
-/* ===== 空态 ===== */
-.state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 120rpx 24rpx;
-  font-size: var(--fs-base);
-  color: var(--muted);
-}
-
-:deep(.state__icon) {
-  margin-bottom: 20rpx;
-  font-size: 80rpx;
-  color: var(--border);
-}
-
-/* ===== 卡片网格 ===== */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20rpx;
-}
-
-.card {
-  @include card-surface;
-
-  overflow: hidden;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
-}
-
-.card--press {
-  @include press-scale;
-
-  border-color: var(--brand);
-}
-
-.card__cover {
-  height: 200rpx;
-  overflow: hidden;
-  line-height: 0;
-  background: var(--line);
-}
-
-.card__cover-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  background: var(--brand-soft);
-}
-
-.card__cover-char {
-  font-size: 72rpx;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--brand);
-}
-
-.card__body {
-  padding: 20rpx 22rpx 24rpx;
-}
-
-.card__title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  /* 单行标题也占满两行高度，保证卡片底对齐 */
-  min-height: 82rpx;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink);
-}
-
-.card__meta {
-  display: flex;
-  align-items: center;
-  margin-top: 14rpx;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-
-/* 左：分类胶囊 + 时间；右：标签 */
-.card__meta-left {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 10rpx;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.card__cat {
-  flex-shrink: 0;
-  padding: 0 14rpx;
-  font-size: 20rpx;
-  line-height: 1.7;
-  color: #fff;
-  background: var(--brand);
-  border-radius: var(--r-pill);
-}
-
-.card__time {
-  flex-shrink: 0;
-}
-
-.card__tags {
-  display: flex;
-  flex-shrink: 0;
-  gap: 15rpx;
-  max-width: 45%;
-  margin-left: 12rpx;
-  overflow: hidden;
-}
-
-.card__tag {
-  white-space: nowrap;
-}
-
-/* ===== 底部 ===== */
-.end {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 56rpx;
-}
-
-.end__line {
-  width: 64rpx;
-  height: 2rpx;
-  background: var(--line);
-}
-
-.end__text {
-  margin: 0 20rpx;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.15em;
-  color: var(--muted);
-}
-</style>

@@ -16,7 +16,7 @@ export const siteConfig = defineSiteConfig({
   home: {
     eyebrow: 'MINI PROGRAM',
     titleLines: ['记录代码，', '也记录生活。'],
-    description: '技术笔记、城市漫步、随手拍，偶尔写点没用的东西。',
+    description: '代码之外，是街巷、光影，和认真过着的日常。',
     primaryButton: {
       label: 'ImQi1',
     },

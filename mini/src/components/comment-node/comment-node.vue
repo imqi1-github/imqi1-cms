@@ -31,45 +31,45 @@ const contentTokens = computed(() => parseCommentContent(props.comment.content))
 </script>
 
 <template>
-  <view class="comment">
-    <view class="comment__main">
+  <view :class="showFormHere ? 'space-y-20rpx' : ''">
+    <view class="flex gap-20rpx py-20rpx">
       <image
         v-if="comment.avatar"
-        class="comment__avatar"
+        class="flex-shrink-0 w-64rpx h-64rpx rounded-full bg-line"
         :src="comment.avatar"
         mode="aspectFill"
       />
       <view
         v-else
-        class="comment__avatar comment__avatar--fallback"
+        class="flex-center flex-shrink-0 w-64rpx h-64rpx rounded-full bg-brand-soft"
       >
-        <text class="comment__avatar-text">
+        <text class="text-md font-bold text-brand">
           {{ comment.name.charAt(0) || '匿' }}
         </text>
       </view>
 
-      <view class="comment__body">
-        <view class="comment__head">
-          <text class="comment__name">
+      <view class="flex-1 min-w-0">
+        <view class="flex items-center flex-wrap gap-12rpx mb-12rpx">
+          <text class="text-md font-bold text-ink">
             {{ comment.name }}
           </text>
           <text
             v-if="comment.parentName"
-            class="comment__reply"
+            class="text-xs text-brand"
           >
             回复 @{{ comment.parentName }}
           </text>
-          <text class="comment__time">
+          <text class="ml-auto text-xs text-muted">
             {{ comment.publishedAt }}
           </text>
           <text
-            class="comment__action"
+            class="text-xs text-muted"
             @tap="ctx.startReply(comment)"
           >
             回复
           </text>
         </view>
-        <view class="comment__content">
+        <view class="block text-md leading-relaxed text-ink break-words whitespace-pre-wrap">
           <block
             v-for="(token, i) in contentTokens"
             :key="i"
@@ -79,7 +79,7 @@ const contentTokens = computed(() => parseCommentContent(props.comment.content))
             </text>
             <image
               v-else
-              class="comment__emoji"
+              class="inline-block w-48rpx h-48rpx mx-2rpx align-middle"
               :src="token.url"
               mode="aspectFit"
             />
@@ -94,8 +94,7 @@ const contentTokens = computed(() => parseCommentContent(props.comment.content))
     <!-- 子评论：递归渲染，层级 +1 -->
     <view
       v-if="comment.children.length"
-      class="comment__children"
-      :class="{ 'comment__children--flat': depth > 0 }"
+      :class="depth > 0 ? '' : 'pl-24rpx ml-8rpx'"
     >
       <comment-node
         v-for="child in comment.children"
@@ -106,102 +105,3 @@ const contentTokens = computed(() => parseCommentContent(props.comment.content))
     </view>
   </view>
 </template>
-
-<style lang="scss" scoped>
-.comment {
-  &__main {
-    display: flex;
-    gap: 20rpx;
-    padding: 20rpx 0;
-  }
-
-  &__avatar {
-    flex-shrink: 0;
-    width: 64rpx;
-    height: 64rpx;
-    border-radius: 50%;
-    background: var(--line);
-  }
-
-  &__avatar--fallback {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--brand-soft);
-  }
-
-  &__avatar-text {
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: var(--brand);
-  }
-
-  &__body {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__head {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12rpx;
-    margin-bottom: 12rpx;
-  }
-
-  &__name {
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: var(--ink);
-  }
-
-  &__reply {
-    font-size: var(--fs-xs);
-    color: var(--brand);
-  }
-
-  &__time {
-    margin-left: auto;
-    font-size: var(--fs-xs);
-    color: var(--muted);
-  }
-
-  &__content {
-    display: block;
-    font-size: var(--fs-md);
-    line-height: 1.7;
-    color: var(--ink);
-    word-break: break-word;
-    white-space: pre-wrap;
-  }
-
-  // 行内表情：与文字同高混排，inline-block + vertical-align 贴中线
-  &__emoji {
-    display: inline-block;
-    width: 48rpx;
-    height: 48rpx;
-    margin: 0 2rpx;
-    vertical-align: middle;
-  }
-
-  &__action {
-    font-size: var(--fs-xs);
-    color: var(--muted);
-
-    &:active {
-      color: var(--brand);
-    }
-  }
-
-  // 子评论区：仅第一级回复缩进；二级及更深不再深缩（与一级回复左对齐），避免无限往右缩
-  &__children {
-    padding-left: 24rpx;
-    margin-left: 8rpx;
-
-    &--flat {
-      padding-left: 0;
-      margin-left: 0;
-    }
-  }
-}
-</style>

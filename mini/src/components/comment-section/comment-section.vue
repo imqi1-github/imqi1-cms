@@ -168,15 +168,15 @@ provide(commentFormKey, {
 <template>
   <view
     v-if="commentEnabled"
-    class="comments"
+    class="space-y-20rpx bg-card"
   >
-    <view class="comments__title">
-      <text class="comments__title-text">
+    <view class="flex items-center gap-12rpx">
+      <text class="text-lg font-bold text-ink">
         {{ title }}
       </text>
       <text
         v-if="commentTotal"
-        class="comments__count"
+        class="text-sm text-muted"
       >
         {{ commentTotal }}
       </text>
@@ -192,14 +192,11 @@ provide(commentFormKey, {
     />
     <view
       v-else-if="!comments.length"
-      class="comments__state"
+      class="text-base text-muted text-center"
     >
       还没有评论，来说两句吧
     </view>
-    <view
-      v-else
-      class="comments__list"
-    >
+    <view v-else>
       <comment-node-item
         v-for="item in comments"
         :key="item.id"
@@ -211,7 +208,7 @@ provide(commentFormKey, {
   <!-- 列表加载中：仅在服务端已确认开启评论时展示标题 + 表单 + 列表骨架 -->
   <view
     v-else-if="commentsLoading && enabled"
-    class="comments"
+    class="bg-card"
   >
     <skeleton
       type="comments"
@@ -219,40 +216,3 @@ provide(commentFormKey, {
     />
   </view>
 </template>
-
-<style lang="scss" scoped>
-.comments {
-  padding: 32rpx 40rpx;
-  margin-top: 20rpx;
-  background: var(--card);
-}
-
-.comments__title {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  margin-bottom: 12rpx;
-}
-
-.comments__title-text {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.comments__count {
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-
-.comments__state {
-  padding: 48rpx 0;
-  font-size: var(--fs-base);
-  color: var(--muted);
-  text-align: center;
-}
-
-.comments__list {
-  margin-top: 8rpx;
-}
-</style>

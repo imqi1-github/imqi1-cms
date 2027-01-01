@@ -20,7 +20,7 @@ bun run check            # 上面三项串行一次跑完
 
 - 「每次代码改动后」= 改完即跑，不攒到 commit 前；三件套是并列的三道，不是「跟 commit 绑定的额外一道」。
 - 只改 docs/注释/纯 markdown 可省 typecheck 与 eslint，tailwindcss:lint 仍可跑（快）。
-- 改 `mini/` 用 `bun run mini:lint` / `bun run mini:type-check`（CWD 别残留在 mini/）。
+- 改 `mini/` 用 `bun run mini:lint` / `bun run mini:type-check` / `bun run mini:unocss-lint`（CWD 别残留在 mini/）。
 
 ## 命令细节
 

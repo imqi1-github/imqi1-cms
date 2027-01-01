@@ -49,7 +49,8 @@
     "mini:build:mp-weixin": "cd mini && bun run build:mp-weixin",
     "mini:build:mp-alipay": "cd mini && bun run build:mp-alipay",
     "mini:type-check": "cd mini && bun run type-check",
-    "mini:lint": "cd mini && bun run lint"
+    "mini:lint": "cd mini && bun run lint",
+    "mini:unocss-lint": "cd mini && bun run unocss:lint"
   },
   "dependencies": {
     "@amap/amap-jsapi-loader": "^1.0.1",
@@ -141,5 +142,10 @@
     "vite-tsconfig-paths": "^6.1.1",
     "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^3.4.5"
-  }
+  },
+  "trustedDependencies": [
+    "@prisma/engines",
+    "esbuild",
+    "prisma"
+  ]
 }

@@ -76,6 +76,9 @@ function linksApplyLimit(): number {
 }
 
 export default defineEventHandler(async event => {
+  // 开发环境不限流，方便本地联调与反复刷新
+  if (process.env.NODE_ENV === "development") return;
+
   // 只对 API 路径生效；admin 写接口走 CSRF + login 限流，不在本中间件覆盖范围
   const url = getRequestURL(event);
   const path = url.pathname;
