@@ -30,21 +30,27 @@ const fetchPackageInfo = (packageName: string): Promise<NpmPackageInfo> => {
   });
 };
 
-// 获取 npm 过时包列表
-const getOutdatedPackages = () => {
-  try {
-    const result = execSync("npm outdated --json", { encoding: "utf8", timeout: 60000 });
-    return JSON.parse(result);
-  } catch (error) {
-    if (error.stdout) {
-      try {
-        return JSON.parse(error.stdout);
-      } catch {
-        return {};
-      }
-    }
-    return {};
+// 解析 bun outdated 的表格输出: | Package | Current | Update | Latest |
+const parseBunOutdated = output => {
+  const result = {};
+  for (const line of output.split(/\r?\n/)) {
+    if (!line.startsWith("|")) continue;
+    const cols = line.split("|").slice(1, -1).map(s => s.trim());
+    if (cols.length < 4 || cols[0] === "Package" || cols[0].startsWith("-")) continue;
+    result[cols[0]] = { current: cols[1], latest: cols[3] };
   }
+  return result;
+};
+
+// 获取过时包列表(bun outdated 无 --json,解析表格)
+const getOutdatedPackages = () => {
+  let output;
+  try {
+    output = execSync("bun outdated", { encoding: "utf8", timeout: 60000, stdio: ["ignore", "pipe", "pipe"] });
+  } catch (error) {
+    output = error.stdout?.toString() || "";
+  }
+  return parseBunOutdated(output);
 };
 
 // 解析版本号用于比较：取 major.minor.patch，并把预发布（-rc/-beta 等）单独标记

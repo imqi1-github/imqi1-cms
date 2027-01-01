@@ -17,7 +17,7 @@
  *
  * 默认行为(无参数):
  *   扫描 .live-photos 目录下所有 .jpg/.jpeg,压缩到 .compressed-live-photos
- *   工作流:把待压缩的实况照片拖进 .live-photos → 运行 npm run compress:livephoto
+ *   工作流:把待压缩的实况照片拖进 .live-photos → 运行 bun run compress:livephoto
  *           → 取走 .compressed-live-photos 里的成品
  *
  * 选项:
@@ -32,7 +32,7 @@
  *   -h, --help               显示帮助
  *
  * 依赖:
- *   npm install -D sharp ffmpeg-static
+ *   bun run scripts:install (即 bun install --cwd scripts)
  *   未装 ffmpeg-static 时自动回退到 PATH 中的 ffmpeg
  */
 
@@ -70,7 +70,7 @@ try {
   sharpFn = (await import("sharp")).default;
 } catch {
   console.error("✘ 缺少依赖:sharp");
-  console.error("  请运行: npm install -D sharp");
+  console.error("  请运行: bun run scripts:install");
   exit(1);
 }
 
@@ -82,7 +82,7 @@ const USAGE = `压缩实况照片(JPEG + 内嵌 MP4)
 
 默认行为(无参数):
   扫描 .live-photos 目录下所有 .jpg/.jpeg,压缩到 .compressed-live-photos
-  工作流:把待压缩的实况照片拖进 .live-photos → 运行 npm run compress:livephoto
+  工作流:把待压缩的实况照片拖进 .live-photos → 运行 bun run compress:livephoto
           → 取走 .compressed-live-photos 里的成品
 
 选项:
@@ -97,10 +97,10 @@ const USAGE = `压缩实况照片(JPEG + 内嵌 MP4)
   -h, --help               显示帮助
 
 依赖:
-  npm install -D sharp ffmpeg-static
+  bun run scripts:install (即 bun install --cwd scripts)
 
 示例:
-  npm run compress:livephoto                        # 默认: .live-photos → .compressed-live-photos
+  bun run compress:livephoto                        # 默认: .live-photos → .compressed-live-photos
   bun scripts/compress-livephoto.ts photo.jpg
   bun scripts/compress-livephoto.ts .attachments/2026/05 -o compressed/
   bun scripts/compress-livephoto.ts photo.jpg --overwrite --video-height 720
@@ -349,10 +349,10 @@ async function main() {
       console.error(`  ffmpeg-static 二进制存在但无法执行:`);
       console.error(`    ${ffmpegStaticPath}`);
       console.error("  常见原因:postinstall 下载被截断/损坏。请重装:");
-      console.error("    rm -rf node_modules/ffmpeg-static && npm install");
+      console.error("    rm -rf scripts/node_modules/ffmpeg-static && bun install --cwd scripts");
     } else {
       console.error("  未安装 ffmpeg-static。请运行:");
-      console.error("    npm install -D ffmpeg-static");
+      console.error("    bun run scripts:install");
     }
     console.error("  或在系统 PATH 中安装 ffmpeg(推荐,一次配好全局可用):");
     console.error("    winget install Gyan.FFmpeg");

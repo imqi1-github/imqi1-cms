@@ -2,9 +2,9 @@
  * 通过宝塔面板 API 重启 / 启动 / 停止服务器上的 Node 项目
  *
  * 用法：
- *   npm run restart:server            # 重启（默认）
- *   npm run restart:server -- start   # 启动
- *   npm run restart:server -- stop    # 停止
+ *   bun run restart:server start   # 启动
+ *   bun run restart:server stop    # 停止
+ *   bun run restart:server         # 重启（默认）
  *
  * 需在 .env 配置：
  *   BT_PANEL_URL     宝塔面板地址（含协议与端口），如 http://1.2.3.4:8888
@@ -49,7 +49,7 @@ if (missing.length > 0) {
 // 解析操作：start | stop | restart
 const action = (process.argv[2] || "restart").toLowerCase();
 if (!["start", "stop", "restart"].includes(action)) {
-  console.error("用法: npm run restart:server -- [start|stop|restart]");
+  console.error("用法: bun run restart:server [start|stop|restart]");
   process.exit(1);
 }
 

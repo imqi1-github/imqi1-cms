@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import IPDBDefault from "ipdb";
 
-// 脚本可能从任意 cwd 运行（npm 脚本 `cd scripts && bunx tsx ...` 会把 cwd 切到 scripts/），
+// 脚本可能从任意 cwd 运行（bun 脚本 `cd scripts && bunx tsx ...` 会把 cwd 切到 scripts/），
 // 用 __dirname 锚定项目根，避免去 scripts/server/runtime-assets 找库。
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
