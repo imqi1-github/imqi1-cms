@@ -178,6 +178,20 @@ describe("useMarkdownImages mount 边界", () => {
     expect(inner?.className).toContain("relative");
     expect(inner?.className).toContain("overflow-hidden");
   });
+
+  test("wrapper 不复制 markdown-image 类,但保留其它自定义类", () => {
+    const root = win.document.createElement("div");
+    root.innerHTML = `<div class="markdown-body"><img src="/imgs/a.jpg" alt="" class="markdown-image custom-cls" /></div>`;
+    win.document.body.appendChild(root);
+
+    const { mount } = useMarkdownImages();
+    mount(libParent(root));
+
+    const inner = root.querySelector(".markdown-image-wrapper") as unknown as HTMLElement | null;
+    expect(inner?.classList.contains("markdown-image")).toBe(false);
+    expect(inner?.classList.contains("custom-cls")).toBe(true);
+    expect(inner?.className).not.toContain("markdown-image ");
+  });
 });
 
 describe("useMarkdownImages unmount", () => {

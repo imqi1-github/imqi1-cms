@@ -66,6 +66,11 @@ export const useMarkdownImages = () => {
       const src = imgEl.src;
       const alt = imgEl.alt || "";
       const className = imgEl.className || "";
+      // markdown-image 是真 <img> 的样式钩子，复制到 wrapper 会让框架命中 img 规则（display/width/height 覆盖框架的 flex 与宽度公式）
+      const wrapperClassName = className
+        .split(/\s+/)
+        .filter(token => token && token !== "markdown-image")
+        .join(" ");
       const dataLightbox = imgEl.getAttribute("data-lightbox");
       const dataCaption = imgEl.getAttribute("data-caption");
       const resolvedDimensions = options.resolveDimensions?.(src);
@@ -129,7 +134,7 @@ export const useMarkdownImages = () => {
         const wrapper = document.createElement("div");
         wrapper.className = "markdown-image-container";
         wrapper.innerHTML = `
-          <div data-glow data-glow-image class="markdown-image-wrapper relative overflow-hidden ${escapeHtmlAttr(className)}"${wrapperStyle ? ` style="${escapeHtmlAttr(wrapperStyle)}"` : ""}>
+          <div data-glow data-glow-image class="markdown-image-wrapper relative overflow-hidden ${escapeHtmlAttr(wrapperClassName)}"${wrapperStyle ? ` style="${escapeHtmlAttr(wrapperStyle)}"` : ""}>
             <img
               src="${escapeHtmlAttr(src)}"
               alt="${escapeHtmlAttr(alt)}"

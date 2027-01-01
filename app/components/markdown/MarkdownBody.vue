@@ -196,12 +196,15 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgb(229 231 235);
   border-radius: 15px;
+  /* 描边用 inset outline 而非 border：border 占用盒尺寸，aspect-ratio 盒内容高被扣 2px 后，
+     超宽图按比例缩出的宽度小于框架，居中后两侧裂出间隙；outline 不参与布局且绘制在图片之上 */
+  outline: 1px solid rgb(229 231 235);
+  outline-offset: -1px;
 }
 
 .dark .markdown-body :deep(.markdown-image-wrapper) {
-  border-color: rgb(51 65 85);
+  outline-color: rgb(51 65 85);
 }
 
 .markdown-body :deep(.markdown-image) {
