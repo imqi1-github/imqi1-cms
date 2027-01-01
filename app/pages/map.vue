@@ -338,9 +338,9 @@ onUnmounted(() => {
           v-if="isLoggedIn && view === 'travels' && travelProvinceStats.places > 0"
           to="/admin/travels"
           target="_blank"
-          class="pointer-events-auto inline-flex items-center gap-1 font-medium text-slate-700 hover:text-blue-600"
+          class="pointer-events-auto inline-flex items-center gap-1 font-medium text-slate-700 hover:underline"
         >
-          <Icon name="ri:edit-line" class="size-3" />
+          <Icon name="lucide:edit" class="size-3" />
           编辑足迹
         </NuxtLink>
       </ClientOnly>

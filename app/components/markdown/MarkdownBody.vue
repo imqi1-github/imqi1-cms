@@ -285,6 +285,28 @@ onUnmounted(() => {
   text-decoration: underline;
 }
 
+/* 正文行内链接右侧的右上角箭头：伪元素 + SVG mask，随链接文字色自适应深浅色 */
+.markdown-body :deep(a)::after {
+  content: "";
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-inline-start: 0.12em;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+}
+
+.markdown-body :deep(.markdown-card a)::after,
+.markdown-body :deep(.markdown-simple-card a)::after,
+.markdown-body :deep(.markdown-repo a)::after,
+.markdown-body :deep(a:has(img))::after {
+  display: none;
+}
+
 .dark .markdown-body :deep(a) {
   color: rgb(96 165 250);
 }

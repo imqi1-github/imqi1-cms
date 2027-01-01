@@ -46,7 +46,7 @@ defineProps<{
           <p v-if="description" class="text-sm text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed wrap-break-word">
             {{ description }}
           </p>
-          <div class="mt-3 flex min-w-0 items-center gap-2 text-xs text-slate-500 dark:text-slate-500">
+          <div class="mt-3 flex min-w-0 items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="12"

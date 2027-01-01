@@ -68,6 +68,7 @@ export const SubscribePostSearchItemSchema = z.object({
   title: z.string(),
   link: z.string(),
   description: z.string().nullable(),
+  cover: z.string().nullable().optional(),
   author: z.string().nullable(),
   pubDate: z.date().or(z.string()).nullable(),
 });

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { escapeHtml, escapeAttribute, decodeEntities } from "#shared/html";
+import { SEARCH_RESULT_TAKE } from "#shared/constants";
 import { siteConfig } from "~~/site.config";
 import { getEmojiByKey } from "~/utils/emoji";
 import { publicAsset } from "~/utils/asset";
@@ -606,6 +607,7 @@ const emptyNoun = computed(() => {
       <div v-else>
         <p class="text-sm text-muted-foreground mb-4">
           找到 <span class="font-bold text-foreground">{{ total }}</span> {{ resultCountSuffix }}
+          <template v-if="total >= SEARCH_RESULT_TAKE">（单次搜索最多显示前 {{ SEARCH_RESULT_TAKE }} 条）</template>
         </p>
 
         <div :key="resultsRenderKey">
@@ -676,7 +678,7 @@ const emptyNoun = computed(() => {
                     v-html="item.highlight"
                   />
                   <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.75em] text-slate-500 dark:text-slate-400">
-                    <span v-tooltip="'更新时间'" class="flex items-center gap-1">
+                    <span class="flex items-center gap-1">
                       <Icon name="ri-time-line" class="size-3.5" aria-hidden="true" />
                       {{ formatDate(item.updateTime || item.createTime) }}
                     </span>
@@ -684,11 +686,11 @@ const emptyNoun = computed(() => {
                       <Icon name="ri-folder-line" class="size-3.5" aria-hidden="true" />
                       {{ item.categoryName }}
                     </span>
-                    <span v-if="(item.commentsNum ?? 0) > 0" v-tooltip="'评论数量'" class="flex items-center gap-1">
+                    <span v-if="(item.commentsNum ?? 0) > 0" class="flex items-center gap-1">
                       <Icon name="ri-chat-2-line" class="size-3.5" aria-hidden="true" />
                       {{ item.commentsNum }}
                     </span>
-                    <span v-if="item.like_num > 0" v-tooltip="'点赞数'" class="flex items-center gap-1">
+                    <span v-if="item.like_num > 0" class="flex items-center gap-1">
                       <Icon name="ri-heart-3-line" class="size-3.5" aria-hidden="true" />
                       {{ item.like_num }}
                     </span>
@@ -765,17 +767,13 @@ const emptyNoun = computed(() => {
 
                 <!-- 底部域名条 -->
                 <div
-                  class="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 dark:border-gray-700/60 px-4 py-2.5 text-[0.78em] text-slate-500 dark:text-slate-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                  class="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 dark:border-gray-700/60 px-4 py-2.5 text-[0.78em] text-slate-500 dark:text-slate-400"
                 >
                   <span class="flex min-w-0 items-center gap-1.5">
                     <Icon name="ri:global-line" class="size-3.5 shrink-0" aria-hidden="true" />
                     <span class="truncate">{{ formatUrl(item.url) }}</span>
                   </span>
-                  <Icon
-                    name="ri:arrow-right-up-line"
-                    class="size-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
+                  <Icon name="ri:arrow-right-up-line" class="size-4 shrink-0" aria-hidden="true" />
                 </div>
               </article>
             </template>
@@ -805,13 +803,9 @@ const emptyNoun = computed(() => {
                       class="rounded-2xl rounded-tl-md bg-slate-50 px-3.5 py-2.5 text-sm leading-relaxed text-slate-700 wrap-break-word dark:bg-slate-800/80 dark:text-slate-300"
                       v-html="renderCommentContent(item.content, sanitizedKeyword)"
                     />
-                    <div v-if="item.articleTitle" class="mt-3 flex min-w-0 items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <div v-if="item.articleTitle" class="mt-3 flex min-w-0 items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
                       <Icon name="ri:article-line" class="size-3.5 shrink-0" aria-hidden="true" />
-                      <NuxtLink
-                        v-if="item.articleUrl"
-                        :to="item.articleUrl"
-                        class="truncate text-blue-600 transition-colors hover:underline dark:text-blue-400"
-                      >
+                      <NuxtLink v-if="item.articleUrl" :to="item.articleUrl" class="truncate text-inherit hover:underline">
                         {{ item.articleTitle }}
                       </NuxtLink>
                       <span v-else class="truncate">{{ item.articleTitle }}</span>
@@ -832,41 +826,46 @@ const emptyNoun = computed(() => {
                 class="group relative overflow-hidden rounded-xl border border-slate-200 dark:border-gray-700/70 bg-white dark:bg-slate-800/40 p-4 pl-5 sm:p-5 sm:pl-6 transition-all duration-300"
               >
                 <span class="absolute inset-y-0 left-0 w-0.75 bg-blue-500/60 dark:bg-blue-400/60" aria-hidden="true" />
-                <div class="mb-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <Avatar class="size-5 shrink-0">
-                    <AvatarImage v-if="item.subscribeAvatar" :src="item.subscribeAvatar" :alt="item.subscribeName" />
-                    <AvatarFallback class="text-[0.65rem]">{{ item.subscribeName.charAt(0).toUpperCase() }}</AvatarFallback>
-                  </Avatar>
-                  <span class="truncate font-medium text-slate-700 dark:text-slate-300">{{ item.subscribeName }}</span>
-                  <span v-if="item.author" class="truncate">· {{ item.author }}</span>
-                  <span v-if="item.pubDate" class="shrink-0">{{ formatDate(item.pubDate) }}</span>
+                <div class="flex items-start gap-4 md:gap-3">
+                  <div class="min-w-0 flex-1">
+                    <div class="mb-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <Avatar class="size-5 shrink-0">
+                        <AvatarImage v-if="item.subscribeAvatar" :src="item.subscribeAvatar" :alt="item.subscribeName" />
+                        <AvatarFallback class="text-[0.65rem]">{{ item.subscribeName.charAt(0).toUpperCase() }}</AvatarFallback>
+                      </Avatar>
+                      <span class="truncate font-medium text-slate-700 dark:text-slate-300">{{ item.subscribeName }}</span>
+                      <span v-if="item.author" class="truncate">· {{ item.author }}</span>
+                      <span v-if="item.pubDate" class="shrink-0">{{ formatDate(item.pubDate) }}</span>
+                    </div>
+                    <a v-if="item.link" :href="item.link" target="_blank" rel="noopener noreferrer" class="block">
+                      <h3
+                        class="text-[1.05em] font-semibold text-slate-900 dark:text-slate-100 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400 line-clamp-2"
+                        v-html="highlightKeyword(plainText(item.title), sanitizedKeyword)"
+                      />
+                    </a>
+                    <h3
+                      v-else
+                      class="text-[1.05em] font-semibold text-slate-900 dark:text-slate-100 line-clamp-2"
+                      v-html="highlightKeyword(plainText(item.title), sanitizedKeyword)"
+                    />
+                    <p
+                      v-if="item.description"
+                      class="mt-1.5 text-sm text-slate-600 dark:text-slate-400 line-clamp-2"
+                      v-html="highlightKeyword(plainText(item.description), sanitizedKeyword)"
+                    />
+                  </div>
+                  <SubscribeCover :cover="item.cover" :title="item.title" :href="item.link" />
                   <a
                     v-if="item.link"
                     :href="item.link"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="ml-auto inline-flex shrink-0 items-center gap-1 transition-colors hover:text-blue-600 dark:hover:text-blue-400"
+                    class="mt-1 shrink-0 text-slate-500 transition-colors hover:text-blue-600 dark:text-slate-500 dark:hover:text-blue-400"
                     :title="item.title"
                   >
-                    <Icon name="lucide:external-link" class="size-4" aria-hidden="true" />
+                    <Icon name="lucide:external-link" class="size-5" aria-hidden="true" />
                   </a>
                 </div>
-                <a v-if="item.link" :href="item.link" target="_blank" rel="noopener noreferrer" class="block">
-                  <h3
-                    class="text-[1.05em] font-semibold text-slate-900 dark:text-slate-100 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400 line-clamp-2"
-                    v-html="highlightKeyword(plainText(item.title), sanitizedKeyword)"
-                  />
-                </a>
-                <h3
-                  v-else
-                  class="text-[1.05em] font-semibold text-slate-900 dark:text-slate-100 line-clamp-2"
-                  v-html="highlightKeyword(plainText(item.title), sanitizedKeyword)"
-                />
-                <p
-                  v-if="item.description"
-                  class="mt-1.5 text-sm text-slate-600 dark:text-slate-400 line-clamp-2"
-                  v-html="highlightKeyword(plainText(item.description), sanitizedKeyword)"
-                />
               </article>
             </template>
           </div>

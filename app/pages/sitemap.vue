@@ -327,6 +327,7 @@ usePageSeo({
               class="mt-3 inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:underline"
             >
               查看全部
+              <Icon name="ri:arrow-right-line" class="size-3.5" />
             </NuxtLink>
           </div>
         </div>
@@ -360,21 +361,17 @@ usePageSeo({
                 />
                 <template v-else>{{ (comment.author || "?").charAt(0).toUpperCase() }}</template>
               </div>
-              <span
-                class="font-semibold text-slate-900 dark:text-white truncate transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-              >
+              <span class="font-semibold text-slate-900 dark:text-white truncate">
                 {{ comment.author }}
               </span>
-              <span class="text-xs text-slate-400 dark:text-slate-500 shrink-0">• {{ formatDateTime(comment.created) }}</span>
+              <span class="text-xs text-slate-400 dark:text-slate-500 shrink-0">{{ formatDateTime(comment.created) }}</span>
             </div>
 
             <p class="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 mb-2">
               <EmojiParser :content="comment.text" size="sm" />
             </p>
 
-            <div
-              class="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-            >
+            <div class="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
               <Icon name="ri:article-line" class="size-3.5 shrink-0" />
               <span class="truncate">{{ comment.contents.title }}</span>
             </div>

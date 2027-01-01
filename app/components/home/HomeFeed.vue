@@ -48,9 +48,10 @@ const hiddenEntryCount = computed(() => {
         <NuxtLink
           to="/subscribes"
           :prefetch-on="{ visibility: false, interaction: true }"
-          class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
+          class="inline-flex items-center gap-1 text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
         >
           全部订阅源
+          <Icon name="ri:arrow-right-line" class="size-4" />
         </NuxtLink>
       </div>
 
@@ -87,7 +88,11 @@ const hiddenEntryCount = computed(() => {
                 {{ post.description }}
               </p>
             </div>
-            <Icon name="lucide:external-link" class="mt-1 size-4 shrink-0 text-slate-400 transition-colors group-hover:text-blue-500" />
+            <SubscribeCover :cover="post.cover" :title="post.title" />
+            <Icon
+              name="lucide:external-link"
+              class="mt-1 size-5 shrink-0 text-slate-500 transition-colors group-hover:text-blue-600 dark:text-slate-500 dark:group-hover:text-blue-400"
+            />
           </a>
         </li>
       </ul>
@@ -101,9 +106,10 @@ const hiddenEntryCount = computed(() => {
         <NuxtLink
           to="/changelogs"
           :prefetch-on="{ visibility: false, interaction: true }"
-          class="text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
+          class="inline-flex items-center gap-1 text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
         >
           全部日志
+          <Icon name="ri:arrow-right-line" class="size-4" />
         </NuxtLink>
       </div>
 

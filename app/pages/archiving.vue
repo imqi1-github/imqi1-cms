@@ -148,7 +148,6 @@ function isMonthExpanded(year: number, month: number): boolean {
             <!-- 点赞数小徽章：极简列表只显示数字，不加图标避免拥挤 -->
             <span
               v-if="content.like_num > 0"
-              v-tooltip="'点赞数'"
               class="inline-flex items-center gap-0.5 text-xs text-rose-500/80 shrink-0 tabular-nums"
             >
               <Icon name="ri:heart-3-line" class="size-3.5" />

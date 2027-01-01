@@ -604,9 +604,7 @@ onUnmounted(() => {
 
           <!-- 底部域名条 -->
           <div class="flex items-center justify-between gap-2 px-5 py-2.5 mt-auto border-t border-gray-100 dark:border-gray-700/60">
-            <div
-              class="flex items-center gap-1.5 min-w-0 text-[0.8em] text-slate-500 dark:text-slate-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400"
-            >
+            <div class="flex items-center gap-1.5 min-w-0 text-[0.8em] text-slate-500 dark:text-slate-400">
               <Icon name="ri:global-line" aria-hidden="true" class="size-3.5 shrink-0" />
               <span class="truncate">{{ formatUrl(link.link) }}</span>
             </div>
@@ -728,7 +726,9 @@ onUnmounted(() => {
         <!-- 普通模式说明 -->
         <p v-else>
           本站只加熟悉的朋友的、频繁来本站评论的朋友的链接，不接受直接的友链申请，即使你申请了我也不会通过。详细规则请前往
-          <NuxtLink to="/agreement#友链" target="_blank" class="text-blue-600 hover:underline">协议页面</NuxtLink>
+          <NuxtLink to="/agreement#友链" target="_blank" class="inline-link-arrow text-blue-600 hover:underline dark:text-blue-400"
+            >协议页面</NuxtLink
+          >
           查看。
         </p>
       </div>

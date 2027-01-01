@@ -260,7 +260,7 @@ function handleCommentSubmitted() {
             rel="noopener noreferrer"
             class="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline"
           >
-            <Icon name="lucide:settings" class="size-3" />
+            <Icon name="lucide:edit" class="size-3" />
             管理此文章评论
           </a>
         </ClientOnly>

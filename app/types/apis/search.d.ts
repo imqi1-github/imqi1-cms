@@ -70,6 +70,8 @@ export interface SubscribePostSearchItem {
   title: string;
   link: string;
   description: string | null;
+  /** 封面（卡片展示用；旧缓存可能缺省） */
+  cover?: string | null;
   author: string | null;
   pubDate: string | null;
 }

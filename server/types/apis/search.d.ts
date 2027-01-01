@@ -75,6 +75,7 @@ export interface SubscribePostSearchResult {
   title: string;
   link: string;
   description: string | null;
+  cover: string | null;
   author: string | null;
   pubDate: Date | null;
 }

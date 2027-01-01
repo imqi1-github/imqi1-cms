@@ -173,6 +173,8 @@ const { data: relatedContentsData, pending: relatedContentsPending } = useFetch<
 
 const tocItems = ref<TocItem[]>([]);
 const activeTocId = ref("");
+// 转场进入的页面：.reveal-instant 移除后目录不应重播滑入动画
+const instantTocReveal = isPageTransitionActive();
 
 const relatedContents = computed(() => (relatedContentsData.value?.success ? relatedContentsData.value.data.slice(0, 3) : []));
 
@@ -680,7 +682,6 @@ onMounted(() => {
               <NuxtLink
                 v-for="cat in categories"
                 :key="cat.mid"
-                v-tooltip="'分类'"
                 :to="`/category/${cat.slug}`"
                 data-glow="solid-pill"
                 class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/25"
@@ -711,7 +712,6 @@ onMounted(() => {
                 <NuxtLink
                   v-for="tag in tags"
                   :key="tag.slug || tag.name"
-                  v-tooltip="'标签'"
                   :to="tag.slug ? `/tag/${tag.slug}` : '#'"
                   data-glow="solid-pill"
                   :class="[
@@ -730,7 +730,7 @@ onMounted(() => {
                 v-if="isLoggedIn && !isLoadingAuth"
                 :href="`/admin/contents/edit?cid=${content.cid}`"
                 target="_blank"
-                class="mt-3 inline-flex items-center gap-1 text-xs text-white/80 hover:text-white hover:underline"
+                class="mt-3 inline-flex items-center gap-1 text-xs text-white/80 hover:underline"
               >
                 <Icon name="lucide:edit" class="size-3" />
                 编辑此文章
@@ -769,7 +769,7 @@ onMounted(() => {
       <div class="flex gap-8 relative w-full">
         <!-- 目录侧边栏 - 左侧 -->
         <aside v-if="shouldReserveToc" class="toc-sidebar hidden lg:block w-48 shrink-0 order-first">
-          <nav v-if="showToc" class="toc-nav sticky top-24 w-fit">
+          <nav v-if="showToc" class="toc-nav sticky top-24 w-fit" :class="{ 'toc-nav-instant': instantTocReveal }">
             <h3 class="px-2 text-sm font-medium text-slate-900 dark:text-slate-100 mb-3 w-fit max-w-full">目录</h3>
             <ul class="space-y-1 w-fit max-w-48">
               <li v-for="item in tocItems" :key="item.id" class="max-w-48 wrap-anywhere overflow-hidden text-ellipsis">
@@ -803,11 +803,11 @@ onMounted(() => {
       <div class="mt-4 p-4 borde rounded-lg w-full opacity-0 translate-y-8 duration-300 ease-out meta-license-box">
         <!-- 元信息 -->
         <div class="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-400">
-          <span v-tooltip="'作者'" class="inline-flex items-center gap-0.5">
+          <span class="inline-flex items-center gap-0.5">
             <Icon name="ri:user-line" class="size-4" />
             <span>{{ content.user?.nickname || content.user?.name || "匿名" }}</span>
           </span>
-          <span v-tooltip="'发布时间'" class="inline-flex items-center gap-0.5">
+          <span class="inline-flex items-center gap-0.5">
             <Icon name="ri:calendar-line" class="size-4" />
             <time :datetime="content.create_time">
               {{ formatDate(content.create_time) }}
@@ -818,7 +818,6 @@ onMounted(() => {
             <NuxtLink
               v-for="(cat, index) in categories"
               :key="cat.mid"
-              v-tooltip="'分类'"
               :to="`/category/${cat.slug}`"
               class="text-inherit no-underline transition-colors hover:text-blue-600"
             >
@@ -830,7 +829,6 @@ onMounted(() => {
             <NuxtLink
               v-for="(tag, index) in tags"
               :key="index"
-              v-tooltip="'标签'"
               :to="tag.slug ? `/tag/${tag.slug}` : '#'"
               :class="[
                 'hover:text-blue-600 dark:hover:text-blue-500 transition-colors mr-2',
@@ -864,7 +862,7 @@ onMounted(() => {
                 href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                class="inline-link-arrow text-blue-600 dark:text-blue-400 hover:underline font-medium"
               >
                 CC BY-NC-SA 4.0
               </a>
@@ -1194,6 +1192,12 @@ onMounted(() => {
     opacity: 1;
     transform: translateX(0);
   }
+}
+
+.toc-nav.toc-nav-instant {
+  opacity: 1;
+  transform: none;
+  animation: none;
 }
 
 .toc-nav::-webkit-scrollbar {

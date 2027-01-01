@@ -360,7 +360,7 @@ async function submitComment() {
     <div class="mb-3.75 text-[0.875em] text-slate-500">
       评论即代表你已阅读并同意<a
         href="/agreement#评论相关"
-        class="text-blue-600 underline underline-offset-2 hover:text-blue-700"
+        class="inline-link-arrow text-blue-600 hover:underline dark:text-blue-400"
         target="_blank"
         >评论协议</a
       >。

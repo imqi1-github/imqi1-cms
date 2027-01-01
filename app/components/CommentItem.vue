@@ -161,7 +161,6 @@ const carrier = computed<CarrierInfo | null>(() => resolveCarrier(props.comment.
         </span>
         <button
           v-if="canReply"
-          v-tooltip="'回复'"
           type="button"
           class="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.7rem] leading-none text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
           @click="startReply(comment)"

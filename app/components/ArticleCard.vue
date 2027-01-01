@@ -73,7 +73,7 @@ defineProps<{
         class="text-[0.8em] flex flex-wrap gap-2"
         :class="content.covers.length > 0 ? 'text-white/80' : 'text-slate-600 dark:text-slate-400'"
       >
-        <span v-tooltip="`最后更新时间`" class="flex items-center">
+        <span class="flex items-center">
           <Icon name="ri-time-line" class="size-4" />
           {{ formatDate(content.updated) }}
         </span>
@@ -84,7 +84,6 @@ defineProps<{
           <NuxtLink
             v-for="(tag, index) in content.tags"
             :key="index"
-            v-tooltip="`标签`"
             :to="tag.slug ? `/tag/${tag.slug}` : '#'"
             class="mr-1 transition-colors"
             :class="[
@@ -100,7 +99,6 @@ defineProps<{
         <span v-else-if="metaMode === 'category' && content.categoryName" class="flex items-center">
           <Icon name="ri:menu-line" class="size-4" />
           <NuxtLink
-            v-tooltip="`分类`"
             :to="`/category/${content.categorySlug}`"
             class="mr-1 transition-colors"
             :class="content.covers.length > 0 ? 'hover:text-blue-100' : 'hover:text-blue-600 dark:hover:text-blue-400'"
@@ -109,12 +107,12 @@ defineProps<{
           </NuxtLink>
         </span>
 
-        <span v-if="content.commentsNum > 0" v-tooltip="`评论数量`" class="flex items-center">
+        <span v-if="content.commentsNum > 0" class="flex items-center">
           <Icon name="ri-chat-2-line" class="size-4" />
           {{ content.commentsNum }}
         </span>
 
-        <span v-if="likesCount && likesCount > 0" v-tooltip="`点赞数`" class="flex items-center">
+        <span v-if="likesCount && likesCount > 0" class="flex items-center">
           <Icon name="ri-heart-3-line" class="size-4" />
           {{ likesCount }}
         </span>

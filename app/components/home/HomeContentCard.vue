@@ -86,7 +86,6 @@ const tags = computed(() => (props.content.tags ?? []).filter(tag => tag.slug).s
         <!-- 分类按钮 -->
         <NuxtLink
           v-if="showCategory && category && categorySlug"
-          v-tooltip="'分类'"
           data-glow="pill"
           :to="`/category/${categorySlug}`"
           class="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:bg-gray-800 dark:text-slate-300 dark:hover:bg-blue-500/20 dark:hover:text-blue-300"
@@ -99,7 +98,6 @@ const tags = computed(() => (props.content.tags ?? []).filter(tag => tag.slug).s
           <NuxtLink
             v-for="tag in tags"
             :key="tag.slug"
-            v-tooltip="`标签`"
             :to="`/tag/${tag.slug}`"
             class="flex items-center gap-px transition-colors hover:text-blue-600 dark:hover:text-blue-400"
           >
@@ -108,11 +106,11 @@ const tags = computed(() => (props.content.tags ?? []).filter(tag => tag.slug).s
           </NuxtLink>
         </template>
 
-        <time v-tooltip="`发布时间`" class="flex items-center gap-px">
+        <time class="flex items-center gap-px">
           <Icon name="ri:time-line" class="size-3.5" />
           {{ format(content.created) }}
         </time>
-        <span v-if="content.commentsNum" v-tooltip="`${content.commentsNum} 条评论`" class="flex items-center gap-px">
+        <span v-if="content.commentsNum" class="flex items-center gap-px">
           <Icon name="ri:chat-2-line" class="size-3.5" />
           {{ content.commentsNum }}
         </span>

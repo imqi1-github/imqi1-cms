@@ -302,7 +302,7 @@ function decodeHtmlEntities(value: string): string {
 // 明确不是封面的图：统计卡片 / 徽章 / 被外链屏蔽的占位图
 const NON_COVER_IMAGE_URL_RE = /(github-stats|api\/pin|shields\.io|badge|wangyixinwen|mmbiz\.qpic\.cn\/.*(?:wx_fmt=gif))/i;
 
-function extractCoverImage(description: string | null, content: string | null): string | null {
+export function extractCoverImage(description: string | null, content: string | null): string | null {
   for (const html of [content, description]) {
     if (!html) continue;
     const imgTags = html.match(/<img\b[^>]*>/gi) ?? [];

@@ -363,6 +363,12 @@ html.theme-tooltip-suppress .v-popper__popper {
   }
 }
 
+/* 前台焦点反馈交给 pointer glow，隐藏浏览器默认灰框 */
+.frontend-root :focus,
+.frontend-root :focus-visible {
+  outline: none;
+}
+
 /* 滚动条主题样式 - 使用 CSS 类切换，性能优于动态创建 style 元素 */
 .scrollbar-light {
   --scrollbar-track: #f1f5f9;
@@ -495,4 +501,19 @@ html.site-loader-active .marquee-track,
 html.site-loader-active .music-marquee,
 html.site-loader-active .status-marquee {
   animation-play-state: paused;
+}
+
+/* 正文行内链接右侧的右上角箭头：SVG mask + currentColor 适配深浅色，与 .markdown-body 内链接一致 */
+.inline-link-arrow::after {
+  content: "";
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-inline-start: 0.12em;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E")
+    no-repeat center / contain;
 }

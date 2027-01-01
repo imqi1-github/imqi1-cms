@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 
 import { siteConfig } from "~~/site.config";
+import { isPageTransitionActive } from "~/composables/usePageTransitionState";
 import type { TocItem } from "~/types/apis/toc";
 
 // 获取路由
@@ -38,6 +39,8 @@ const pageTitle = ref(`协议 - ${siteName.value}`);
 
 const tocItems = ref<TocItem[]>([]);
 const activeTocId = ref("");
+// 转场进入的页面：.reveal-instant 移除后目录不应重播滑入动画
+const instantTocReveal = isPageTransitionActive();
 
 // 协议页始终显示目录容器
 const showToc = ref(true);
@@ -279,7 +282,7 @@ onUnmounted(() => {
       <!-- 协议内容区域 - 带目录 -->
       <div ref="lightboxContainer" class="flex gap-8 relative w-full max-w-7xl mx-auto">
         <!-- 目录侧边栏 - 左侧 -->
-        <aside class="toc-sidebar hidden lg:block w-39 shrink-0 order-first">
+        <aside class="toc-sidebar hidden lg:block w-39 shrink-0 order-first" :class="{ 'toc-sidebar-instant': instantTocReveal }">
           <nav class="toc-nav sticky top-12 pt-12">
             <h3 class="px-4 text-sm font-medium text-slate-900 dark:text-slate-100 mb-3">目录</h3>
             <ul v-if="showToc" class="space-y-1">
@@ -356,6 +359,12 @@ onUnmounted(() => {
     opacity: 1;
     transform: translateX(0);
   }
+}
+
+.toc-sidebar.toc-sidebar-instant {
+  opacity: 1;
+  transform: none;
+  animation: none;
 }
 
 .toc-nav {

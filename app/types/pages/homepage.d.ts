@@ -71,6 +71,7 @@ export interface HomeSubscribe {
   title: string;
   link?: string;
   description?: string;
+  cover?: string | null;
   pubDate?: string | Date;
   subscribeName?: string;
   subscribeAvatar?: string;

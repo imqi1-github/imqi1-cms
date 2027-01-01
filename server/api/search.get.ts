@@ -3,7 +3,7 @@ import { COMMENT_ANCHOR_PREFIX, SEARCH_CACHE_TTL, SEARCH_RESULT_TAKE } from "#sh
 import { cacheGet, cacheSetex } from "#server/utils/cache/store";
 import { getCommentAvatarService, commentAvatarUrl } from "#server/utils/comment-avatar";
 import { SearchQuerySchema } from "#server/utils/schemas";
-import { sanitizeExternalUrl } from "#server/utils/rss";
+import { extractCoverImage, sanitizeExternalUrl } from "#server/utils/rss";
 import { parseCovers } from "#server/utils/covers";
 import { defineTypedApiHandler } from "#server/types/typedApi";
 import { escapeHtml, escapeRegExp } from "#shared/html";
@@ -355,6 +355,7 @@ async function searchSubscribeposts(q: string): Promise<SearchBranchResult> {
       title: true,
       link: true,
       description: true,
+      content: true,
       author: true,
       pubDate: true,
       subscribe: {
@@ -380,6 +381,7 @@ async function searchSubscribeposts(q: string): Promise<SearchBranchResult> {
     // 仅 http/https 外链，防 RSS 投毒的 javascript:/data: 链接在点击时执行
     link: sanitizeExternalUrl(post.link),
     description: post.description,
+    cover: extractCoverImage(post.description, post.content),
     author: post.author,
     pubDate: post.pubDate,
   }));
