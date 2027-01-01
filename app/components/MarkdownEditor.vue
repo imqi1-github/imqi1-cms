@@ -79,7 +79,7 @@ defineExpose({
    */
   flush: async () => {
     if (suppressEmit.value) {
-      // 正在上传：等待上传完成（finally 里 suppressEmit=false + writeMarkdownOut）
+      // 正在上传：等待上传完成（finally 里 suppressEmit=false，最终内容已写入 model）
       await new Promise<void>(resolve => {
         const stop = watch(
           suppressEmit,
@@ -1296,14 +1296,18 @@ function handleMdKeydown(event: KeyboardEvent): boolean {
 function handleMdPaste(event: ClipboardEvent): void {
   const items = event.clipboardData?.items;
   if (!items) return;
-  const imageItems = Array.from(items).filter(it => it.type.startsWith("image/"));
-  if (imageItems.length === 0) return;
+  // DataTransferItem 仅在粘贴事件的同步分发期保证可取文件，先落成 File[] 再异步上传
+  const files = Array.from(items)
+    .filter(it => it.type.startsWith("image/"))
+    .map(it => it.getAsFile())
+    .filter((file): file is File => file !== null);
+  if (files.length === 0) return;
   event.preventDefault();
-  void uploadPastedImagesToMarkdown(imageItems);
+  void uploadPastedImagesToMarkdown(files);
 }
 
 /** 源码模式：逐张上传粘贴的图像，把 `![alt](url)` markdown 插入光标处（与富文本上传后插 <img> 对等）。 */
-async function uploadPastedImagesToMarkdown(imageItems: DataTransferItem[]) {
+async function uploadPastedImagesToMarkdown(files: File[]) {
   if (!props.contentId) {
     toast.error({
       message: "请先保存文章",
@@ -1312,16 +1316,14 @@ async function uploadPastedImagesToMarkdown(imageItems: DataTransferItem[]) {
     return;
   }
   uploading.value = true;
-  // 挂起防抖回写，避免上传期间的中间态（占位 URL）被写进 model
+  // 保存前 flush 会等该闸门；md 路径无占位节点，仅用于让保存动作等到图片 markdown 落进 textarea
   suppressEmit.value = true;
   const csrfToken = document.cookie
     .split("; ")
     .find(row => row.startsWith("csrf_token="))
     ?.split("=")[1];
   try {
-    for (const item of imageItems) {
-      const file = item.getAsFile();
-      if (!file) continue;
+    for (const file of files) {
       const formData = new FormData();
       formData.append("file", file);
       if (csrfToken) formData.append("csrfToken", csrfToken);
@@ -1342,8 +1344,8 @@ async function uploadPastedImagesToMarkdown(imageItems: DataTransferItem[]) {
   } finally {
     uploading.value = false;
     suppressEmit.value = false;
-    // 上传结束后立即同步最终 markdown，避免透明像素占位被中间态写回 model
-    writeMarkdownOut();
+    // 不能调 writeMarkdownOut：md 模式下 Tiptap doc 停在切 tab 前的旧内容，
+    // 回写会覆盖 textarea/model 里刚插入的图片 markdown；model 已由 mdInsertText 同步
   }
 }
 

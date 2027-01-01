@@ -117,6 +117,8 @@ Markdown.configure 同步：
 
 **联动仍正常**: 切换 md↔rich 的 `watch(viewMode)` 里的 `writeMarkdownOut`(rich→md 播种)/`loadMarkdown`(md→rich)是显式意图调用,不受上述 guard 影响;实测 md→rich 能看到 MD 输入内容。
 
+**`writeMarkdownOut()` 自身无 viewMode 守卫**,任何调用点都必须先保证处于 rich 模式:md 模式粘贴图片的 `uploadPastedImagesToMarkdown` finally 曾误调它,tiptap doc 停在切 tab 前的旧内容,把 `mdInsertText` 刚写进 textarea 的 `![]()` 连同 md 输入整体覆盖(上传成功但 markdown 消失)。md 路径的 model 由 textarea v-model / `mdInsertText` 直接写入,不需要回写;md 粘贴的 File 要在 paste 事件同步期 `getAsFile()` 取好再 await 上传。回归 e2e:`test/e2e/admin/editor-paste-image.spec.ts`。
+
 **测试注意**: 复现必须是「全新加载文章页面后的第一次保存」(时灵时不灵),同页第二次可能不复现。相关 `domains/editor.md` 的「Tiptap markdown 往返四坑」。
 
 ## markdown 行内链接域名图标
