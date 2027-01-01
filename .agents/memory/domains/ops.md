@@ -184,3 +184,4 @@ metadata:
 - **markdown-it 15 自带类型**：根目录已升 15 并移除 `@types/markdown-it`；默认导出只是构造函数值，实例类型用命名导出 `type MarkdownIt`；`attrGet()` 返回 `string | number | null`，取 `src`/`href` 时要 `typeof === "string"` 或 `String()` 收窄；`@shikijs/markdown-it` 依赖 ^15，若根目录停在 14 会出现两套类型打架。
 - **mini `bun run lint` 自带 `--fix`**：eslint-plugin-vue 的 `singleline/multiline-html-element-content-newline` 会把 `<text>{{ x }}</text>` 拆成三行，行首行尾空白会改变表情混排排版；已把 `text` 加进两条规则的 `ignores`，新增行内容器同样要加。
 - **desktop**：electron / electron-builder 的 `allowScripts` 键是 `electron@<精确版本>`，升 electron 后要同步改键名，否则 postinstall 不跑、`dist/electron.exe` 缺失（补救：`node node_modules/electron/install.js`）。
+- **scripts 的 ffmpeg-static 需 `trustedDependencies`**：bun 默认阻止依赖的 install 脚本，`scripts/package.json` 已声明 `"trustedDependencies": ["ffmpeg-static"]` 放行二进制下载；下载走 GitHub 慢时用 `FFMPEG_BINARIES_URL=https://registry.npmmirror.com/-/binary/ffmpeg-static node scripts/node_modules/ffmpeg-static/install.js`。

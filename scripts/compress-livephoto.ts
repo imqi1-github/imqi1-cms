@@ -37,6 +37,7 @@
  */
 
 import { readFile, writeFile, stat, mkdir, readdir, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { join, dirname, parse, extname, resolve, relative } from "node:path";
 import { argv, exit } from "node:process";
 import { tmpdir } from "node:os";
@@ -345,7 +346,11 @@ async function main() {
   const resolved = await resolveFfmpeg();
   if (!resolved) {
     console.error("✘ 没有可用的 ffmpeg");
-    if (ffmpegStaticPath) {
+    if (ffmpegStaticPath && !existsSync(ffmpegStaticPath)) {
+      console.error(`  ffmpeg-static 二进制缺失(bun 默认阻止依赖的 install 脚本):${ffmpegStaticPath}`);
+      console.error("  请运行: bun install --cwd scripts");
+      console.error("  (下载慢可设 FFMPEG_BINARIES_URL=https://registry.npmmirror.com/-/binary/ffmpeg-static)");
+    } else if (ffmpegStaticPath) {
       console.error(`  ffmpeg-static 二进制存在但无法执行:`);
       console.error(`    ${ffmpegStaticPath}`);
       console.error("  常见原因:postinstall 下载被截断/损坏。请重装:");
