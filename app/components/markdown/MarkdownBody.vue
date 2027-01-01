@@ -285,8 +285,9 @@ onUnmounted(() => {
   text-decoration: underline;
 }
 
-/* 正文行内链接右侧的右上角箭头：伪元素 + SVG mask，随链接文字色自适应深浅色 */
-.markdown-body :deep(a)::after {
+/* 正文行内链接右侧的右上角箭头：伪元素 + SVG mask，随链接文字色自适应深浅色。
+   卡片类链接的 ::after 留给 pointer glow 的描边环，不套用箭头 */
+.markdown-body :deep(a:not(.markdown-card a):not(.markdown-simple-card a):not(.markdown-repo a))::after {
   content: "";
   display: inline-block;
   width: 0.75em;
@@ -300,10 +301,7 @@ onUnmounted(() => {
     no-repeat center / contain;
 }
 
-.markdown-body :deep(.markdown-card a)::after,
-.markdown-body :deep(.markdown-simple-card a)::after,
-.markdown-body :deep(.markdown-repo a)::after,
-.markdown-body :deep(a:has(img))::after {
+.markdown-body :deep(a:not(.markdown-card a):not(.markdown-simple-card a):not(.markdown-repo a):has(img))::after {
   display: none;
 }
 

@@ -77,7 +77,7 @@ const siteName = computed(() => siteSettings.value?.siteName || siteConfig.site.
 const photoCategorySlug = computed(() => siteSettings.value?.photoCategorySlug ?? "");
 // 图片分类按站点设置的 photoCategorySlug 判断，分类标题图标换成图片
 function categoryIcon(slug?: string | null) {
-  return slug && slug === photoCategorySlug.value ? "ri:image-line" : "ri:book-open-line";
+  return slug && slug === photoCategorySlug.value ? "ri:image-line" : "ri:book-shelf-line";
 }
 
 // 水合完成前，相对时间（基于 now）在服务端与客户端会算出不同文本，导致 hydration mismatch；

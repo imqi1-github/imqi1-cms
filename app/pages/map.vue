@@ -338,7 +338,7 @@ onUnmounted(() => {
           v-if="isLoggedIn && view === 'travels' && travelProvinceStats.places > 0"
           to="/admin/travels"
           target="_blank"
-          class="pointer-events-auto inline-flex items-center gap-1 font-medium text-slate-700 hover:underline"
+          class="pointer-events-auto inline-flex items-center gap-1 font-medium text-blue-600 transition-colors hover:underline dark:text-blue-400"
         >
           <Icon name="lucide:edit" class="size-3" />
           编辑足迹

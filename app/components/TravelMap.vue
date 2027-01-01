@@ -289,7 +289,7 @@ function buildBlogCard(place: Place) {
         <span class="travel-info-desc" style="font-size:12px;">${label}</span>
       </div>
     </div>
-    <a href="${escapeHtml(actionHref)}" class="travel-info-link" style="display:block;padding:8px 12px;text-align:center;font-size:13px;font-weight:600;border-top:1px solid rgba(148,163,184,.2);text-decoration:none;">${actionText} →</a>
+    <a href="${escapeHtml(actionHref)}" class="travel-info-link" style="display:block;padding:8px 12px;text-align:center;font-size:13px;font-weight:600;border-top:1px solid rgba(148,163,184,.2);">${actionText} →</a>
     <div onclick="window.__closeTravelInfo&amp;&amp;window.__closeTravelInfo()" class="travel-info-close" style="position:absolute;top:8px;left:8px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:9999px;cursor:pointer;">${CLOSE_ICON}</div>
     <div class="travel-info-tip" style="position:absolute;left:50%;bottom:-4px;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);"></div>
   </div>`;
@@ -312,7 +312,7 @@ function blogEntryHtml(p: Place) {
   const metaHtml = meta
     ? `<span class="travel-info-desc" style="font-size:11px;font-weight:400;margin-left:4px;">${escapeHtml(meta)}</span>`
     : "";
-  return `<a href="${escapeHtml(href)}" class="travel-info-link" style="display:flex;align-items:center;gap:3px;font-size:13px;text-decoration:none;font-weight:500;padding:4px 0;">${avatar}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}${metaHtml}</span></a>`;
+  return `<a href="${escapeHtml(href)}" class="travel-info-link" style="display:flex;align-items:center;gap:3px;font-size:13px;font-weight:500;padding:4px 0;">${avatar}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}${metaHtml}</span></a>`;
 }
 
 // 博客网络聚合簇卡片：圈内多个站点按「订阅 / 友链」分组展示。混合时两组各带小标题分列；
@@ -357,7 +357,7 @@ function buildInfoContent(place: Place) {
     ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">${shownContents
         .map(
           p =>
-            `<a href="${escapeHtml(p.url)}" class="travel-info-link" style="display:flex;align-items:center;gap:6px;font-size:13px;text-decoration:none;font-weight:500;">${ARTICLE_ICON}<span>${escapeHtml(p.title)}</span></a>`,
+            `<a href="${escapeHtml(p.url)}" class="travel-info-link" style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;">${ARTICLE_ICON}<span>${escapeHtml(p.title)}</span></a>`,
         )
         .join("")}${
         restContents > 0 ? `<div class="travel-info-desc" style="font-size:12px;padding-top:2px;">共 ${contents.length} 篇文章</div>` : ""
@@ -375,11 +375,11 @@ function buildInfoContent(place: Place) {
         .map(r => {
           const readerUrl = safeExternalHref(r.url);
           const nameHtml = readerUrl
-            ? `<a href="${escapeHtml(readerUrl)}" class="travel-info-link" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600;text-decoration:none;flex:none">${escapeHtml(r.name)}</a>`
+            ? `<a href="${escapeHtml(readerUrl)}" class="travel-info-link" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600;flex:none">${escapeHtml(r.name)}</a>`
             : `<span class="travel-info-title" style="font-size:13px;font-weight:600;">${escapeHtml(r.name)}</span>`;
           const readerAvatar = avatarCircleHtml(r.avatar, r.name, 22);
           const articleHtml = r.articleUrl
-            ? `<a href="${escapeHtml(r.articleUrl)}" class="travel-info-link" style="display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:260px;font-size:12px;text-decoration:none;opacity:.85;">${ARTICLE_ICON}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(r.articleTitle || "")}</span></a>`
+            ? `<a href="${escapeHtml(r.articleUrl)}" class="travel-info-link" style="display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:260px;font-size:12px;">${ARTICLE_ICON}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(r.articleTitle || "")}</span></a>`
             : "";
           // 该读者最后一条评论正文（服务端已截断到 80 字），气泡内再限 2 行防溢出
           const commentHtml = r.comment
@@ -1001,9 +1001,13 @@ onUnmounted(() => {
 }
 .travel-info-link {
   color: #2563eb;
+  text-decoration: none;
 }
 .dark .travel-info-link {
   color: #60a5fa;
+}
+.travel-info-link:hover {
+  text-decoration: underline;
 }
 .travel-info-tip {
   z-index: 21;

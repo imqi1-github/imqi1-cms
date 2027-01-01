@@ -97,7 +97,7 @@ const bands = computed<MarqueeItem[][]>(() =>
       <!-- ── 标题 ───────────────────────────────────────────────── -->
       <!-- 标题在「导航以下、头像签名以上」的剩余空间内居中；矮视口收紧行距与字号，避免与底部签名重叠 -->
       <div
-        class="gallery-title pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-5 pt-20 text-center [@media(max-height:520px)]:gap-3"
+        class="gallery-title pointer-events-none relative z-30 flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-5 pt-20 text-center [@media(max-height:520px)]:gap-3"
       >
         <!-- 描述文字 -->
         <p class="max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">

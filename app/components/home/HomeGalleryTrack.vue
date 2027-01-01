@@ -334,6 +334,14 @@ const linkOf = (content: HomeContent) => `/content/${content.categories?.[0]?.sl
               {{ subtitle }}
             </p>
           </div>
+          <NuxtLink
+            to="/archiving"
+            :prefetch-on="{ visibility: false, interaction: true }"
+            class="inline-flex shrink-0 items-center gap-1 text-sm text-blue-600 transition-colors hover:underline dark:text-blue-400"
+          >
+            阅读全部文章
+            <Icon name="ri:arrow-right-line" class="size-4" />
+          </NuxtLink>
         </div>
 
         <!-- 轨道：裁在容器边界内，两端各留一段渐隐，卡片不会硬切在屏幕上。

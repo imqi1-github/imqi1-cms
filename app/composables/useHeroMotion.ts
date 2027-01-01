@@ -31,9 +31,10 @@ export function useHeroMotion(root: Ref<HTMLElement | null>) {
     offscreen = false;
   };
 
-  // 指针跟随只在真实鼠标设备开启：触屏不挂 pointermove，省掉监听、rAF 与整棵 hero 的变量重算
+  // 指针跟随只在真实鼠标设备且非窄屏开启：触屏/窄屏不跟随，hero 固定居中
   const pointerEnabled =
     typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches && !prefersReducedMotion();
+  const isNarrow = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
   // 指针插值状态
   let targetX = 0;
@@ -71,6 +72,19 @@ export function useHeroMotion(root: Ref<HTMLElement | null>) {
     if (!pointerRaf) pointerRaf = requestAnimationFrame(pointerTick);
   };
 
+  const resetPointer = () => {
+    targetX = 0;
+    targetY = 0;
+    currentX = 0;
+    currentY = 0;
+    if (pointerRaf) {
+      cancelAnimationFrame(pointerRaf);
+      pointerRaf = 0;
+    }
+    const node = root.value;
+    if (node) writePointer(node);
+  };
+
   // window / document 只在客户端存在，SSR 阶段整段跳过
   if (import.meta.client) {
     if (pointerEnabled) {
@@ -78,6 +92,7 @@ export function useHeroMotion(root: Ref<HTMLElement | null>) {
         window,
         "pointermove",
         (event: PointerEvent) => {
+          if (isNarrow()) return;
           targetX = (event.clientX / window.innerWidth) * 2 - 1;
           targetY = (event.clientY / window.innerHeight) * 2 - 1;
           wakePointer();
@@ -93,7 +108,15 @@ export function useHeroMotion(root: Ref<HTMLElement | null>) {
       });
     }
 
-    useEventListener(window, "resize", useDebounceFn(invalidateMetrics, 150), { passive: true });
+    useEventListener(
+      window,
+      "resize",
+      useDebounceFn(() => {
+        invalidateMetrics();
+        if (isNarrow()) resetPointer();
+      }, 150),
+      { passive: true },
+    );
 
     // 字体替换会改变 hero 高度，缓存的 top+height 需重算
     if (document.fonts) {

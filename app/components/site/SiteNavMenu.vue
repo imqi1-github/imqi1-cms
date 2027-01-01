@@ -32,6 +32,12 @@ const categories = computed(() => categoriesData.value?.data || []);
 // 导航只显示有 slug 的分类，避免 /category/null 死链
 const linkedCategories = computed(() => categories.value.filter(c => c.slug));
 
+const { siteSettings } = useSiteSettings();
+const photoCategorySlug = computed(() => siteSettings.value?.photoCategorySlug ?? "");
+function categoryIcon(slug?: string | null) {
+  return slug && slug === photoCategorySlug.value ? "ri:image-line" : "ri:book-shelf-line";
+}
+
 // 导航项数据
 const navItems = [
   { name: "留言", href: "/messages", icon: "ri:chat-1-line" },
@@ -191,7 +197,7 @@ function closeMobileMenu() {
             class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-100 dark:hover:bg-gray-800 transition-colors w-full text-left"
             @click="closeMobileMenu"
           >
-            <Icon name="ri:book-shelf-line" aria-hidden="true" class="size-5" />
+            <Icon :name="categoryIcon(cat.slug)" aria-hidden="true" class="size-5" />
             <span class="font-medium">{{ cat.name }}</span>
           </NuxtLink>
         </div>
