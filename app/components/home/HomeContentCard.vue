@@ -45,7 +45,7 @@ const tags = computed(() => (props.content.tags ?? []).filter(tag => tag.slug).s
     class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-colors duration-300 dark:border-gray-700 dark:bg-gray-900"
   >
     <!-- 封面 -->
-    <div class="relative overflow-hidden bg-slate-100 dark:bg-gray-800" :class="compact ? 'aspect-video h-full' : 'aspect-16/10'">
+    <div class="relative overflow-hidden bg-slate-100 dark:bg-gray-800" :class="compact ? 'aspect-video h-full' : 'aspect-16/10 grow'">
       <NuxtLink :to="link" class="absolute inset-0" :aria-label="`阅读文章：${content.title}`">
         <img
           v-if="cover"
@@ -82,7 +82,7 @@ const tags = computed(() => (props.content.tags ?? []).filter(tag => tag.slug).s
     </div>
 
     <!-- 文本 -->
-    <div class="flex flex-1 flex-col gap-2 p-4">
+    <div class="flex shrink-0 flex-col gap-2 p-4">
       <div class="relative z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.7rem] text-slate-500 dark:text-slate-400">
         <!-- 分类按钮 -->
         <NuxtLink
@@ -123,7 +123,7 @@ const tags = computed(() => (props.content.tags ?? []).filter(tag => tag.slug).s
         <NuxtLink :to="link" class="rounded-sm">{{ content.title }}</NuxtLink>
       </h3>
 
-      <p v-if="content.desc" class="line-clamp-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+      <p v-if="content.desc?.trim()" class="line-clamp-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
         {{ content.desc }}
       </p>
     </div>

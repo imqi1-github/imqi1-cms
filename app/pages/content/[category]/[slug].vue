@@ -994,12 +994,13 @@ onMounted(() => {
                   {{ relatedContent.title }}
                 </h4>
                 <p
+                  v-if="relatedContent.desc?.trim()"
                   class="text-xs line-clamp-1"
                   :class="
                     relatedContent.covers && relatedContent.covers.length > 0 ? 'text-white/80' : 'text-slate-600 dark:text-slate-400'
                   "
                 >
-                  {{ relatedContent.desc || "暂无描述" }}
+                  {{ relatedContent.desc }}
                 </p>
                 <div
                   class="mt-0.5 text-xs"
