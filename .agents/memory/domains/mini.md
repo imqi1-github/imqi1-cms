@@ -15,7 +15,7 @@ metadata:
 - **小程序评论表情混排** — mini 无 v-html 且 `<text>` 不能嵌 `<image>`，行内表情靠 parseCommentContent 切 token 分段渲染；mini 无 shared 别名，emojis.json 与 EMOJI_CATEGORIES 手动同步（capoo 扩展名不统一，必查表）
 - **小程序页面边距** — 左右留白统一走根容器 Uno 工具类（列表/聚合页与留言页 `px-24rpx`，文章详情 40rpx）；页面内顶层 section 不自带左右 padding
 - **mini 端 HMAC 签名是防滥用非强认证** — /api/mini/* 密钥可被反编译提取是有意取舍（勿报高危）；生产未配 MINI_API_SECRET 时 fail-closed 401，dev 跳过；nonce 防重放是单实例内存，多副本需迁 Redis
-- **样式统一 UnoCSS，不写 `<style>`** — token 只在 `App.vue` 的 `page {}` 定义（含暗色覆盖）+ `uno.config.ts` 根级 `theme` 映射；页面/组件全部用工具类与 shortcut，动态类名必须进 safelist；可点 `view` 用 `hover-class` 单个自定义类名（小程序 `:active` 不生效）
+- **样式统一 UnoCSS，不写 `<style>`** — token 只在 `App.vue` 的 `page {}` 定义，暗色用 `.theme-dark` 根节点 class 覆盖（由 `utils/theme.ts` 监听 `onThemeChange` 切换，勿用 `@media (prefers-color-scheme)`）+ `uno.config.ts` 根级 `theme` 映射；页面/组件全部用工具类与 shortcut，动态类名必须进 safelist；可点 `view` 用 `hover-class` 单个自定义类名（小程序 `:active` 不生效）
 - **评论内容：入库纯文本 + 渲染转义一次** — 入库存纯文本（DOMPurify 空标签表 + decodeEntities），渲染只转义一次；换行存 \n，主站靠 EmojiParser 的 whitespace-pre-wrap 显示；裸链须在原文上匹配
 
 ## 小程序评论独立开关
@@ -39,7 +39,7 @@ metadata:
 
 页面留白统一由各页面根容器承担：列表/聚合页根容器为 `box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx ...`；页面内顶层 section 不自带左右 padding，也不各自写上下 margin/padding，纵向间距与空态布局统一由根容器的 `space-y-*` 控制；只有卡片/条目内部与文本按钮等真正需要内边距的元素保留 padding。
 
-阅读类页面保留 40rpx 体系：文章详情 `content/detail.vue` 根容器用 `p-40rpx`（图片版式详情用 `px-40rpx pb-40rpx` 去掉顶部 padding）；留言页 `messages/index.vue` 与列表/聚合页一致用 `px-24rpx pt-40rpx pb-40rpx`。图片版式详情页头部 `.photo-hero`（Uno 自定义规则 `photo-hero`）用负 margin 与 `calc(100% + 80rpx)` 抵消页面左右 padding 保持满屏宽。共享评论区 `comment-section` 自身无水平 padding、由页面根容器提供边距。
+阅读类页面保留 40rpx 体系：文章详情 `content/detail.vue` 根容器用 `px-40rpx pt-40rpx pb-64rpx`（图片版式详情用 `px-40rpx pb-64rpx` 去掉顶部 padding）；留言页 `messages/index.vue` 与列表/聚合页一致用 `px-24rpx pt-40rpx pb-64rpx`。所有页面底部留白统一 64rpx（与首页一致）；列表到底「两条横线」的结束标记上方间距统一 `!mt-56rpx`、下方靠根容器 `pb-64rpx`。图片版式详情页头部 `.photo-hero`（Uno 自定义规则 `photo-hero`）用负 margin 与 `calc(100% + 80rpx)` 抵消页面左右 padding 保持满屏宽。共享评论区 `comment-section` 自身无水平 padding、由页面根容器提供边距。
 
 有展示型标题块（`text-display` + 下划线）的页面标题统一 `mb-35rpx`；标题后的内容包一层 `<view class="space-y-*">` 承载原根容器的纵向间距，避免根容器 `space-y` 的 margin-top 覆盖标题间距。
 
@@ -90,7 +90,7 @@ metadata:
 
 ## 设计 token 与 UnoCSS
 
-mini 端设计 token 统一定义在 `mini/src/App.vue` 的 `page {}`（`--r-sm/md/lg/pill`、`--fs-xs~display`、`--line`、`--border`、`--ink`、`--ink-2`、`--muted`、`--brand`、`--brand-2`、`--brand-soft`、`--danger`、`--code-*`、`--tok-*`），暗色在 `prefers-color-scheme` 块里覆盖；`uno.config.ts` 根级 `theme` 把它们映射为 `text-ink-2`、`bg-line`、`border-border`、`text-brand-2`、`bg-brand-soft`、`text-xs~display` 等工具类。卡片、代码块等容器不设独立底色（浅色下与页面底同为 --bg，暗色下才会出现色差），统一靠 `--border` 与页面底 `--bg` 一层分隔。页面与组件不写 `<style>`，全部用 UnoCSS 工具类/自定义规则/shortcut；`uni.scss` 仅作 uni-app 变量入口空文件。视觉基线对齐 antd 默认（纯白页底、卡片靠 `--border` 浅色边框分隔、无投影、主色 `#1677ff`），改 token 前先确认仍与该基线一致。
+mini 端设计 token 统一定义在 `mini/src/App.vue` 的 `page {}`（`--r-sm/md/lg/pill`、`--fs-xs~display`、`--line`、`--border`、`--ink`、`--ink-2`、`--muted`、`--brand`、`--brand-2`、`--brand-soft`、`--danger`、`--code-*`、`--tok-*`），暗色在 `.theme-dark` 块里覆盖（由 `utils/theme.ts` 的 `useThemeClass()` 绑到每个页面根节点，监听 `uni.onThemeChange` 并回前台刷新）；`uno.config.ts` 根级 `theme` 把它们映射为 `text-ink-2`、`bg-line`、`border-border`、`text-brand-2`、`bg-brand-soft`、`text-xs~display` 等工具类。卡片、代码块等容器不设独立底色（浅色下与页面底同为 --bg，暗色下才会出现色差），统一靠 `--border` 与页面底 `--bg` 一层分隔。页面与组件不写 `<style>`，全部用 UnoCSS 工具类/自定义规则/shortcut；`uni.scss` 仅作 uni-app 变量入口空文件。视觉基线对齐 antd 默认（纯白页底、卡片靠 `--border` 浅色边框分隔、无投影、主色 `#1677ff`），改 token 前先确认仍与该基线一致。
 
 **Why:** 小程序 `view` 不响应 `:active`，按压反馈只能靠 `hover-class`；暗色模式也只跟随 CSS 变量，硬编码色不会切。presetUni 的 `uno` 选项不透传 `theme`，必须放根级。
 **How to apply:**
@@ -105,7 +105,7 @@ mini 端设计 token 统一定义在 `mini/src/App.vue` 的 `page {}`（`--r-sm/
 - `live-photo` 根节点不设宽高（仅 `relative block overflow-hidden bg-line`），尺寸由调用方类提供（`photo-hero`、`w-full h-full`、`w-full h-320rpx ...`、`md-image w-full ...`），避免同等特异度工具类冲突破坏满屏布局。
 - 图标用 Remix Icon 全量（`src/styles/remixicon-full.css`，base64 内联，由 `scripts/subset-font.py --full` 生成；源字体在 `scripts/icon/` 不进包），新图标直接可用；裁剪时改 `ICONS` 跑子集模式并换回 `remixicon-subset.css`。
 - UnoCSS 校验用 `bun run mini:unocss-lint`（`mini/scripts/unocss-lint.ts`，对应主站 `tailwindcss:lint`）：检查禁止 `<style>`、生成器/safelist/shortcut 可解析、模板类名有效且无 `md-` 前缀、无条件类名列表的属性冲突与重复类名。
-- H5 端顶栏 / tabBar 暗色跟随 `manifest.json` 的 `h5.darkmode`：缺省 `false` 时页面内容已按 `prefers-color-scheme` 变暗，H5 框架 chrome 仍固定白色；`pages.json` 的 `darkmode`/`themeLocation` 只作用于小程序端。
+- **暗色模式不能靠 WXSS `@media (prefers-color-scheme: dark)` 实时切换**——微信真机切换系统主题后媒体查询不会重绘，需刷新页面才生效。现由 `utils/theme.ts` 读取 `uni.getAppBaseInfo().theme`、监听 `uni.onThemeChange`（App `onShow` 再刷新），通过根节点 `themeClass`（`theme-dark`）切换 token；页面根节点必须绑定 `:class="themeClass"`，否则该页不跟随切换。`theme.json` 负责导航栏/tabBar 原生配置，`pages.json` 的 `darkmode`/`themeLocation` 负责小程序端，H5 端 chrome 靠 `manifest.json` 的 `h5.darkmode`。
 
 ## 分享、海报与本地阅读数据
 

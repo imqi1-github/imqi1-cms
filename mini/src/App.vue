@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onHide, onLaunch, onShow } from '@dcloudio/uni-app'
+import { initTheme, refreshTheme } from '@/utils/theme'
 
 onLaunch(() => {
-  // 小程序启动
+  initTheme()
 })
 onShow(() => {
-  // 切入前台
+  // 后台期间系统主题可能已变化，回前台再读一次
+  refreshTheme()
 })
 onHide(() => {
   // 切入后台
@@ -71,38 +73,37 @@ page {
   /* 系统等宽字体优先，JetBrains Mono 仅补齐 Nerd 图标字形。 */
   --code-font-family: 'SFMono-Regular', Consolas, Menlo, 'JetBrainsMono', monospace;
 
-  background-color: var(--bg);
   color: var(--ink);
 }
 
-/* 暗色模式：跟随系统。仅覆盖设计 token，走 var() 的表面色自动适配。 */
-@media (prefers-color-scheme: dark) {
-  page {
-    --bg: #141414; /* 深页面底 */
-    --ink: rgb(255 255 255 / 85%); /* 浅正文 */
-    --ink-2: rgb(255 255 255 / 65%);
-    --muted: rgb(255 255 255 / 45%); /* 次要文字 */
-    --line: #303030; /* 分割线 / 封面占位底 */
-    --border: #3d3d3d; /* 卡片 / 控件边框（暗色） */
-    --brand: #4096ff; /* 主色（暗底提亮） */
-    --brand-2: #1677ff;
-    --brand-soft: rgb(22 119 255 / 25%);
-    --danger: #ff7875;
-    --danger-2: #ff4d4f;
-    --danger-soft: rgb(255 120 122 / 20%);
+/* 暗色模式：跟随系统。WXSS 媒体查询在切换主题后不会实时重绘，改由页面根节点 class 切换 token。 */
+.theme-dark {
+  --bg: #141414; /* 深页面底 */
+  --ink: rgb(255 255 255 / 85%); /* 浅正文 */
+  --ink-2: rgb(255 255 255 / 65%);
+  --muted: rgb(255 255 255 / 45%); /* 次要文字 */
+  --line: #303030; /* 分割线 / 封面占位底 */
+  --border: #3d3d3d; /* 卡片 / 控件边框（暗色） */
+  --brand: #4096ff; /* 主色（暗底提亮） */
+  --brand-2: #1677ff;
+  --brand-soft: rgb(22 119 255 / 25%);
+  --danger: #ff7875;
+  --danger-2: #ff4d4f;
+  --danger-soft: rgb(255 120 122 / 20%);
 
-    /* 代码块配色（Island Dark） */
-    --code-border: #374151;
-    --code-bar: #202124;
-    --code-lang: #8c8c8c;
-    --code-file: #7a7e85;
-    --tok-plain: #bcbec4;
-    --tok-keyword: #cf8e6d;
-    --tok-string: #6aab73;
-    --tok-comment: #7a7e85;
-    --tok-number: #2aacb8;
-    --tok-function: #56a8f5;
-    --tok-punctuation: #bcbec4;
-  }
+  /* 代码块配色（Island Dark） */
+  --code-border: #374151;
+  --code-bar: #202124;
+  --code-lang: #8c8c8c;
+  --code-file: #7a7e85;
+  --tok-plain: #bcbec4;
+  --tok-keyword: #cf8e6d;
+  --tok-string: #6aab73;
+  --tok-comment: #7a7e85;
+  --tok-number: #2aacb8;
+  --tok-function: #56a8f5;
+  --tok-punctuation: #bcbec4;
+
+  color: var(--ink);
 }
 </style>

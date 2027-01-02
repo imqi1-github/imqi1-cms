@@ -7,7 +7,9 @@ import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { DiscoveryItem, PopularTag } from '@/types/content'
 import { openArticle } from '@/utils/discover'
 import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 
+const themeClass = useThemeClass()
 const tags = ref<PopularTag[]>([])
 const tagsFailed = ref(false)
 const history = ref<string[]>([])
@@ -124,7 +126,7 @@ onShareTimeline(() => defaultShareTimeline(
 <template>
   <view
     class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx text-ink"
-    :class="tagId ? 'pt-40rpx pb-40rpx' : 'pt-48rpx pb-64rpx'"
+    :class="[tagId ? 'pt-40rpx pb-64rpx' : 'pt-48rpx pb-64rpx', themeClass]"
   >
     <template v-if="tagId">
       <view class="flex items-end justify-between mb-35rpx">
@@ -151,7 +153,7 @@ onShareTimeline(() => defaultShareTimeline(
         </view>
 
         <view
-          v-else
+          v-else-if="items.length"
           class="overflow-hidden border-1rpx border-solid border-border rounded-lg"
         >
           <view
@@ -210,7 +212,7 @@ onShareTimeline(() => defaultShareTimeline(
         </view>
         <view
           v-else-if="finished && items.length > 0"
-          class="flex items-center justify-center gap-12rpx py-16rpx"
+          class="flex items-center justify-center gap-12rpx !mt-56rpx"
         >
           <view class="w-32rpx h-2rpx bg-muted opacity-50" />
           <view class="w-32rpx h-2rpx bg-muted opacity-50" />
@@ -386,7 +388,7 @@ onShareTimeline(() => defaultShareTimeline(
         </view>
         <view
           v-else
-          class="flex items-center justify-center gap-12rpx py-16rpx"
+          class="flex items-center justify-center gap-12rpx !mt-56rpx"
         >
           <view class="w-32rpx h-2rpx bg-muted opacity-50" />
           <view class="w-32rpx h-2rpx bg-muted opacity-50" />

@@ -5,7 +5,9 @@ import { fetchTravels } from '@/api/travel'
 import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { TravelItem, TravelContent } from '@/types/travel'
 import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 
+const themeClass = useThemeClass()
 const travels = ref<TravelItem[]>([])
 const loading = ref(true)
 const travelCount = computed(() => travels.value.length)
@@ -41,7 +43,10 @@ function markOf(item: TravelItem) {
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx">
+  <view
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-64rpx"
+    :class="themeClass"
+  >
     <!-- 标题 -->
     <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">

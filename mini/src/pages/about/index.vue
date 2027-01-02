@@ -6,7 +6,9 @@ import Skeleton from '@/components/skeleton/skeleton.vue'
 import { appVersion, techStack } from '@/data/about'
 import type { AboutData, AboutInfo } from '@/types/about'
 import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 
+const themeClass = useThemeClass()
 const about = ref<AboutData | null>(null)
 const loading = ref(true)
 const error = ref('')
@@ -64,7 +66,10 @@ function onItem(item: AboutInfo) {
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-32rpx">
+  <view
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-64rpx"
+    :class="themeClass"
+  >
     <!-- 标题 -->
     <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">

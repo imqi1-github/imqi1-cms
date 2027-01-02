@@ -5,7 +5,9 @@ import { fetchArchiveGroups } from '@/api/archive'
 import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { ArchiveArticle, ArchiveMonthGroup } from '@/types/archive'
 import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 
+const themeClass = useThemeClass()
 const archiveGroups = ref<ArchiveMonthGroup[]>([])
 const loading = ref(true)
 const loadingMore = ref(false)
@@ -58,7 +60,10 @@ function goArticle(item: ArchiveArticle) {
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-20rpx">
+  <view
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-64rpx"
+    :class="themeClass"
+  >
     <!-- 标题 -->
     <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">
@@ -155,7 +160,7 @@ function goArticle(item: ArchiveArticle) {
         </view>
         <view
           v-else
-          class="flex items-center justify-center gap-12rpx py-16rpx"
+          class="flex items-center justify-center gap-12rpx !mt-56rpx"
         >
           <view class="w-32rpx h-2rpx bg-muted opacity-50" />
           <view class="w-32rpx h-2rpx bg-muted opacity-50" />

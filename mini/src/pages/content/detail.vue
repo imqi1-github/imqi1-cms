@@ -17,7 +17,9 @@ import { parseMarkdown } from '@/utils/markdown'
 import { isLivePhoto } from '@/utils/live-photo'
 import { isFavorite, loadReadingPosition, recordHistory, saveReadingPosition, toggleFavorite } from '@/utils/reading'
 import { defaultShareAppMessage } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 
+const themeClass = useThemeClass()
 const content = ref<ContentDetail | null>(null)
 const loading = ref(true)
 const error = ref('')
@@ -268,7 +270,7 @@ function relatedFallback(title: string) {
   <view
     id="article-root"
     class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg space-y-35rpx"
-    :class="isPhoto && content ? 'px-40rpx pb-40rpx' : 'p-40rpx'"
+    :class="[isPhoto && content ? 'px-40rpx pb-64rpx' : 'px-40rpx pt-40rpx pb-64rpx', themeClass]"
   >
     <!-- 加载 / 错误态 -->
     <view v-if="loading">

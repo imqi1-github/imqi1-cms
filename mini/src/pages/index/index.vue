@@ -8,7 +8,9 @@ import { siteConfig } from '@/site.config'
 import type { ArticleCard } from '@/types/content'
 import { useRandomArticle } from '@/utils/discover'
 import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 
+const themeClass = useThemeClass()
 const articles = ref<ArticleCard[]>([])
 const loading = ref(true)
 
@@ -59,7 +61,10 @@ function goSearch() {
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-48rpx pb-64rpx space-y-40rpx">
+  <view
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-48rpx pb-64rpx space-y-40rpx"
+    :class="themeClass"
+  >
     <view>
       <text class="block text-xs font-600 tracking-widest text-brand">
         {{ siteConfig.home.eyebrow }}
@@ -217,7 +222,7 @@ function goSearch() {
           </view>
         </view>
 
-        <view class="flex items-center justify-center gap-12rpx mt-56rpx">
+        <view class="flex items-center justify-center gap-12rpx !mt-56rpx">
           <view class="w-32rpx h-2rpx bg-muted opacity-50" />
           <view class="w-32rpx h-2rpx bg-muted opacity-50" />
         </view>

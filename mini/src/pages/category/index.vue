@@ -6,7 +6,9 @@ import { fetchMessagesConfig } from '@/api/messages'
 import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { CategoryItem } from '@/types/category'
 import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 
+const themeClass = useThemeClass()
 const categories = ref<CategoryItem[]>([])
 const loading = ref(true)
 const categoryCount = computed(() => categories.value.length)
@@ -78,7 +80,10 @@ function goPage(url: string) {
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-40rpx">
+  <view
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-64rpx"
+    :class="themeClass"
+  >
     <!-- 标题 -->
     <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">

@@ -7,7 +7,9 @@ import Skeleton from '@/components/skeleton/skeleton.vue'
 import { siteConfig } from '@/site.config'
 import type { CategoryContent } from '@/types/category'
 import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 
+const themeClass = useThemeClass()
 const slug = ref('')
 const title = ref('分类')
 const contents = ref<CategoryContent[]>([])
@@ -141,7 +143,10 @@ function coverRatio(item: CategoryContent) {
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-40rpx">
+  <view
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-64rpx"
+    :class="themeClass"
+  >
     <!-- 标题 -->
     <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">
@@ -169,7 +174,7 @@ function coverRatio(item: CategoryContent) {
 
       <!-- 图片分类：双列封面瀑布流 -->
       <view
-        v-if="isPhoto"
+        v-if="isPhoto && contents.length"
         class="flex gap-20rpx"
       >
         <view
@@ -224,7 +229,7 @@ function coverRatio(item: CategoryContent) {
 
       <!-- 普通分类：标题列表 -->
       <view
-        v-else
+        v-else-if="contents.length"
         class="overflow-hidden border-1rpx border-solid border-border rounded-lg"
       >
         <view
@@ -286,7 +291,7 @@ function coverRatio(item: CategoryContent) {
       <!-- 加载状态 -->
       <view
         v-else-if="finished && total > 0"
-        class="flex items-center justify-center gap-12rpx py-16rpx"
+        class="flex items-center justify-center gap-12rpx !mt-56rpx"
       >
         <view class="w-32rpx h-2rpx bg-muted opacity-50" />
         <view class="w-32rpx h-2rpx bg-muted opacity-50" />

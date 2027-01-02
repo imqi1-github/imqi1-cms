@@ -5,7 +5,9 @@ import { fetchMessagesConfig } from '@/api/messages'
 import CommentSection from '@/components/comment-section/comment-section.vue'
 import type { CommentSectionExpose } from '@/types/comment'
 import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 
+const themeClass = useThemeClass()
 // 留言板绑定的文章 id：<=0 表示未配置或加载中，评论区不加载。
 const contentId = ref(0)
 const commentSectionRef = ref<CommentSectionExpose | null>(null)
@@ -44,6 +46,7 @@ onLoad(async () => {
   <view
     v-if="notFound"
     class="flex flex-col items-center justify-center min-h-screen bg-bg space-y-20rpx"
+    :class="themeClass"
   >
     <text class="text-140rpx font-bold leading-none text-line">
       404
@@ -55,7 +58,8 @@ onLoad(async () => {
 
   <view
     v-else
-    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-40rpx"
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-64rpx"
+    :class="themeClass"
   >
     <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">

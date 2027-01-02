@@ -4,6 +4,7 @@ import { onShareAppMessage, onShareTimeline, onShow } from '@dcloudio/uni-app'
 import CoverBadges from '@/components/cover-badges/cover-badges.vue'
 import type { FavoriteItem, HistoryItem, ReadingDisplayItem, ReadingTab } from '@/types/reading'
 import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
+import { useThemeClass } from '@/utils/theme'
 import {
   clearFavorites,
   clearHistory,
@@ -13,6 +14,7 @@ import {
   removeHistory,
 } from '@/utils/reading'
 
+const themeClass = useThemeClass()
 const activeTab = ref<ReadingTab>('favorites')
 const favorites = ref<FavoriteItem[]>([])
 const history = ref<HistoryItem[]>([])
@@ -107,7 +109,10 @@ function progressLabel(progress: number) {
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-40rpx">
+  <view
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-64rpx"
+    :class="themeClass"
+  >
     <!-- 标题 -->
     <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">
