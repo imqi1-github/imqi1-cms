@@ -705,7 +705,7 @@ onMounted(() => {
               {{ content.title }}
             </h1>
 
-            <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
               <p v-if="content.desc" class="max-w-2xl text-sm leading-relaxed text-white/80">
                 {{ content.desc }}
               </p>
