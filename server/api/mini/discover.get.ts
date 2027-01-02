@@ -27,7 +27,19 @@ export default defineEventHandler(async event => {
       const { id, title, publishedAt, content, description, cover, covers, manyCovers, travels } = MINI_FAKE_CONTENT;
       const match = random || (page === 1 && q && [title, description, content].some(value => value.includes(q)));
       const items: MiniDiscoverItem[] = match
-        ? [{ id, title, cover, coverCount: covers.length, manyCovers, travelCount: travels.length, publishedAt, photo: false, snippet: description }]
+        ? [
+            {
+              id,
+              title,
+              cover,
+              coverCount: covers.length,
+              manyCovers,
+              travelCount: travels.length,
+              publishedAt,
+              photo: false,
+              snippet: description,
+            },
+          ]
         : [];
       return { success: true, data: { items, more: false } } satisfies MiniDiscoverResponse;
     }

@@ -1,3 +1,4 @@
+import { parseCodeFenceInfo } from "~/utils/markdownWidgets";
 import type { MarkdownContentOptions } from "~/types/composables/markdown-content";
 import { useMarkdownWidgets } from "~/composables/useMarkdownWidgets";
 import { useMarkdownImages } from "~/composables/useMarkdownImages";
@@ -30,20 +31,10 @@ export function useMarkdownContent(opts: MarkdownContentOptions) {
       if (code) {
         const langClass = Array.from(code.classList).find(c => c.startsWith("language-"));
         if (langClass) {
-          const fullLang = langClass.replace("language-", "");
-
-          // 检测是否为 "语言+文件名" 格式 (如 "js+main.js")
-          const separatorIndex = fullLang.indexOf("+");
-          const possibleFileName = separatorIndex > 0 ? fullLang.slice(separatorIndex + 1) : "";
-          if (possibleFileName && /[./\\]/.test(possibleFileName)) {
-            lang = fullLang.slice(0, separatorIndex);
-            fileName = possibleFileName;
-            pre.classList.add("has-file-name");
-          } else if (separatorIndex > 0) {
-            lang = fullLang.slice(0, separatorIndex);
-          } else {
-            lang = fullLang;
-          }
+          const info = parseCodeFenceInfo(langClass.slice("language-".length));
+          lang = info.language;
+          fileName = info.fileName;
+          if (fileName) pre.classList.add("has-file-name");
         }
       }
 

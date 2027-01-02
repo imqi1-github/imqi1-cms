@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { escapeHtmlAttr, parseImageLine, safeDecodeURIComponent } from "~/utils/markdownWidgets";
+import { escapeHtmlAttr, parseCodeFenceInfo, parseImageLine, safeDecodeURIComponent } from "~/utils/markdownWidgets";
 
 describe("escapeHtmlAttr", () => {
   test("转义全部 5 个 HTML 特殊字符", () => {
@@ -39,5 +39,16 @@ describe("parseImageLine", () => {
 
   test("竖线前后空白被 trim", () => {
     expect(parseImageLine("/a.jpg |   标题  ")).toEqual({ src: "/a.jpg", caption: "标题" });
+  });
+});
+
+describe("parseCodeFenceInfo", () => {
+  test("提取文件名，保留路径和后续加号", () => {
+    expect(parseCodeFenceInfo("php+demo.php")).toEqual({ language: "php", fileName: "demo.php" });
+    expect(parseCodeFenceInfo("ts+src/a+b.ts")).toEqual({ language: "ts", fileName: "src/a+b.ts" });
+  });
+
+  test("普通语言和 C++ 不拆分", () => {
+    for (const language of ["", "php", "c++"]) expect(parseCodeFenceInfo(language)).toEqual({ language, fileName: "" });
   });
 });

@@ -1188,6 +1188,16 @@ function handleClickOn(view: EditorView, _pos: number, node: ProseMirrorNode, no
   return true;
 }
 
+// 等浏览器换行和光标定位完成，再露出编辑区的底部留白。
+function scrollEditorToBottom(el: HTMLElement | null) {
+  if (!el) return;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight;
+    });
+  });
+}
+
 /**
  * 富文本模式快捷键：Ctrl/Cmd-K 链接、Ctrl/Cmd+Z/Y 撤销/重做（统一走共享快照栈）。
  * 返回 true 拦截浏览器默认行为；IME 组词期跳过（e.code 在组词时可能仍为按键，须排除）。
@@ -1195,19 +1205,10 @@ function handleClickOn(view: EditorView, _pos: number, node: ProseMirrorNode, no
 function handleKeyDown(_view: EditorView, event: KeyboardEvent): boolean {
   if (event.isComposing) return false;
 
-  // 光标在文档最末按回车：新段落落在底部，ProseMirror 默认只把光标露出来（scrollIntoView），
-  // .ProseMirror 的底部 padding + 新段落行高仍留在视口外，视觉上「没滚到底」。让默认 split 先
-  // 执行，再在下一帧把滚动容器滚到真正底部（scrollTop 设超大值会被浏览器钳到 scrollHeight）。
   if (event.key === "Enter" && !event.shiftKey) {
-    const { state } = _view;
-    const { selection } = state;
-    if (selection.empty && selection.from === state.doc.content.size - 1) {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          const scrollEl = _view.dom.closest<HTMLElement>(".overflow-auto");
-          if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
-        });
-      });
+    const { selection, doc } = _view.state;
+    if (selection.empty && selection.from === doc.content.size - 1) {
+      scrollEditorToBottom(_view.dom.closest<HTMLElement>(".overflow-auto"));
     }
   }
 
@@ -1267,6 +1268,13 @@ function handleKeyDown(_view: EditorView, event: KeyboardEvent): boolean {
 /** 源码模式快捷键：与富文本编辑器(Tiptap keymap)对等，落到 markdown 插入原语；IME 组词期跳过。 */
 function handleMdKeydown(event: KeyboardEvent): boolean {
   if (event.isComposing) return false;
+
+  if (event.key === "Enter" && !event.shiftKey) {
+    const ta = mdTextareaRef.value;
+    if (ta && ta.selectionStart === ta.selectionEnd && ta.selectionEnd === ta.value.length) {
+      scrollEditorToBottom(ta);
+    }
+  }
 
   // Tab 键插入 2 个空格
   if (event.key === "Tab") {

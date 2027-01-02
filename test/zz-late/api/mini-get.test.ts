@@ -168,9 +168,9 @@ describe("mini/archive.get(小程序归档列表)", () => {
   });
 
   test("非法页码 → 400", async () => {
-    await expect(
-      callAdmin(archiveHandler, { method: "GET", url: "/api/mini/archive?page=999999" }),
-    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(archiveHandler, { method: "GET", url: "/api/mini/archive?page=999999" })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });
 
@@ -195,9 +195,9 @@ describe("mini/changelogs.get(小程序更新日志)", () => {
   });
 
   test("非法页码 → 400", async () => {
-    await expect(
-      callAdmin(changelogsHandler, { method: "GET", url: "/api/mini/changelogs?page=999999" }),
-    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(callAdmin(changelogsHandler, { method: "GET", url: "/api/mini/changelogs?page=999999" })).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });
 

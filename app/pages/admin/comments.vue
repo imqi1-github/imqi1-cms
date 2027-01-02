@@ -904,7 +904,7 @@ onMounted(() => {
               <SelectTrigger id="edit-status">
                 <SelectValue :placeholder="getStatusInfo(editForm.status).label" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent class="z-202">
                 <SelectItem v-for="option in statusOptions" :key="option.value" :value="option.value">
                   {{ option.label }}
                 </SelectItem>

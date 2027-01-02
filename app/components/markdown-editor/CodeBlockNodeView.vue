@@ -1,52 +1,48 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { NodeViewContent, NodeViewWrapper, nodeViewProps } from "@tiptap/vue-3";
+
+import { parseCodeFenceInfo } from "~/utils/markdownWidgets";
 
 const props = defineProps(nodeViewProps);
 
-// null/undefined → 空串（input 显示占位），空串 → null（fence 输出无语言的 ``` ）。
-// 纯文本输入：服务端 Shiki 支持的语言远超任何候选表，自由手输最稳，也避免原生
-// datalist 在输入框右侧渲染那个去不掉的下拉箭头。
-const language = computed<string>({
+const editing = ref(false);
+const fence = computed<string>({
   get: () => (props.node.attrs.language as string | null) ?? "",
   set: val => {
     props.updateAttributes({ language: val.trim() || null });
   },
 });
+const info = computed(() => parseCodeFenceInfo(fence.value));
 </script>
 
 <template>
   <NodeViewWrapper as="pre" class="code-block-nodeview">
-    <!--
-      mousedown.stop 阻止 ProseMirror 抢焦点 / 改选区，确保点输入框能聚焦打字；
-      data-node-view-wrapper 的 pre 仍匹配 .ProseMirror pre 的全局编辑态样式。
-    -->
-    <input
-      v-model="language"
-      class="lang-input"
-      type="text"
-      placeholder="语言"
-      spellcheck="false"
-      autocomplete="off"
-      title="代码块高亮语言"
-      @mousedown.stop
-    />
+    <div class="flex items-center justify-end gap-2 text-xs" contenteditable="false" @mousedown.stop>
+      <span v-if="info.fileName && !editing" class="mr-auto truncate" :title="info.fileName">{{ info.fileName }}</span>
+      <input
+        :value="editing ? fence : info.language"
+        class="lang-input"
+        type="text"
+        placeholder="语言"
+        spellcheck="false"
+        autocomplete="off"
+        aria-label="代码语言和文件名"
+        title="语言或语言+文件名，如 php+demo.php"
+        @focus="editing = true"
+        @blur="editing = false"
+        @input="fence = ($event.target as HTMLInputElement).value"
+        @keydown.stop
+      />
+    </div>
     <NodeViewContent as="code" />
   </NodeViewWrapper>
 </template>
 
 <style scoped>
-.code-block-nodeview {
-  position: relative;
-}
-
-/* 右上角浮动的语言输入框；默认低调，hover/聚焦时更明显 */
 .lang-input {
-  position: absolute;
-  top: 0.4em;
-  right: 0.5em;
-  z-index: 1;
   width: 7em;
+  max-width: 100%;
   padding: 0.1em 0.4em;
   font-size: 0.75rem;
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -64,6 +60,7 @@ const language = computed<string>({
   background: rgb(255 255 255 / 0.7);
 }
 .lang-input:focus {
+  width: 100%;
   opacity: 1;
   color: rgb(37 99 235);
   background: rgb(255 255 255 / 0.95);

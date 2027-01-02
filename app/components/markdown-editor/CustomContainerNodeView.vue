@@ -12,6 +12,7 @@ import { NodeViewWrapper, nodeViewProps } from "@tiptap/vue-3";
 
 import { CONTAINER_META, UNKNOWN_CONTAINER_META, deriveCalloutVariant } from "./containerMeta";
 
+import { CONTAINER_OPEN_RE } from "#shared/markdown-containers";
 import { deriveContainerType } from "~/utils/markdownSplit";
 import { parseImageLine } from "~/utils/markdownWidgets";
 import type { ContainerMeta, CalloutVariant } from "~/types/markdown-editor";
@@ -34,7 +35,7 @@ const meta = computed<ContainerMeta>(() => {
 const firstLine = computed(() => raw.value.split("\n")[0] ?? "");
 const params = computed(() =>
   firstLine.value
-    .replace(/^:::\w+\s*/, "")
+    .replace(CONTAINER_OPEN_RE, "")
     .replace(/\s*:::\s*$/, "")
     .trim(),
 );
@@ -248,10 +249,10 @@ function saveEdit() {
           <Icon name="lucide:aperture" class="absolute size-6 text-slate-400" />
           <img
             v-if="livePhoto.src"
+            :key="livePhoto.src"
             :src="livePhoto.src"
             :alt="livePhoto.caption"
             loading="lazy"
-            referrerpolicy="no-referrer"
             class="cc-fill-img relative size-full object-contain"
             @error="hideImg"
           />
@@ -272,9 +273,9 @@ function saveEdit() {
         <div class="flex min-w-0">
           <div v-if="cardParts[3]" class="w-24 shrink-0 self-stretch overflow-hidden bg-slate-100 dark:bg-slate-900">
             <img
+              :key="cardParts[3]"
               :src="cardParts[3]"
               loading="lazy"
-              referrerpolicy="no-referrer"
               class="cc-fill-img size-full object-cover"
               alt=""
               @error="hideImg"
@@ -316,14 +317,7 @@ function saveEdit() {
             :key="i"
             class="h-40 w-72 shrink-0 overflow-hidden rounded bg-slate-200 dark:bg-slate-700"
           >
-            <img
-              :src="slide.src"
-              loading="lazy"
-              referrerpolicy="no-referrer"
-              class="cc-fill-img size-full object-cover"
-              alt=""
-              @error="hideImg"
-            />
+            <img :key="slide.src" :src="slide.src" loading="lazy" class="cc-fill-img size-full object-cover" alt="" @error="hideImg" />
           </div>
         </div>
       </div>
@@ -336,7 +330,7 @@ function saveEdit() {
             :key="i"
             class="mb-1.5 break-inside-avoid overflow-hidden rounded bg-slate-200 dark:bg-slate-700"
           >
-            <img :src="img.src" loading="lazy" referrerpolicy="no-referrer" class="block h-auto w-full" alt="" @error="hideImg" />
+            <img :key="img.src" :src="img.src" loading="lazy" class="block h-auto w-full" alt="" @error="hideImg" />
           </div>
         </div>
       </div>

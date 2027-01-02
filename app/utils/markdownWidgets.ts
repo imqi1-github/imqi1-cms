@@ -30,3 +30,10 @@ export function parseImageLine(line: string): { src: string; caption: string } {
     caption: captionParts.join(" ").trim(),
   };
 }
+
+export function parseCodeFenceInfo(info: string) {
+  const separator = info.indexOf("+");
+  const fileName = separator > 0 ? info.slice(separator + 1) : "";
+  if (!/[./\\]/.test(fileName)) return { language: info, fileName: "" };
+  return { language: info.slice(0, separator), fileName };
+}
