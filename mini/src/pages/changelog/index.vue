@@ -168,12 +168,20 @@ onShareTimeline(() => defaultShareTimeline())
         </view>
 
         <view
+          v-if="loadingMore || failed || more"
           class="py-32rpx text-center text-sm text-muted"
           hover-class="press-dim-60"
           :hover-stay-time="80"
           @tap="loadMore"
         >
-          {{ loadingMore ? '加载中…' : failed ? '加载失败，点击重试' : more ? '上滑加载更多' : '已显示全部更新日志' }}
+          {{ loadingMore ? '加载中…' : failed ? '加载失败，点击重试' : '上滑加载更多' }}
+        </view>
+        <view
+          v-else
+          class="flex items-center justify-center gap-12rpx py-16rpx"
+        >
+          <view class="w-32rpx h-2rpx bg-muted opacity-50" />
+          <view class="w-32rpx h-2rpx bg-muted opacity-50" />
         </view>
       </view>
     </view>

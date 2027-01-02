@@ -263,9 +263,10 @@ provide(commentFormKey, {
       </view>
       <view
         v-else
-        class="py-20rpx text-center text-xs text-muted"
+        class="flex items-center justify-center gap-12rpx py-16rpx"
       >
-        已加载全部评论
+        <view class="w-32rpx h-2rpx bg-muted opacity-50" />
+        <view class="w-32rpx h-2rpx bg-muted opacity-50" />
       </view>
     </view>
   </view>
