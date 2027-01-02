@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { previewImageWithSave } from '@/utils/image'
 import { cleanLivePhotoUrl, extractLivePhotoMedia, releaseLivePhotoVideo } from '@/utils/live-photo'
 
 // 实况照片（点击播放）。小程序 <video> 是原生组件、层级最高，无法像 web 那样在图片上
@@ -97,7 +98,7 @@ async function play() {
   const src = await ensureVideo()
   if (!src || props.src !== requested) {
     // 无内嵌视频（非实况或提取失败）：退化为普通图片预览
-    uni.previewImage({ urls: [imageSrc.value], current: imageSrc.value })
+    previewImageWithSave([imageSrc.value], imageSrc.value)
     return
   }
   videoReady.value = false
@@ -126,10 +127,10 @@ function onVideoError() {
   uni.showToast({ title: '视频解码失败，已切换到图片', icon: 'none' })
 }
 
-// 点击图片：预览大图（放大）。播放改由播放按钮触发，二者互不干扰。
+// 点击图片：弹出预览/保存菜单。播放改由播放按钮触发，二者互不干扰。
 function onPreview() {
   if (playing.value) return
-  uni.previewImage({ urls: [imageSrc.value], current: imageSrc.value })
+  previewImageWithSave([imageSrc.value], imageSrc.value)
 }
 
 // 父级按位置复用实例换 src（如 swiper 按索引 key）时，旧图的提取结果与播放态全部作废

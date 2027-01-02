@@ -50,22 +50,20 @@ bun run lint         # ESLint（独立配置，不影响主项目）
 bun run unocss:lint  # UnoCSS 检查（禁用 <style>、类名有效、类名冲突/重复）
 ```
 
-## 字体子集化
+## 图标字体
 
-remixicon 字体经过子集化处理，只包含项目实际用到的图标，大幅减少体积。
+当前使用 Remix Icon 子集（`src/static/icon/remixicon-subset.css`，base64 内联），只包含 `scripts/subset-font.py` 中 `ICONS` 列出的图标；新增图标时把图标名加进 `ICONS` 后重跑脚本。源字体在 `scripts/icon/`，不进构建产物。
 
 ```bash
 # 安装 Python 依赖
 pip install -r scripts/requirements.txt
 
-# 检查图标是否都存在
+# 检查子集图标是否都存在
 python scripts/subset-font.py --check
 
-# 子集化字体
+# 重新生成子集图标 CSS
 python scripts/subset-font.py
 ```
-
-新增图标时，把图标名加进 `scripts/subset-font.py` 的 `ICONS` 列表，然后重跑脚本即可。
 
 ## 目录结构
 
@@ -78,8 +76,9 @@ mini/
 ├── uno.config.ts           # UnoCSS 配置（小程序适配）
 ├── vite.config.ts          # Vite + @dcloudio/vite-plugin-uni
 ├── scripts/
+│   ├── icon/               # Remix Icon 源文件（不打包）
 │   ├── requirements.txt    # Python 依赖
-│   ├── subset-font.py      # 字体子集化脚本
+│   ├── subset-font.py      # 图标字体 CSS 生成脚本（全量 / 子集）
 │   └── inject-rpxcalc.mjs  # 微信构建后注入 rpxCalc 参数
 └── src/
     ├── App.vue
@@ -87,7 +86,7 @@ mini/
     ├── main.ts
     ├── manifest.json       # uni-app 应用配置（appid 等）
     ├── pages.json          # 路由 / easycom / 全局样式
-    ├── static/icon/        # 图标字体（子集化后为 remixicon-subset.css）
+    ├── static/icon/        # 图标字体（子集 remixicon-subset.css）
     └── uni.scss
 ```
 

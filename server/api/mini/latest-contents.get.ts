@@ -29,6 +29,7 @@ export default defineEventHandler(async event => {
         cid: true,
         title: true,
         covers: true,
+        many_covers: true,
         create_time: true,
         contentrelations: {
           where: { metas: { type: { in: ["category", "tag"] } } },
@@ -36,17 +37,25 @@ export default defineEventHandler(async event => {
             metas: { select: { name: true, slug: true, type: true } },
           },
         },
+        travels: {
+          where: { travel: { enabled: true } },
+          select: { travel_id: true },
+        },
       },
     });
 
     const data: MiniLatestContent[] = contents.map(content => {
-      const cover = parseCovers(content.covers)[0]?.url ?? "";
+      const covers = parseCovers(content.covers);
+      const cover = covers[0]?.url ?? "";
       const metas = content.contentrelations.map(relation => relation.metas);
 
       return {
         id: content.cid,
         title: content.title,
         cover: toAbsoluteUrl(cover, requestUrl.origin),
+        coverCount: covers.length,
+        manyCovers: Boolean(content.many_covers),
+        travelCount: content.travels?.length ?? 0,
         publishedAt: formatRelativeTime(content.create_time),
         created: content.create_time.toISOString(),
         categories: metas.filter(meta => meta.type === "category").map(meta => ({ name: meta.name, slug: meta.slug ?? "" })),

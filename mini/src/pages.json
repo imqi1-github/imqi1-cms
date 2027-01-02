@@ -13,63 +13,95 @@
     {
       "path": "pages/index/index",
       "style": {
-        "navigationBarTitleText": "首页"
+        "navigationBarTitleText": "首页",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
+    },
+    {
+      "path": "pages/discover/index",
+      "style": { "navigationBarTitleText": "搜索", "enableShareAppMessage": true, "enableShareTimeline": true }
     },
     {
       "path": "pages/archive/index",
       "style": {
-        "navigationBarTitleText": "归档"
+        "navigationBarTitleText": "归档",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
     },
     {
       "path": "pages/category/index",
       "style": {
-        "navigationBarTitleText": "分类"
+        "navigationBarTitleText": "分类",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
     },
     {
       "path": "pages/category/detail",
       "style": {
         "navigationBarTitleText": "分类",
-        "enablePullDownRefresh": false
+        "enablePullDownRefresh": false,
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
     },
     {
       "path": "pages/travel/index",
       "style": {
-        "navigationBarTitleText": "足迹"
+        "navigationBarTitleText": "足迹",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
     },
     {
       "path": "pages/link/index",
       "style": {
-        "navigationBarTitleText": "链接"
+        "navigationBarTitleText": "链接",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
     },
     {
       "path": "pages/messages/index",
       "style": {
-        "navigationBarTitleText": "留言"
+        "navigationBarTitleText": "留言",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
     },
     {
       "path": "pages/changelog/index",
       "style": {
-        "navigationBarTitleText": "更新日志"
+        "navigationBarTitleText": "更新日志",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
     },
     {
       "path": "pages/about/index",
       "style": {
-        "navigationBarTitleText": "关于"
+        "navigationBarTitleText": "关于",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
+      }
+    },
+    {
+      "path": "pages/reading/index",
+      "style": {
+        "navigationBarTitleText": "收藏与历史",
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
     },
     {
       "path": "pages/content/detail",
       "style": {
         "navigationBarTitleText": "文章详情",
-        "enablePullDownRefresh": false
+        "enablePullDownRefresh": false,
+        "enableShareAppMessage": true,
+        "enableShareTimeline": true
       }
     }
   ],

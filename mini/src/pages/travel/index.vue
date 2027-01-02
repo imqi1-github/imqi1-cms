@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { fetchTravels } from '@/api/travel'
 import Skeleton from '@/components/skeleton/skeleton.vue'
 import type { TravelItem, TravelContent } from '@/types/travel'
+import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
 
 const travels = ref<TravelItem[]>([])
 const loading = ref(true)
 const travelCount = computed(() => travels.value.length)
+
+onShareAppMessage(() => defaultShareAppMessage('/pages/travel/index'))
+onShareTimeline(() => defaultShareTimeline())
 
 onLoad(async () => {
   try {
@@ -37,9 +41,9 @@ function markOf(item: TravelItem) {
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx space-y-48rpx">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx">
     <!-- 标题 -->
-    <view class="flex items-end justify-between">
+    <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">
         <text class="text-display font-bold tracking-snug text-ink">
           足迹
@@ -54,82 +58,84 @@ function markOf(item: TravelItem) {
       </text>
     </view>
 
-    <view v-if="loading">
-      <skeleton
-        type="travel"
-        :rows="6"
-      />
-    </view>
+    <view class="space-y-48rpx">
+      <view v-if="loading">
+        <skeleton
+          type="travel"
+          :rows="6"
+        />
+      </view>
 
-    <!-- 空态 -->
-    <view
-      v-if="!loading && !travels.length"
-      class="text-base text-muted text-center"
-    >
-      还没有足迹记录
-    </view>
-
-    <!-- 足迹列表 -->
-    <view>
+      <!-- 空态 -->
       <view
-        v-for="item in travels"
-        :key="item.id"
-        class="mb-24rpx p-28rpx border-1rpx border-solid border-border rounded-lg bg-card"
+        v-if="!loading && !travels.length"
+        class="text-base text-muted text-center"
       >
-        <view class="flex items-center">
-          <view class="relative flex-center w-104rpx h-104rpx mr-24rpx overflow-hidden rounded-lg bg-brand-soft flex-shrink-0">
-            <wd-img
-              v-if="item.cover"
-              :src="item.cover"
-              width="104rpx"
-              height="104rpx"
-              mode="aspectFill"
-              custom-class="block w-104rpx h-104rpx"
-            />
-            <text
-              v-else
-              class="text-40rpx font-bold text-brand"
-            >
-              {{ markOf(item) }}
-            </text>
-          </view>
-          <view class="flex-1 min-w-0">
-            <text class="block overflow-hidden text-lg font-bold text-ink truncate">
-              {{ item.name }}
-            </text>
-            <text
-              v-if="item.desc"
-              class="block overflow-hidden mt-12rpx text-sm leading-normal text-muted truncate"
-            >
-              {{ item.desc }}
-            </text>
-          </view>
-        </view>
+        还没有足迹记录
+      </view>
 
-        <!-- 关联文章 -->
+      <!-- 足迹列表 -->
+      <view>
         <view
-          v-if="item.contents.length"
-          class="mt-20rpx pt-20rpx hairline-t"
+          v-for="item in travels"
+          :key="item.id"
+          class="mb-24rpx p-28rpx border-1rpx border-solid border-border rounded-lg"
         >
+          <view class="flex items-center">
+            <view class="relative flex-center w-104rpx h-104rpx mr-24rpx overflow-hidden rounded-lg bg-brand-soft flex-shrink-0">
+              <wd-img
+                v-if="item.cover"
+                :src="item.cover"
+                width="104rpx"
+                height="104rpx"
+                mode="aspectFill"
+                custom-class="block w-104rpx h-104rpx"
+              />
+              <text
+                v-else
+                class="text-40rpx font-bold text-brand"
+              >
+                {{ markOf(item) }}
+              </text>
+            </view>
+            <view class="flex-1 min-w-0">
+              <text class="block overflow-hidden text-lg font-bold text-ink truncate">
+                {{ item.name }}
+              </text>
+              <text
+                v-if="item.desc"
+                class="block overflow-hidden mt-12rpx text-sm leading-normal text-muted truncate"
+              >
+                {{ item.desc }}
+              </text>
+            </view>
+          </view>
+
+          <!-- 关联文章 -->
           <view
-            v-for="content in item.contents"
-            :key="content.id"
-            class="flex items-center py-16rpx trans-opacity"
-            hover-class="press-dim-60"
-            :hover-stay-time="80"
-            @tap="goContent(content)"
+            v-if="item.contents.length"
+            class="mt-20rpx pt-20rpx hairline-t"
           >
-            <wd-icon
-              class-prefix="ri"
-              :name="content.photo ? 'image-line' : 'file-text-line'"
-              custom-class="mr-12rpx text-md text-muted flex-shrink-0"
-            />
-            <text class="flex-1 min-w-0 overflow-hidden text-md text-ink truncate">
-              {{ content.title }}
-            </text>
-            <text class="ml-12rpx text-lg text-muted flex-shrink-0">
-              ›
-            </text>
+            <view
+              v-for="content in item.contents"
+              :key="content.id"
+              class="flex items-center py-16rpx trans-opacity"
+              hover-class="press-dim-60"
+              :hover-stay-time="80"
+              @tap="goContent(content)"
+            >
+              <wd-icon
+                class-prefix="ri"
+                :name="content.photo ? 'image-line' : 'file-text-line'"
+                custom-class="mr-12rpx text-md text-muted flex-shrink-0"
+              />
+              <text class="flex-1 min-w-0 overflow-hidden text-md text-ink truncate">
+                {{ content.title }}
+              </text>
+              <text class="ml-12rpx text-lg text-muted flex-shrink-0">
+                ›
+              </text>
+            </view>
           </view>
         </view>
       </view>

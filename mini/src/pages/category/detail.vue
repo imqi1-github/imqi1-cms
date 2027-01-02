@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad, onReachBottom } from '@dcloudio/uni-app'
+import { onLoad, onReachBottom, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { fetchCategoryContents } from '@/api/category'
+import CoverBadges from '@/components/cover-badges/cover-badges.vue'
 import Skeleton from '@/components/skeleton/skeleton.vue'
 import { siteConfig } from '@/site.config'
 import type { CategoryContent } from '@/types/category'
+import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
 
 const slug = ref('')
 const title = ref('分类')
@@ -103,6 +105,18 @@ onReachBottom(() => {
   loadMore()
 })
 
+onShareAppMessage(() => {
+  if (!slug.value) return defaultShareAppMessage('/pages/category/index')
+  return {
+    ...defaultShareAppMessage(`/pages/category/detail?slug=${encodeURIComponent(slug.value)}&name=${encodeURIComponent(title.value)}`),
+    title: `${title.value} · ${siteConfig.siteName}`,
+  }
+})
+onShareTimeline(() => ({
+  ...defaultShareTimeline(slug.value ? `slug=${encodeURIComponent(slug.value)}&name=${encodeURIComponent(title.value)}` : ''),
+  title: slug.value ? `${title.value} · ${siteConfig.siteName}` : undefined,
+}))
+
 function goArticle(item: CategoryContent) {
   // 图片分类进入时带 photo=1，详情页据此切换为「大图在上、信息在下」的图片版式
   const url = isPhoto.value
@@ -127,9 +141,9 @@ function coverRatio(item: CategoryContent) {
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-40rpx space-y-40rpx">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-40rpx">
     <!-- 标题 -->
-    <view class="flex items-end justify-between">
+    <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">
         <text class="text-display font-bold tracking-snug text-ink">
           {{ title }}
@@ -144,137 +158,145 @@ function coverRatio(item: CategoryContent) {
       </text>
     </view>
 
-    <!-- 首屏加载骨架：与真实版式同构（图片分类双列 / 普通分类列表） -->
-    <view v-if="loading && page === 0">
-      <skeleton
-        :type="isPhoto ? 'photo-grid' : 'article-list'"
-        :rows="6"
-      />
-    </view>
+    <view class="space-y-40rpx">
+      <!-- 首屏加载骨架：与真实版式同构（图片分类双列 / 普通分类列表） -->
+      <view v-if="loading && page === 0">
+        <skeleton
+          :type="isPhoto ? 'photo-grid' : 'article-list'"
+          :rows="6"
+        />
+      </view>
 
-    <!-- 图片分类：双列封面瀑布流 -->
-    <view
-      v-if="isPhoto"
-      class="flex gap-20rpx"
-    >
+      <!-- 图片分类：双列封面瀑布流 -->
       <view
-        v-for="(col, ci) in columns"
-        :key="ci"
-        class="box-border flex-1 min-w-0 flex flex-col gap-20rpx"
-        :class="ci === 0 ? 'pr-6rpx' : 'pl-6rpx'"
+        v-if="isPhoto"
+        class="flex gap-20rpx"
       >
         <view
-          v-for="item in col"
+          v-for="(col, ci) in columns"
+          :key="ci"
+          class="box-border flex-1 min-w-0 flex flex-col gap-20rpx"
+          :class="ci === 0 ? 'pr-6rpx' : 'pl-6rpx'"
+        >
+          <view
+            v-for="item in col"
+            :key="item.id"
+            class="relative overflow-hidden border-1rpx border-solid border-border rounded-lg trans-border"
+            hover-class="press-border-brand"
+            :hover-stay-time="80"
+            @tap="goArticle(item)"
+          >
+            <view
+              v-if="item.cover"
+              class="relative w-full h-0 bg-line"
+              :style="`padding-top:${coverRatio(item)};`"
+            >
+              <image
+                :src="item.cover"
+                mode="aspectFill"
+                class="absolute top-0 left-0 block w-full h-full"
+              />
+            </view>
+            <view
+              v-else
+              class="flex-center h-240rpx bg-brand-soft"
+            >
+              <text class="text-64rpx font-bold text-brand">
+                {{ coverFallback(item.title) }}
+              </text>
+            </view>
+
+            <cover-badges
+              :many-covers="item.manyCovers"
+              :cover-count="item.coverCount"
+              :travel-count="item.travelCount"
+            />
+
+            <!-- 标题浮层：图片内部下方 -->
+            <view class="absolute right-0 bottom-0 left-0 px-22rpx pt-40rpx pb-20rpx grad-photo60">
+              <text class="block w-full overflow-hidden text-sm font-600 leading-heading2 text-white truncate">
+                {{ item.title }}
+              </text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 普通分类：标题列表 -->
+      <view
+        v-else
+        class="overflow-hidden border-1rpx border-solid border-border rounded-lg"
+      >
+        <view
+          v-for="(item, i) in contents"
           :key="item.id"
-          class="relative overflow-hidden border-1rpx border-solid border-border rounded-lg bg-card trans-scale"
-          hover-class="press-dim-90"
+          class="flex items-center p-28rpx trans-bg text-muted"
+          :class="i < contents.length - 1 ? 'hairline-b' : ''"
+          hover-class="press-bg-line"
           :hover-stay-time="80"
           @tap="goArticle(item)"
         >
-          <view
-            v-if="item.cover"
-            class="relative w-full h-0 bg-line"
-            :style="`padding-top:${coverRatio(item)};`"
-          >
-            <image
+          <view class="relative flex-center flex-shrink-0 w-176rpx h-116rpx mr-22rpx overflow-hidden rounded-md bg-line">
+            <wd-img
+              v-if="item.cover"
               :src="item.cover"
+              width="176rpx"
+              height="116rpx"
               mode="aspectFill"
-              class="absolute top-0 left-0 block w-full h-full"
+              custom-class="w-176rpx h-116rpx"
+            />
+            <view
+              v-else
+              class="flex-center w-full h-full bg-brand-soft"
+            >
+              <text class="text-44rpx font-bold leading-none text-brand">
+                {{ coverFallback(item.title) }}
+              </text>
+            </view>
+            <cover-badges
+              :many-covers="item.manyCovers"
+              :cover-count="item.coverCount"
+              :travel-count="item.travelCount"
             />
           </view>
-          <view
-            v-else
-            class="flex-center h-240rpx bg-brand-soft"
-          >
-            <text class="text-64rpx font-bold text-brand">
-              {{ coverFallback(item.title) }}
-            </text>
-          </view>
-
-          <!-- 多图角标 -->
-          <view
-            v-if="item.coverCount > 1"
-            class="absolute top-16rpx right-16rpx flex items-center px-14rpx py-6rpx rounded-pill bg-overlay45 media-blur"
-          >
-            <wd-icon
-              class-prefix="ri"
-              name="image-line"
-              custom-class="text-xs text-white"
-            />
-            <text class="ml-6rpx text-xs font-600 leading-none text-white">
-              {{ item.coverCount }}
-            </text>
-          </view>
-
-          <!-- 标题浮层：图片内部下方 -->
-          <view class="absolute right-0 bottom-0 left-0 px-22rpx pt-40rpx pb-20rpx grad-photo60">
-            <text class="block w-full overflow-hidden text-sm font-600 leading-heading2 text-white truncate">
+          <view class="flex-1 min-w-0">
+            <text class="block overflow-hidden text-md font-600 leading-title text-ink truncate">
               {{ item.title }}
             </text>
+            <text class="mt-8rpx text-xs text-muted">
+              {{ item.publishedAt }}
+            </text>
           </view>
+          <wd-icon
+            class-prefix="ri"
+            name="arrow-right-s-line"
+            custom-class="text-md text-muted"
+          />
         </view>
       </view>
-    </view>
 
-    <!-- 普通分类：标题列表 -->
-    <view
-      v-else
-      class="overflow-hidden border-1rpx border-solid border-border rounded-lg bg-card"
-    >
+      <!-- 追加加载：骨架接在已有内容下方，版式同首屏 -->
+      <view v-if="loading && page > 0">
+        <skeleton
+          :type="isPhoto ? 'photo-grid' : 'article-list'"
+          :rows="2"
+        />
+      </view>
+
+      <!-- 加载状态 -->
       <view
-        v-for="(item, i) in contents"
-        :key="item.id"
-        class="flex items-center p-28rpx trans-bg text-muted"
-        :class="i < contents.length - 1 ? 'hairline-b' : ''"
-        hover-class="press-bg-line"
-        :hover-stay-time="80"
-        @tap="goArticle(item)"
+        v-else-if="finished && total > 0"
+        class="flex items-center justify-center gap-12rpx py-16rpx"
       >
-        <wd-img
-          v-if="item.cover"
-          :src="item.cover"
-          width="96rpx"
-          height="96rpx"
-          mode="aspectFill"
-          custom-class="flex-shrink-0 w-96rpx h-96rpx mr-22rpx overflow-hidden rounded-sm bg-line"
-        />
-        <view class="flex-1 min-w-0">
-          <text class="block overflow-hidden text-md font-600 leading-title text-ink truncate">
-            {{ item.title }}
-          </text>
-          <text class="mt-8rpx text-xs text-muted">
-            {{ item.publishedAt }}
-          </text>
-        </view>
-        <wd-icon
-          class-prefix="ri"
-          name="arrow-right-s-line"
-          custom-class="text-md text-muted"
-        />
+        <view class="w-32rpx h-2rpx bg-muted opacity-50" />
+        <view class="w-32rpx h-2rpx bg-muted opacity-50" />
       </view>
-    </view>
-
-    <!-- 追加加载：骨架接在已有内容下方，版式同首屏 -->
-    <view v-if="loading && page > 0">
-      <skeleton
-        :type="isPhoto ? 'photo-grid' : 'article-list'"
-        :rows="2"
-      />
-    </view>
-
-    <!-- 加载状态 -->
-    <view
-      v-else-if="finished && total > 0"
-      class="flex items-center justify-center gap-12rpx py-16rpx"
-    >
-      <view class="w-32rpx h-2rpx bg-muted opacity-50" />
-      <view class="w-32rpx h-2rpx bg-muted opacity-50" />
-    </view>
-    <view
-      v-else-if="finished"
-      class="text-sm text-muted text-center"
-    >
-      该分类暂无文章
+      <view
+        v-else-if="finished"
+        class="text-sm text-muted text-center"
+      >
+        该分类暂无文章
+      </view>
     </view>
   </view>
 </template>

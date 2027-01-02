@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onReachBottom, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { fetchMessagesConfig } from '@/api/messages'
 import CommentSection from '@/components/comment-section/comment-section.vue'
+import type { CommentSectionExpose } from '@/types/comment'
+import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
 
 // 留言板绑定的文章 id：<=0 表示未配置或加载中，评论区不加载。
 const contentId = ref(0)
+const commentSectionRef = ref<CommentSectionExpose | null>(null)
 const error = ref('')
 // 小程序评论总开关关闭时，留言页视为不存在（展示 404）
 const notFound = ref(false)
+
+onShareAppMessage(() => defaultShareAppMessage('/pages/messages/index'))
+onShareTimeline(() => defaultShareTimeline())
+onReachBottom(() => commentSectionRef.value?.loadMore())
 
 onLoad(async () => {
   try {
@@ -48,30 +55,33 @@ onLoad(async () => {
 
   <view
     v-else
-    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg p-40rpx space-y-20rpx"
+    class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-40rpx"
   >
-    <view class="bg-card">
-      <text class="block text-2xl font-bold text-ink">
-        留言板
-      </text>
-      <text class="block mt-16rpx mb-24rpx text-base leading-body text-muted">
-        有什么想说的，都可以在这里留言
-      </text>
+    <view class="flex items-end justify-between mb-35rpx">
+      <view class="flex flex-col">
+        <text class="text-display font-bold tracking-snug text-ink">
+          留言
+        </text>
+        <view class="w-56rpx h-6rpx mt-12rpx rounded-3rpx bg-brand" />
+      </view>
     </view>
 
-    <view
-      v-if="error"
-      class="text-base text-muted text-center"
-    >
-      {{ error }}
-    </view>
+    <view class="space-y-20rpx">
+      <view
+        v-if="error"
+        class="text-base text-muted text-center"
+      >
+        {{ error }}
+      </view>
 
-    <!-- 评论区与文章详情页完全一致；配置加载中 cid 为 0 不发请求，配置确认开启后由组件内的骨架接管 -->
-    <comment-section
-      v-else
-      :cid="contentId"
-      enabled
-      title="留言"
-    />
+      <!-- 评论区与文章详情页完全一致；配置加载中 cid 为 0 不发请求，配置确认开启后由组件内的骨架接管 -->
+      <comment-section
+        v-else
+        ref="commentSectionRef"
+        :cid="contentId"
+        enabled
+        title=""
+      />
+    </view>
   </view>
 </template>

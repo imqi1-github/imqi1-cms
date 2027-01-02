@@ -78,8 +78,8 @@ sharedFake.on("$transaction", async (opsOrFn: unknown) =>
 const getHandler = (await import("#server/api/mini/comments.get")).default;
 const postHandler = (await import("#server/api/mini/comments.post")).default;
 
-function getEv(peer: string, cid = 10) {
-  return makeAuthEvent({ method: "GET", peer, url: `/api/mini/comments?cid=${cid}`, headers: { host: "imqi1.com" } }).event;
+function getEv(peer: string, cid = 10, extra = "") {
+  return makeAuthEvent({ method: "GET", peer, url: `/api/mini/comments?cid=${cid}${extra}`, headers: { host: "imqi1.com" } }).event;
 }
 function postEv(peer: string, body: Record<string, unknown>, headers: Record<string, string> = {}) {
   return makeAuthEvent({ method: "POST", peer, body, headers: { host: "imqi1.com", ...headers } }).event;
@@ -154,13 +154,65 @@ describe("mini/comments.get", () => {
     const r = (await getHandler(getEv("10.9.10.3"))) as unknown as {
       data: Array<{ id: number; children: Array<{ id: number }> }>;
       total: number;
+      more: boolean;
       requireMail: boolean;
     };
     expect(r.total).toBe(2);
+    expect(r.more).toBe(false);
     expect(r.data).toHaveLength(1);
     expect(r.data[0]!.id).toBe(1);
     expect(r.data[0]!.children.map(c => c.id)).toEqual([2]);
     expect(JSON.stringify(r)).not.toContain("a@b.c");
+  });
+
+  test("按根评论分页:子评论随所属根评论整组返回,more 表示是否还有下一页", async () => {
+    commentRows = Array.from({ length: 12 }, (_, i) => ({
+      coid: i + 1,
+      cid: 10,
+      name: `用户${i + 1}`,
+      mail: null,
+      content: `根评论${i + 1}`,
+      create_time: new Date(Date.UTC(2026, 0, i + 1)),
+      parent_id: null,
+      status: 1,
+    }));
+    commentRows.push({
+      coid: 100,
+      cid: 10,
+      name: "回复者",
+      mail: null,
+      content: "根评论12的子回复",
+      create_time: new Date(Date.UTC(2026, 1, 1)),
+      parent_id: 12,
+      status: 1,
+    });
+
+    const p1 = (await getHandler(getEv("10.9.10.17", 10, "&page=1"))) as unknown as {
+      data: Array<{ id: number; children: Array<{ id: number }> }>;
+      total: number;
+      more: boolean;
+    };
+    expect(p1.total).toBe(13);
+    expect(p1.more).toBe(true);
+    expect(p1.data.map(c => c.id)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    expect(p1.data[0]!.children.map(c => c.id)).toEqual([100]);
+
+    const p2 = (await getHandler(getEv("10.9.10.18", 10, "&page=2"))) as unknown as {
+      data: Array<{ id: number }>;
+      total: number;
+      more: boolean;
+    };
+    expect(p2.total).toBe(13);
+    expect(p2.more).toBe(false);
+    expect(p2.data.map(c => c.id)).toEqual([2, 1]);
+  });
+
+  test("page 非法 → 400", async () => {
+    for (const page of ["0", "-1", "abc", "1.5"]) {
+      await expect(getHandler(getEv("10.9.10.19", 10, `&page=${page}`))).rejects.toMatchObject({
+        statusCode: 400,
+      });
+    }
   });
 });
 

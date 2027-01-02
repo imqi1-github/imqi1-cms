@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref, watch } from 'vue'
+import { provide, ref, watch } from 'vue'
 import { fetchContentComments, submitComment } from '@/api/comment'
 import { commentFormKey } from '@/components/comment-node/context'
 import CommentForm from '@/components/comment-form/comment-form.vue'
@@ -11,7 +11,7 @@ import { loadCommentIdentity, saveCommentIdentity } from '@/utils/comment-identi
 const props = withDefaults(defineProps<{
   /** 评论所属文章 id；<=0 时不加载（等待父级传入有效值） */
   cid: number
-  /** 区块标题 */
+  /** 区块标题；为空时不渲染标题行 */
   title?: string
   /** 父级已知的服务端评论开关（文章详情 / 留言配置接口下发）；仅决定列表加载期间是否展示骨架，最终渲染仍以评论接口的 commentEnabled 为准 */
   enabled?: boolean
@@ -22,6 +22,11 @@ const props = withDefaults(defineProps<{
 
 const comments = ref<CommentNode[]>([])
 const commentsLoading = ref(false)
+const commentsMore = ref(false)
+const commentsPage = ref(0)
+const commentTotal = ref(0)
+const loadingMore = ref(false)
+const loadMoreFailed = ref(false)
 // 评论总开关（跟随主站后台的「开启评论」）：false 时整个评论区（含输入框）不渲染。
 // 初始 false，避免进页面先渲染输入框、请求返回关闭后再撤掉造成布局偏移/闪现；
 // 确认允许评论后才展示。拉取失败保持 false（宁可不显示，也不闪现）。
@@ -43,24 +48,30 @@ const requireLink = ref(false)
 // 当前回复目标：null 为发表顶级评论
 const replyTo = ref<CommentNode | null>(null)
 
-// 评论总数（含所有层级子评论），递归累加 children
-function countComments(nodes: CommentNode[]): number {
-  return nodes.reduce((sum, node) => sum + 1 + countComments(node.children), 0)
-}
-
-const commentTotal = computed(() => countComments(comments.value))
-
 // 评论独立加载：失败静默留空，不打断页面其余内容。
 // 请求序号守卫：cid 变化触发新加载时，丢弃过期响应（防旧 cid 数据覆盖新 cid 的评论树/表单设置）。
 let loadSeq = 0
-async function loadComments(id: number) {
+async function loadComments(id: number, page = 1) {
   if (!id || id <= 0) return
+  const append = page > 1
+  if (append) {
+    if (loadingMore.value) return
+    loadingMore.value = true
+    loadMoreFailed.value = false
+  }
+  else {
+    commentsLoading.value = true
+    loadingMore.value = false
+    loadMoreFailed.value = false
+  }
   const cur = ++loadSeq
-  commentsLoading.value = true
   try {
-    const result = await fetchContentComments(id)
+    const result = await fetchContentComments(id, page)
     if (cur !== loadSeq) return
-    comments.value = result.data
+    comments.value = append ? [...comments.value, ...result.data] : result.data
+    commentsPage.value = page
+    commentsMore.value = result.more
+    commentTotal.value = result.total
     requireMail.value = result.requireMail
     requireLink.value = result.requireLink
     commentEnabled.value = result.commentEnabled
@@ -68,13 +79,29 @@ async function loadComments(id: number) {
   catch (e) {
     if (cur !== loadSeq) return
     console.error(e)
-    comments.value = []
+    if (append) {
+      loadMoreFailed.value = true
+    }
+    else {
+      comments.value = []
+      commentsPage.value = 0
+      commentsMore.value = false
+      commentTotal.value = 0
+    }
   }
   finally {
     if (cur !== loadSeq) return
-    commentsLoading.value = false
+    if (append) loadingMore.value = false
+    else commentsLoading.value = false
   }
 }
+
+function loadMore() {
+  if (!commentEnabled.value || commentsLoading.value || loadingMore.value || !commentsMore.value) return
+  loadComments(props.cid, commentsPage.value + 1)
+}
+
+defineExpose({ loadMore })
 
 // cid 就绪或变化时加载（immediate 覆盖父级同步传入的场景）
 watch(() => props.cid, id => loadComments(id), { immediate: true })
@@ -168,10 +195,13 @@ provide(commentFormKey, {
 <template>
   <view
     v-if="commentEnabled"
-    class="space-y-20rpx bg-card"
+    class="space-y-16rpx"
   >
-    <view class="flex items-center gap-12rpx">
-      <text class="text-lg font-bold text-ink">
+    <view
+      v-if="title"
+      class="flex items-baseline gap-8rpx"
+    >
+      <text class="text-xl font-bold leading-heading text-ink">
         {{ title }}
       </text>
       <text
@@ -182,14 +212,17 @@ provide(commentFormKey, {
       </text>
     </view>
 
-    <!-- 默认：表单固定在评论区顶端；回复时移动到目标评论上方 -->
-    <comment-form v-if="!replyTo" />
+    <!-- 默认：表单固定在评论区顶端；回复时移动到目标评论上方；包一层 view 让 space-y 的 view+view 选择器命中（自定义组件标签在小程序端不参与该选择器） -->
+    <view v-if="!replyTo">
+      <comment-form />
+    </view>
 
-    <skeleton
-      v-if="commentsLoading"
-      type="comment-list"
-      :rows="6"
-    />
+    <view v-if="commentsLoading">
+      <skeleton
+        type="comment-list"
+        :rows="6"
+      />
+    </view>
     <view
       v-else-if="!comments.length"
       class="text-base text-muted text-center"
@@ -197,18 +230,49 @@ provide(commentFormKey, {
       还没有评论，来说两句吧
     </view>
     <view v-else>
-      <comment-node-item
-        v-for="item in comments"
-        :key="item.id"
-        :comment="item"
-      />
+      <view>
+        <comment-node-item
+          v-for="item in comments"
+          :key="item.id"
+          :comment="item"
+        />
+      </view>
+      <view
+        v-if="loadingMore"
+        class="py-20rpx text-center text-sm text-muted"
+      >
+        加载中…
+      </view>
+      <view
+        v-else-if="loadMoreFailed"
+        class="py-20rpx text-center text-sm text-muted"
+        hover-class="press-dim-60"
+        :hover-stay-time="80"
+        @tap="loadMore"
+      >
+        加载失败，点击重试
+      </view>
+      <view
+        v-else-if="commentsMore"
+        class="py-20rpx text-center text-sm text-muted"
+        hover-class="press-dim-60"
+        :hover-stay-time="80"
+        @tap="loadMore"
+      >
+        上滑加载更多
+      </view>
+      <view
+        v-else
+        class="py-20rpx text-center text-xs text-muted"
+      >
+        已加载全部评论
+      </view>
     </view>
   </view>
 
   <!-- 列表加载中：仅在服务端已确认开启评论时展示标题 + 表单 + 列表骨架 -->
   <view
     v-else-if="commentsLoading && enabled"
-    class="bg-card"
   >
     <skeleton
       type="comments"

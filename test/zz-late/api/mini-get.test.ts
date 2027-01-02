@@ -154,19 +154,23 @@ describe("mini/archive.get(小程序归档列表)", () => {
   test("返回 success + data 按年月分组", async () => {
     const r = (await callAdmin(archiveHandler, { method: "GET" })) as {
       success: boolean;
-      data: Array<{ title: string; items: unknown[] }>;
+      data: {
+        groups: Array<{ title: string; items: unknown[] }>;
+        total: number;
+        more: boolean;
+      };
     };
     expect(r.success).toBe(true);
-    expect(Array.isArray(r.data)).toBe(true);
-    expect(r.data.length).toBeGreaterThan(0);
-    expect(r.data[0]!.items.length).toBeGreaterThan(0);
+    expect(r.data.total).toBe(2);
+    expect(r.data.more).toBe(false);
+    expect(r.data.groups.length).toBeGreaterThan(0);
+    expect(r.data.groups[0]!.items.length).toBeGreaterThan(0);
   });
 
-  test("limit 钳制", async () => {
-    const r = (await callAdmin(archiveHandler, { method: "GET", url: "/api/mini/archive?limit=500" })) as {
-      success: boolean;
-    };
-    expect(r.success).toBe(true);
+  test("非法页码 → 400", async () => {
+    await expect(
+      callAdmin(archiveHandler, { method: "GET", url: "/api/mini/archive?page=999999" }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 });
 
@@ -179,17 +183,21 @@ describe("mini/categories.get(小程序分类列表)", () => {
 });
 
 describe("mini/changelogs.get(小程序更新日志)", () => {
-  test("返回 success + data 数组", async () => {
-    const r = (await callAdmin(changelogsHandler, { method: "GET" })) as { success: boolean; data: unknown[] };
-    expect(r.success).toBe(true);
-    expect(Array.isArray(r.data)).toBe(true);
-  });
-
-  test("limit 钳制", async () => {
-    const r = (await callAdmin(changelogsHandler, { method: "GET", url: "/api/mini/changelogs?limit=999" })) as {
+  test("返回 success + data 按月分组", async () => {
+    const r = (await callAdmin(changelogsHandler, { method: "GET" })) as {
       success: boolean;
+      data: { groups: Array<{ year: number; month: number; logs: unknown[] }>; more: boolean };
     };
     expect(r.success).toBe(true);
+    expect(r.data.more).toBe(false);
+    expect(r.data.groups.length).toBeGreaterThan(0);
+    expect(r.data.groups[0]!.logs.length).toBeGreaterThan(0);
+  });
+
+  test("非法页码 → 400", async () => {
+    await expect(
+      callAdmin(changelogsHandler, { method: "GET", url: "/api/mini/changelogs?page=999999" }),
+    ).rejects.toMatchObject({ statusCode: 400 });
   });
 });
 

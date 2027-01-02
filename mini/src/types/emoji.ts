@@ -23,3 +23,24 @@ export interface CommentTextToken {
 
 /** 评论解析结果：有序的文本/表情段数组 */
 export type CommentToken = CommentTextToken | CommentEmojiToken
+
+
+/** 表情选择器里的单个表情 */
+export interface EmojiPickerItem {
+  /** 表情 key（即占位符 :[key] 括号内的内容） */
+  key: string
+  /** 展示名（去掉分类前缀） */
+  name: string
+  /** 表情图片完整 URL（已补全基址） */
+  url: string
+}
+
+/** 表情分类（含该分类下全部表情） */
+export interface EmojiPickerCategory {
+  /** 对应 emojis.json 顶层 key */
+  dataKey: string
+  /** 分类展示名 */
+  label: string
+  /** 该分类下全部表情 */
+  items: EmojiPickerItem[]
+}

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { makeAuthEvent } from "#test/helpers/auth-fakes";
 import { mockSharedPrisma, sharedFake } from "#test/helpers/fake-prisma";
+import { siteConfig } from "~~/site.config";
 
 mockSharedPrisma();
 
@@ -36,8 +37,10 @@ beforeEach(() => {
   fakeDataEnabled = false;
   content = {
     cid: 10,
+    slug: "hello-world",
     title: "文章标题",
     desc: "简介",
+    show_toc: true,
     content: "# Markdown 原文",
     covers: JSON.stringify([{ url: "/imgs/a.webp", title: "封面一" }, { url: "/imgs/b.webp" }]),
     create_time: new Date("2026-03-01T00:00:00Z"),
@@ -78,14 +81,20 @@ describe("mini/content/[id].get", () => {
       success: boolean;
       data: {
         id: number;
+        url: string;
         content: string;
         cover: string;
         covers: Array<{ url: string; title: string }>;
         categories: Array<{ mid: number; slug: string }>;
+        showToc: boolean;
+        likesEnabled: boolean;
       };
     };
     expect(r.success).toBe(true);
     expect(r.data.id).toBe(10);
+    expect(r.data.url).toBe(`${siteConfig.site.url}/content/note/hello-world`);
+    expect(r.data.showToc).toBe(true);
+    expect(r.data.likesEnabled).toBe(true);
     // 返回原文而非渲染 HTML,交给端上解析
     expect(r.data.content).toBe("# Markdown 原文");
     expect(r.data.covers).toHaveLength(2);

@@ -3,6 +3,8 @@ import { parseCovers } from "#server/utils/covers";
 import { formatRelativeTime, getPhotoCategoryMid, toAbsoluteUrl } from "#server/utils/mini";
 import { isMiniFakeDataEnabled, MINI_FAKE_CONTENT, MINI_FAKE_CONTENT_ID, miniCommentsEnabled } from "#server/utils/mini-fake-data";
 import { prisma } from "#server/utils/prisma";
+import { siteConfig } from "~~/site.config";
+import { UNCATEGORIZED_SLUG } from "#shared/constants";
 
 /** 详情页相关文章条数 */
 const RELATED_LIMIT = 3;
@@ -35,10 +37,13 @@ export default defineEventHandler(async event => {
       where: { cid: id, type: 0, status: 1 },
       select: {
         cid: true,
+        slug: true,
         title: true,
         desc: true,
+        show_toc: true,
         content: true,
         covers: true,
+        many_covers: true,
         create_time: true,
         contentrelations: {
           where: { metas: { type: { in: ["category", "tag"] } } },
@@ -93,35 +98,39 @@ export default defineEventHandler(async event => {
     let related: MiniRelatedContent[] = [];
     if (tagMids.length > 0) {
       // 候选池：共享任一标签的已发布文章，再按共享标签数 + 时间排序取前 N 条
-      const rows = (await prisma.contents.findMany({
-        where: {
-          cid: { not: content.cid },
-          type: 0,
-          status: 1,
-          contentrelations: { some: { mid: { in: tagMids } } },
-        },
-        take: RELATED_CANDIDATE_LIMIT,
-        orderBy: { create_time: "desc" },
-        select: {
-          cid: true,
-          title: true,
-          covers: true,
-          create_time: true,
-          contentrelations: {
-            select: {
-              mid: true,
-              metas: { select: { mid: true, type: true } },
+      const rows =
+        (await prisma.contents.findMany({
+          where: {
+            cid: { not: content.cid },
+            type: 0,
+            status: 1,
+            contentrelations: { some: { mid: { in: tagMids } } },
+          },
+          take: RELATED_CANDIDATE_LIMIT,
+          orderBy: { create_time: "desc" },
+          select: {
+            cid: true,
+            title: true,
+            covers: true,
+            many_covers: true,
+            create_time: true,
+            travels: {
+              where: { travel: { enabled: true } },
+              select: { travel_id: true },
+            },
+            contentrelations: {
+              select: {
+                mid: true,
+                metas: { select: { mid: true, type: true } },
+              },
             },
           },
-        },
-      })) ?? [];
+        })) ?? [];
       const photoCategoryMid = await getPhotoCategoryMid();
 
       related = rows
-        .map((row) => {
-          const rowTagMids = row.contentrelations
-            .filter(relation => relation.metas?.type === "tag")
-            .map(relation => relation.metas.mid);
+        .map(row => {
+          const rowTagMids = row.contentrelations.filter(relation => relation.metas?.type === "tag").map(relation => relation.metas.mid);
           const relevance = tagMids.filter(tagMid => rowTagMids.includes(tagMid)).length;
           return { row, relevance };
         })
@@ -129,32 +138,44 @@ export default defineEventHandler(async event => {
         .sort((a, b) => b.relevance - a.relevance || b.row.create_time.getTime() - a.row.create_time.getTime())
         .slice(0, RELATED_LIMIT)
         .map(({ row }) => {
-          const cover = parseCovers(row.covers)[0]?.url ?? "";
-          const photo = photoCategoryMid !== undefined
-            && row.contentrelations.some(relation => relation.metas?.type === "category" && relation.metas.mid === photoCategoryMid);
+          const covers = parseCovers(row.covers);
+          const cover = covers[0]?.url ?? "";
+          const photo =
+            photoCategoryMid !== undefined &&
+            row.contentrelations.some(relation => relation.metas?.type === "category" && relation.metas.mid === photoCategoryMid);
           return {
             id: row.cid,
             title: row.title,
             cover: toAbsoluteUrl(cover, requestUrl.origin),
+            coverCount: covers.length,
+            manyCovers: Boolean(row.many_covers),
+            travelCount: row.travels?.length ?? 0,
             publishedAt: formatRelativeTime(row.create_time),
             photo,
           };
         });
     }
 
+    const primaryCategorySlug = categories[0]?.slug || UNCATEGORIZED_SLUG;
+    const url = `${siteConfig.site.url}/content/${encodeURIComponent(primaryCategorySlug)}/${encodeURIComponent(content.slug || String(content.cid))}`;
+
     const data: MiniContentDetail = {
       id: content.cid,
       title: content.title,
+      url,
       description: content.desc ?? "",
       content: content.content ?? "",
       cover: covers[0]?.url ?? "",
       covers,
+      manyCovers: Boolean(content.many_covers),
       categories,
       tags,
       travels,
       related,
       publishedAt: formatRelativeTime(content.create_time),
       created: content.create_time.toISOString(),
+      showToc: content.show_toc,
+      likesEnabled: true,
       commentEnabled: miniCommentsEnabled(),
     };
 

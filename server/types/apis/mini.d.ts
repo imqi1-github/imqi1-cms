@@ -2,6 +2,12 @@ export interface MiniLatestContent {
   id: number;
   title: string;
   cover: string;
+  /** 封面数量（多封面角标用） */
+  coverCount: number;
+  /** 是否启用多封面（与主站 many_covers 同源） */
+  manyCovers: boolean;
+  /** 关联的启用地点数（封面角标用） */
+  travelCount: number;
   publishedAt: string;
   created: string;
   /** 所属分类（按关联查询顺序） */
@@ -27,9 +33,18 @@ export interface MiniArchiveMonthGroup {
   items: MiniArchiveContent[];
 }
 
+export interface MiniArchivePage {
+  /** 当前页的月份分组（按发布时间倒序） */
+  groups: MiniArchiveMonthGroup[];
+  /** 全部已发布文章总数 */
+  total: number;
+  /** 是否还有下一页 */
+  more: boolean;
+}
+
 export interface MiniArchiveResponse {
   success: true;
-  data: MiniArchiveMonthGroup[];
+  data: MiniArchivePage;
 }
 
 export interface MiniCategory {
@@ -54,6 +69,10 @@ export interface MiniCategoryContent {
   title: string;
   cover: string;
   coverCount: number;
+  /** 是否启用多封面（与主站 many_covers 同源） */
+  manyCovers: boolean;
+  /** 关联的启用地点数（封面角标用） */
+  travelCount: number;
   coverWidth: number | null;
   coverHeight: number | null;
   publishedAt: string;
@@ -109,6 +128,12 @@ export interface MiniRelatedContent {
   title: string;
   /** 封面绝对地址，无封面时为空串 */
   cover: string;
+  /** 封面数量（多封面角标用） */
+  coverCount: number;
+  /** 是否启用多封面（与主站 many_covers 同源） */
+  manyCovers: boolean;
+  /** 关联的启用地点数（封面角标用） */
+  travelCount: number;
   publishedAt: string;
   /** 是否图片分类文章（端上进入详情时带 photo=1） */
   photo: boolean;
@@ -123,6 +148,8 @@ export interface MiniContentCover {
 export interface MiniContentDetail {
   id: number;
   title: string;
+  /** 网页版文章地址（复制链接 / 分享用） */
+  url: string;
   /** 文章描述 / 摘要，无则为空字符串 */
   description: string;
   /** Markdown 原文，由小程序端自行解析渲染 */
@@ -131,6 +158,8 @@ export interface MiniContentDetail {
   cover: string;
   /** 全部封面（含标题），可能为空数组 */
   covers: MiniContentCover[];
+  /** 是否启用多封面（与主站 many_covers 同源） */
+  manyCovers: boolean;
   /** 文章所属分类，可能为空数组 */
   categories: MiniContentCategory[];
   /** 文章标签，可能为空数组 */
@@ -141,6 +170,10 @@ export interface MiniContentDetail {
   related: MiniRelatedContent[];
   publishedAt: string;
   created: string;
+  /** 是否展示文章目录（端上据此决定是否渲染目录入口） */
+  showToc: boolean;
+  /** 是否开放点赞（端上据此决定是否渲染点赞按钮并查询点赞状态） */
+  likesEnabled: boolean;
   /** 小程序评论开关（与 /comments 的 commentEnabled 同源）；端上据此决定评论列表加载期间是否展示骨架，关闭时评论区（含骨架）不渲染 */
   commentEnabled: boolean;
 }
@@ -148,6 +181,46 @@ export interface MiniContentDetail {
 export interface MiniContentDetailResponse {
   success: true;
   data: MiniContentDetail;
+}
+
+/** 搜索/标签/随机文章列表项 */
+export interface MiniDiscoverItem {
+  id: number;
+  title: string;
+  /** 封面绝对地址，无封面时为空串 */
+  cover: string;
+  /** 封面数量（多封面角标用） */
+  coverCount: number;
+  /** 是否启用多封面（与主站 many_covers 同源） */
+  manyCovers: boolean;
+  /** 关联的启用地点数（封面角标用） */
+  travelCount: number;
+  publishedAt: string;
+  /** 是否图片分类文章（端上进入详情时带 photo=1） */
+  photo: boolean;
+  /** 搜索摘要（正文/描述截取），非搜索时为描述前 140 字 */
+  snippet: string;
+}
+
+export interface MiniDiscoverResponse {
+  success: true;
+  data: {
+    items: MiniDiscoverItem[];
+    /** 是否还有下一页 */
+    more: boolean;
+  };
+}
+
+/** 标签及其已发布文章数 */
+export interface MiniTag {
+  mid: number;
+  name: string;
+  count: number;
+}
+
+export interface MiniTagsResponse {
+  success: true;
+  data: MiniTag[];
 }
 
 /** 小程序评论树节点（children 递归嵌套子评论） */
@@ -176,6 +249,8 @@ export interface MiniCommentsResponse {
   data: MiniComment[];
   /** 评论总数（含所有层级子评论） */
   total: number;
+  /** 是否还有下一页根评论 */
+  more: boolean;
   /** 是否必填邮箱（跟随主站 commentRequireMail 设置） */
   requireMail: boolean;
   /** 是否必填链接（跟随主站 commentRequireLink 设置） */
@@ -340,7 +415,39 @@ export interface MiniChangelogGroup {
   logs: MiniChangelogLog[];
 }
 
+export interface MiniChangelogPage {
+  /** 当前页的月份分组（最近月份在前） */
+  groups: MiniChangelogGroup[];
+  /** 是否还有下一页 */
+  more: boolean;
+}
+
 export interface MiniChangelogsResponse {
   success: true;
-  data: MiniChangelogGroup[];
+  data: MiniChangelogPage;
+}
+
+/** 小程序关于页站点信息（来自站点静态配置，不读库） */
+export interface MiniAbout {
+  siteName: string;
+  author: string;
+  siteUrl: string;
+  email: string;
+  description: string;
+}
+
+export interface MiniAboutResponse {
+  success: true;
+  data: MiniAbout;
+}
+
+/** 文章小程序码（base64 data URL）；未配置微信小程序凭据时 available 为 false */
+export interface MiniQrcodeData {
+  available: boolean;
+  dataUrl: string;
+}
+
+export interface MiniQrcodeResponse {
+  success: true;
+  data: MiniQrcodeData;
 }

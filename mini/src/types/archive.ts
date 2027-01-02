@@ -17,3 +17,14 @@ export interface ArchiveMonthGroup {
   /** 该月文章列表 */
   items: ArchiveArticle[]
 }
+
+
+/** 归档分页响应 */
+export interface ArchivePage {
+  /** 当前页的月份分组（按发布时间倒序，同月可能跨页） */
+  groups: ArchiveMonthGroup[]
+  /** 全部已发布文章数 */
+  total: number
+  /** 是否还有下一页 */
+  more: boolean
+}

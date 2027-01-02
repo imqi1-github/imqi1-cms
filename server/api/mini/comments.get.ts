@@ -8,6 +8,9 @@ import { getSiteSettings } from "#server/utils/siteSettings";
 // 头像走共享 util（与主站同一份拼装逻辑），端上 <image> 直连；
 // 需在小程序合法域名白名单里加入所用镜像站域名（gravatar/cravatar/weavatar）。
 
+/** 每页根评论数；子回复随所属根评论整组返回，不单独分页 */
+const COMMENTS_PAGE_SIZE = 10;
+
 export default defineEventHandler(async event => {
   // 小程序评论使用独立的构建期开关，不跟随主站后台评论开关；审核模式（miniFakeData）下也一并关闭。
   if (!miniCommentsEnabled()) {
@@ -15,6 +18,7 @@ export default defineEventHandler(async event => {
       success: true,
       data: [],
       total: 0,
+      more: false,
       requireMail: true,
       requireLink: false,
       commentEnabled: false,
@@ -30,6 +34,15 @@ export default defineEventHandler(async event => {
     throw createError({
       statusCode: 400,
       message: "缺少或非法的文章 id",
+    });
+  }
+
+  const rawPage = query.page;
+  const page = rawPage === undefined || rawPage === "" ? 1 : Number(rawPage);
+  if (!Number.isInteger(page) || page < 1) {
+    throw createError({
+      statusCode: 400,
+      message: "分页参数不合法",
     });
   }
 
@@ -88,10 +101,14 @@ export default defineEventHandler(async event => {
     // 根评论按时间倒序（最新在前）；子回复保持 asc 的阅读顺序不变。
     roots.reverse();
 
+    const start = (page - 1) * COMMENTS_PAGE_SIZE;
+    const pagedRoots = roots.slice(start, start + COMMENTS_PAGE_SIZE);
+
     return {
       success: true,
-      data: roots,
+      data: pagedRoots,
       total: rows.length,
+      more: start + COMMENTS_PAGE_SIZE < roots.length,
       requireMail,
       requireLink,
       commentEnabled: true,

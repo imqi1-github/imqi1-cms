@@ -13,19 +13,20 @@
 import emojisData from '@/assets/emojis.json'
 import { apiBaseUrl } from '@/config/env'
 import { siteConfig } from '@/site.config'
-import type { CommentEmojiToken, CommentToken } from '@/types/emoji'
+import type { CommentEmojiToken, CommentToken, EmojiPickerCategory } from '@/types/emoji'
 
 // 表情分类配置（与 shared/emoji-categories 保持一致）。
 // dataKey 对应 emojis.json 顶层 key；prefix 既是 key 前缀，也是占位符前缀。
 interface EmojiCategoryMeta {
   dataKey: string
+  label: string
   prefix: string
 }
 
 const EMOJI_CATEGORIES: EmojiCategoryMeta[] = [
-  { dataKey: 'Heo-Sticker', prefix: 'heo-' },
-  { dataKey: 'capoo', prefix: '猫猫虫-' },
-  { dataKey: 'Cat', prefix: 'cat-' },
+  { dataKey: 'Heo-Sticker', label: 'Heo表情', prefix: 'heo-' },
+  { dataKey: 'capoo', label: '猫猫虫', prefix: '猫猫虫-' },
+  { dataKey: 'Cat', label: '猫咪', prefix: 'cat-' },
 ]
 
 type EmojiDict = Record<string, string>
@@ -63,6 +64,22 @@ function resolveAssetUrl(path: string): string {
   if (ABSOLUTE_RE.test(path)) return path
   if (!path.startsWith('/')) return path
   return `${EMOJI_BASE_URL.replace(/\/$/, '')}${path}`
+}
+
+// 表情选择器用的分类与条目列表：启动时一次性构建，条目 URL 已补全基址。
+const EMOJI_PICKER_CATEGORIES: EmojiPickerCategory[] = EMOJI_CATEGORIES.map(cat => ({
+  dataKey: cat.dataKey,
+  label: cat.label,
+  items: Object.entries(getEmojiDict(cat.dataKey) ?? {}).map(([key, path]) => ({
+    key,
+    name: stripEmojiPrefix(key),
+    url: resolveAssetUrl(path),
+  })),
+}))
+
+/** 获取表情选择器分类与条目列表（保持 emojis.json 中的顺序）。 */
+export function getEmojiPickerCategories(): EmojiPickerCategory[] {
+  return EMOJI_PICKER_CATEGORIES
 }
 
 const EMOJI_PLACEHOLDER_RE = /:\[([^\]]+)\]/g

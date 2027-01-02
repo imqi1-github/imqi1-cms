@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onReachBottom, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { fetchChangelogs } from '@/api/changelog'
 import ChangelogEntry from '@/components/changelog-entry/changelog-entry.vue'
 import Skeleton from '@/components/skeleton/skeleton.vue'
 import { parseEntryBlocks } from '@/utils/changelog-entry'
+import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
 import type { ChangelogGroup, ChangelogType } from '@/types/changelog'
 
 const groups = ref<ChangelogGroup[]>([])
 const loading = ref(true)
-const error = ref('')
+const loadingMore = ref(false)
+const failed = ref(false)
+const page = ref(0)
+const more = ref(true)
 
 // 变更内容支持简易 Markdown：行内（粗体 / 斜体 / 行内码 / 链接）与
 // 块级列表（有序 / 无序 / 嵌套），解析成块级节点交给 ChangelogEntry 渲染。
@@ -43,24 +47,48 @@ function entryCount(group: ChangelogGroup) {
   return group.logs.reduce((sum, log) => sum + log.entries.length, 0)
 }
 
-onLoad(async () => {
+// 同月日志可能跨页返回，按年月合并到已有分组
+function mergeGroups(incoming: ChangelogGroup[]) {
+  for (const group of incoming) {
+    const last = groups.value[groups.value.length - 1]
+    if (last && last.year === group.year && last.month === group.month) last.logs.push(...group.logs)
+    else groups.value.push({ year: group.year, month: group.month, logs: [...group.logs] })
+  }
+}
+
+async function loadMore() {
+  if (loadingMore.value || !more.value) return
+  loadingMore.value = true
+  failed.value = false
   try {
-    groups.value = await fetchChangelogs()
+    const result = await fetchChangelogs(page.value + 1)
+    page.value += 1
+    more.value = result.more
+    mergeGroups(result.groups)
   }
   catch (e) {
     console.error(e)
-    error.value = e instanceof Error ? e.message : '更新日志加载失败'
+    failed.value = true
   }
   finally {
+    loadingMore.value = false
     loading.value = false
   }
+}
+
+onLoad(() => {
+  loadMore()
 })
+onReachBottom(loadMore)
+
+onShareAppMessage(() => defaultShareAppMessage('/pages/changelog/index'))
+onShareTimeline(() => defaultShareTimeline())
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx space-y-48rpx">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-40rpx pb-20rpx">
     <!-- 标题 -->
-    <view class="flex items-end justify-between">
+    <view class="flex items-end justify-between mb-35rpx">
       <view class="flex flex-col">
         <text class="text-display font-bold tracking-snug text-ink">
           更新日志
@@ -72,66 +100,80 @@ onLoad(async () => {
       </text>
     </view>
 
-    <!-- 状态 -->
-    <view v-if="loading">
-      <skeleton
-        type="logs"
-        :rows="3"
-      />
-    </view>
-    <view
-      v-else-if="error"
-      class="text-base text-muted text-center"
-    >
-      {{ error }}
-    </view>
-    <view
-      v-else-if="!groups.length"
-      class="text-base text-muted text-center"
-    >
-      暂无更新日志
-    </view>
-
-    <!-- 时间线 -->
-    <view v-else>
+    <view class="space-y-48rpx">
+      <!-- 状态 -->
+      <view v-if="loading && !failed">
+        <skeleton
+          type="logs"
+          :rows="3"
+        />
+      </view>
       <view
-        v-for="group in groups"
-        :key="`${group.year}-${group.month}`"
-        class="mb-36rpx"
+        v-else-if="failed && page === 0"
+        class="text-base text-muted text-center"
+        hover-class="press-dim-60"
+        :hover-stay-time="80"
+        @tap="loadMore"
       >
-        <view class="flex items-center pb-20rpx">
-          <text class="flex-1 text-lg font-bold tracking-snug text-ink">
-            {{ group.year }}年{{ group.month }}月
-          </text>
-          <text class="text-xs text-muted">
-            {{ entryCount(group) }} 条
-          </text>
-        </view>
+        更新日志加载失败，点击重试
+      </view>
+      <view
+        v-else-if="!groups.length"
+        class="text-base text-muted text-center"
+      >
+        暂无更新日志
+      </view>
 
-        <view>
-          <view
-            v-for="(log, i) in group.logs"
-            :key="log.id"
-            class="py-20rpx"
-            :class="i < group.logs.length - 1 ? 'hairline-b' : ''"
-          >
-            <view class="flex items-center mb-12rpx">
-              <text class="text-sm font-bold leading-normal text-brand">
-                {{ formatDay(log.createTime) }}
-              </text>
-            </view>
+      <!-- 时间线 -->
+      <view v-else>
+        <view
+          v-for="group in groups"
+          :key="`${group.year}-${group.month}`"
+          class="mb-36rpx"
+        >
+          <view class="flex items-center pb-20rpx">
+            <text class="flex-1 text-lg font-bold tracking-snug text-ink">
+              {{ group.year }}年{{ group.month }}月
+            </text>
+            <text class="text-xs text-muted">
+              {{ entryCount(group) }} 条
+            </text>
+          </view>
+
+          <view>
             <view
-              v-for="(entry, j) in log.entries"
-              :key="j"
-              :class="j < log.entries.length - 1 ? 'mb-18rpx' : ''"
+              v-for="(log, i) in group.logs"
+              :key="log.id"
+              class="py-20rpx"
+              :class="i < group.logs.length - 1 ? 'hairline-b' : ''"
             >
-              <changelog-entry
-                :blocks="parseEntry(entry.value)"
-                :trailing-type="entry.type"
-                :trailing-type-class="tagClassOf(entry.type)"
-              />
+              <view class="flex items-center mb-12rpx">
+                <text class="text-sm font-bold leading-normal text-brand">
+                  {{ formatDay(log.createTime) }}
+                </text>
+              </view>
+              <view
+                v-for="(entry, j) in log.entries"
+                :key="j"
+                :class="j < log.entries.length - 1 ? 'mb-18rpx' : ''"
+              >
+                <changelog-entry
+                  :blocks="parseEntry(entry.value)"
+                  :trailing-type="entry.type"
+                  :trailing-type-class="tagClassOf(entry.type)"
+                />
+              </view>
             </view>
           </view>
+        </view>
+
+        <view
+          class="py-32rpx text-center text-sm text-muted"
+          hover-class="press-dim-60"
+          :hover-stay-time="80"
+          @tap="loadMore"
+        >
+          {{ loadingMore ? '加载中…' : failed ? '加载失败，点击重试' : more ? '上滑加载更多' : '已显示全部更新日志' }}
         </view>
       </view>
     </view>

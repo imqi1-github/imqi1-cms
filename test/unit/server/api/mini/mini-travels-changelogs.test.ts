@@ -67,8 +67,8 @@ sharedFake.on("changelogs", "findMany", async () => changelogs.map(c => ({ ...c 
 const travelsHandler = (await import("#server/api/mini/travels.get")).default;
 const changelogsHandler = (await import("#server/api/mini/changelogs.get")).default;
 
-function ev(peer: string) {
-  return makeAuthEvent({ method: "GET", peer, headers: { host: "imqi1.com" } }).event;
+function ev(peer: string, url = "/api/mini/x") {
+  return makeAuthEvent({ method: "GET", peer, url, headers: { host: "imqi1.com" } }).event;
 }
 
 beforeEach(() => {
@@ -108,23 +108,29 @@ describe("mini/travels", () => {
 });
 
 describe("mini/changelogs", () => {
-  test("按年月分组、组内时间倒序、月份新者在前", async () => {
+  test("按年月分组、组内时间倒序、月份新者在前、返回 more", async () => {
     const r = (await changelogsHandler(ev("10.9.9.4"))) as unknown as {
       success: boolean;
-      data: Array<{ year: number; month: number; logs: Array<{ id: number; entries: unknown[] }> }>;
+      data: { groups: Array<{ year: number; month: number; logs: Array<{ id: number; entries: unknown[] }> }>; more: boolean };
     };
     expect(r.success).toBe(true);
-    expect(r.data).toHaveLength(2);
-    expect(r.data[0]!.year).toBe(2026);
-    expect(r.data[0]!.month).toBe(3);
-    expect(r.data[0]!.logs.map(l => l.id)).toEqual([1, 2]);
-    expect(r.data[1]!.month).toBe(2);
-    expect(r.data[0]!.logs[0]!.entries).toHaveLength(1);
+    expect(r.data.more).toBe(false);
+    expect(r.data.groups).toHaveLength(2);
+    expect(r.data.groups[0]!.year).toBe(2026);
+    expect(r.data.groups[0]!.month).toBe(3);
+    expect(r.data.groups[0]!.logs.map(l => l.id)).toEqual([1, 2]);
+    expect(r.data.groups[1]!.month).toBe(2);
+    expect(r.data.groups[0]!.logs[0]!.entries).toHaveLength(1);
+  });
+
+  test("分页参数非法 → 400", async () => {
+    await expect(changelogsHandler(ev("10.9.9.6", "/api/mini/changelogs?page=0"))).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("审核模式:整体置空", async () => {
     fakeDataEnabled = true;
-    const r = (await changelogsHandler(ev("10.9.9.5"))) as unknown as { data: unknown[] };
-    expect(r.data).toEqual([]);
+    const r = (await changelogsHandler(ev("10.9.9.5"))) as unknown as { data: { groups: unknown[]; more: boolean } };
+    expect(r.data.groups).toEqual([]);
+    expect(r.data.more).toBe(false);
   });
 });

@@ -129,20 +129,20 @@ onBeforeUnmount(() => {
     <!-- 加载 / 错误态 -->
     <view
       v-if="loading"
-      class="p-40rpx text-base text-muted text-center bg-card border-1rpx border-solid border-border rounded-md"
+      class="p-40rpx text-base text-muted text-center border-1rpx border-solid border-border rounded-md"
     >
       音乐加载中…
     </view>
     <view
       v-else-if="error"
-      class="p-40rpx text-base text-muted text-center bg-card border-1rpx border-solid border-border rounded-md"
+      class="p-40rpx text-base text-muted text-center border-1rpx border-solid border-border rounded-md"
     >
       {{ error }}
     </view>
 
     <view
       v-else-if="song"
-      class="flex items-center p-24rpx bg-card border-1rpx border-solid border-border rounded-md"
+      class="flex items-center p-24rpx border-1rpx border-solid border-border rounded-md"
     >
       <view class="flex-1 min-w-0">
         <view class="flex items-baseline mb-12rpx">
@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
     <!-- 歌单列表（多首才展示，可点选切换） -->
     <scroll-view
       v-if="!loading && !error && hasList"
-      class="max-h-480rpx bg-card border-1rpx border-solid border-border rounded-md"
+      class="max-h-480rpx border-1rpx border-solid border-border rounded-md"
       scroll-y
     >
       <view

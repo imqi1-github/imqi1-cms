@@ -1,6 +1,6 @@
-import type { ArchiveMonthGroup } from '@/types/archive'
+import type { ArchivePage } from '@/types/archive'
 import { request } from '@/utils/request'
 
-export function fetchArchiveGroups() {
-  return request<ArchiveMonthGroup[]>('/archive')
+export function fetchArchiveGroups(page = 1) {
+  return request<ArchivePage>(`/archive?page=${page}`)
 }

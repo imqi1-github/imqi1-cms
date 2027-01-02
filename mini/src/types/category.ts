@@ -26,8 +26,12 @@ export interface CategoryContent {
   title: string
   /** 首图地址（已转绝对地址，可能为空） */
   cover: string
-  /** 封面图数量，多于 1 张时右上角展示角标 */
+  /** 封面图数量 */
   coverCount: number
+  /** 是否开启多封面展示 */
+  manyCovers: boolean
+  /** 关联足迹地点数量（仅启用中的） */
+  travelCount: number
   /** 首图宽度，用于瀑布流占位，可能为空 */
   coverWidth: number | null
   /** 首图高度，用于瀑布流占位，可能为空 */

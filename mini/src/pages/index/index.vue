@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { fetchLatestContents } from '@/api/home'
+import CoverBadges from '@/components/cover-badges/cover-badges.vue'
 import Skeleton from '@/components/skeleton/skeleton.vue'
 import { siteConfig } from '@/site.config'
 import type { ArticleCard } from '@/types/content'
+import { useRandomArticle } from '@/utils/discover'
+import { defaultShareAppMessage, defaultShareTimeline } from '@/utils/share'
 
 const articles = ref<ArticleCard[]>([])
 const loading = ref(true)
@@ -17,6 +20,9 @@ const CARD_TAG_LIMIT = 1
 function visibleCardTags(tags: string[]) {
   return tags.slice(0, CARD_TAG_LIMIT)
 }
+
+onShareAppMessage(() => defaultShareAppMessage('/pages/index/index'))
+onShareTimeline(() => defaultShareTimeline())
 
 onLoad(async () => {
   try {
@@ -45,14 +51,15 @@ const goWebsite = () => {
 const goAbout = () => {
   uni.switchTab({ url: '/pages/about/index' })
 }
-// 查看全部：跳转归档页
-const goArchive = () => {
-  uni.switchTab({ url: '/pages/archive/index' })
+
+const { pending, randomArticle } = useRandomArticle()
+function goSearch() {
+  uni.navigateTo({ url: '/pages/discover/index' })
 }
 </script>
 
 <template>
-  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-48rpx pb-64rpx space-y-64rpx">
+  <view class="box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx pt-48rpx pb-64rpx space-y-40rpx">
     <view>
       <text class="block text-xs font-600 tracking-widest text-brand">
         {{ siteConfig.home.eyebrow }}
@@ -71,22 +78,31 @@ const goArchive = () => {
 
       <view class="flex gap-20rpx mt-40rpx">
         <view
-          class="flex-center h-72rpx px-36rpx bg-brand text-white rounded-pill text-base font-600 trans-scale"
-          hover-class="press-scale"
+          class="box-border flex-center h-72rpx px-36rpx bg-brand text-white border-1rpx border-solid border-transparent rounded-pill text-base font-600 trans-border"
+          hover-class="press-border-brand-2"
           :hover-stay-time="80"
           @tap="goWebsite"
         >
           <text>{{ siteConfig.home.primaryButton.label }}</text>
         </view>
         <view
-          class="flex-center h-72rpx px-36rpx bg-brand-soft text-brand rounded-pill text-base font-600 trans-scale"
-          hover-class="press-scale"
+          class="box-border flex-center h-72rpx px-36rpx bg-brand-soft text-brand border-1rpx border-solid border-transparent rounded-pill text-base font-600 trans-border"
+          hover-class="press-border-brand"
           :hover-stay-time="80"
           @tap="goAbout"
         >
           <text>{{ siteConfig.home.secondaryButton.label }}</text>
         </view>
       </view>
+    </view>
+
+    <view
+      class="rounded-pill px-32rpx py-20rpx text-muted text-base border-1rpx border-solid border-border trans-border"
+      hover-class="press-border-brand"
+      :hover-stay-time="80"
+      @tap="goSearch"
+    >
+      搜索文章
     </view>
 
     <view>
@@ -97,13 +113,15 @@ const goArchive = () => {
           </text>
           <view class="w-48rpx h-6rpx mt-10rpx rounded-3rpx bg-brand" />
         </view>
-        <view
-          class="flex items-center py-8rpx pl-20rpx text-sm text-brand trans-opacity"
-          hover-class="press-dim-60"
-          :hover-stay-time="80"
-          @tap="goArchive"
-        >
-          <text>查看全部</text>
+        <view class="flex items-center gap-8rpx">
+          <view
+            class="flex items-center py-8rpx pl-20rpx text-sm text-brand trans-opacity"
+            hover-class="press-dim-60"
+            :hover-stay-time="80"
+            @tap="randomArticle"
+          >
+            <text>{{ pending ? '加载中…' : '随便看看' }}</text>
+          </view>
         </view>
       </view>
 
@@ -131,12 +149,12 @@ const goArchive = () => {
           <view
             v-for="a in articles"
             :key="a.id"
-            class="overflow-hidden bg-card border-1rpx border-solid border-border rounded-lg trans-card"
-            hover-class="press-scale-border"
+            class="overflow-hidden border-1rpx border-solid border-border rounded-lg trans-border"
+            hover-class="press-border-brand"
             :hover-stay-time="80"
             @tap="goArticle(a)"
           >
-            <view class="h-200rpx overflow-hidden leading-zero bg-line">
+            <view class="relative h-200rpx overflow-hidden leading-zero bg-line">
               <wd-img
                 v-if="a.cover"
                 :src="a.cover"
@@ -152,6 +170,12 @@ const goArchive = () => {
                   {{ getCoverFallback(a.title) }}
                 </text>
               </view>
+              <cover-badges
+                :many-covers="a.manyCovers"
+                :cover-count="a.coverCount"
+                :travel-count="a.travelCount"
+                pin-side="left"
+              />
             </view>
             <view class="px-22rpx pt-20rpx pb-24rpx">
               <text class="line-clamp-2 overflow-hidden min-h-82rpx text-md font-600 leading-title text-ink">

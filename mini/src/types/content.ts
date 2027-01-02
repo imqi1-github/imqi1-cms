@@ -8,6 +8,12 @@ export interface ArticleCard {
   title: string
   /** 封面图地址 */
   cover: string
+  /** 封面图数量 */
+  coverCount: number
+  /** 是否开启多封面展示 */
+  manyCovers: boolean
+  /** 关联足迹地点数量（仅启用中的） */
+  travelCount: number
   /** 已格式化好的发布时间文本，如 "3 天前" */
   publishedAt: string
   /** 原始发布时间 ISO 字符串，便于后续扩展 */
@@ -51,6 +57,9 @@ export interface RelatedContent {
   title: string
   /** 封面绝对地址，无封面时为空串 */
   cover: string
+  coverCount: number
+  manyCovers: boolean
+  travelCount: number
   publishedAt: string
   /** 是否图片文章，进入详情时带 photo=1 */
   photo: boolean
@@ -68,6 +77,8 @@ export interface ContentDetail {
   id: number
   /** 文章标题 */
   title: string
+  /** 网页版文章地址（复制链接 / 分享用） */
+  url: string
   /** 文章描述 / 摘要，无则为空字符串 */
   description: string
   /** Markdown 原文，交给端上解析器渲染 */
@@ -76,6 +87,8 @@ export interface ContentDetail {
   cover: string
   /** 全部封面（含标题），可能为空数组 */
   covers: ContentCover[]
+  /** 是否开启多封面展示 */
+  manyCovers: boolean
   /** 文章所属分类，可能为空数组 */
   categories: ContentCategory[]
   /** 文章标签，可能为空数组 */
@@ -88,6 +101,36 @@ export interface ContentDetail {
   publishedAt: string
   /** 原始发布时间 ISO 字符串 */
   created: string
+  showToc: boolean
+  likesEnabled: boolean
   /** 小程序评论开关（服务端下发）；false 时评论区（含加载骨架）不渲染 */
   commentEnabled: boolean
+}
+
+export interface DiscoveryItem {
+  id: number
+  title: string
+  cover: string
+  coverCount: number
+  manyCovers: boolean
+  travelCount: number
+  publishedAt: string
+  photo: boolean
+  snippet: string
+}
+
+export interface DiscoveryResult {
+  items: DiscoveryItem[]
+  more: boolean
+}
+
+export interface PopularTag {
+  mid: number
+  name: string
+  count: number
+}
+
+export interface LikeState {
+  count: number
+  liked: boolean
 }

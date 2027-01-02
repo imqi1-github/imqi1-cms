@@ -6,16 +6,28 @@ import { computed } from 'vue'
 const LOG_ENTRIES = [5, 4]
 
 const props = withDefaults(defineProps<{
-  type?: 'grid' | 'photo-grid' | 'list' | 'article-list' | 'chips' | 'travel' | 'avatars' | 'timeline' | 'logs' | 'detail' | 'detail-photo' | 'comments' | 'comment-list'
+  type?: 'grid' | 'photo-grid' | 'list' | 'article-list' | 'chips' | 'travel' | 'avatars' | 'timeline' | 'logs' | 'detail' | 'detail-photo' | 'comments' | 'comment-list' | 'about'
   rows?: number
 }>(), { type: 'list', rows: 3 })
 
+// 图片分类封面高宽比（百分比）：模拟实拍照片以横图为主、夹杂竖图与方图的瀑布流起伏
+const PHOTO_RATIO_PATTERN = [75, 133, 68, 106, 75, 68]
+
 const photoColumns = computed(() => {
-  const left: number[] = []
-  const right: number[] = []
+  const left: Array<{ key: number; ratio: number }> = []
+  const right: Array<{ key: number; ratio: number }> = []
+  let leftH = 0
+  let rightH = 0
   for (let i = 0; i < props.rows; i++) {
-    if (i % 2 === 0) left.push(i)
-    else right.push(i)
+    const ratio = PHOTO_RATIO_PATTERN[i % PHOTO_RATIO_PATTERN.length]!
+    if (leftH <= rightH) {
+      left.push({ key: i, ratio })
+      leftH += ratio
+    }
+    else {
+      right.push({ key: i, ratio })
+      rightH += ratio
+    }
   }
   return [left, right]
 })
@@ -31,7 +43,7 @@ const photoColumns = computed(() => {
       <view
         v-for="n in rows"
         :key="n"
-        class="overflow-hidden border-1rpx border-solid border-border rounded-lg bg-card"
+        class="overflow-hidden border-1rpx border-solid border-border rounded-lg"
       >
         <view class="sk-bar h-200rpx" />
         <view class="px-22rpx pt-20rpx pb-24rpx">
@@ -59,11 +71,14 @@ const photoColumns = computed(() => {
         :class="ci === 0 ? 'pr-6rpx' : 'pl-6rpx'"
       >
         <view
-          v-for="n in col"
-          :key="n"
-          class="relative overflow-hidden border-1rpx border-solid border-border rounded-lg bg-card"
+          v-for="item in col"
+          :key="item.key"
+          class="relative overflow-hidden border-1rpx border-solid border-border rounded-lg"
         >
-          <view class="sk-bar w-full h-440rpx" />
+          <view
+            class="sk-bar w-full"
+            :style="`padding-top:${item.ratio}%;`"
+          />
         </view>
       </view>
     </view>
@@ -73,9 +88,9 @@ const photoColumns = computed(() => {
       <view
         v-for="n in rows"
         :key="n"
-        class="flex items-center mb-24rpx p-28rpx border-1rpx border-solid border-border rounded-lg bg-card"
+        class="flex items-center mb-24rpx p-28rpx border-1rpx border-solid border-border rounded-lg"
       >
-        <view class="sk-bar flex-shrink-0 w-104rpx h-104rpx mr-24rpx rounded-lg" />
+        <view class="sk-bar flex-shrink-0 w-176rpx h-116rpx mr-24rpx rounded-md" />
         <view class="flex-1 min-w-0">
           <view class="flex items-center justify-between">
             <view class="sk-bar w-128rpx h-32rpx m-0 rounded-6rpx" />
@@ -89,14 +104,14 @@ const photoColumns = computed(() => {
     <!-- 单卡标题列表（普通分类详情） -->
     <view
       v-else-if="type === 'article-list'"
-      class="overflow-hidden border-1rpx border-solid border-border rounded-lg bg-card"
+      class="overflow-hidden border-1rpx border-solid border-border rounded-lg"
     >
       <view
         v-for="n in rows"
         :key="n"
         class="flex items-center p-28rpx"
       >
-        <view class="sk-bar flex-shrink-0 w-96rpx h-96rpx mr-22rpx rounded-sm" />
+        <view class="sk-bar flex-shrink-0 w-176rpx h-116rpx mr-22rpx rounded-md" />
         <view class="flex-1 min-w-0">
           <view class="sk-bar h-28rpx rounded-6rpx" />
           <view class="sk-bar w-p30 h-22rpx mt-8rpx rounded-6rpx" />
@@ -110,7 +125,7 @@ const photoColumns = computed(() => {
       <view
         v-for="n in rows"
         :key="n"
-        class="block mb-24rpx p-28rpx border-1rpx border-solid border-border rounded-lg bg-card"
+        class="block mb-24rpx p-28rpx border-1rpx border-solid border-border rounded-lg"
       >
         <view class="flex items-center">
           <view class="sk-bar flex-shrink-0 w-104rpx h-104rpx mr-24rpx rounded-lg" />
@@ -140,7 +155,7 @@ const photoColumns = computed(() => {
       <view
         v-for="n in rows"
         :key="n"
-        class="flex items-center gap-12rpx px-28rpx py-20rpx border-1rpx border-solid border-border rounded-pill bg-card"
+        class="flex items-center gap-12rpx px-28rpx py-20rpx border-1rpx border-solid border-border rounded-pill"
       >
         <view class="sk-bar flex-shrink-0 w-32rpx h-32rpx rounded-full" />
         <view
@@ -177,7 +192,7 @@ const photoColumns = computed(() => {
           <view class="sk-bar w-p30 h-32rpx m-0 rounded-6rpx" />
           <view class="sk-bar flex-shrink-0 w-56rpx h-22rpx ml-auto rounded-pill" />
         </view>
-        <view class="overflow-hidden border-1rpx border-solid border-border rounded-lg bg-card">
+        <view class="overflow-hidden border-1rpx border-solid border-border rounded-lg">
           <view
             v-for="m in 3"
             :key="m"
@@ -249,7 +264,7 @@ const photoColumns = computed(() => {
       </template>
       <template v-else>
         <view class="sk-bar photo-hero" />
-        <view class="mt-35rpx flex flex-col bg-card">
+        <view class="mt-35rpx flex flex-col">
           <view class="mt-32rpx flex h-60rpx items-center">
             <view class="sk-bar w-p85 h-44rpx rounded-6rpx" />
           </view>
@@ -281,13 +296,79 @@ const photoColumns = computed(() => {
       </view>
     </view>
 
+    <!-- 关于页：博客信息 4 行 + 联系方式 1 行 + 技术栈标签 + 版权（数据固定，与真实版式同构） -->
+    <view
+      v-else-if="type === 'about'"
+      class="space-y-40rpx"
+    >
+      <view>
+        <view class="mb-24rpx flex h-50rpx items-center">
+          <view class="sk-bar w-144rpx h-36rpx rounded-6rpx" />
+        </view>
+        <view class="overflow-hidden border-1rpx border-solid border-border rounded-lg">
+          <view
+            v-for="n in 4"
+            :key="n"
+            class="flex items-center px-28rpx py-26rpx"
+            :class="n < 4 ? 'hairline-b' : ''"
+          >
+            <view class="flex-center flex-shrink-0 w-56rpx h-56rpx mr-16rpx">
+              <view class="sk-bar w-36rpx h-36rpx rounded-full" />
+            </view>
+            <view class="sk-bar w-112rpx h-28rpx rounded-6rpx" />
+            <view class="sk-bar w-p35 h-28rpx ml-auto rounded-6rpx" />
+            <view
+              v-if="n === 4"
+              class="sk-bar flex-shrink-0 w-24rpx h-24rpx ml-12rpx rounded-4rpx"
+            />
+          </view>
+        </view>
+      </view>
+
+      <view>
+        <view class="mb-24rpx flex h-50rpx items-center">
+          <view class="sk-bar w-144rpx h-36rpx rounded-6rpx" />
+        </view>
+        <view class="overflow-hidden border-1rpx border-solid border-border rounded-lg">
+          <view class="flex items-center px-28rpx py-26rpx">
+            <view class="flex-center flex-shrink-0 w-56rpx h-56rpx mr-16rpx">
+              <view class="sk-bar w-36rpx h-36rpx rounded-full" />
+            </view>
+            <view class="sk-bar w-80rpx h-28rpx rounded-6rpx" />
+            <view class="sk-bar w-p50 h-28rpx ml-auto rounded-6rpx" />
+            <view class="sk-bar flex-shrink-0 w-24rpx h-24rpx ml-12rpx rounded-4rpx" />
+          </view>
+        </view>
+      </view>
+
+      <view>
+        <view class="mb-24rpx flex h-50rpx items-center">
+          <view class="sk-bar w-108rpx h-36rpx rounded-6rpx" />
+        </view>
+        <view class="box-border px-28rpx pt-28rpx pb-32rpx border-1rpx border-solid border-border rounded-lg">
+          <view class="flex flex-wrap gap-16rpx">
+            <view
+              v-for="(w, n) in ['w-176rpx', 'w-148rpx', 'w-260rpx', 'w-176rpx', 'w-204rpx', 'w-128rpx', 'w-136rpx']"
+              :key="n"
+              class="sk-bar h-54rpx rounded-sm"
+              :class="w"
+            />
+          </view>
+        </view>
+      </view>
+
+      <view class="flex h-44rpx items-center justify-center">
+        <view class="sk-bar w-176rpx h-32rpx rounded-6rpx" />
+      </view>
+    </view>
+
     <!-- 评论区：标题 + 条数、表单（昵称/邮箱、网址、正文、提交）、评论列表 -->
     <view
       v-else-if="type === 'comments'"
       class="space-y-20rpx"
     >
-      <view class="flex items-center gap-12rpx">
-        <view class="sk-bar w-96rpx h-32rpx m-0 rounded-6rpx" />
+      <view class="flex items-center gap-8rpx">
+        <view class="sk-bar w-96rpx h-36rpx m-0 rounded-6rpx" />
         <view class="sk-bar flex-shrink-0 w-36rpx h-24rpx rounded-pill" />
       </view>
       <view class="space-y-20rpx">

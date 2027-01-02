@@ -30,6 +30,14 @@ export interface ChangelogGroup {
   logs: ChangelogLog[]
 }
 
+/** 更新日志分页响应 */
+export interface ChangelogPage {
+  /** 当前页的月份分组（最近月份在前，同月可能跨页） */
+  groups: ChangelogGroup[]
+  /** 是否还有下一页 */
+  more: boolean
+}
+
 /**
  * 变更内容解析后的块级节点：
  * - text：普通文本行（行内支持粗体 / 斜体 / 行内码 / 链接）

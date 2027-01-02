@@ -1,4 +1,4 @@
-// 关于页展示用的内容类型（与后端字段命名保持一致，便于后续替换为真实接口）
+// 关于页展示用的内容类型（与后端字段命名保持一致）
 
 /** 关于页：信息条目（标签 + 值，用于博客信息/联系方式列表） */
 export interface AboutInfo {
@@ -18,4 +18,18 @@ export interface TechStackItem {
   name: string
   /** 品牌 logo 路径（/static/tech/*.svg），用 image 引用以跨端（含 mp-weixin） */
   logo: string
+}
+
+/** 关于页接口返回的站点信息 */
+export interface AboutData {
+  /** 站点名称 */
+  siteName: string
+  /** 作者昵称 */
+  author: string
+  /** 网页版站点地址 */
+  siteUrl: string
+  /** 联系邮箱 */
+  email: string
+  /** 站点描述 */
+  description: string
 }

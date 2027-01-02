@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { getCurrentInstance, ref, watch } from 'vue'
 import { siteConfig } from '@/site.config'
 import WaterfallGrid from '@/components/waterfall-grid/waterfall-grid.vue'
 import MusicPlayer from '@/components/music-player/music-player.vue'
 import RepoCard from '@/components/repo-card/repo-card.vue'
 import LivePhoto from '@/components/live-photo/live-photo.vue'
 import type { CalloutType, MarkdownBlock } from '@/types/markdown'
+import { previewImageWithSave } from '@/utils/image'
 import { isLivePhoto } from '@/utils/live-photo'
 import { ensureCodeFont } from '@/utils/code-font'
 
@@ -22,7 +23,21 @@ defineOptions({ name: 'MarkdownNodes' })
 const props = defineProps<{
   /** 待渲染的块级节点数组 */
   blocks: MarkdownBlock[]
+  headingIndex?: number
 }>()
+
+const emit = defineEmits<{ jumped: [] }>()
+const instance = getCurrentInstance()
+watch(() => props.headingIndex, (index) => {
+  if (index === undefined || index < 0 || !instance?.proxy) return
+  const query = uni.createSelectorQuery().in(instance.proxy)
+  query.select('#heading-' + index).boundingClientRect()
+  query.selectViewport().scrollOffset(() => {})
+  query.exec(([rect, viewport]) => {
+    if (rect && viewport) uni.pageScrollTo({ scrollTop: Math.max(0, rect.top + viewport.scrollTop - 16), duration: 250 })
+    emit('jumped')
+  })
+})
 
 // 含代码块时按需加载 Nerd Font 图标字体（否则终端图标显示为豆腐块）。
 // ensureCodeFont 幂等，嵌套容器里的代码块在各自层级触发也只会加载一次。
@@ -85,13 +100,30 @@ function openLink(href: string) {
 }
 
 function previewImage(src: string) {
-  uni.previewImage({ urls: [src], current: src })
+  previewImageWithSave([src], src)
 }
 
 // 轮播图预览：传入全部图片与当前点击项
 function previewImages(urls: string[], current: string) {
   if (!urls.length) return
-  uni.previewImage({ urls, current })
+  previewImageWithSave(urls, current)
+}
+
+// 代码块复制：记录已复制的块下标，1.5 秒后恢复按钮文案
+const copiedIndex = ref(-1)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
+function copyCode(text: string, index: number) {
+  uni.setClipboardData({
+    data: text,
+    success: () => {
+      copiedIndex.value = index
+      if (copiedTimer) clearTimeout(copiedTimer)
+      copiedTimer = setTimeout(() => {
+        if (copiedIndex.value === index) copiedIndex.value = -1
+      }, 1500)
+      uni.showToast({ title: '代码已复制', icon: 'none' })
+    },
+  })
 }
 </script>
 
@@ -103,6 +135,7 @@ function previewImages(urls: string[], current: string) {
     <!-- 标题 -->
     <view
       v-if="block.type === 'heading'"
+      :id="'heading-' + bi"
       class="mk-heading mt-36rpx mb-16rpx font-bold leading-heading2"
       :class="HEADING_CLS[block.level]"
     >
@@ -171,7 +204,7 @@ function previewImages(urls: string[], current: string) {
     <!-- 代码块 -->
     <view
       v-else-if="block.type === 'code'"
-      class="mk-code box-border w-full my-24rpx overflow-hidden bg-code-bg border-1rpx border-solid border-code-border rounded-md"
+      class="mk-code box-border w-full my-24rpx overflow-hidden border-1rpx border-solid border-code-border rounded-md"
     >
       <scroll-view
         class="mk-code__scroll box-border w-full whitespace-nowrap"
@@ -198,23 +231,38 @@ function previewImages(urls: string[], current: string) {
         </view>
       </scroll-view>
 
-      <!-- 语言 / 文件名信息栏（置于底部） -->
+      <!-- 语言 / 文件名信息栏与复制按钮（置于底部） -->
       <view
-        v-if="block.lang || block.fileName"
-        class="mk-code__bar flex items-center justify-between px-24rpx py-14rpx bg-code-bar hairline-code-bar"
+        class="mk-code__bar flex items-center justify-between gap-16rpx px-24rpx py-14rpx bg-code-bar hairline-code-bar"
       >
-        <text
-          v-if="block.lang"
-          class="mk-code__lang font-mono text-xs font-600 tracking-wide text-code-lang uppercase"
+        <view class="flex items-center gap-16rpx min-w-0">
+          <text
+            v-if="block.lang"
+            class="mk-code__lang flex-shrink-0 font-mono text-xs font-600 tracking-wide text-code-lang uppercase"
+          >
+            {{ block.lang }}
+          </text>
+          <text
+            v-if="block.fileName"
+            class="mk-code__file overflow-hidden font-mono text-xs text-code-file truncate"
+          >
+            {{ block.fileName }}
+          </text>
+        </view>
+        <view
+          class="box-border flex flex-shrink-0 items-center gap-6rpx px-12rpx py-6rpx text-xs border-1rpx border-solid border-transparent rounded-sm trans-border"
+          :class="copiedIndex === bi ? 'text-brand' : 'text-code-lang'"
+          hover-class="press-border-brand"
+          :hover-stay-time="80"
+          @tap="copyCode(block.text, bi)"
         >
-          {{ block.lang }}
-        </text>
-        <text
-          v-if="block.fileName"
-          class="mk-code__file font-mono text-xs text-code-file"
-        >
-          {{ block.fileName }}
-        </text>
+          <wd-icon
+            class-prefix="ri"
+            :name="copiedIndex === bi ? 'check-line' : 'file-copy-line'"
+            custom-class="text-sm"
+          />
+          <text>{{ copiedIndex === bi ? '已复制' : '复制' }}</text>
+        </view>
       </view>
     </view>
 
@@ -317,7 +365,7 @@ function previewImages(urls: string[], current: string) {
       </view>
       <view
         v-if="openMap[bi]"
-        class="mk-details__content px-24rpx pt-4rpx pb-20rpx bg-card"
+        class="mk-details__content px-24rpx pt-4rpx pb-20rpx"
       >
         <markdown-nodes :blocks="block.children" />
       </view>
@@ -343,7 +391,7 @@ function previewImages(urls: string[], current: string) {
     <!-- 大链接卡片 -->
     <view
       v-else-if="block.type === 'card' && block.variant === 'big'"
-      class="mk-card flex my-32rpx overflow-hidden bg-card border-1rpx border-solid border-border rounded-md"
+      class="mk-card flex my-32rpx overflow-hidden border-1rpx border-solid border-border rounded-md trans-border"
       hover-class="press-border-brand"
       :hover-stay-time="80"
       @tap="openLink(block.url)"
@@ -353,6 +401,7 @@ function previewImages(urls: string[], current: string) {
         class="mk-card__cover flex-shrink-0 w-200rpx h-200rpx bg-line"
         :src="block.image"
         mode="aspectFill"
+        @tap.stop="previewImage(block.image)"
       />
       <view class="mk-card__body flex flex-1 flex-col justify-center min-w-0 px-28rpx py-24rpx">
         <view class="mk-card__head flex items-start justify-between">
@@ -378,7 +427,7 @@ function previewImages(urls: string[], current: string) {
     <!-- 小链接卡片 -->
     <view
       v-else-if="block.type === 'card' && block.variant === 'simple'"
-      class="mk-simple-card flex items-center px-28rpx py-22rpx my-24rpx bg-card border-1rpx border-solid border-border rounded-sm"
+      class="mk-simple-card flex items-center px-28rpx py-22rpx my-24rpx border-1rpx border-solid border-border rounded-sm trans-border"
       hover-class="press-border-brand"
       :hover-stay-time="80"
       @tap="openLink(block.url)"

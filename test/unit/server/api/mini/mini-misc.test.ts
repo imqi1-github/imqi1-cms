@@ -26,6 +26,7 @@ const contents = [
   { cid: 3, title: "一月文", create_time: new Date("2026-01-09T00:00:00Z") },
 ];
 sharedFake.on("contents", "findMany", async () => contents.map(c => ({ ...c })));
+sharedFake.on("contents", "count", async () => contents.length);
 
 const archiveHandler = (await import("#server/api/mini/archive.get")).default;
 const repoHandler = (await import("#server/api/mini/repo.get")).default;
@@ -39,23 +40,31 @@ beforeEach(() => {
 });
 
 describe("mini/archive", () => {
-  test("按月分组、组内按时间倒序、day 两位补零", async () => {
+  test("按月分组、组内按时间倒序、day 两位补零、返回总数与 more", async () => {
     const r = (await archiveHandler(ev("10.9.7.1"))) as unknown as {
       success: boolean;
-      data: Array<{ title: string; items: Array<{ id: number; day: string }> }>;
+      data: { groups: Array<{ title: string; items: Array<{ id: number; day: string }> }>; total: number; more: boolean };
     };
     expect(r.success).toBe(true);
-    expect(r.data).toHaveLength(2);
-    expect(r.data[0]!.title).toBe("2026 年 03 月");
-    expect(r.data[0]!.items.map(i => i.id)).toEqual([1, 2]);
-    expect(r.data[0]!.items[1]!.day).toBe("02");
-    expect(r.data[1]!.title).toBe("2026 年 01 月");
+    expect(r.data.total).toBe(3);
+    expect(r.data.more).toBe(false);
+    expect(r.data.groups).toHaveLength(2);
+    expect(r.data.groups[0]!.title).toBe("2026 年 03 月");
+    expect(r.data.groups[0]!.items.map(i => i.id)).toEqual([1, 2]);
+    expect(r.data.groups[0]!.items[1]!.day).toBe("02");
+    expect(r.data.groups[1]!.title).toBe("2026 年 01 月");
+  });
+
+  test("分页参数非法 → 400", async () => {
+    await expect(archiveHandler(ev("10.9.7.1", "/api/mini/archive?page=0"))).rejects.toMatchObject({ statusCode: 400 });
   });
 
   test("审核模式:只回占位分组", async () => {
     fakeDataEnabled = true;
-    const r = (await archiveHandler(ev("10.9.7.2"))) as { data: unknown[] };
-    expect(r.data).toHaveLength(1);
+    const r = (await archiveHandler(ev("10.9.7.2"))) as unknown as { data: { groups: unknown[]; total: number; more: boolean } };
+    expect(r.data.groups).toHaveLength(1);
+    expect(r.data.total).toBe(1);
+    expect(r.data.more).toBe(false);
   });
 });
 

@@ -61,20 +61,20 @@ onMounted(() => {
   <view class="my-32rpx">
     <view
       v-if="loading"
-      class="p-40rpx text-base text-muted text-center bg-card border-1rpx border-solid border-border rounded-md"
+      class="p-40rpx text-base text-muted text-center border-1rpx border-solid border-border rounded-md"
     >
       仓库信息加载中…
     </view>
     <view
       v-else-if="error"
-      class="p-40rpx text-base text-muted text-center bg-card border-1rpx border-solid border-border rounded-md"
+      class="p-40rpx text-base text-muted text-center border-1rpx border-solid border-border rounded-md"
     >
       {{ error }}
     </view>
 
     <view
       v-else-if="info"
-      class="overflow-hidden bg-card border-1rpx border-solid border-border rounded-md"
+      class="overflow-hidden border-1rpx border-solid border-border rounded-md trans-border"
       hover-class="press-border-brand"
       :hover-stay-time="80"
       @tap="openRepo"

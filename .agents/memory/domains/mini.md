@@ -13,7 +13,7 @@ metadata:
 
 - **小程序评论独立开关** — `features.miniComment` 是构建期开关，独立于后台 commentEnabled；false 时 comments.get 返空、comments.post 返 403；miniApi 只控制小程序 API 是否打包
 - **小程序评论表情混排** — mini 无 v-html 且 `<text>` 不能嵌 `<image>`，行内表情靠 parseCommentContent 切 token 分段渲染；mini 无 shared 别名，emojis.json 与 EMOJI_CATEGORIES 手动同步（capoo 扩展名不统一，必查表）
-- **小程序页面边距** — 左右留白统一走根容器 Uno 工具类（列表/聚合页 `px-24rpx`，详情/留言 40rpx）；页面内顶层 section 不自带左右 padding
+- **小程序页面边距** — 左右留白统一走根容器 Uno 工具类（列表/聚合页与留言页 `px-24rpx`，文章详情 40rpx）；页面内顶层 section 不自带左右 padding
 - **mini 端 HMAC 签名是防滥用非强认证** — /api/mini/* 密钥可被反编译提取是有意取舍（勿报高危）；生产未配 MINI_API_SECRET 时 fail-closed 401，dev 跳过；nonce 防重放是单实例内存，多副本需迁 Redis
 - **样式统一 UnoCSS，不写 `<style>`** — token 只在 `App.vue` 的 `page {}` 定义（含暗色覆盖）+ `uno.config.ts` 根级 `theme` 映射；页面/组件全部用工具类与 shortcut，动态类名必须进 safelist；可点 `view` 用 `hover-class` 单个自定义类名（小程序 `:active` 不生效）
 - **评论内容：入库纯文本 + 渲染转义一次** — 入库存纯文本（DOMPurify 空标签表 + decodeEntities），渲染只转义一次；换行存 \n，主站靠 EmojiParser 的 whitespace-pre-wrap 显示；裸链须在原文上匹配
@@ -39,9 +39,11 @@ metadata:
 
 页面留白统一由各页面根容器承担：列表/聚合页根容器为 `box-border w-full max-w-750px mx-auto min-h-screen bg-bg px-24rpx ...`；页面内顶层 section 不自带左右 padding，也不各自写上下 margin/padding，纵向间距与空态布局统一由根容器的 `space-y-*` 控制；只有卡片/条目内部与文本按钮等真正需要内边距的元素保留 padding。
 
-阅读类页面保留 40rpx 体系：文章详情 `content/detail.vue` 与留言板 `messages/index.vue` 的根容器用 `p-40rpx`（图片版式详情用 `px-40rpx pb-40rpx` 去掉顶部 padding）。图片版式详情页头部 `.photo-hero`（Uno 自定义规则 `photo-hero`）用负 margin 与 `calc(100% + 80rpx)` 抵消页面左右 padding 保持满屏宽。共享评论区 `comment-section` 自身无水平 padding、由页面根容器提供边距。
+阅读类页面保留 40rpx 体系：文章详情 `content/detail.vue` 根容器用 `p-40rpx`（图片版式详情用 `px-40rpx pb-40rpx` 去掉顶部 padding）；留言页 `messages/index.vue` 与列表/聚合页一致用 `px-24rpx pt-40rpx pb-40rpx`。图片版式详情页头部 `.photo-hero`（Uno 自定义规则 `photo-hero`）用负 margin 与 `calc(100% + 80rpx)` 抵消页面左右 padding 保持满屏宽。共享评论区 `comment-section` 自身无水平 padding、由页面根容器提供边距。
 
-小程序端 presetApplet 的 `space-y-*` 只生成 `betweenElements` 白名单内的相邻标签选择器（默认仅 `view/button/text/image`）；`mini/uno.config.ts` 已将直接作为根容器子元素的 `input/textarea/scroll-view/swiper/live-photo/comment-section/comment-form/skeleton` 补入，新增此类直接子元素标签或自定义组件时须同步维护。
+有展示型标题块（`text-display` + 下划线）的页面标题统一 `mb-35rpx`；标题后的内容包一层 `<view class="space-y-*">` 承载原根容器的纵向间距，避免根容器 `space-y` 的 margin-top 覆盖标题间距。
+
+小程序端 presetApplet 的 `space-y-*` 只生成 `betweenElements` 白名单内的相邻标签选择器（默认仅 `view/button/text/image`）；`mini/uno.config.ts` 已将直接作为根容器子元素的 `input/textarea/scroll-view/swiper/live-photo/comment-section/comment-form/skeleton` 补入，新增此类直接子元素标签或自定义组件时须同步维护。**但 mp-weixin 真机（打包后）自定义组件标签本身不命中该相邻选择器**——`view + comment-section`、`view + comment-form` 等间距会失效（H5 与开发时看不出），依赖间距时把自定义组件包一层 `<view>`（如评论区标题与表单、页面根容器与 comment-section）。
 
 ## mini 端 HMAC 签名是防滥用非强认证
 
@@ -88,17 +90,30 @@ metadata:
 
 ## 设计 token 与 UnoCSS
 
-mini 端设计 token 统一定义在 `mini/src/App.vue` 的 `page {}`（`--r-sm/md/lg/pill`、`--fs-xs~display`、`--line`、`--border`、`--ink`、`--ink-2`、`--muted`、`--brand`、`--brand-2`、`--brand-soft`、`--card`、`--danger`、`--code-*`、`--tok-*`），暗色在 `prefers-color-scheme` 块里覆盖；`uno.config.ts` 根级 `theme` 把它们映射为 `text-ink-2`、`bg-card`、`border-border`、`text-brand-2`、`bg-brand-soft`、`text-xs~display` 等工具类。页面与组件不写 `<style>`，全部用 UnoCSS 工具类/自定义规则/shortcut；`uni.scss` 仅作 uni-app 变量入口空文件。视觉基线对齐 antd 默认（纯白页底、卡片靠 `--border` 浅色边框分隔、无投影、主色 `#1677ff`），改 token 前先确认仍与该基线一致。
+mini 端设计 token 统一定义在 `mini/src/App.vue` 的 `page {}`（`--r-sm/md/lg/pill`、`--fs-xs~display`、`--line`、`--border`、`--ink`、`--ink-2`、`--muted`、`--brand`、`--brand-2`、`--brand-soft`、`--danger`、`--code-*`、`--tok-*`），暗色在 `prefers-color-scheme` 块里覆盖；`uno.config.ts` 根级 `theme` 把它们映射为 `text-ink-2`、`bg-line`、`border-border`、`text-brand-2`、`bg-brand-soft`、`text-xs~display` 等工具类。卡片、代码块等容器不设独立底色（浅色下与页面底同为 --bg，暗色下才会出现色差），统一靠 `--border` 与页面底 `--bg` 一层分隔。页面与组件不写 `<style>`，全部用 UnoCSS 工具类/自定义规则/shortcut；`uni.scss` 仅作 uni-app 变量入口空文件。视觉基线对齐 antd 默认（纯白页底、卡片靠 `--border` 浅色边框分隔、无投影、主色 `#1677ff`），改 token 前先确认仍与该基线一致。
 
 **Why:** 小程序 `view` 不响应 `:active`，按压反馈只能靠 `hover-class`；暗色模式也只跟随 CSS 变量，硬编码色不会切。presetUni 的 `uno` 选项不透传 `theme`，必须放根级。
 **How to apply:**
-- 可点击 `view` 加 `hover-class="press-scale"` / `press-dim-85` / `press-bg-line` 等**单个自定义类名**（Uno rules 定义）+ `:hover-stay-time="80"`；`<text>` 不支持 hover-class。
+- 可点击 `view` 用 `hover-class` 传**单个自定义类名**（Uno rules 定义）+ `:hover-stay-time="80"`；`<text>` 不支持 hover-class。按压反馈不用缩放：有边框的卡片/控件换 `press-border-brand`（主色填充控件用 `press-border-brand-2`）配 `trans-border`；原本无边框的可点击元素加 `border-1rpx border-solid border-transparent` 使边框按压变色生效；纯文字按钮可用 `press-dim-60`。
 - 小程序 applet 端 preflight 无 `box-sizing`/边框重置：需要盒模型控制加 `box-border`，完整边框用 `border-1rpx border-solid border-<color>`，单边分隔线用 `hairline-b/t/r` 规则。
 - 动态拼接类名（`tok--${type}`、`callout--${variant}`、`tag--*`、`span.cls`）必须定义为 shortcut 并加入 `safelist`；避免同时写互相冲突的静态工具类与动态类（颜色/透明度/边距等交给唯一动态类）。
 - 条件分隔线等用 `:class="cond ? 'hairline-b' : ''"`，不要依赖 nth-child/last-child（骨架屏等循环场景同理）。
 - 规则不支持嵌套 `&::after`（会输出 `[object Object]`），内嵌圆点等改用子 `view` 或在 `preflights` 写全局类（如 `.btn-reset::after`）。
 - 语义类名勿用 `md-` 前缀：小程序端 presetUni 会把 `md-` 当响应式断点变体，生成的规则落进 `@media (min-width:768px)` 且 shortcut 不生效；Markdown 相关类统一 `mk-` 前缀。
 - `wd-icon`/`wd-img` 是 virtualHost 组件，尺寸/颜色/圆角通过 `custom-class` 传入；wot `wd-button` 与 Uno 冲突，按钮用 `<view>` 加 `hover-class`。
+- `wd-popup` 默认 `zIndex=10`，页面内 `z-20` 等 fixed 浮层会盖住弹层与遮罩，用 wd-popup 时显式传更高的 `:z-index`。
 - `live-photo` 根节点不设宽高（仅 `relative block overflow-hidden bg-line`），尺寸由调用方类提供（`photo-hero`、`w-full h-full`、`w-full h-320rpx ...`、`md-image w-full ...`），避免同等特异度工具类冲突破坏满屏布局。
-- 新增图标须加入 `mini/scripts/subset-font.py` 的 `ICONS` 并重跑，否则真机无字形。
+- 图标用 Remix Icon 全量（`src/styles/remixicon-full.css`，base64 内联，由 `scripts/subset-font.py --full` 生成；源字体在 `scripts/icon/` 不进包），新图标直接可用；裁剪时改 `ICONS` 跑子集模式并换回 `remixicon-subset.css`。
 - UnoCSS 校验用 `bun run mini:unocss-lint`（`mini/scripts/unocss-lint.ts`，对应主站 `tailwindcss:lint`）：检查禁止 `<style>`、生成器/safelist/shortcut 可解析、模板类名有效且无 `md-` 前缀、无条件类名列表的属性冲突与重复类名。
+- H5 端顶栏 / tabBar 暗色跟随 `manifest.json` 的 `h5.darkmode`：缺省 `false` 时页面内容已按 `prefers-color-scheme` 变暗，H5 框架 chrome 仍固定白色；`pages.json` 的 `darkmode`/`themeLocation` 只作用于小程序端。
+
+## 分享、海报与本地阅读数据
+
+- **转发**：`onShareAppMessage` / `onShareTimeline` 必须在页面 `<script setup>` 顶层注册（不能放进 `onLoad` 或异步函数），默认值统一走 `utils/share.ts`；`pages.json` 每个页面显式设 `enableShareAppMessage` 与 `enableShareTimeline`，缺省不会生效。原生转发按钮 `<button open-type="share">` 仅微信小程序可用，用编译期 `canNativeShare` 标记控制。
+- **海报 canvas**：旧版 `uni.createCanvasContext` 的 canvas 用 `poster-canvas` 规则移到屏外；编译器给原生 `<canvas>` 自动加的 `wx:if="{{r0}}"` 是正常产物，不要删。`drawImage` 只用 5 参形式（9 参裁剪语义 H5 与微信端不一致）；封面按 `aspect-fill` 越界绘制，再用正文白底盖掉超出封面高度的部分。`/api/mini/qrcode` 返回 data URL，非 H5 由 `writeBase64Image()` 写到 `USER_DATA_PATH` 后 canvas 才能绘制；未配置微信凭据时接口返回 `available:false`，海报改用站点地址占位。
+- **本地收藏/历史**：存储键 `mini_reading_favorites` / `mini_reading_history` / `mini_reading_positions`（上限 200/100/200），逻辑集中在 `utils/reading.ts`；`recordHistory` 置顶并保留已有 `scrollTop/progress`，`saveReadingPosition` 同时回写历史。详情页用 `onPageScroll` 节流 400ms，`onHide`/`onUnload` 强制落盘；从历史进入带 `resume=1` 恢复位置。
+- **关于页接口化**：站点名/作者/地址/邮箱/描述来自 `/api/mini/about`，版本号取客户端 `package.json`；版权年份与作者由客户端按当前年份和接口 `author` 计算。
+- **归档/更新日志分页**：接口返回 `{ groups, total?, more }`，每页按月份分组；`onReachBottom` 追加下一页，`mergeGroups` 按分组标题合并跨页的同月数据。
+
+- **评论分页**：`/api/mini/comments` 按根评论分页（每页 10 条），子回复随所属根评论整组返回，`total` 为全部评论数（含子评论）、`more` 表示是否还有下一页；页面注册 `onReachBottom` 调用 `comment-section` 通过 `defineExpose` 暴露的 `loadMore()`（详情页与留言页都需接）。
+- **图片保存**：文章内图片与封面统一走 `utils/image.ts` 的 `previewImageWithSave()`，点击弹操作菜单（预览大图 / 保存图片）；保存前用 `uni.getImageInfo` 取本地临时文件再 `uni.saveImageToPhotosAlbum`，实况封面先剥掉 `#live`，H5 无相册能力时退化为预览并提示长按保存。文章里的 `live-photo` 组件自身也接这套，因此瀑布流/轮播/正文里的实况封面都能保存。

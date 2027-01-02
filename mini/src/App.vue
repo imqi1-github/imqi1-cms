@@ -13,8 +13,7 @@ onHide(() => {
 </script>
 
 <style lang="scss">
-/* Remix Icon 子集（base64 内联，供 wd-icon class-prefix="ri" 使用）。
-   小程序真机不能用相对路径加载本地字体，故内联；新增图标改 scripts/subset-font.py 的 ICONS 后重跑。 */
+/* 小程序真机不能用相对路径加载本地字体，故 base64 内联；新增图标改 scripts/subset-font.py 的 ICONS 后重跑。 */
 @import '@/static/icon/remixicon-subset.css';
 
 /* 全局样式：设计 token 与页面底色，工具类全部走 UnoCSS */
@@ -32,12 +31,13 @@ page {
   --ink-2: rgb(0 0 0 / 65%); /* 次级正文 */
   --muted: rgb(0 0 0 / 45%); /* 辅助文字 */
   --line: #f0f0f0; /* 分割线 / 封面占位底 */
-  --border: #d9d9d9; /* 卡片 / 控件边框 */
+  --border: #e9e9e9; /* 卡片 / 控件边框 */
   --brand: #1677ff; /* 主色 */
   --brand-2: #0958d9; /* 主色深阶（行内代码 / 渐变终点） */
   --brand-soft: rgb(22 119 255 / 10%); /* 主色浅底（标签 / 选中态） */
-  --card: #ffffff;
-  --danger: #ff4d4f; /* 错误文字 */
+  --danger: #ff4d4f; /* 错误文字 / 点赞红 */
+  --danger-2: #d9363e;
+  --danger-soft: rgb(255 77 79 / 10%);
 
   /* 圆角阶梯：小=按钮/输入框/标签，中=列表项，大=卡片 */
   --r-sm: 12rpx;
@@ -56,7 +56,6 @@ page {
   --fs-display: 56rpx;
 
   /* 代码块配色（Island Light） */
-  --code-bg: #ffffff;
   --code-border: #e5e7eb;
   --code-bar: #f9fafb;
   --code-lang: #6b7280;
@@ -87,12 +86,12 @@ page {
     --border: #3d3d3d; /* 卡片 / 控件边框（暗色） */
     --brand: #4096ff; /* 主色（暗底提亮） */
     --brand-2: #1677ff;
-    --card: #1f1f1f; /* 卡片，略高于页面底 */
     --brand-soft: rgb(22 119 255 / 25%);
     --danger: #ff7875;
+    --danger-2: #ff4d4f;
+    --danger-soft: rgb(255 120 122 / 20%);
 
     /* 代码块配色（Island Dark） */
-    --code-bg: #191a1c;
     --code-border: #374151;
     --code-bar: #202124;
     --code-lang: #8c8c8c;

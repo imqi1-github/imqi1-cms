@@ -41,6 +41,7 @@
   },
   "h5": {
     "title": "imqi1",
+    "darkmode": true,
     "router": {
       "mode": "history",
       "base": "/"

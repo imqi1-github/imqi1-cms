@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { WaterfallImage } from '@/types/markdown'
 import type { Column, ImageLoadEvent } from '@/types/waterfall-grid'
 import LivePhoto from '@/components/live-photo/live-photo.vue'
+import { previewImageWithSave } from '@/utils/image'
 import { isLivePhoto } from '@/utils/live-photo'
 
 // 两列错落瀑布流：小程序无法用 CSS columns（多端不可靠），改用手动分列。
@@ -49,7 +50,7 @@ const columns = computed<Column[]>(() => {
 function preview(current: string) {
   const urls = props.images.map(img => img.url)
   if (!urls.length) return
-  uni.previewImage({ urls, current })
+  previewImageWithSave(urls, current)
 }
 
 // 单元格点击：普通图预览大图；实况图交给内部 live-photo 自行播放，外层不重复处理

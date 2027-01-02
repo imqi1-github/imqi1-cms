@@ -11,6 +11,7 @@
     "build": "nuxt build",
     "postbuild": "bun scripts/copy-data.ts && bun scripts/update-sw-cdn.ts",
     "dev": "nuxt dev",
+    "dev:host": "nuxt dev --host 0.0.0.0",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",

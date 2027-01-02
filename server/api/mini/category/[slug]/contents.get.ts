@@ -66,7 +66,12 @@ export default defineEventHandler(async event => {
             cid: true,
             title: true,
             covers: true,
+            many_covers: true,
             create_time: true,
+            travels: {
+              where: { travel: { enabled: true } },
+              select: { travel_id: true },
+            },
             attachments: {
               where: { attachment: { type: "image" } },
               select: {
@@ -113,6 +118,8 @@ export default defineEventHandler(async event => {
         title: content.title,
         cover: toAbsoluteUrl(firstCover?.url ?? "", requestUrl.origin),
         coverCount,
+        manyCovers: Boolean(content.many_covers),
+        travelCount: content.travels?.length ?? 0,
         coverWidth,
         coverHeight,
         publishedAt: formatRelativeTime(content.create_time),

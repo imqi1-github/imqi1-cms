@@ -38,8 +38,12 @@ export interface CommentCreatePayload {
 
 /** 评论列表响应（含表单必填项设置，跟随主站） */
 export interface CommentListResult {
-  /** 评论树 */
+  /** 当前页根评论树 */
   data: CommentNode[]
+  /** 评论总数（含所有层级子评论） */
+  total: number
+  /** 是否还有下一页根评论 */
+  more: boolean
   /** 是否必填邮箱 */
   requireMail: boolean
   /** 是否必填链接 */
@@ -89,11 +93,19 @@ export interface CommentFormContext {
   submit: () => void
 }
 
+/** 评论区组件对外暴露的方法 */
+export interface CommentSectionExpose {
+  /** 加载下一页根评论 */
+  loadMore: () => void
+}
+
 /** 评论区接口的完整响应信封（/mini/comments 原始响应体，含表单必填项与评论开关） */
 export interface CommentsEnvelope {
   success: boolean
   message?: string
   data: CommentNode[]
+  total: number
+  more: boolean
   requireMail: boolean
   requireLink: boolean
   commentEnabled: boolean
