@@ -449,7 +449,7 @@ onMounted(() => {
           <DialogDescription> {{ likesDialogTitle }} · 共 {{ likesDialogTotal }} 个赞 </DialogDescription>
         </DialogHeader>
         <div v-if="likesDialogLoading" class="flex items-center justify-center py-8 text-muted-foreground">
-          <Icon name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
+          <PixelSpinner :cell="6" tone="inherit" class="mr-2" />
           加载中...
         </div>
         <div v-else-if="likesDialogItems.length === 0" class="py-8 text-center text-muted-foreground">暂无点赞</div>
@@ -482,7 +482,7 @@ onMounted(() => {
                   title="删除"
                   @click="deleteLike(row.id)"
                 >
-                  <Icon v-if="likesDialogDeleting === row.id" name="lucide:loader-2" class="size-3.5 animate-spin" />
+                  <PixelSpinner v-if="likesDialogDeleting === row.id" :cell="5" tone="inherit" />
                   <Icon v-else name="lucide:trash-2" class="size-3.5" />
                 </AdminUiButton>
               </TableCell>

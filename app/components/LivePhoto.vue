@@ -684,12 +684,15 @@ onBeforeUnmount(() => videoRef.value?.pause());
       v-bind="imageAttrs"
       :loading="lazy ? 'lazy' : 'eager'"
       decoding="async"
+      :class="{ 'no-img-loading': showPlaceholder }"
       class="block w-full h-full object-cover transition-opacity duration-300 opacity-0"
       @load="onImageLoaded"
       @error="onImageError"
     />
     <!-- 占位骨架屏（图片未解码完成前持续显示，避免空白占位） -->
-    <div v-if="showPlaceholder && !loaded" class="absolute inset-0 bg-slate-100 dark:bg-slate-800 animate-pulse" />
+    <div v-if="showPlaceholder && !loaded" class="absolute inset-0 grid place-items-center bg-slate-100 dark:bg-slate-800">
+      <PixelSpinner v-if="shouldLoad" :cell="6" />
+    </div>
   </div>
 </template>
 

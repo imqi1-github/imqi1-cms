@@ -367,11 +367,8 @@ async function checkCdnStatus() {
                 <p class="text-sm text-muted-foreground">刷新根目录下所有页面（首页 + 全部子页）</p>
               </div>
               <AdminUiButton variant="outline" :disabled="!cdnReady || purgingAll" @click="purgeAllPages">
-                <Icon
-                  :name="purgingAll ? 'lucide:loader-2' : 'lucide:refresh-cw'"
-                  :class="{ 'animate-spin': purgingAll }"
-                  class="mr-2 size-4"
-                />
+                <PixelSpinner v-if="purgingAll" :cell="6" tone="inherit" class="mr-2" />
+                <Icon v-else name="lucide:refresh-cw" class="mr-2 size-4" />
                 {{ purgingAll ? "提交中..." : "刷新" }}
               </AdminUiButton>
             </div>
@@ -389,7 +386,7 @@ async function checkCdnStatus() {
                   :title="cat.desc"
                   @click="purgeRoute(cat.route, cat.label)"
                 >
-                  <Icon v-if="purgingRoute === cat.route" name="lucide:loader-2" class="animate-spin" />
+                  <PixelSpinner v-if="purgingRoute === cat.route" :cell="6" tone="inherit" />
                   <Icon v-else :name="cat.icon" />
                   <span>{{ purgingRoute === cat.route ? "提交中" : cat.label }}</span>
                 </AdminUiButton>
@@ -403,11 +400,8 @@ async function checkCdnStatus() {
                 <Input v-model="customUrls" class="mt-2" :disabled="!cdnReady" placeholder="https://imqi1.com/content/xxx" />
               </div>
               <AdminUiButton variant="outline" :disabled="!cdnReady || purgingUrls" @click="purgeCustomUrls">
-                <Icon
-                  :name="purgingUrls ? 'lucide:loader-2' : 'lucide:eraser'"
-                  :class="{ 'animate-spin': purgingUrls }"
-                  class="mr-2 size-4"
-                />
+                <PixelSpinner v-if="purgingUrls" :cell="6" tone="inherit" class="mr-2" />
+                <Icon v-else name="lucide:eraser" class="mr-2 size-4" />
                 {{ purgingUrls ? "提交中..." : "刷新" }}
               </AdminUiButton>
             </div>
@@ -418,11 +412,8 @@ async function checkCdnStatus() {
                 >（EdgeOne 异步执行，可查执行状态）
               </p>
               <AdminUiButton variant="outline" size="sm" :disabled="!cdnReady || checkingStatus" @click="checkCdnStatus">
-                <Icon
-                  :name="checkingStatus ? 'lucide:loader-2' : 'lucide:circle-help'"
-                  :class="{ 'animate-spin': checkingStatus }"
-                  class="mr-2 size-4"
-                />
+                <PixelSpinner v-if="checkingStatus" :cell="6" tone="inherit" class="mr-2" />
+                <Icon v-else name="lucide:circle-help" class="mr-2 size-4" />
                 {{ checkingStatus ? "查询中..." : "查询状态" }}
               </AdminUiButton>
             </div>
@@ -436,11 +427,8 @@ async function checkCdnStatus() {
                 </p>
               </div>
               <AdminUiButton variant="destructive" :disabled="!cdnReady || purgingZone" @click="purgeZone">
-                <Icon
-                  :name="purgingZone ? 'lucide:loader-2' : 'lucide:flame'"
-                  :class="{ 'animate-spin': purgingZone }"
-                  class="mr-2 size-4"
-                />
+                <PixelSpinner v-if="purgingZone" :cell="6" tone="inherit" class="mr-2" />
+                <Icon v-else name="lucide:flame" class="mr-2 size-4" />
                 {{ purgingZone ? "提交中..." : "整站刷新" }}
               </AdminUiButton>
             </div>
@@ -485,11 +473,8 @@ async function checkCdnStatus() {
               </div>
             </div>
             <AdminUiButton variant="destructive" :disabled="clearingAll" @click="showAllDialog = true">
-              <Icon
-                :name="clearingAll ? 'lucide:loader-2' : 'lucide:trash-2'"
-                :class="{ 'animate-spin': clearingAll }"
-                class="mr-2 size-4"
-              />
+              <PixelSpinner v-if="clearingAll" :cell="6" tone="inherit" class="mr-2" />
+              <Icon v-else name="lucide:trash-2" class="mr-2 size-4" />
               {{ clearingAll ? "清空中..." : "一键清空全部缓存" }}
             </AdminUiButton>
           </CardContent>
@@ -511,11 +496,8 @@ async function checkCdnStatus() {
                 </p>
               </div>
               <AdminUiButton variant="outline" :disabled="clearingSearch" @click="clearSearchCache">
-                <Icon
-                  :name="clearingSearch ? 'lucide:loader-2' : 'lucide:eraser'"
-                  :class="{ 'animate-spin': clearingSearch }"
-                  class="mr-2 size-4"
-                />
+                <PixelSpinner v-if="clearingSearch" :cell="6" tone="inherit" class="mr-2" />
+                <Icon v-else name="lucide:eraser" class="mr-2 size-4" />
                 {{ clearingSearch ? "清除中..." : "清除" }}
               </AdminUiButton>
             </div>
@@ -527,11 +509,8 @@ async function checkCdnStatus() {
                 <p class="text-sm text-muted-foreground">访客分布聚合（<code>custom:footprint</code>），访客分布更新后清除</p>
               </div>
               <AdminUiButton variant="outline" :disabled="clearingFootprint" @click="clearFootprint">
-                <Icon
-                  :name="clearingFootprint ? 'lucide:loader-2' : 'lucide:map'"
-                  :class="{ 'animate-spin': clearingFootprint }"
-                  class="mr-2 size-4"
-                />
+                <PixelSpinner v-if="clearingFootprint" :cell="6" tone="inherit" class="mr-2" />
+                <Icon v-else name="lucide:map" class="mr-2 size-4" />
                 {{ clearingFootprint ? "清除中..." : "清除" }}
               </AdminUiButton>
             </div>
@@ -554,7 +533,7 @@ async function checkCdnStatus() {
                 :title="cat.desc"
                 @click="clearPreset(cat.keyword, cat.label, cat.route)"
               >
-                <Icon v-if="clearingPreset === cat.keyword" name="lucide:loader-2" class="animate-spin" />
+                <PixelSpinner v-if="clearingPreset === cat.keyword" :cell="6" tone="inherit" />
                 <Icon v-else :name="cat.icon" />
                 <span>{{ clearingPreset === cat.keyword ? "清理中" : cat.label }}</span>
               </AdminUiButton>
@@ -572,11 +551,8 @@ async function checkCdnStatus() {
             <div class="flex gap-3">
               <Input v-model="customKeyword" placeholder="例如 sitemap、content、about" @keyup.enter="clearKeyword" />
               <AdminUiButton :disabled="clearingKeyword" @click="clearKeyword">
-                <Icon
-                  :name="clearingKeyword ? 'lucide:loader-2' : 'lucide:search'"
-                  :class="{ 'animate-spin': clearingKeyword }"
-                  class="mr-2 size-4"
-                />
+                <PixelSpinner v-if="clearingKeyword" :cell="6" tone="inherit" class="mr-2" />
+                <Icon v-else name="lucide:search" class="mr-2 size-4" />
                 {{ clearingKeyword ? "清理中..." : "清理" }}
               </AdminUiButton>
             </div>
@@ -597,7 +573,8 @@ async function checkCdnStatus() {
         <DialogFooter>
           <AdminUiButton variant="outline" @click="showAllDialog = false">取消</AdminUiButton>
           <AdminUiButton variant="destructive" :disabled="clearingAll" @click="clearAll">
-            <Icon :name="clearingAll ? 'lucide:loader-2' : 'lucide:trash-2'" :class="{ 'animate-spin': clearingAll }" class="mr-2 size-4" />
+            <PixelSpinner v-if="clearingAll" :cell="6" tone="inherit" class="mr-2" />
+            <Icon v-else name="lucide:trash-2" class="mr-2 size-4" />
             确认清空
           </AdminUiButton>
         </DialogFooter>

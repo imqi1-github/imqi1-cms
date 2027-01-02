@@ -1,4 +1,6 @@
-﻿export default defineNuxtPlugin(() => {
+﻿import { pixelSpinnerHtml } from "~/lib/pixel-spinner";
+
+export default defineNuxtPlugin(() => {
   if (!import.meta.client) return;
 
   const ATTR_LOADING = "data-img-loading";
@@ -47,10 +49,7 @@
     parent.replaceChild(wrapper, img);
     wrapper.appendChild(img);
 
-    // 添加 spinner 元素（绝对定位居中，由 CSS 控制旋转）
-    const spinner = document.createElement("div");
-    spinner.className = "img-loading-spinner";
-    wrapper.appendChild(spinner);
+    wrapper.insertAdjacentHTML("beforeend", pixelSpinnerHtml);
   };
 
   const markDone = (img: HTMLImageElement) => {

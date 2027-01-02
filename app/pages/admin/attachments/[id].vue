@@ -290,7 +290,8 @@ onMounted(() => {
           删除
         </AdminUiButton>
         <AdminUiButton :disabled="saving || loading" @click="saveAttachment">
-          <Icon :name="saving ? 'lucide:loader-2' : 'lucide:save'" :class="{ 'animate-spin': saving }" class="mr-2 size-4" />
+          <PixelSpinner v-if="saving" :cell="6" tone="inherit" class="mr-2" />
+          <Icon v-else name="lucide:save" class="mr-2 size-4" />
           {{ saving ? "保存中..." : "保存" }}
         </AdminUiButton>
       </div>

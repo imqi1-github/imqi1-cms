@@ -1,6 +1,7 @@
 // 将 art-template 转换为 JavaScript 模板函数
 import tplListItem from "./list-item";
 
+import { pixelSpinnerHtml } from "~/lib/pixel-spinner";
 import { escapeHtml } from "~/lib/aplayer/utils";
 import type { APlayerPlayTemplateData } from "~/types/aplayer";
 
@@ -35,7 +36,7 @@ export default function (data: APlayerPlayTemplateData): string {
                     <div class="aplayer-loaded" style="width: 0"></div>
                     <div class="aplayer-played" style="width: 0; background: ${escapeHtml(options.theme)};">
                         <span class="aplayer-thumb" style="background: ${escapeHtml(options.theme)};">
-                            <span class="aplayer-loading-icon">${icons.loading}</span>
+                            <span class="aplayer-loading-icon">${pixelSpinnerHtml}</span>
                         </span>
                     </div>
                 </div>
@@ -116,7 +117,7 @@ export default function (data: APlayerPlayTemplateData): string {
                     <div class="aplayer-loaded" style="width: 0"></div>
                     <div class="aplayer-played" style="width: 0; background: ${escapeHtml(options.theme)};">
                         <span class="aplayer-thumb" style="background: ${escapeHtml(options.theme)};">
-                            <span class="aplayer-loading-icon">${icons.loading}</span>
+                            <span class="aplayer-loading-icon">${pixelSpinnerHtml}</span>
                         </span>
                     </div>
                 </div>

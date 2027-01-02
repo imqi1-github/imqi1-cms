@@ -1242,19 +1242,13 @@ watch(contentId, newCid => {
                   </div>
                   <div class="flex flex-wrap items-center gap-2">
                     <AdminUiButton :disabled="uploading" @click="handleLivePhotoSelect">
-                      <Icon
-                        :name="uploading ? 'lucide:loader-2' : 'lucide:aperture'"
-                        :class="{ 'animate-spin': uploading }"
-                        class="mr-2 size-4"
-                      />
+                      <PixelSpinner v-if="uploading" :cell="6" tone="inherit" class="mr-2" />
+                      <Icon v-else name="lucide:aperture" class="mr-2 size-4" />
                       上传实况照片
                     </AdminUiButton>
                     <AdminUiButton :disabled="uploading" @click="handleFileSelect">
-                      <Icon
-                        :name="uploading ? 'lucide:loader-2' : 'lucide:upload'"
-                        :class="{ 'animate-spin': uploading }"
-                        class="mr-2 size-4"
-                      />
+                      <PixelSpinner v-if="uploading" :cell="6" tone="inherit" class="mr-2" />
+                      <Icon v-else name="lucide:upload" class="mr-2 size-4" />
                       {{ uploading ? `上传中 ${uploadProgress}%` : "上传附件" }}
                     </AdminUiButton>
                   </div>
@@ -1501,7 +1495,7 @@ watch(contentId, newCid => {
             <!-- 自动保存/会话过期内联状态（非 toast） -->
             <div class="space-y-1 text-xs">
               <p v-if="saveStatus === 'saving'" class="flex items-center gap-1.5 text-muted-foreground">
-                <Icon name="lucide:loader-2" class="size-3.5 animate-spin" /> 保存中…
+                <PixelSpinner :cell="5" tone="inherit" /> 保存中…
               </p>
               <p v-else-if="saveStatus === 'saved'" class="text-emerald-600">已保存 {{ formatSavedTime(lastSavedAt) }}</p>
               <p v-else-if="saveStatus === 'unsaved'" class="text-amber-600">有未保存的更改，停笔后将自动保存</p>

@@ -28,5 +28,9 @@ const props = withDefaults(
     :expand="props.expand"
     :duration="props.duration"
     :position="props.position"
-  />
+  >
+    <template #loading-icon>
+      <PixelSpinner :cell="6" tone="inherit" />
+    </template>
+  </Sonner>
 </template>

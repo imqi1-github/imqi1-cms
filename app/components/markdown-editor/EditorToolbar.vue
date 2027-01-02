@@ -381,7 +381,7 @@ const rootClass = computed(() => [
 
     <!-- 上传中指示只在顶部工具栏显示，避免顶/底两份重复 -->
     <div v-if="uploading && side === 'top'" class="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
-      <Icon name="lucide:loader-2" class="size-4 animate-spin" />
+      <PixelSpinner :cell="6" tone="inherit" />
       <span>上传中...</span>
     </div>
   </div>

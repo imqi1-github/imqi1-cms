@@ -30,7 +30,7 @@
   initial-value: 0;
 }
 
-/* --px 是 PixelSpinner 的方块边长，不能在此注册成纯数字，否则转圈的 6px 会被类型校验丢弃 */
+/* --px 是 PixelSpinner 的方块边长，不能在此注册成纯数字，否则加载动画的 6px 会被类型校验丢弃 */
 @property --pointer-nx {
   syntax: "<number>";
   inherits: true;
@@ -428,20 +428,13 @@ html.theme-tooltip-suppress .v-popper__popper {
   object-position: -9999px -9999px;
 }
 
-/* 旋转 spinner：绝对定位居中 */
-.img-loading-wrapper .img-loading-spinner {
+.img-loading-wrapper > .pixel-spinner {
+  --px: 6px;
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 16px;
-  height: 16px;
-  box-sizing: border-box;
-  border: 2px solid transparent;
-  border-top-color: #2563eb;
-  border-right-color: #2563eb;
-  border-radius: 50%;
-  /* 单独旋转动画，只旋转 spinner */
-  animation: img-loading-spin 1s linear infinite;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 /* 加载完成：隐藏骨架和 spinner */
@@ -449,7 +442,7 @@ html.theme-tooltip-suppress .v-popper__popper {
   animation: none;
 }
 
-.img-loading-wrapper.img-loaded .img-loading-spinner {
+.img-loading-wrapper.img-loaded > .pixel-spinner {
   display: none;
 }
 
@@ -460,12 +453,6 @@ html.theme-tooltip-suppress .v-popper__popper {
 /* 深色模式适配 */
 .dark .img-loading-wrapper {
   background-color: rgb(30 41 59);
-}
-
-.dark .img-loading-wrapper .img-loading-spinner {
-  border-color: transparent;
-  border-top-color: #60a5fa;
-  border-right-color: #60a5fa;
 }
 
 /* 脉冲呼吸动画（骨架背景） */
@@ -484,16 +471,6 @@ html.theme-tooltip-suppress .v-popper__popper {
   background-color: rgba(0, 0, 0, 0.3);
   -webkit-backdrop-filter: saturate(1.8) blur(20px) !important;
   backdrop-filter: saturate(1.8) blur(20px) !important;
-}
-
-/* 旋转动画（只旋转 spinner） */
-@keyframes img-loading-spin {
-  from {
-    transform: translate(-8px, -8px) rotate(0deg);
-  }
-  to {
-    transform: translate(-8px, -8px) rotate(360deg);
-  }
 }
 
 /* 首屏遮罩不透明期间，被遮住的无限滚动动画暂停，把合成与主线程留给揭示动画（撤罩后自动继续） */

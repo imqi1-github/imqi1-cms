@@ -192,7 +192,9 @@ async function createMarkdownInstance(): Promise<MarkdownItInstance> {
       return `<div class="markdown-live-photo-wrapper" data-params="${escapeAttribute(encodeURIComponent(params))}"></div>`;
     }
 
-    token.attrSet("src", optimizedImageUrl(src, siteConfig.edgeone.imageOptimize.markdownWidth));
+    const preview = optimizedImageUrl(src, siteConfig.edgeone.imageOptimize.markdownWidth);
+    if (preview !== src) token.attrSet("data-lb-src", src);
+    token.attrSet("src", preview);
     token.attrSet("loading", "lazy");
     token.attrSet("class", "markdown-image");
     token.attrSet("data-lightbox", "gallery");

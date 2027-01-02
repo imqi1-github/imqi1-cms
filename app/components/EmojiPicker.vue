@@ -14,29 +14,34 @@ const panelRef = ref<HTMLElement>();
 // 当前分类的表情列表（~/utils/emoji 内按分类缓存，url 已过 publicAsset）
 const currentEmojis = computed(() => getEmojiList(activeCategory.value));
 
-// 面板图片加载状态：当前分类已加载完成的图片数
-const emojiLoadedCount = ref(0);
-watch(activeCategory, () => {
-  emojiLoadedCount.value = 0;
+const gridRef = ref<HTMLElement>();
+const panelLoading = ref(false);
+let pending = new Set<string>();
+let failed = false;
+
+watch([showEmoji, activeCategory], ([open, category], _, onCleanup) => {
+  pending = new Set(open ? currentEmojis.value.map(emoji => emoji.key) : []);
+  failed = false;
+  panelLoading.value = pending.size > 0 && !loadedEmojiCategories.has(category);
+  if (!panelLoading.value) return;
+
+  // 单张图片请求挂起时，已加载的表情仍应正常可见。
+  const timer = window.setTimeout(() => {
+    panelLoading.value = false;
+  }, 15000);
+  onCleanup(() => window.clearTimeout(timer));
 });
 
-// 是否显示 loading：面板打开、本会话未加载过该分类、且尚未全部 load 完
-const panelLoading = computed(
-  () => showEmoji.value && !loadedEmojiCategories.has(activeCategory.value) && emojiLoadedCount.value < currentEmojis.value.length,
-);
-
-// 当前分类全部加载完后记入会话缓存，SPA 切回时跳过 loading（信任浏览器缓存）
-watch([emojiLoadedCount, currentEmojis], () => {
-  if (currentEmojis.value.length > 0 && emojiLoadedCount.value >= currentEmojis.value.length) {
-    loadedEmojiCategories.add(activeCategory.value);
+function onEmojiSettled(event: Event, key: string) {
+  // 关闭动画期间旧面板仍在 DOM 中，只接收当前网格的事件。
+  if (!gridRef.value?.contains(event.target as Node) || !pending.delete(key)) return;
+  if (event.type === "error") {
+    failed = true;
+    loadedEmojiCategories.delete(activeCategory.value);
   }
-});
-
-function onEmojiImgLoad(e: Event) {
-  // 旧分类被卸载的图片延迟 @load/@error：已脱离 DOM，不应计入当前分类的加载计数
-  const img = e.target as HTMLImageElement;
-  if (!img.isConnected) return;
-  emojiLoadedCount.value++;
+  if (pending.size) return;
+  panelLoading.value = false;
+  if (!failed) loadedEmojiCategories.add(activeCategory.value);
 }
 
 // 点击面板外关闭
@@ -93,32 +98,35 @@ function insertEmoji(key: string) {
           </button>
         </div>
         <!-- 表情列表 -->
-        <div
-          class="relative flex max-h-45 flex-wrap gap-1 overflow-y-auto [&::-webkit-scrollbar-thumb]:rounded-sm [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600 [&::-webkit-scrollbar]:w-1"
-        >
-          <button
-            v-for="emoji in currentEmojis"
-            :key="emoji.key"
-            v-tooltip="emoji.name"
-            type="button"
-            :aria-label="emoji.name"
-            class="flex size-8 cursor-pointer items-center justify-center rounded p-0.5 transition-colors duration-150 hover:bg-slate-100 dark:hover:bg-slate-800"
-            @click="insertEmoji(emoji.key)"
+        <div class="relative" :aria-busy="panelLoading">
+          <div
+            :key="activeCategory"
+            ref="gridRef"
+            class="flex max-h-45 flex-wrap gap-1 overflow-y-auto [&::-webkit-scrollbar-thumb]:rounded-sm [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600 [&::-webkit-scrollbar]:w-1"
           >
-            <img
-              :src="emoji.url"
-              alt=""
-              class="size-full rounded bg-slate-100 object-contain dark:bg-slate-800"
-              @load="onEmojiImgLoad"
-              @error="onEmojiImgLoad"
-            />
-          </button>
-          <!-- 加载指示：仅在该分类图片尚未全部加载完时显示 -->
+            <button
+              v-for="emoji in currentEmojis"
+              :key="emoji.key"
+              v-tooltip="emoji.name"
+              type="button"
+              :aria-label="emoji.name"
+              class="flex size-8 cursor-pointer items-center justify-center rounded p-0.5 transition-colors duration-150 hover:bg-slate-100 dark:hover:bg-slate-800"
+              @click="insertEmoji(emoji.key)"
+            >
+              <img
+                :src="emoji.url"
+                alt=""
+                class="no-img-loading size-full rounded bg-slate-100 object-contain dark:bg-slate-800"
+                @load="onEmojiSettled($event, emoji.key)"
+                @error="onEmojiSettled($event, emoji.key)"
+              />
+            </button>
+          </div>
           <div
             v-if="panelLoading"
             class="pointer-events-none absolute inset-0 flex items-center justify-center rounded bg-white/60 dark:bg-slate-900/60"
           >
-            <PixelSpinner :cell="4" />
+            <PixelSpinner :cell="6" />
           </div>
         </div>
       </div>

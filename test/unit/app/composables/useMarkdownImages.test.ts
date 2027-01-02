@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 
 import { useMarkdownImages } from "~/composables/useMarkdownImages";
-import { libParent } from "#test/helpers/happy-dom-cast";
+import { useLightbox } from "~/composables/useLightbox";
+import { libEl, libParent } from "#test/helpers/happy-dom-cast";
 
 let win: Window;
 
@@ -12,6 +13,8 @@ beforeEach(() => {
     window: win,
     document: win.document,
     HTMLElement: win.HTMLElement,
+    HTMLImageElement: win.HTMLImageElement,
+    CSS: win.CSS,
   });
 });
 
@@ -38,6 +41,33 @@ describe("useMarkdownImages mount 普通图片", () => {
     expect(wrapper?.querySelector("img.markdown-image")).not.toBeNull();
     expect(wrapper?.querySelector("img.markdown-image")?.getAttribute("src")).toBe("/imgs/a.jpg");
     expect(wrapper?.querySelector("img.markdown-image")?.getAttribute("alt")).toBe("hello");
+  });
+
+  test("正文保留压缩预览，灯箱和尺寸查询使用原图", () => {
+    const root = win.document.createElement("div");
+    win.document.body.appendChild(root);
+    const original = "https://cdn.imqi1.com/a.jpg";
+    const preview = original + "?eo-image=1&w=1600&q=75";
+    root.innerHTML = `<div class="markdown-body"><img src="${preview}" data-lightbox="gallery" data-lb-src="${original}" /></div>`;
+    useMarkdownImages().mount(libParent(root), {
+      resolveDimensions: src => {
+        expect(src).toBe(original);
+        return { width: 2400, height: 1600 };
+      },
+    });
+    const img = root.querySelector(".markdown-image");
+    expect(img?.getAttribute("src")).toBe(preview);
+    expect(img?.getAttribute("data-lb-src")).toBe(original);
+
+    const lightbox = useLightbox();
+    lightbox.register(libEl(root));
+    try {
+      lightbox.open(libEl(img));
+      expect(lightbox.state.value?.slides[0]?.src).toBe(original);
+    } finally {
+      lightbox.unregister(libEl(root));
+      lightbox.release();
+    }
   });
 
   test("宽高属性(width/height) → 写入 wrapper 的 aspect-ratio 内联样式", () => {

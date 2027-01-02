@@ -433,11 +433,8 @@ onMounted(() => {
       </div>
       <div class="flex gap-2 max-xs:flex-col">
         <AdminUiButton variant="outline" :disabled="initializing" @click="initializeMissingSettings">
-          <Icon
-            :name="initializing ? 'lucide:loader-2' : 'lucide:database-zap'"
-            :class="{ 'animate-spin': initializing }"
-            class="mr-2 size-4"
-          />
+          <PixelSpinner v-if="initializing" :cell="6" tone="inherit" class="mr-2" />
+          <Icon v-else name="lucide:database-zap" class="mr-2 size-4" />
           {{ initializing ? "补全中..." : "补全缺失配置" }}
         </AdminUiButton>
         <AdminUiButton variant="outline" :disabled="initializing || loading" @click="confirmReset">
@@ -1138,20 +1135,14 @@ onMounted(() => {
             <CardContent class="space-y-6">
               <div class="flex flex-col sm:flex-row gap-3">
                 <AdminUiButton variant="outline" :disabled="exporting" @click="exportData">
-                  <Icon
-                    :name="exporting ? 'lucide:loader-2' : 'lucide:download'"
-                    :class="{ 'animate-spin': exporting }"
-                    class="mr-2 size-4"
-                  />
+                  <PixelSpinner v-if="exporting" :cell="6" tone="inherit" class="mr-2" />
+                  <Icon v-else name="lucide:download" class="mr-2 size-4" />
                   {{ exporting ? "导出中..." : "导出所有数据" }}
                 </AdminUiButton>
                 <input ref="importFileInput" type="file" accept=".json,application/json" class="hidden" @change="onImportFile" />
                 <AdminUiButton variant="outline" :disabled="importing" @click="triggerImport">
-                  <Icon
-                    :name="importing ? 'lucide:loader-2' : 'lucide:upload'"
-                    :class="{ 'animate-spin': importing }"
-                    class="mr-2 size-4"
-                  />
+                  <PixelSpinner v-if="importing" :cell="6" tone="inherit" class="mr-2" />
+                  <Icon v-else name="lucide:upload" class="mr-2 size-4" />
                   {{ importing ? "导入中..." : "导入所有数据" }}
                 </AdminUiButton>
               </div>

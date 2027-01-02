@@ -416,7 +416,7 @@ onMounted(() => {
           <!-- 操作按钮 -->
           <div class="flex justify-end gap-3">
             <AdminUiButton type="submit" :disabled="saving">
-              <Icon v-if="saving" name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
+              <PixelSpinner v-if="saving" :cell="6" tone="inherit" class="mr-2" />
               {{ saving ? "保存中..." : "保存" }}
             </AdminUiButton>
           </div>
@@ -541,7 +541,7 @@ onMounted(() => {
           <template v-if="!twoFASetup.secret">
             <p class="text-sm text-muted-foreground">启用后登录需输入认证器 App 的 6 位动态码，可防密码泄露被登入。</p>
             <AdminUiButton :disabled="twoFABusy" @click="enable2FA">
-              <Icon v-if="twoFABusy" name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
+              <PixelSpinner v-if="twoFABusy" :cell="6" tone="inherit" class="mr-2" />
               启用两步验证
             </AdminUiButton>
           </template>

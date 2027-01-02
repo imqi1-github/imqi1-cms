@@ -292,19 +292,13 @@ onMounted(() => {
           </div>
           <div class="flex gap-2 max-xs:flex-col">
             <AdminUiButton variant="outline" :disabled="taskSubmitting" @click="submitUpdateTask">
-              <Icon
-                :name="taskSubmitting ? 'lucide:loader-2' : 'lucide:play'"
-                :class="{ 'animate-spin': taskSubmitting }"
-                class="mr-2 size-4"
-              />
+              <PixelSpinner v-if="taskSubmitting" :cell="6" tone="inherit" class="mr-2" />
+              <Icon v-else name="lucide:play" class="mr-2 size-4" />
               {{ taskSubmitting ? "提交中..." : "提交更新订阅" }}
             </AdminUiButton>
             <AdminUiButton variant="outline" :disabled="refreshing" @click="refreshData">
-              <Icon
-                :name="refreshing ? 'lucide:loader-2' : 'lucide:refresh-cw'"
-                :class="{ 'animate-spin': refreshing }"
-                class="mr-2 size-4"
-              />
+              <PixelSpinner v-if="refreshing" :cell="6" tone="inherit" class="mr-2" />
+              <Icon v-else name="lucide:refresh-cw" class="mr-2 size-4" />
               {{ refreshing ? "刷新中..." : "刷新订阅状态" }}
             </AdminUiButton>
             <AdminUiButton @click="showAddForm = true">

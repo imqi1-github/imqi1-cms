@@ -255,7 +255,7 @@ onUnmounted(() => {
 
       <div v-if="loading" class="absolute inset-0 flex items-center justify-center bg-muted">
         <div class="text-center">
-          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
+          <PixelSpinner :cell="10" />
           <p class="mt-2 text-sm text-muted-foreground">地图加载中...</p>
         </div>
       </div>

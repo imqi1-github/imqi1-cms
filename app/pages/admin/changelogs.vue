@@ -255,7 +255,8 @@ onMounted(() => {
             :disabled="importing"
             @click="triggerImport"
           >
-            <Icon :name="importing ? 'lucide:loader-2' : 'lucide:upload'" class="mr-1 size-4" :class="importing ? 'animate-spin' : ''" />
+            <PixelSpinner v-if="importing" :cell="6" tone="inherit" class="mr-1" />
+            <Icon v-else name="lucide:upload" class="mr-1 size-4" />
             {{ importing ? "导入中..." : "导入 JSON" }}
           </AdminUiButton>
         </div>
@@ -318,7 +319,7 @@ onMounted(() => {
               添加条目
             </AdminUiButton>
             <AdminUiButton type="submit" :disabled="submitting || !canSave">
-              <Icon v-if="submitting" name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
+              <PixelSpinner v-if="submitting" :cell="6" tone="inherit" class="mr-2" />
               {{ submitting ? "提交中..." : "添加" }}
             </AdminUiButton>
           </div>
@@ -364,7 +365,8 @@ onMounted(() => {
             <span class="text-sm cursor-pointer select-none" @click="toggleSelectAll">全选</span>
           </div>
           <AdminUiButton v-if="selectedIds.length > 0" variant="destructive" size="sm" :disabled="deleting" @click="batchDelete">
-            <Icon :name="deleting ? 'lucide:loader-2' : 'lucide:trash-2'" class="mr-1 size-4" :class="deleting ? 'animate-spin' : ''" />
+            <PixelSpinner v-if="deleting" :cell="6" tone="inherit" class="mr-1" />
+            <Icon v-else name="lucide:trash-2" class="mr-1 size-4" />
             {{ deleting ? "删除中..." : `删除选中 (${selectedIds.length})` }}
           </AdminUiButton>
         </div>
@@ -418,7 +420,7 @@ onMounted(() => {
               <div class="flex gap-2">
                 <AdminUiButton type="button" variant="outline" @click="cancelEdit"> 取消 </AdminUiButton>
                 <AdminUiButton type="submit" :disabled="submitting || !canSave">
-                  <Icon v-if="submitting" name="lucide:loader-2" class="mr-2 size-4 animate-spin" />
+                  <PixelSpinner v-if="submitting" :cell="6" tone="inherit" class="mr-2" />
                   {{ submitting ? "保存中..." : "保存" }}
                 </AdminUiButton>
               </div>

@@ -319,11 +319,13 @@ onMounted(async () => {
       </div>
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <AdminUiButton :disabled="uploading" @click="handleLivePhotoSelect">
-          <Icon :name="uploading ? 'lucide:loader-2' : 'lucide:aperture'" :class="{ 'animate-spin': uploading }" class="mr-2 size-4" />
+          <PixelSpinner v-if="uploading" :cell="6" tone="inherit" class="mr-2" />
+          <Icon v-else name="lucide:aperture" class="mr-2 size-4" />
           上传实况照片
         </AdminUiButton>
         <AdminUiButton :disabled="uploading" @click="handleFileSelect">
-          <Icon :name="uploading ? 'lucide:loader-2' : 'lucide:upload'" :class="{ 'animate-spin': uploading }" class="mr-2 size-4" />
+          <PixelSpinner v-if="uploading" :cell="6" tone="inherit" class="mr-2" />
+          <Icon v-else name="lucide:upload" class="mr-2 size-4" />
           {{ uploading ? `上传中 ${uploadProgress}%` : "上传附件" }}
         </AdminUiButton>
       </div>
